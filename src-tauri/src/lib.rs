@@ -26,6 +26,37 @@ pub mod events {
 /// 번들 git 폴더를 바꾸는 환경 변수 — 개발·시험용
 pub const GIT_ROOT_ENV: &str = "DOKI_GIT_ROOT";
 
+/// 보관함 뼈대 폴더를 바꾸는 환경 변수 — 개발·시험용(Electron 판 VAULT_SKELETON_DIR 자리)
+pub const SKELETON_ENV: &str = "DOKI_VAULT_SKELETON";
+
+/// 첫 실행 보관함을 둘 곳을 바꾸는 환경 변수 — 시험이 진짜 문서 폴더에 쓰지 않게(Electron 판 SECOND_BRAIN_VAULT_PARENT 자리)
+pub const VAULT_PARENT_ENV: &str = "DOKI_VAULT_PARENT";
+
+/// vault-kit 뼈대의 레포 안 자리 — 설치본 자리는 릴리스 슬라이스(s25)가 resources 로 싣는다
+const SKELETON_REL: [&str; 4] = ["vault-kit", "projects", "2nd-brain-app", "vault-skeleton"];
+
+/// 앱에 실린 보관함 뼈대 — 처음 있는 폴더
+fn bundled_skeleton<R: Runtime>(app: &tauri::App<R>) -> Option<PathBuf> {
+    let mut candidates: Vec<PathBuf> = Vec::new();
+    if let Some(dir) = std::env::var_os(SKELETON_ENV) {
+        candidates.push(PathBuf::from(dir));
+    }
+    let under = |base: PathBuf| SKELETON_REL.iter().fold(base, |at, part| at.join(part));
+    if let Ok(dir) = app.path().resource_dir() {
+        candidates.push(under(dir.join("resources")));
+    }
+    if cfg!(debug_assertions) {
+        candidates.push(under(
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../resources"),
+        ));
+    }
+    let found = candidates.into_iter().find(|dir| dir.is_dir());
+    if found.is_none() {
+        eprintln!("[doki] vault skeleton not found — creating and adopting vaults will fail");
+    }
+    found
+}
+
 /// 앱 데이터 폴더를 바꾸는 환경 변수 — 테스트가 앱마다 격리된 폴더를 쓴다(Electron 판 SECOND_BRAIN_USER_DATA 자리)
 pub const USER_DATA_ENV: &str = "DOKI_USER_DATA";
 
@@ -49,6 +80,12 @@ pub fn specta_builder<R: Runtime>() -> Builder<R> {
             commands::vault::wiki_write_page,
             commands::vault::vault_write_text,
             commands::vault::wiki_get_edit_lock,
+            commands::vault::vault_create,
+            commands::vault::vault_create_starter,
+            commands::vault::vault_adopt,
+            commands::vault::vault_adopt_preview,
+            commands::vault::wiki_doc_history,
+            commands::vault::wiki_doc_at,
         ])
         // 명령 오류는 reject 로 온다(Throw) — 렌더러가 code 를 읽게 모양만 내보낸다
         .typ::<CommandError>()
@@ -203,7 +240,13 @@ pub fn app_builder() -> tauri::Builder<tauri::Wry> {
                 },
             )
             .with_git(git)
-            .with_folder_picker(move || pick_folder_on_main(&picker));
+            .with_folder_picker(move || pick_folder_on_main(&picker))
+            .with_skeleton(bundled_skeleton(app))
+            .with_vault_parent(
+                std::env::var_os(VAULT_PARENT_ENV)
+                    .map(PathBuf::from)
+                    .or_else(|| app.path().document_dir().ok()),
+            );
             commands::vault::resume(&state);
             // 첫 페인트 전에 테마·언어를 안다 — Electron 판 부팅 인자(--theme=·--second-brain-lang=) 자리
             let boot = state.boot_script();

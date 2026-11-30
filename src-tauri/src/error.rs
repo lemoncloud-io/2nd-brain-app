@@ -31,6 +31,11 @@ pub enum ErrorCode {
     MidMerge,
     FileGone,
     FileChanged,
+    /// 문서 기록을 읽지 못했다(git 실패) — detail 에 원문
+    HistoryFailed,
+    /// 그 문서의 기록에 없는 버전
+    VersionMissing,
+    VersionFailed,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]

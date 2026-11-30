@@ -1,4 +1,5 @@
-// 보관함 도메인 어댑터 — 열기·최근·파일 트리·문서 읽기/저장·편집 잠금·변경 알림(플랜 s07).
+// 보관함 도메인 어댑터 — 열기·최근·파일 트리·문서 읽기/저장·편집 잠금·변경 알림(플랜 s07),
+// 만들기·첫 실행 보관함(이 컴퓨터만)·보관함으로 쓰기·문서 기록(s08).
 // Rust 는 오류를 code 로 주고, 화면 문구는 여기서 사전으로 만든다 — Electron 판 main 이 내던 문장과 같은 키다
 import type { AppApi, VaultStatus } from '../../../../shared/ipc-contract'
 import { APP_CHANNELS } from '../../../../shared/ipc-contract'
@@ -6,6 +7,7 @@ import {
   commands,
   type CommandError,
   type EditLock,
+  type SetupFailure,
   type VaultStatus_Serialize
 } from '../../../../shared/ipc/bindings'
 import { DETAIL_MARK } from '../../../../shared/engine-failure'
@@ -64,6 +66,12 @@ export const vaultErrorText = (error: unknown): string => {
     case 'save-failed':
     case 'settings-write':
       return `${t.mainErrors.saveFailed}${DETAIL_MARK}${error.detail}`
+    case 'history-failed':
+      return `${t.wikiMain.historyFailed}${DETAIL_MARK}${error.detail}`
+    case 'version-missing':
+      return t.wikiMain.versionMissing
+    case 'version-failed':
+      return `${t.wikiMain.versionFailed}${DETAIL_MARK}${error.detail}`
   }
 }
 
@@ -74,6 +82,34 @@ const orError = async <T>(run: () => Promise<T>): Promise<T | { error: string }>
   } catch (e) {
     return { error: vaultErrorText(e) }
   }
+}
+
+/** 만들기·보관함으로 쓰기가 안 된 이유 → 사전 문장(Electron 판처럼 뒤에 폴더) */
+const setupText = (reason: SetupFailure, dir: string): string => {
+  const t = getT().vaultMain
+  const text = ((): string => {
+    switch (reason.kind) {
+      case 'no-folder':
+        return t.noFolder
+      case 'empty-only':
+        return t.emptyOnly
+      case 'no-skeleton':
+        return t.noSkeleton(reason.path)
+      case 'unknown-template':
+        return t.unknownTemplate(reason.name)
+      case 'template-no-file':
+        return t.templateNoFile(reason.path)
+      case 'template-no-placeholder':
+        return t.templateNoPlaceholder(reason.path)
+      case 'seed-failed':
+        return t.seedFailed
+      case 'already-vault':
+        return t.alreadyVault
+      case 'adopt-failed':
+        return t.adoptFailed
+    }
+  })()
+  return `${text} (${dir})`
 }
 
 /** Rust 상태 → AppApi 모양. 열기 실패 사유는 사전 문장으로 */
@@ -93,6 +129,11 @@ export const toVaultStatus = (s: VaultStatus_Serialize): VaultStatus => {
         : t.openUnknown
   } else if (s.error?.code === 'not-recent') status.error = t.notRecent
   else if (s.error?.code === 'no-vault-dir') status.error = t.noVaultDir
+  else if (s.error?.code === 'setup-failed') status.error = setupText(s.error.reason, s.error.dir)
+  else if (s.error?.code === 'pick-adopt-first') status.error = t.pickAdoptFirst
+  else if (s.error?.code === 'parent-failed') status.error = t.parentFailed(s.error.path)
+  if (s.adopted) status.adopted = s.adopted
+  if (s.starter) status.starter = s.starter
   return status
 }
 
@@ -108,8 +149,25 @@ const statusOr = async (run: () => Promise<VaultStatus_Serialize>): Promise<Vaul
 export const vaultApi = {
   getVaultStatus: async () => toVaultStatus(await commands.vaultGetStatus()),
   openVault: () => statusOr(() => commands.vaultOpen()),
-  openVaultRecent: (dir) => statusOr(() => commands.vaultOpenRecent(dir))
-} satisfies Pick<AppApi, 'getVaultStatus' | 'openVault' | 'openVaultRecent'>
+  openVaultRecent: (dir) => statusOr(() => commands.vaultOpenRecent(dir)),
+  createVault: (template) => statusOr(() => commands.vaultCreate(template ?? null)),
+  // GitHub 템플릿으로 만들기는 로그인·저장소 만들기와 함께 s19 — 그 전까지 이 컴퓨터에만 만드는 길만
+  createStarterVault: (opts) =>
+    opts.github
+      ? Promise.reject(new Error('not-ported: createStarterVault({ github: true })'))
+      : statusOr(() => commands.vaultCreateStarter(opts.pickParent === true)),
+  adoptVault: () => statusOr(() => commands.vaultAdopt()),
+  adoptPreview: () => commands.vaultAdoptPreview()
+} satisfies Pick<
+  AppApi,
+  | 'getVaultStatus'
+  | 'openVault'
+  | 'openVaultRecent'
+  | 'createVault'
+  | 'createStarterVault'
+  | 'adoptVault'
+  | 'adoptPreview'
+>
 
 export const wikiApi = {
   listVaultTree: () => orError(() => commands.vaultListTree()),
@@ -137,7 +195,9 @@ export const wikiApi = {
       return vaultErrorText(e)
     }
   },
-  onWikiChanged: (listener) => subscribe<string[]>(APP_CHANNELS.wikiChanged, listener)
+  onWikiChanged: (listener) => subscribe<string[]>(APP_CHANNELS.wikiChanged, listener),
+  docHistory: (rel) => orError(() => commands.wikiDocHistory(rel)),
+  docAt: (rel, rev) => orError(async () => ({ text: await commands.wikiDocAt(rel, rev) }))
 } satisfies Pick<
   AppApi,
   | 'listVaultTree'
@@ -146,4 +206,6 @@ export const wikiApi = {
   | 'writeTextFile'
   | 'getEditLock'
   | 'onWikiChanged'
+  | 'docHistory'
+  | 'docAt'
 >

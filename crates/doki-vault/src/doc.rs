@@ -135,7 +135,7 @@ fn has_branch(git: &Git, vault: &Path, name: &str) -> Result<bool, GitError> {
     }
 }
 
-fn default_branch_of(git: &Git, vault: &Path) -> Result<Option<&'static str>, GitError> {
+pub(crate) fn default_branch_of(git: &Git, vault: &Path) -> Result<Option<&'static str>, GitError> {
     for name in DEFAULT_BRANCHES {
         if has_branch(git, vault, name)? {
             return Ok(Some(name));
@@ -146,7 +146,7 @@ fn default_branch_of(git: &Git, vault: &Path) -> Result<Option<&'static str>, Gi
 
 /// `git check-ignore` — 0 = 무시, 1 = 추적 대상. 인자는 pathspec 이 아니라 경로 이름이라 `*`·`?` 가 그대로 간다
 /// (`--literal-pathspecs` 를 주면 git 이 "pathspec magic not supported" 로 거절한다)
-fn ignored_by_git(git: &Git, vault: &Path, rel: &str) -> Result<bool, GitError> {
+pub(crate) fn ignored_by_git(git: &Git, vault: &Path, rel: &str) -> Result<bool, GitError> {
     match git.run(vault, &["check-ignore", "-q", "--", rel]) {
         Ok(_) => Ok(true),
         Err(GitError::Failed { code: Some(1), .. }) => Ok(false),

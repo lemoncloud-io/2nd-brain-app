@@ -19,7 +19,7 @@ export const commands = {
 	vaultGetStatus: (options?: InvokeOptions) => __TAURI_INVOKE<VaultStatus_Serialize>("vault_get_status", undefined, options),
 	/**
 	 *  폴더를 골라 연다 — 뼈대 보관함이든 아무 폴더든 존재하는 폴더면 연다(아무 폴더는 읽기 중심).
-	 *  노트가 있는 보관함 아닌 폴더를 보관함으로 삼는 길(adopt)은 s08
+	 *  노트가 있는 아무 폴더를 보관함으로 삼는 길은 연 다음 `vault_adopt`
 	 */
 	vaultOpen: (options?: InvokeOptions) => __TAURI_INVOKE<VaultStatus_Serialize>("vault_open", undefined, options),
 	/**  최근 보관함으로 — 경로는 목록 안의 것만 받는다 */
@@ -32,9 +32,35 @@ export const commands = {
 	vaultWriteText: (rel: string, text: string, baseHash: string, options?: InvokeOptions) => __TAURI_INVOKE<SavedDoc>("vault_write_text", { rel, text, baseHash }, options),
 	/**  편집 잠금 — None 이면 저장할 수 있다 */
 	wikiGetEditLock: (options?: InvokeOptions) => __TAURI_INVOKE<EditLock | null>("wiki_get_edit_lock", undefined, options),
+	/**  폴더를 골라 새 보관함을 만든다 — 빈 폴더면 그 자리, 아니면 그 안에 `2nd-brain` 폴더. template 은 시작 템플릿 id */
+	vaultCreate: (template: string | null, options?: InvokeOptions) => __TAURI_INVOKE<VaultStatus_Serialize>("vault_create", { template }, options),
+	/**  첫 실행 보관함 — 이 컴퓨터에만(문서 폴더, pick_parent 면 고른 곳 안에). GitHub 템플릿 길은 s19 */
+	vaultCreateStarter: (pickParent: boolean, options?: InvokeOptions) => __TAURI_INVOKE<VaultStatus_Serialize>("vault_create_starter", { pickParent }, options),
+	/**  열린 폴더를 그대로 두고 보관함으로 쓴다 — 뼈대 중 없는 것을 더하고 노트 사본을 대기함에. 이미 보관함이면 거절 */
+	vaultAdopt: (options?: InvokeOptions) => __TAURI_INVOKE<VaultStatus_Serialize>("vault_adopt", undefined, options),
+	/**  보관함으로 쓰기 미리보기 — 파일을 쓰지 않는다. 대상이 없으면 None */
+	vaultAdoptPreview: (options?: InvokeOptions) => __TAURI_INVOKE<AdoptPreview | null>("vault_adopt_preview", undefined, options),
+	/**  문서 기록 — 새것부터 버전 목록(이름이 바뀌기 전 기록 포함). 읽기만 한다 */
+	wikiDocHistory: (rel: string, options?: InvokeOptions) => __TAURI_INVOKE<DocHistory>("wiki_doc_history", { rel }, options),
+	/**  그 버전의 글 — 되돌리기는 화면이 이 글을 `wiki_write_page` 로 저장한다(편집 저장과 같은 확인) */
+	wikiDocAt: (rel: string, rev: string, options?: InvokeOptions) => __TAURI_INVOKE<string>("wiki_doc_at", { rel, rev }, options),
 };
 
 /* Types */
+/**  보관함으로 쓰기 전 미리보기 — 뼈대 중 더할 이름·그 사람 것이라 둘 이름·대기함에 들어갈 노트 수 */
+export type AdoptPreview = {
+	add: string[],
+	kept: string[],
+	notes: number,
+};
+
+export type Adopted = {
+	/**  대기함에 사본을 넣은 노트 수 */
+	queued: number,
+	/**  뼈대와 이름이 같아 그 사람 것을 둔 파일 */
+	kept: string[],
+};
+
 export type AppInfo = {
 	version: string,
 	platform: Platform,
@@ -59,11 +85,31 @@ export type CommandError = {
 	detail: string,
 };
 
+export type DocHistory = {
+	versions: DocVersion[],
+	/**  false = 기록을 남기지 않는 문서(git 이 무시하는 파일·git 없는 보관함) — 저장해도 쌓이지 않는다 */
+	recorded: boolean,
+	/**  오래된 버전을 줄였다(`DOC_HISTORY_LIMIT`) */
+	truncated: boolean,
+	/**  누가 썼는지 일부를 가르지 못했다 — AI 가 쓴 버전이 사람 이름으로 보일 수 있다 */
+	labelsPartial: boolean,
+};
+
 export type DocText = {
 	text: string,
 	/**  sha256(text) — 편집 충돌 검사용 */
 	hash: string,
 };
+
+export type DocVersion = {
+	rev: string,
+	kind: DocVersionKind,
+	author: string,
+	/**  ISO 8601 작성 시각 */
+	date: string,
+};
+
+export type DocVersionKind = "ai" | "me" | "person" | "app";
 
 /**  보관함을 쓰는 활동 — 그동안 편집 저장을 받지 않는다(`vaultActivity.editLock`) */
 export type EditLock = "ingest" | "finalize" | "note";
@@ -82,7 +128,11 @@ export type ErrorCode =
 /**  저장 중 파일·git 실패 — detail 에 원문 */
 "save-failed" | "md-only" | "text-only" | 
 /**  위키화·확정·노트 쓰기 중 — detail 은 그 활동(ingest·finalize·note) */
-"edit-locked" | "ingest-busy" | "no-default-branch" | "draft-pending" | "team-pending" | "conflict-pending" | "mid-merge" | "file-gone" | "file-changed";
+"edit-locked" | "ingest-busy" | "no-default-branch" | "draft-pending" | "team-pending" | "conflict-pending" | "mid-merge" | "file-gone" | "file-changed" | 
+/**  문서 기록을 읽지 못했다(git 실패) — detail 에 원문 */
+"history-failed" | 
+/**  그 문서의 기록에 없는 버전 */
+"version-missing" | "version-failed";
 
 export type Language = "ko" | "en";
 
@@ -93,6 +143,32 @@ export type SavedDoc = {
 	/**  저장한 글의 sha256 — 편집기의 다음 저장 기준 */
 	hash: string,
 };
+
+/**  만들기·보관함으로 쓰기가 안 된 이유 — 문구는 화면이 사전으로 만든다 */
+export type SetupFailure = 
+/**  고른 폴더가 없다 */
+{ kind: "no-folder" } | 
+/**  새 보관함은 빈 폴더에만 */
+{ kind: "empty-only" } | 
+/**  앱에 실린 뼈대를 찾지 못했다 */
+{ kind: "no-skeleton"; path: string } | { kind: "unknown-template"; name: string } | 
+/**  뼈대에 템플릿이 고칠 파일이 없다 */
+{ kind: "template-no-file"; path: string } | 
+/**  뼈대 파일에 토픽 자리표시가 없다 */
+{ kind: "template-no-placeholder"; path: string } | 
+/**  뼈대 복사·git 이 실패했다 — 폴더는 처음처럼 비웠다 */
+{ kind: "seed-failed" } | 
+/**  이미 뼈대 보관함이다 */
+{ kind: "already-vault" } | 
+/**  보관함으로 쓰다 실패했다 — 더한 것은 지웠다 */
+{ kind: "adopt-failed" };
+
+export type Starter = {
+	via: StarterVia,
+};
+
+/**  첫 실행 보관함을 어디에 만들었나 — GitHub 템플릿 길(template·skeleton)은 s19 */
+export type StarterVia = "local";
 
 export type Theme = "light" | "dark";
 
@@ -132,7 +208,13 @@ export type VaultOpenError =
 /**  최근 목록에 없는 폴더 */
 { code: "not-recent" } | 
 /**  폴더 값이 비었거나 이상하다 */
-{ code: "no-vault-dir" };
+{ code: "no-vault-dir" } | 
+/**  만들기·보관함으로 쓰기가 안 됐다 — 그 폴더와 이유 */
+{ code: "setup-failed"; dir: string; reason: SetupFailure } | 
+/**  보관함으로 쓸 폴더(뼈대 없는 열린 폴더)가 없다 */
+{ code: "pick-adopt-first" } | 
+/**  첫 실행 보관함을 둘 곳을 만들지 못했다 */
+{ code: "parent-failed"; path: string };
 
 /**  `AppApi.getVaultStatus` 모양 — 열기 실패는 `error` 에 사유 종류로 */
 export type VaultStatus = VaultStatus_Serialize | VaultStatus_Deserialize;
@@ -145,6 +227,10 @@ export type VaultStatus_Deserialize = {
 	kind?: VaultKind | null,
 	recentVaults: string[],
 	error?: VaultOpenError | null,
+	/**  방금 폴더를 보관함으로 삼았다 — 대기함에 넣은 노트 수와 그 사람 것이라 둔 파일 */
+	adopted?: Adopted | null,
+	/**  방금 첫 실행 보관함을 만들었다 */
+	starter?: Starter | null,
 };
 
 /**  `AppApi.getVaultStatus` 모양 — 열기 실패는 `error` 에 사유 종류로 */
@@ -155,4 +241,8 @@ export type VaultStatus_Serialize = {
 	kind: VaultKind | null,
 	recentVaults: string[],
 	error: VaultOpenError | null,
+	/**  방금 폴더를 보관함으로 삼았다 — 대기함에 넣은 노트 수와 그 사람 것이라 둔 파일 */
+	adopted: Adopted | null,
+	/**  방금 첫 실행 보관함을 만들었다 */
+	starter: Starter | null,
 };

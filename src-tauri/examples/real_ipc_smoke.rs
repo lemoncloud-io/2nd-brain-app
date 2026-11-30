@@ -2,7 +2,7 @@
 //! mock runtime 이 못 보는 것: CSP 가 IPC 를 막는가, 부팅 스크립트가 첫 페인트 전에 심기는가, 어댑터가 실제 invoke 로 닿는가.
 //!   pnpm build:web && DOKI_USER_DATA=<빈 폴더> cargo run -p doki --example real_ipc_smoke --features tauri/custom-protocol
 //! 결과 JSON 한 줄을 stdout 에 쓰고, 기대와 다르면 exit 1.
-//! settings.json 에 vaultDir 을 적어 두면 보관함도 본다 — 상태·트리·읽기·저장(edit: 커밋)과 `vault://` 글자·그림·밖 경로 403.
+//! settings.json 에 vaultDir 을 적어 두면 보관함도 본다 — 상태·트리·읽기·저장(edit: 커밋)·문서 기록과 `vault://` 글자·그림·밖 경로 403.
 //! ui-hangul-ignore: 예제 주석
 
 use std::sync::mpsc;
@@ -26,6 +26,9 @@ const PROBE: &str = r#"(async () => {
       const page = await api.readWikiPage('wiki/INDEX.md');
       v.links = page.page ? page.page.links.map((l) => l.target) : page;
       v.saved = await api.writeWikiPage('wiki/INDEX.md', page.text + '\n- smoke\n', page.hash);
+      const history = await api.docHistory('wiki/INDEX.md');
+      v.history = history.versions ? history.versions.map((x) => x.kind) : history;
+      v.restored = history.versions ? await api.docAt('wiki/INDEX.md', history.versions[1].rev) : null;
       const step = async (name, run) => { try { return await run(); } catch (e) { return name + ': ' + String(e); } };
       v.origin = origin;
       v.fetched = await step('fetch', async () => {
@@ -114,6 +117,10 @@ fn report(raw: &str) -> i32 {
     let mut ok = report.get("error").is_none() && report.get("language").is_some();
     if let Some(vault) = report.get("vault") {
         ok &= vault["saved"]["ok"] == true
+            && vault["history"].as_array().is_some_and(|h| h.len() >= 2)
+            && vault["restored"]["text"]
+                .as_str()
+                .is_some_and(|t| !t.contains("- smoke"))
             && vault["fetched"]["status"] == 200
             && vault["fetched"]["text"]
                 .as_str()

@@ -3,7 +3,10 @@
 
 use std::path::{Path, PathBuf};
 
-use doki_vault::{DocKind, DocText, EditLock, TreeEntry, VaultKind, WriteError, WriteRefusal};
+use doki_vault::{
+    AdoptPreview, Adopted, DocHistory, DocKind, DocText, EditLock, SetupFailure, TreeEntry,
+    VaultKind, WriteError, WriteRefusal,
+};
 use serde::Serialize;
 use specta::Type;
 use tauri::State;
@@ -22,6 +25,24 @@ pub enum VaultOpenError {
     NotRecent,
     /// 폴더 값이 비었거나 이상하다
     NoVaultDir,
+    /// 만들기·보관함으로 쓰기가 안 됐다 — 그 폴더와 이유
+    SetupFailed { dir: String, reason: SetupFailure },
+    /// 보관함으로 쓸 폴더(뼈대 없는 열린 폴더)가 없다
+    PickAdoptFirst,
+    /// 첫 실행 보관함을 둘 곳을 만들지 못했다
+    ParentFailed { path: String },
+}
+
+/// 첫 실행 보관함을 어디에 만들었나 — GitHub 템플릿 길(template·skeleton)은 s19
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "lowercase")]
+pub enum StarterVia {
+    Local,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+pub struct Starter {
+    pub via: StarterVia,
 }
 
 /// `AppApi.getVaultStatus` 모양 — 열기 실패는 `error` 에 사유 종류로
@@ -34,6 +55,10 @@ pub struct VaultStatus {
     pub kind: Option<VaultKind>,
     pub recent_vaults: Vec<String>,
     pub error: Option<VaultOpenError>,
+    /// 방금 폴더를 보관함으로 삼았다 — 대기함에 넣은 노트 수와 그 사람 것이라 둔 파일
+    pub adopted: Option<Adopted>,
+    /// 방금 첫 실행 보관함을 만들었다
+    pub starter: Option<Starter>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
@@ -56,6 +81,8 @@ fn status(state: &AppState) -> VaultStatus {
             kind: None,
             recent_vaults,
             error: None,
+            adopted: None,
+            starter: None,
         };
     };
     let vault_dir = Some(dir.to_string_lossy().into_owned());
@@ -67,6 +94,8 @@ fn status(state: &AppState) -> VaultStatus {
             kind: Some(kind),
             recent_vaults,
             error: None,
+            adopted: None,
+            starter: None,
         },
         Err(missing) => VaultStatus {
             vault_dir,
@@ -75,6 +104,8 @@ fn status(state: &AppState) -> VaultStatus {
             kind: None,
             recent_vaults,
             error: None,
+            adopted: None,
+            starter: None,
         },
     }
 }
@@ -125,7 +156,7 @@ pub fn vault_get_status(state: State<'_, AppState>) -> VaultStatus {
 }
 
 /// 폴더를 골라 연다 — 뼈대 보관함이든 아무 폴더든 존재하는 폴더면 연다(아무 폴더는 읽기 중심).
-/// 노트가 있는 보관함 아닌 폴더를 보관함으로 삼는 길(adopt)은 s08
+/// 노트가 있는 아무 폴더를 보관함으로 삼는 길은 연 다음 `vault_adopt`
 #[tauri::command(async)]
 #[specta::specta]
 pub fn vault_open(state: State<'_, AppState>) -> Result<VaultStatus, CommandError> {
@@ -284,4 +315,234 @@ pub fn vault_write_text(
 pub fn wiki_get_edit_lock(state: State<'_, AppState>) -> Result<Option<EditLock>, CommandError> {
     let dir = open_dir(&state)?;
     Ok(edit_lock(&state, &dir))
+}
+// ---- 만들기·보관함으로 쓰기 (s08) ----
+
+/// 번들 뼈대를 못 찾았을 때 "뼈대 없음" 사유에 적는 자리
+const SKELETON_REL: &str = "resources/vault-kit/projects/2nd-brain-app/vault-skeleton";
+
+fn skeleton_of(state: &AppState) -> PathBuf {
+    state
+        .skeleton()
+        .map_or_else(|| PathBuf::from(SKELETON_REL), Path::to_path_buf)
+}
+
+fn git_of(state: &AppState) -> Result<&doki_git::Git, CommandError> {
+    state
+        .git()
+        .ok_or_else(|| CommandError::bare(ErrorCode::GitMissing))
+}
+
+fn setup_failed(state: &AppState, dir: &Path, reason: SetupFailure) -> VaultStatus {
+    with_error(
+        state,
+        VaultOpenError::SetupFailed {
+            dir: dir.to_string_lossy().into_owned(),
+            reason,
+        },
+    )
+}
+
+/// 새로 만든 보관함을 연다 — 보관함이 생기기 전에 받아 둔 첫 질문 답을 purpose.md 로 옮기고, 커밋이 끝난 뒤에만 설정에서 지운다
+fn open_created(state: &AppState, dir: &Path) -> Result<VaultStatus, CommandError> {
+    let answer = {
+        let _guard = state.settings_lock();
+        state.settings().load().onboarding_purpose()
+    };
+    if let (Some(answer), Some(git)) = (answer, state.git()) {
+        let moved = {
+            let _git = state.vault_git_lock();
+            doki_vault::write_purpose(git, dir, &answer)
+        };
+        if moved {
+            let _guard = state.settings_lock();
+            if let Err(err) = state.settings().update(|s| {
+                s.set_onboarding_purpose("");
+            }) {
+                eprintln!("[doki] could not clear the moved onboarding answer: {err}");
+            }
+        }
+    }
+    switch_to(state, dir)
+}
+
+/// 폴더를 골라 새 보관함을 만든다 — 빈 폴더면 그 자리, 아니면 그 안에 `2nd-brain` 폴더. template 은 시작 템플릿 id
+#[tauri::command(async)]
+#[specta::specta]
+pub fn vault_create(
+    state: State<'_, AppState>,
+    template: Option<String>,
+) -> Result<VaultStatus, CommandError> {
+    let Some(picked) = state.pick_folder() else {
+        return Ok(status(&state));
+    };
+    let git = git_of(&state)?;
+    let dir = match doki_vault::new_vault_dir(&picked, false) {
+        Ok(dir) => dir,
+        Err(err) => {
+            eprintln!(
+                "[doki] could not make a vault folder in {}: {err}",
+                picked.display()
+            );
+            return Ok(setup_failed(&state, &picked, SetupFailure::SeedFailed));
+        }
+    };
+    let made = {
+        let _git = state.vault_git_lock();
+        doki_vault::create_vault(git, &dir, &skeleton_of(&state), template.as_deref())
+    };
+    match made {
+        Ok(()) => open_created(&state, &dir),
+        Err(reason) => {
+            // 고른 폴더 안에 이번에 만든 빈 `2nd-brain` 폴더는 치운다(비어 있을 때만 지워진다)
+            if dir != picked {
+                let _ = std::fs::remove_dir(&dir);
+            }
+            Ok(setup_failed(&state, &dir, reason))
+        }
+    }
+}
+
+/// 첫 실행 보관함 — 이 컴퓨터에만(문서 폴더, pick_parent 면 고른 곳 안에). GitHub 템플릿 길은 s19
+#[tauri::command(async)]
+#[specta::specta]
+pub fn vault_create_starter(
+    state: State<'_, AppState>,
+    pick_parent: bool,
+) -> Result<VaultStatus, CommandError> {
+    let parent = if pick_parent {
+        match state.pick_folder() {
+            Some(dir) => dir,
+            None => return Ok(status(&state)),
+        }
+    } else {
+        match state.vault_parent() {
+            Some(dir) => dir.to_path_buf(),
+            None => {
+                return Ok(with_error(
+                    &state,
+                    VaultOpenError::ParentFailed {
+                        path: String::new(),
+                    },
+                ));
+            }
+        }
+    };
+    let parent_failed = |err: std::io::Error| {
+        eprintln!(
+            "[doki] could not make the vault parent {}: {err}",
+            parent.display()
+        );
+        with_error(
+            &state,
+            VaultOpenError::ParentFailed {
+                path: parent.to_string_lossy().into_owned(),
+            },
+        )
+    };
+    if let Err(err) = std::fs::create_dir_all(&parent) {
+        return Ok(parent_failed(err));
+    }
+    let git = git_of(&state)?;
+    let dir = match doki_vault::new_vault_dir(&parent, true) {
+        Ok(dir) => dir,
+        Err(err) => return Ok(parent_failed(err)),
+    };
+    let made = {
+        let _git = state.vault_git_lock();
+        doki_vault::create_vault(git, &dir, &skeleton_of(&state), None)
+    };
+    match made {
+        Ok(()) => Ok(VaultStatus {
+            starter: Some(Starter {
+                via: StarterVia::Local,
+            }),
+            ..open_created(&state, &dir)?
+        }),
+        Err(reason) => Ok(setup_failed(&state, &dir, reason)),
+    }
+}
+
+/// 지금 열린 뼈대 없는 폴더 — 보관함으로 쓰기의 유일한 대상(화면은 경로를 보내지 않는다)
+fn adopt_target(state: &AppState) -> Option<PathBuf> {
+    let current = status(state);
+    if current.kind != Some(VaultKind::Generic) {
+        return None;
+    }
+    current.vault_dir.map(PathBuf::from)
+}
+
+/// 열린 폴더를 그대로 두고 보관함으로 쓴다 — 뼈대 중 없는 것을 더하고 노트 사본을 대기함에. 이미 보관함이면 거절
+#[tauri::command(async)]
+#[specta::specta]
+pub fn vault_adopt(state: State<'_, AppState>) -> Result<VaultStatus, CommandError> {
+    let Some(dir) = adopt_target(&state) else {
+        return Ok(with_error(&state, VaultOpenError::PickAdoptFirst));
+    };
+    let git = git_of(&state)?;
+    let adopted = {
+        let _git = state.vault_git_lock();
+        doki_vault::adopt_vault(git, &dir, &skeleton_of(&state))
+    };
+    match adopted {
+        Ok(adopted) => Ok(VaultStatus {
+            adopted: Some(adopted),
+            ..switch_to(&state, &dir)?
+        }),
+        Err(reason) => Ok(setup_failed(&state, &dir, reason)),
+    }
+}
+
+/// 보관함으로 쓰기 미리보기 — 파일을 쓰지 않는다. 대상이 없으면 None
+#[tauri::command(async)]
+#[specta::specta]
+pub fn vault_adopt_preview(state: State<'_, AppState>) -> Option<AdoptPreview> {
+    let dir = adopt_target(&state)?;
+    doki_vault::adopt_preview(&dir, &skeleton_of(&state))
+}
+
+// ---- 문서 기록 (s08) ----
+
+/// 기록을 볼 수 있는 문서 — 보관함 안의 글자 파일만
+fn history_target(state: &AppState, rel: &str) -> Result<PathBuf, CommandError> {
+    let dir = open_dir(state)?;
+    if !doki_vault::is_history_file(rel) || doki_vault::resolve_in_vault(&dir, rel).is_none() {
+        return Err(CommandError::bare(ErrorCode::BadPath));
+    }
+    Ok(dir)
+}
+
+/// 문서 기록 — 새것부터 버전 목록(이름이 바뀌기 전 기록 포함). 읽기만 한다
+#[tauri::command(async)]
+#[specta::specta]
+pub fn wiki_doc_history(
+    state: State<'_, AppState>,
+    rel: String,
+) -> Result<DocHistory, CommandError> {
+    let dir = history_target(&state, &rel)?;
+    let git = git_of(&state)?;
+    doki_vault::doc_history(git, &dir, &rel).map_err(|err| {
+        eprintln!("[doki] could not read the history of {rel}: {err}");
+        CommandError::new(ErrorCode::HistoryFailed, err)
+    })
+}
+
+/// 그 버전의 글 — 되돌리기는 화면이 이 글을 `wiki_write_page` 로 저장한다(편집 저장과 같은 확인)
+#[tauri::command(async)]
+#[specta::specta]
+pub fn wiki_doc_at(
+    state: State<'_, AppState>,
+    rel: String,
+    rev: String,
+) -> Result<String, CommandError> {
+    let dir = history_target(&state, &rel)?;
+    let git = git_of(&state)?;
+    match doki_vault::doc_at(git, &dir, &rel, &rev) {
+        Ok(Some(text)) => Ok(text),
+        Ok(None) => Err(CommandError::bare(ErrorCode::VersionMissing)),
+        Err(err) => {
+            eprintln!("[doki] could not read {rel} at {rev}: {err}");
+            Err(CommandError::new(ErrorCode::VersionFailed, err))
+        }
+    }
 }

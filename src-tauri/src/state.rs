@@ -96,6 +96,10 @@ pub struct AppState {
     vault_git_lock: Mutex<()>,
     /// 폴더 고르기 창 — 앱은 OS 창, 테스트는 정해 둔 폴더
     pick_folder: PickFolder,
+    /// 앱에 실린 보관함 뼈대(vault-kit) — 찾지 못했으면 None(만들기·보관함으로 쓰기가 "뼈대 없음" 으로 끝난다)
+    skeleton: Option<PathBuf>,
+    /// 첫 실행 보관함을 둘 곳(문서 폴더) — 테스트는 임시 폴더
+    vault_parent: Option<PathBuf>,
 }
 
 impl AppState {
@@ -113,7 +117,27 @@ impl AppState {
             vault: Mutex::new(None),
             vault_git_lock: Mutex::new(()),
             pick_folder: Box::new(|| None),
+            skeleton: None,
+            vault_parent: None,
         }
+    }
+
+    pub fn with_skeleton(mut self, skeleton: Option<PathBuf>) -> Self {
+        self.skeleton = skeleton;
+        self
+    }
+
+    pub fn with_vault_parent(mut self, parent: Option<PathBuf>) -> Self {
+        self.vault_parent = parent;
+        self
+    }
+
+    pub fn skeleton(&self) -> Option<&Path> {
+        self.skeleton.as_deref()
+    }
+
+    pub fn vault_parent(&self) -> Option<&Path> {
+        self.vault_parent.as_deref()
     }
 
     pub fn with_git(mut self, git: Option<Git>) -> Self {
