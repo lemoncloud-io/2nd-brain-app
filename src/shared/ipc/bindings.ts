@@ -573,7 +573,9 @@ export type FailReason =
 /**  켜 둔 채팅 세션에 도는 턴이 있는데 또 물었다 */
 "session-busy" | 
 /**  채팅 세션을 열지 못했다(구버전·초기화 실패) — `detail` 은 원문 */
-"session-start-failed";
+"session-start-failed" | 
+/**  Codex 채팅 세션(app-server)을 열지 못했다 — 옛 codex 이거나 시작 요청에 답이 없다. `detail` 은 원문 */
+"codex-update-required";
 
 /**  확정 결과 — 팀에 보내기(PR·올리기)는 동기화 슬라이스가 얹는다 */
 export type FinalizeOutcome = 

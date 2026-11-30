@@ -125,6 +125,11 @@ export const toEngineEvent = (e: RustEngineEvent): EngineEvent => {
         type: 'error',
         message: withDetail(getT().chatSession.claudeStartFailed, e.detail)
       }
+    case 'codex-update-required':
+      return {
+        type: 'error',
+        message: withDetail(getT().chatSession.codexUpdateRequired, e.detail)
+      }
   }
 }
 

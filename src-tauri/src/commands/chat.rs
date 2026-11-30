@@ -106,13 +106,6 @@ fn session_base(state: &AppState, cli: &EngineCli) -> SessionBase {
 async fn prepare(state: &AppState) -> Result<(PathBuf, EngineMaker), ChatFailure> {
     let vault = state.vault_dir().ok_or(ChatFailure::NoVault)?;
     let cli = ready_cli(state).await?;
-    // Codex 채팅 세션(app-server)은 s16 이 붙인다 — 그때까지 Codex 로는 채팅하지 않는다
-    if cli.kind == EngineKind::Codex {
-        return Err(ChatFailure::Cli {
-            code: "cli-spawn-failed".into(),
-            detail: "Codex\nchat sessions for Codex are not ported yet".into(),
-        });
-    }
     let base = session_base(state, &cli);
     let sessions = state.chat_sessions().clone();
     let make: EngineMaker = Arc::new(move |use_, id| sessions.engine_for(id, base.clone(), use_));

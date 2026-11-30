@@ -92,6 +92,16 @@ describe('Tauri 채팅 어댑터', () => {
       type: 'error',
       message: `${ko.chatSession.died}${DETAIL_MARK}fake claude crashed`
     })
+    expect(
+      toChatEvent({
+        type: 'engine-fail',
+        reason: 'codex-update-required',
+        detail: "error: unrecognized subcommand 'app-server'"
+      })
+    ).toEqual({
+      type: 'error',
+      message: `${ko.chatSession.codexUpdateRequired}${DETAIL_MARK}error: unrecognized subcommand 'app-server'`
+    })
     expect(toChatEvent({ type: 'engine-fail', reason: 'session-busy', detail: '' })).toEqual({
       type: 'error',
       message: ko.chatSession.busy

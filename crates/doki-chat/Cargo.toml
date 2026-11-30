@@ -10,11 +10,12 @@ doki-engine = { path = "../doki-engine" }
 doki-ingest = { path = "../doki-ingest" }
 doki-vault = { path = "../doki-vault" }
 doki-wiki = { path = "../doki-wiki" }
+base64 = "0.23"
 regex = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 specta = { version = "=2.0.0-rc.28", features = ["derive", "serde_json"] }
-tokio = { version = "1", features = ["macros", "rt", "sync", "time"] }
+tokio = { version = "1", features = ["io-util", "macros", "process", "rt", "sync", "time"] }
 unicode-normalization = "0.1"
 uuid = { version = "1", features = ["v4"] }
 

@@ -71,6 +71,8 @@ pub enum FailReason {
     SessionBusy,
     /// 채팅 세션을 열지 못했다(구버전·초기화 실패) — `detail` 은 원문
     SessionStartFailed,
+    /// Codex 채팅 세션(app-server)을 열지 못했다 — 옛 codex 이거나 시작 요청에 답이 없다. `detail` 은 원문
+    CodexUpdateRequired,
 }
 
 /// 엔진 진행 이벤트 — Electron 판 `EngineEvent` 와 같은 태그. 실패는 문구 대신 [`FailReason`] 으로 낸다(`fail`)

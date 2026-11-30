@@ -994,6 +994,7 @@ dependencies = [
 name = "doki-chat"
 version = "0.1.0"
 dependencies = [
+ "base64 0.23.1",
  "doki-engine",
  "doki-ingest",
  "doki-vault",

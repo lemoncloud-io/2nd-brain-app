@@ -8,6 +8,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use doki_chat::claude::{ClaudeSessionOptions, open_claude_session};
+use doki_chat::codex::{CodexSessionOptions, open_codex_session};
 use doki_chat::{ChatService, ChatSessions, ChatStore};
 use doki_cli::EngineKind;
 use doki_cli::install::Installer;
@@ -224,9 +225,13 @@ impl AppState {
                 );
             }),
         );
-        // 엔진 고르기는 명령이 한다(Codex 세션은 s16) — 풀은 여는 법만 안다
+        // 엔진 고르기는 명령이 한다 — 풀은 세션 spec 의 엔진대로 여는 법만 안다
         let chat_sessions = ChatSessions::new(Arc::new(|spec| {
-            open_claude_session(spec, ClaudeSessionOptions::default())
+            if spec.engine == "codex" {
+                open_codex_session(spec, CodexSessionOptions::default())
+            } else {
+                open_claude_session(spec, ClaudeSessionOptions::default())
+            }
         }));
         Self {
             settings,
