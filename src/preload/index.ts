@@ -230,6 +230,9 @@ const api: AppApi = {
   getDiagnosticsState: () => ipcRenderer.invoke(APP_CHANNELS.getDiagnosticsState),
   setDeveloperMode: (on) => ipcRenderer.invoke(APP_CHANNELS.setDeveloperMode, on),
   openDevTools: () => ipcRenderer.invoke(APP_CHANNELS.openDevTools),
+  // 미니앱은 Tauri 판 기능이다 — Electron 판은 빈 목록이라 구역이 "없어요" 로 보인다
+  listMiniApps: () => Promise.resolve([]),
+  openMiniApp: () => Promise.reject(new Error('mini apps need the Tauri app')),
   getProcessMetrics: () => ipcRenderer.invoke(APP_CHANNELS.getProcessMetrics),
   startTrace: () => ipcRenderer.invoke(APP_CHANNELS.startTrace),
   stopTrace: () => ipcRenderer.invoke(APP_CHANNELS.stopTrace)

@@ -6,6 +6,7 @@ pub mod engine;
 pub mod ingest;
 pub mod lint;
 pub mod mcp;
+pub mod miniapp;
 pub mod note;
 pub mod review;
 pub mod settings;

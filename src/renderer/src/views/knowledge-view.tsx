@@ -1,4 +1,4 @@
-// 지식 관리 — 매일 쓰지 않는 것을 한 페이지에 모았다. 자료·점검·승인·그래프·검색.
+// 지식 관리 — 매일 쓰지 않는 것을 한 페이지에 모았다. 자료·점검·승인·그래프·검색·미니앱.
 // 구역을 옮겨도 언마운트하지 않는다: 그래프 배치·검색 결과·승인 목록을 되짚어 오면 그대로여야 한다.
 import { cn } from '../lib/utils'
 import { useSetup } from '../hooks/use-setup'
@@ -11,6 +11,7 @@ import { LintView } from './lint-view'
 import { ReviewSection } from '../pages/ReviewSection'
 import { GraphView } from './graph-view'
 import { SearchView } from './search-view'
+import { MiniAppSection } from './mini-app-section'
 import { useT } from '../lib/i18n'
 
 const SECTIONS: {
@@ -23,7 +24,8 @@ const SECTIONS: {
   { id: 'search', Content: SearchView },
   { id: 'graph', Content: GraphView },
   { id: 'lint', Content: LintView, count: 'items' },
-  { id: 'review', Content: ReviewSection, count: 'approvals' }
+  { id: 'review', Content: ReviewSection, count: 'approvals' },
+  { id: 'apps', Content: MiniAppSection }
 ]
 
 // 처음 3걸음을 따라오다 넘어온 사람은 돌아갈 길이 있어야 한다 — 걸음이 남았을 때만 보인다.

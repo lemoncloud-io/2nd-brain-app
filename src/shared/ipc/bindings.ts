@@ -171,6 +171,10 @@ export const commands = {
 	diagnosticsSetDeveloperMode: (on: boolean, confirm: ConfirmText, options?: InvokeOptions) => __TAURI_INVOKE<DiagnosticsState_Serialize>("diagnostics_set_developer_mode", { on, confirm }, options),
 	/**  개발자 모드일 때만 — 렌더러가 버튼을 숨긴 것만 믿지 않는다 */
 	diagnosticsOpenDevtools: (options?: InvokeOptions) => __TAURI_INVOKE<null>("diagnostics_open_devtools", undefined, options),
+	/**  열린 보관함의 미니앱 — 보관함이 없으면 빈 목록. 고장 난 앱도 까닭과 함께 싣는다 */
+	miniappList: (options?: InvokeOptions) => __TAURI_INVOKE<MiniAppEntry[]>("miniapp_list", undefined, options),
+	/**  미니앱 창을 연다 — 이미 열려 있으면 앞으로 */
+	miniappOpen: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("miniapp_open", { id }, options),
 };
 
 /* Types */
@@ -760,7 +764,11 @@ export type ErrorCode =
 /**  개발자 모드가 꺼져 있어 개발자 손잡이를 거절했다 */
 "developer-mode-off" | 
 /**  개발자 도구를 열지 못했다(배포본에 없음) — detail 에 원문 */
-"devtools-failed";
+"devtools-failed" | 
+/**  그 미니앱이 보관함에 없거나 manifest 가 틀렸다 — detail 은 앱 id 와 까닭 */
+"mini-app-missing" | 
+/**  미니앱 창을 띄우지 못했다 — detail 에 원문 */
+"mini-app-open-failed";
 
 /**  앱(엔진 실행부)이 내는 실패 — 문구는 렌더러 사전이 만든다(Rust 는 화면 말을 갖지 않는다) */
 export type FailReason = 
@@ -971,6 +979,21 @@ export type LoadedChat_Serialize = {
 	permission: ChatPermissionRequest | null,
 };
 
+/**  manifest 가 틀린 까닭 — 문장은 렌더러 사전(miniApp.problem.*) */
+export type ManifestProblem = 
+/**  폴더나 manifest.json 이 없다 */
+{ kind: "missing" } | { kind: "too-large" } | { kind: "not-json"; detail: string } | 
+/**  manifestVersion 이 1 이 아니다 */
+{ kind: "version" } | 
+/**  폴더 이름이 id 규칙(소문자·숫자·-, 40자)에 맞지 않는다 */
+{ kind: "bad-id" } | 
+/**  manifest 의 id 가 폴더 이름과 다르다 */
+{ kind: "id-mismatch"; id: string } | { kind: "bad-title" } | 
+/**  entry 가 dist 밖·절대경로·html 이 아님 */
+{ kind: "bad-entry" } | { kind: "entry-missing" } | { kind: "no-dist" } | { kind: "unsupported-permission"; name: string } | 
+/**  앱 폴더나 dist 가 심링크로 보관함 밖을 가리킨다 */
+{ kind: "not-inside" };
+
 export type McpConnectOutcome = 
 /**  `changed` = 설정이 바뀌었다(이미 같은 등록이면 false) */
 { status: "connected"; target: McpTarget; changed: boolean } | { status: "failed"; reason: McpFailure };
@@ -1044,6 +1067,9 @@ export type MergeSide = {
 };
 
 export type MergeUndoOutcome = { status: "undone" } | { status: "failed"; reason: MergeFailure };
+
+/**  목록의 한 줄 — 열 수 있는 앱, 또는 고장 난 앱과 그 까닭 */
+export type MiniAppEntry = { kind: "ready"; id: string; title: string; entry: string } | { kind: "broken"; folder: string; problem: ManifestProblem };
 
 /**  왜 CLI 를 못 쓰나 — 문구는 렌더러 사전(`engineMain.cli.notInstalled`·`spawnFailed`) */
 export type MissingKind = "not-installed" | 

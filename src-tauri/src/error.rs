@@ -59,6 +59,10 @@ pub enum ErrorCode {
     DeveloperModeOff,
     /// 개발자 도구를 열지 못했다(배포본에 없음) — detail 에 원문
     DevtoolsFailed,
+    /// 그 미니앱이 보관함에 없거나 manifest 가 틀렸다 — detail 은 앱 id 와 까닭
+    MiniAppMissing,
+    /// 미니앱 창을 띄우지 못했다 — detail 에 원문
+    MiniAppOpenFailed,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]

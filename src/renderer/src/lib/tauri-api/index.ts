@@ -8,6 +8,7 @@ import { diagnosticsApi } from './diagnostics'
 import { engineApi } from './engine'
 import { ingestApi } from './ingest'
 import { lintApi } from './lint'
+import { miniAppApi } from './miniapp'
 import { noteApi } from './note'
 import { reviewApi } from './review'
 import { vaultApi, wikiApi } from './vault'
@@ -25,6 +26,7 @@ const PORTED: Partial<AppApi> = {
   ...engineApi,
   ...ingestApi,
   ...lintApi,
+  ...miniAppApi,
   ...noteApi,
   ...reviewApi,
   ...vaultApi,

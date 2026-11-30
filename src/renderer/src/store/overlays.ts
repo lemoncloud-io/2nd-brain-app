@@ -3,7 +3,7 @@ import type { StateCreator } from 'zustand'
 import type { WorkbenchState } from './workbench'
 
 /** 지식 관리 한 페이지 안의 구역 — 매일 쓰지 않는 것을 한곳에 모았다 */
-export type KnowledgeSection = 'sources' | 'lint' | 'review' | 'graph' | 'search'
+export type KnowledgeSection = 'sources' | 'lint' | 'review' | 'graph' | 'search' | 'apps'
 
 export interface OverlaySlice {
   /** 지식 관리에서 열린 구역 */

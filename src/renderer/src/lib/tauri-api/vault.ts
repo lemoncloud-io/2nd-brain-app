@@ -106,6 +106,10 @@ export const vaultErrorText = (error: unknown): string => {
       return `${t.diagnostics.devToolsFailed}${DETAIL_MARK}developer mode is off`
     case 'devtools-failed':
       return `${t.diagnostics.devToolsFailed}${DETAIL_MARK}${error.detail}`
+    case 'mini-app-missing':
+      return `${t.miniApp.missing}${DETAIL_MARK}${error.detail}`
+    case 'mini-app-open-failed':
+      return `${t.miniApp.openFailed}${DETAIL_MARK}${error.detail}`
   }
 }
 

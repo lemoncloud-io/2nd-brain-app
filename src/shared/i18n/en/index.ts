@@ -29,6 +29,7 @@ import { lintMain } from './lint-main'
 import { lintView } from './lint-view'
 import { mainErrors } from './main-errors'
 import { mcp } from './mcp'
+import { miniApp } from './mini-app'
 import { noteRun } from './note-run'
 import { onboarding } from './onboarding'
 import { preview } from './preview'
@@ -87,6 +88,7 @@ export const en: typeof ko = {
   lintView,
   mainErrors,
   mcp,
+  miniApp,
   noteRun,
   onboarding,
   preview,

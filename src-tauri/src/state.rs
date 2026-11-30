@@ -32,6 +32,8 @@ type Confirm = Box<dyn Fn(&crate::diag::ConfirmText) -> bool + Send + Sync>;
 type OpenPath = Box<dyn Fn(&Path) -> Result<(), String> + Send + Sync>;
 type DevTools = Box<dyn Fn() -> Result<(), String> + Send + Sync>;
 type Badge = Arc<dyn Fn(Option<u32>) + Send + Sync>;
+type MiniAppOpener =
+    Box<dyn Fn(&crate::miniapp::MiniAppWindow) -> Result<(), String> + Send + Sync>;
 
 /// Node 의 `process.platform` 값 — 렌더러 `AppInfo.platform` 과 같은 이름
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
@@ -266,6 +268,8 @@ pub struct AppState {
     badge: Arc<Mutex<Option<Badge>>>,
     /// 종료(⌘Q)가 시작됐다 — 그 뒤의 창 닫기는 숨기지 않는다
     quitting: AtomicBool,
+    /// 미니앱 창 띄우기 — 앱은 새 창(이미 있으면 앞으로), 테스트는 기록
+    miniapp_opener: MiniAppOpener,
 }
 
 /// e2e 가 설치 명령을 가짜 설치기로 바꾸는 환경 변수 접두(환경을 쥔 쪽은 이미 무엇이든 실행한다)
@@ -360,6 +364,7 @@ impl AppState {
             devtools: Box::new(|| Err("developer tools are not available".into())),
             badge,
             quitting: AtomicBool::new(false),
+            miniapp_opener: Box::new(|_| Err("no window".into())),
         }
         .with_base_env(std::env::vars().collect())
     }
@@ -437,6 +442,21 @@ impl AppState {
 
     pub fn open_devtools(&self) -> Result<(), String> {
         (self.devtools)()
+    }
+
+    pub fn with_miniapp_opener(
+        mut self,
+        open: impl Fn(&crate::miniapp::MiniAppWindow) -> Result<(), String> + Send + Sync + 'static,
+    ) -> Self {
+        self.miniapp_opener = Box::new(open);
+        self
+    }
+
+    pub fn open_miniapp_window(
+        &self,
+        window: &crate::miniapp::MiniAppWindow,
+    ) -> Result<(), String> {
+        (self.miniapp_opener)(window)
     }
 
     /// Dock 배지를 그리는 손잡이 — 앱은 main 창, 테스트는 기록
