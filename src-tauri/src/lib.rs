@@ -61,7 +61,7 @@ pub const SKELETON_ENV: &str = "DOKI_VAULT_SKELETON";
 pub const VAULT_PARENT_ENV: &str = "DOKI_VAULT_PARENT";
 
 /// vault-kit 뼈대의 레포 안 자리 — 설치본 자리는 릴리스 슬라이스(s25)가 resources 로 싣는다
-const SKELETON_REL: [&str; 4] = ["vault-kit", "projects", "2nd-brain-app", "vault-skeleton"];
+const SKELETON_REL: [&str; 4] = ["vault-kit", "projects", "doki-app", "vault-skeleton"];
 
 /// 앱에 실린 보관함 뼈대 — 처음 있는 폴더
 fn bundled_skeleton<R: Runtime>(app: &tauri::App<R>) -> Option<PathBuf> {

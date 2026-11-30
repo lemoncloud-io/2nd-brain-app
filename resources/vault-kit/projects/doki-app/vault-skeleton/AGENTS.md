@@ -1,6 +1,6 @@
 # Agent Instructions
 
-This folder is a personal markdown knowledge vault operated by 2nd-brain Desktop and
+This folder is a personal markdown knowledge vault operated by Doki and
 readable in Obsidian.
 
 Rules for every agent live in `CLAUDE.md` — read it first and follow the read order it sets

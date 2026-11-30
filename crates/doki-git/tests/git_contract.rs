@@ -662,12 +662,7 @@ fn app_commits_are_authored_by_the_app_or_the_signed_in_github_user() {
     let w = world();
     assert_eq!(
         w.git.identity(),
-        [
-            "-c",
-            "user.name=2nd-brain",
-            "-c",
-            "user.email=vault@2nd-brain.local"
-        ]
+        ["-c", "user.name=Doki", "-c", "user.email=vault@doki.local"]
     );
     assert_eq!(w.git.user_email(), None);
     let dir = w.repo("r");
@@ -694,7 +689,7 @@ fn app_commits_are_authored_by_the_app_or_the_signed_in_github_user() {
         Some("7+alice@users.noreply.github.com")
     );
     w.git.set_user(None);
-    assert_eq!(commit("b\n"), "2nd-brain <vault@2nd-brain.local>");
+    assert_eq!(commit("b\n"), "Doki <vault@doki.local>");
 }
 /// 시간 초과 때 git 이 띄운 손자도 함께 끊는다 — 남으면 파이프를 쥐고 읽는 스레드·fd 가 샌다
 #[cfg(unix)]

@@ -38,7 +38,7 @@ describe('bundledResourceRoot', () => {
     const original = process.cwd()
     process.chdir('/')
     try {
-      expect(existsSync(vaultKitPath('projects/2nd-brain-app/vault-skeleton'))).toBe(true)
+      expect(existsSync(vaultKitPath('projects/doki-app/vault-skeleton'))).toBe(true)
     } finally {
       process.chdir(original)
     }

@@ -15,7 +15,7 @@ export const vaultSetup: typeof ko = {
   startWithNote: "It's just a few starter files, and you can change or delete them later.",
   shapeLabel: 'New library type',
   create: 'Create library',
-  creating: 'Creating the library… making a 2nd-brain folder where you picked in the folder window',
+  creating: 'Creating the library… making a Doki folder where you picked in the folder window',
   importing: (time: string): string => `Choosing where to put it and downloading… · ${time} so far`,
   byAddress: 'Not in the list? Get it by address',
   addressIntro:
@@ -26,9 +26,9 @@ export const vaultSetup: typeof ko = {
   receive: 'Get',
   signInToReceive: 'Sign in to GitHub above first. Get becomes available once you sign in.',
   folderNote:
-    'Your library is the folder that holds your wiki and sources. A new 2nd-brain folder appears inside the place you pick in the folder window. If you made it in the wrong place, switch with Open another library under Library in Settings — the folder you made stays where it is.',
+    'Your library is the folder that holds your wiki and sources. A new Doki folder appears inside the place you pick in the folder window. If you made it in the wrong place, switch with Open another library under Library in Settings — the folder you made stays where it is.',
   adoptFailed: "Couldn't use it as a library",
-  adoptTitle: 'Use this folder as a 2nd-brain library and leave it as it is',
+  adoptTitle: 'Use this folder as a Doki library and leave it as it is',
   adoptKeepNotes: (n: number): string =>
     `Your ${n} existing ${n === 1 ? 'note is' : 'notes are'} not changed or moved in any way`,
   adoptAdds:

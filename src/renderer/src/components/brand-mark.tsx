@@ -1,6 +1,6 @@
 import { cn } from '../lib/utils'
 
-// 2nd-brain 심볼 — 사분원 네 조각 사이 빈자리가 반짝임이 된다. 세 조각은 글자색, 오른쪽 아래 하나만 primary.
+// Doki 심볼 — 사분원 네 조각 사이 빈자리가 반짝임이 된다. 세 조각은 글자색, 오른쪽 아래 하나만 primary.
 // 원본·규칙은 로고 키트 `docs/brand/`(`build/icon.*` 와 같은 출처). 24px 이하는 틈을 넓힌 작은 크기 컷을 쓴다 — 기본 컷은 반짝임이 막힌다.
 const CUTS = {
   regular: {

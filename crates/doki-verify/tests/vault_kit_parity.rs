@@ -113,13 +113,8 @@ fn same(name: &str, setup: Setup) {
     let tmp = tempfile::tempdir().unwrap();
     let dir = tmp.path().join("v");
     fs::create_dir_all(&dir).unwrap();
-    doki_vault::create_vault(
-        &git,
-        &dir,
-        &kit().join("2nd-brain-app/vault-skeleton"),
-        None,
-    )
-    .expect("create vault");
+    doki_vault::create_vault(&git, &dir, &kit().join("doki-app/vault-skeleton"), None)
+        .expect("create vault");
     let (base, lane) = setup(&git, &dir);
     let ours = verify_vault(&git, &dir, &base, lane);
     let lane_name = if lane == VerifyLane::Ingest {

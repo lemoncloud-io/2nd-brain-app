@@ -91,6 +91,7 @@ impl ShareDeps for LiveShareDeps<'_> {
     }
 }
 
+/// .git 안 상태 파일 이름은 2nd-brain 때 것 그대로 — 바꾸면 이미 쓰던 보관함의 공유 중 수정·팀 요청 기록을 잃는다
 fn store(vault: &Path) -> PathBuf {
     vault.join(".git").join("2nd-brain-edit-share.json")
 }
@@ -255,7 +256,7 @@ fn title_of(files: &[String]) -> String {
 // ui-hangul-ignore: 팀에 여는 요청 본문 — 볼트 데이터(D8)
 fn body_of(files: &[String]) -> String {
     let mut lines = vec![
-        "2nd-brain 앱에서 고친 문서다. 확인하고 합친다.".to_string(),
+        "Doki 앱에서 고친 문서다. 확인하고 합친다.".to_string(),
         String::new(),
     ];
     lines.extend(files.iter().map(|f| format!("- {f}")));

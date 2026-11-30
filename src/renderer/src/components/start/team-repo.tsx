@@ -61,7 +61,7 @@ const CreateRepo = ({
   const [orgs, setOrgs] = useState<GithubOrgs | null>(null)
   // '' = 내 계정
   const [owner, setOwner] = useState('')
-  const [name, setName] = useState('2nd-brain')
+  const [name, setName] = useState('doki')
   const [create, setCreate] = useState<Create>({ kind: 'idle' })
   // 조직 목록 다시 읽기 — 일시적인 실패 뒤 사람이 누른다
   const [orgsTry, setOrgsTry] = useState(0)

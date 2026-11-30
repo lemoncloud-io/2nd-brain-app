@@ -321,7 +321,7 @@ pub fn wiki_get_edit_lock(state: State<'_, AppState>) -> Result<Option<EditLock>
 // ---- 만들기·보관함으로 쓰기 (s08) ----
 
 /// 번들 뼈대를 못 찾았을 때 "뼈대 없음" 사유에 적는 자리
-const SKELETON_REL: &str = "resources/vault-kit/projects/2nd-brain-app/vault-skeleton";
+const SKELETON_REL: &str = "resources/vault-kit/projects/doki-app/vault-skeleton";
 
 fn skeleton_of(state: &AppState) -> PathBuf {
     state
@@ -368,7 +368,7 @@ fn open_created(state: &AppState, dir: &Path) -> Result<VaultStatus, CommandErro
     switch_to(state, dir)
 }
 
-/// 폴더를 골라 새 보관함을 만든다 — 빈 폴더면 그 자리, 아니면 그 안에 `2nd-brain` 폴더. template 은 시작 템플릿 id
+/// 폴더를 골라 새 보관함을 만든다 — 빈 폴더면 그 자리, 아니면 그 안에 `Doki` 폴더. template 은 시작 템플릿 id
 #[tauri::command(async)]
 #[specta::specta]
 pub fn vault_create(
@@ -396,7 +396,7 @@ pub fn vault_create(
     match made {
         Ok(()) => open_created(&state, &dir),
         Err(reason) => {
-            // 고른 폴더 안에 이번에 만든 빈 `2nd-brain` 폴더는 치운다(비어 있을 때만 지워진다)
+            // 고른 폴더 안에 이번에 만든 빈 `Doki` 폴더는 치운다(비어 있을 때만 지워진다)
             if dir != picked {
                 let _ = std::fs::remove_dir(&dir);
             }

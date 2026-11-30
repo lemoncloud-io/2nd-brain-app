@@ -13,10 +13,10 @@ const command = read('build/uninstall-mac.command')
 const nsh = read('build/installer.nsh')
 const ps1 = read('scripts/installer-test/check-residue.ps1')
 const builder = read('electron-builder.yml')
-const pkg = JSON.parse(read('package.json')) as { name: string }
 
 const APP_NAME = '2nd-brain'
-const PACKAGE_NAME = pkg.name
+// 설치본의 package name — electron-builder 가 package.json name 위에 extraMetadata.name 을 덮는다(Doki 이름 변경 뒤 Electron 판은 옛 이름)
+const PACKAGE_NAME = builder.match(/^extraMetadata:\n {2}name: (.+)$/m)?.[1] ?? ''
 const APP_ID = 'io.lemoncloud.2nd-brain-desktop'
 const MARKER_KEYS = ['claude', 'claude.config', 'codex', 'codex.config']
 
@@ -34,6 +34,7 @@ describe('uninstall-targets.json 정본', () => {
   })
 
   it('앱 상수(package name · productName · appId)가 정본과 electron-builder.yml 에서 같다', () => {
+    expect(PACKAGE_NAME).toBe('2nd-brain-app')
     expect(builder).toContain(`appId: ${APP_ID}`)
     expect(builder).toContain(`productName: ${APP_NAME}`)
     expect(targets.mac.always[0]).toBe(`/Applications/${APP_NAME}.app`)

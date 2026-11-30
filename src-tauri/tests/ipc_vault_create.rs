@@ -50,7 +50,7 @@ struct Harness {
 
 fn skeleton() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../resources/vault-kit/projects/2nd-brain-app/vault-skeleton")
+        .join("../resources/vault-kit/projects/doki-app/vault-skeleton")
 }
 
 fn harness(data: &Path, pick: Option<PathBuf>, parent: Option<PathBuf>) -> Harness {
@@ -128,7 +128,7 @@ fn creating_a_vault_in_a_picked_folder_opens_it_with_the_template_and_the_first_
     let status = h
         .call("vault_create", json!({ "template": "reading" }))
         .unwrap();
-    let dir = docs.path().join("2nd-brain");
+    let dir = docs.path().join("Doki");
     assert_eq!(status["vaultDir"], json!(dir.to_string_lossy()), "{status}");
     assert_eq!(
         (status["valid"].clone(), status["kind"].clone()),
@@ -194,7 +194,7 @@ fn the_first_run_vault_goes_inside_the_documents_folder_on_this_computer_only() 
     let status = h
         .call("vault_create_starter", json!({ "pickParent": false }))
         .unwrap();
-    let dir = parent.join("2nd-brain");
+    let dir = parent.join("Doki");
     assert_eq!(status["vaultDir"], json!(dir.to_string_lossy()), "{status}");
     assert_eq!(status["starter"], json!({ "via": "local" }));
     assert_eq!(
@@ -208,7 +208,7 @@ fn the_first_run_vault_goes_inside_the_documents_folder_on_this_computer_only() 
         .unwrap();
     assert_eq!(
         again["vaultDir"],
-        json!(parent.join("2nd-brain-2").to_string_lossy())
+        json!(parent.join("Doki-2").to_string_lossy())
     );
     // 둘 곳을 모르면 사유
     let none = harness(data.path(), None, None);

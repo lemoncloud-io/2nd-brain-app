@@ -68,6 +68,8 @@ jobs:
       - run: rustup toolchain install
       # 번들 git — 설치본 resources 에 실린다(tauri.conf.json bundle.resources)
       - run: node scripts/fetch-git.mjs
+      # 보관함 MCP 서버 — tauri.release.conf.json 의 externalBin 으로 앱 실행 파일 옆에 실린다
+      - run: node scripts/stage-mcp.mjs
       - name: Updater signing key must exist
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
@@ -138,7 +140,7 @@ jobs:
             unset APPLE_API_ISSUER
             echo "::warning::APPLE_API_* secrets missing or unsigned build — not notarized"
           fi
-          pnpm exec tauri build --bundles app,dmg
+          pnpm exec tauri build --bundles app,dmg --config src-tauri/tauri.release.conf.json
       # 번들 git 까지 서명이 맞는지, 공증했으면 앱에 티켓이 붙었는지 본다(Tauri 는 .app 만 공증·스테이플하고 dmg 는 서명만 한다)
       - name: Verify the signature and notarization
         if: env.APPLE_SIGNING_IDENTITY != '-'
@@ -183,6 +185,8 @@ jobs:
       - uses: ./.github/actions/setup-build
       - run: rustup toolchain install
       - run: node scripts/fetch-git.mjs
+      # 보관함 MCP 서버 — tauri.release.conf.json 의 externalBin 으로 앱 실행 파일 옆에 실린다
+      - run: node scripts/stage-mcp.mjs
       - name: Updater signing key must exist
         shell: bash
         env:
@@ -198,7 +202,7 @@ jobs:
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-        run: pnpm exec tauri build --bundles nsis
+        run: pnpm exec tauri build --bundles nsis --config src-tauri/tauri.release.conf.json
       - name: Upload to the draft
         shell: bash
         env:

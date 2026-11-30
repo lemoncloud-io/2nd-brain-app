@@ -1,5 +1,8 @@
 appId: io.lemoncloud.2nd-brain-desktop
 productName: 2nd-brain
+# Electron 판은 s27 에 지운다 — 그때까지 설치본 파일 이름·업데이트 캐시·앱 데이터 이름(package.json name 에서 온다)을 옛 이름으로 둔다
+extraMetadata:
+  name: 2nd-brain-app
 directories:
   buildResources: build
 files:

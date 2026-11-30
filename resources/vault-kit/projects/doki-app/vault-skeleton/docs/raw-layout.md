@@ -7,7 +7,7 @@ originals. Append-only")을 이 문서가 구체화한다.
 
 이 볼트의 raw/는 웹 클리핑 레인 하나다 (루트 `*.md`).
 
-- 유입: 2nd-brain Desktop의 파일 드롭·URL 붙여넣기 또는 Obsidian Web Clipper → `Clippings/`
+- 유입: Doki의 파일 드롭·URL 붙여넣기 또는 Obsidian Web Clipper → `Clippings/`
   → ingest가 이동.
 - frontmatter: `title`, `source`(URL), `clipped` 또는 clipper 표준 키(`author`, `created`,
   `published`, `description`, `tags`).

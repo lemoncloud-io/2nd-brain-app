@@ -27,7 +27,7 @@ describe('Tauri 문제 해결 어댑터', () => {
     replies['diagnostics_export'] = (args) => {
       const text = args.text as { title: string; fileName: string }
       expect(text.title).toBe(ko.diagnostics.exportTitle)
-      expect(text.fileName).toMatch(/^2nd-brain-진단-\d{8}-\d{6}\.zip$/)
+      expect(text.fileName).toMatch(/^Doki-진단-\d{8}-\d{6}\.zip$/)
       return '/x/diag.zip'
     }
     expect(await diagnosticsApi.exportDiagnostics()).toBe('/x/diag.zip')

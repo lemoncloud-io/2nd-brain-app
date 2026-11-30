@@ -18,7 +18,7 @@ import { applyVaultTemplate, findVaultTemplate, templateSkeletonProblem } from '
 import { mainT } from '../i18n'
 
 export const VAULT_SKELETON =
-  process.env.VAULT_SKELETON_DIR ?? vaultKitPath('projects/2nd-brain-app/vault-skeleton')
+  process.env.VAULT_SKELETON_DIR ?? vaultKitPath('projects/doki-app/vault-skeleton')
 
 // vault_verify.py EXPECTED_DIRS와 일치시킨다
 export const REQUIRED_ENTRIES = [

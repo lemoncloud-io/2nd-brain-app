@@ -6,7 +6,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * 구조(토큰 이름·타입·그림자)는 dou-app apps/desktop-web/src/styles.css 에서 옮겼고, 색은 2nd-brain 로고
+ * 구조(토큰 이름·타입·그림자)는 dou-app apps/desktop-web/src/styles.css 에서 옮겼고, 색은 Doki 로고
  * 팔레트 — Ink #20242C · Paper #F6EFE2 · Spark #FF8A3D — 로 바꿨다. 규칙·대비 = DESIGN.md § 토큰.
  * 변수는 HSL 성분만 담고, @theme inline 이 hsl() 로 감싸 Tailwind 색으로 노출한다.
  */

@@ -38,7 +38,7 @@ fn git() -> Git {
 
 fn skeleton() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../resources/vault-kit/projects/2nd-brain-app/vault-skeleton")
+        .join("../../resources/vault-kit/projects/doki-app/vault-skeleton")
 }
 
 fn run(git: &Git, dir: &Path, args: &[&str]) -> String {
@@ -107,21 +107,15 @@ fn new_vault_dir_uses_an_empty_pick_or_makes_a_numbered_folder_inside() {
     let full = tmp.path().join("docs");
     fs::create_dir(&full).unwrap();
     fs::write(full.join("a.txt"), "x").unwrap();
-    assert_eq!(new_vault_dir(&full, false).unwrap(), full.join("2nd-brain"));
+    assert_eq!(new_vault_dir(&full, false).unwrap(), full.join("Doki"));
     // 만든 빈 폴더는 다시 쓰고, 차 있으면 번호를 붙인다
-    assert_eq!(new_vault_dir(&full, false).unwrap(), full.join("2nd-brain"));
-    fs::write(full.join("2nd-brain/x"), "x").unwrap();
-    assert_eq!(
-        new_vault_dir(&full, false).unwrap(),
-        full.join("2nd-brain-2")
-    );
+    assert_eq!(new_vault_dir(&full, false).unwrap(), full.join("Doki"));
+    fs::write(full.join("Doki/x"), "x").unwrap();
+    assert_eq!(new_vault_dir(&full, false).unwrap(), full.join("Doki-2"));
     // inside 면 빈 폴더여도 안에 만든다
     let parent = tmp.path().join("parent");
     fs::create_dir(&parent).unwrap();
-    assert_eq!(
-        new_vault_dir(&parent, true).unwrap(),
-        parent.join("2nd-brain")
-    );
+    assert_eq!(new_vault_dir(&parent, true).unwrap(), parent.join("Doki"));
 }
 
 // ---- 만들기 ----
@@ -156,15 +150,12 @@ fn creating_copies_the_skeleton_restores_keep_dirs_and_commits_on_main() {
     assert!(run(&git, &dir, &["show", "--name-only", "--format=", "HEAD"]).contains("purpose.md"));
     assert_eq!(
         run(&git, &dir, &["log", "--format=%an <%ae>"]),
-        "2nd-brain <vault@2nd-brain.local>"
+        "Doki <vault@doki.local>"
     );
-    assert_eq!(
-        run(&git, &dir, &["config", "--local", "user.name"]),
-        "2nd-brain"
-    );
+    assert_eq!(run(&git, &dir, &["config", "--local", "user.name"]), "Doki");
     assert_eq!(
         run(&git, &dir, &["config", "--local", "user.email"]),
-        "vault@2nd-brain.local"
+        "vault@doki.local"
     );
 }
 

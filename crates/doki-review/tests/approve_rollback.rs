@@ -40,7 +40,7 @@ fn git() -> Git {
 
 fn skeleton() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../resources/vault-kit/projects/2nd-brain-app/vault-skeleton")
+        .join("../../resources/vault-kit/projects/doki-app/vault-skeleton")
 }
 
 #[derive(Default)]
@@ -282,11 +282,11 @@ fn rejecting_drops_every_link_shape_to_the_page_and_nothing_else() {
     // 앱 커밋은 앱 이름으로 남는다(저장소 설정보다 앞선다)
     assert_eq!(
         v.git(&["log", "-1", "--format=%an <%ae>", "main"]),
-        "2nd-brain <vault@2nd-brain.local>"
+        "Doki <vault@doki.local>"
     );
     assert_eq!(
         v.git(&["log", "-1", "--format=%an", "main^2"]),
-        "2nd-brain",
+        "Doki",
         "the rejection commit"
     );
 }

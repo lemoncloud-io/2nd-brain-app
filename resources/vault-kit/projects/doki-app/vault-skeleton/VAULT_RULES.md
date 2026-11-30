@@ -1,6 +1,6 @@
 # Vault Rules
 
-This vault is a personal AI Second Brain created by 2nd-brain Desktop and readable in
+This vault is a personal AI Second Brain created by Doki and readable in
 Obsidian.
 
 These rules are model-neutral. Use them with Claude, Codex, or any other LLM that can read
@@ -75,7 +75,7 @@ code, commands, file paths, and CLI flags.
 
 Ingest runs in the app lane of the `vault-ingest-agent` job spec: the agent commits its
 result on a work branch `app/ingest-<YYYY-MM-DD>` and never pushes or merges. The user then
-approves or rejects each wiki page in 2nd-brain Desktop, and the app cleans up rejected pages
+approves or rejects each wiki page in Doki, and the app cleans up rejected pages
 deterministically, runs `vault_verify.py --lane ingest`, and merges the work branch into the
 default branch only when verification passes. Page rejection cleanup contract:
 `vault-ingest-agent.md` § 페이지 거절 정리 (shipped inside the app).

@@ -16,7 +16,7 @@ export const diagnostics: typeof ko = {
   hint: 'Saves the diagnostic logs and app details as one file. If something goes wrong, send this file to the team that gave you the app. The logs may include parts of your vault notes.',
   exportDiagnostics: 'Export diagnostics',
   exportTitle: 'Save diagnostics',
-  exportFileName: (stamp: string): string => `2nd-brain-diagnostics-${stamp}.zip`,
+  exportFileName: (stamp: string): string => `Doki-diagnostics-${stamp}.zip`,
   exportDone: (name: string): string => `Saved as ${name}`,
   exportFailed: "Couldn't export diagnostics",
   developerMode: 'Developer mode',

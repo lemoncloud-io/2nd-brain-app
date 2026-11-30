@@ -19,7 +19,7 @@
   <a href="README.md"><img alt="한국어" src="https://img.shields.io/badge/README-한국어-20242C?labelColor=20242C&color=20242C"></a>
 </p>
 
-**2nd-brain turns what you read into a wiki the AI writes and you approve.** Connect Claude or Codex, drop in material,
+**Doki turns what you read into a wiki the AI writes and you approve.** Connect Claude or Codex, drop in material,
 and the AI writes linked wiki pages that you check one by one.
 
 - **No terminal.** The app installs the Claude or Codex CLI and walks you through sign-in. Nothing else to install first.

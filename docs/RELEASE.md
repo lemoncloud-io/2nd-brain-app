@@ -30,7 +30,9 @@ mac 서명 비밀값이 비어 있으면 ad-hoc 서명, Windows 는 서명 없�
 
 설치본에 실리는 것(`tauri.conf.json` `bundle.resources`): 번들 git(`node scripts/fetch-git.mjs` 가 받는다 — 로컬에서
 `pnpm exec tauri build` 전에도 먼저 돌린다), 보관함 뼈대(`resources/vault-kit/…/vault-skeleton`), 제3자 고지
-(`src-tauri/licenses/` — git 은 GPL-2.0 이라 전문과 소스 위치를 같이 싣는다). Windows 설치본은 WebView2 가 없는 PC 에서도
+(`src-tauri/licenses/` — git 은 GPL-2.0 이라 전문과 소스 위치를 같이 싣는다). 보관함 MCP 서버 `doki-mcp` 는
+`node scripts/stage-mcp.mjs` 가 릴리스 빌드해 `src-tauri/binaries/` 에 두고, `tauri build --config src-tauri/tauri.release.conf.json` 이
+앱 실행 파일 옆에 싣는다(개발 설정에는 넣지 않는다 — 파일이 없으면 `cargo build`·`cargo test` 가 멈춘다). Windows 설치본은 WebView2 가 없는 PC 에서도
 설치되게 부트스트래퍼를 품는다(`webviewInstallMode: embedBootstrapper`), 설치는 사용자별(`%LOCALAPPDATA%\Doki`)이다.
 
 ## 한 번 할 일 — 서명 준비
@@ -79,8 +81,9 @@ GitHub 설정에서 사람이 한다. 코드에는 없다.
 ## 공개 전환 — 자동 업데이트 켜기
 
 1. 레포 이력의 비밀값을 스캔하고 공개로 바꾼다. `src-tauri/licenses/THIRD-PARTY-NOTICES.md` 의 소스 요청 연락처(지금은
-   `https://lemoncloud.io`)가 외부 사람에게 닿는지 확인한다. 피드 주소(`plugins.updater.endpoints`)가 이 레포의
-   `releases/latest/download/latest.json` 이다 — 레포를 옮기면 같이 바꾼다.
+   `https://lemoncloud.io`)가 외부 사람에게 닿는지 확인한다. 피드 주소(`plugins.updater.endpoints`)는
+   이름을 바꾼 뒤의 레포 `lemoncloud-io/doki-app` 의 `releases/latest/download/latest.json` 이다 — 공개 전에 레포 이름을
+   `2nd-brain-app` 에서 `doki-app` 으로 바꾼다(GitHub 이 옛 주소를 새 주소로 넘겨 준다. 반대 방향은 없다).
 2. 앱에 `tauri-plugin-updater` 를 넣고 시작 30초 뒤·6시간마다 확인하는 흐름과 설정 → 앱 업데이트 화면을 Tauri 판으로 옮긴다.
 3. Windows 서명을 먼저 붙인다 — 서명 없는 설치 파일을 앱이 스스로 받아 실행하게 두지 않는다.
 4. 새 버전을 태그로 내고 draft 를 **공개**한다.

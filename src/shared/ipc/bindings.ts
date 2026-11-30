@@ -32,7 +32,7 @@ export const commands = {
 	vaultWriteText: (rel: string, text: string, baseHash: string, options?: InvokeOptions) => __TAURI_INVOKE<SavedDoc>("vault_write_text", { rel, text, baseHash }, options),
 	/**  편집 잠금 — None 이면 저장할 수 있다 */
 	wikiGetEditLock: (options?: InvokeOptions) => __TAURI_INVOKE<EditLock | null>("wiki_get_edit_lock", undefined, options),
-	/**  폴더를 골라 새 보관함을 만든다 — 빈 폴더면 그 자리, 아니면 그 안에 `2nd-brain` 폴더. template 은 시작 템플릿 id */
+	/**  폴더를 골라 새 보관함을 만든다 — 빈 폴더면 그 자리, 아니면 그 안에 `Doki` 폴더. template 은 시작 템플릿 id */
 	vaultCreate: (template: string | null, options?: InvokeOptions) => __TAURI_INVOKE<VaultStatus_Serialize>("vault_create", { template }, options),
 	/**  첫 실행 보관함 — 이 컴퓨터에만(문서 폴더, pick_parent 면 고른 곳 안에). GitHub 템플릿 길은 s19 */
 	vaultCreateStarter: (pickParent: boolean, options?: InvokeOptions) => __TAURI_INVOKE<VaultStatus_Serialize>("vault_create_starter", { pickParent }, options),

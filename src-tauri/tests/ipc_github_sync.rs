@@ -64,7 +64,7 @@ impl Harness {
         let vault = root.join("vault");
         fs::create_dir_all(&vault).unwrap();
         let skeleton = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../resources/vault-kit/projects/2nd-brain-app/vault-skeleton");
+            .join("../resources/vault-kit/projects/doki-app/vault-skeleton");
         doki_vault::create_vault(&plain, &vault, &skeleton, None).expect("create vault");
         fs::write(vault.join("wiki/a.md"), "# A\n\nfirst\n").unwrap();
         run(&plain, &vault, &["add", "-A"]);

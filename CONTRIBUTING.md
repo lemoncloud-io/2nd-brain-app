@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for your interest in 2nd-brain. Issues and pull requests are welcome.
+Thanks for your interest in Doki. Issues and pull requests are welcome.
 
 ## Setup
 

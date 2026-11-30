@@ -23,11 +23,12 @@ CI runs on macOS only; Windows gets an installer smoke test (`.github/workflows/
 
 ## Product Purpose
 
-2nd-brain replaces the Obsidian + Claude Code + Hermes setup with one installable app.
+Doki replaces the Obsidian + Claude Code + Hermes setup with one installable app.
 The user signs in with their **own** Claude (or ChatGPT) subscription and GitHub account.
 From there, clipping, wikifying, approving, reading, searching, asking, and linting all happen by button.
 
 Success (design.md § 12, confirmed 2026-09-15; the daily-note criterion added 2026-09-18):
+
 - Three non-developers (Windows 2, macOS 1) go from install to their **first today note** with no help,
   and to their first approved wiki page with no help.
 - On a fresh PC, install to first approved page takes 10 minutes or less.
@@ -83,7 +84,7 @@ Success (design.md § 12, confirmed 2026-09-15; the daily-note criterion added 2
 
 ## Brand Commitments
 
-- **Name:** 2nd-brain.
+- **Name:** Doki (2026-11-30, formerly 2nd-brain). Bundle ID `io.lemoncloud.doki`.
 - **Visual lineage:** colours come from the 2nd-brain logo (Ink `#20242C`, Paper `#F6EFE2`, Spark `#FF8A3D`); type, spacing and motion follow the dou-app desktop system (`DESIGN.md`). Spark is reserved for three uses: the primary action, the highlighter, and body links.
 - **Logo:** four quarter discs whose empty centre forms a sparkle; one piece in Spark. The app icon files are `build/icon.{icns,ico,png}`.
 

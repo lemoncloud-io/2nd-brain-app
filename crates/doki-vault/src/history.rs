@@ -7,7 +7,7 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::Path;
 use std::sync::{LazyLock, Mutex, PoisonError};
 
-use doki_git::{APP_EMAIL, APP_NAME, Git, GitError, PAST_APP_NAMES};
+use doki_git::{Git, GitError, is_app_author};
 use regex::Regex;
 use serde::Serialize;
 use specta::Type;
@@ -75,7 +75,7 @@ fn kind_of(author: &str, email: &str, mine: Option<&str>) -> DocVersionKind {
     if mine == Some(email) {
         return DocVersionKind::Me;
     }
-    if (author == APP_NAME || PAST_APP_NAMES.contains(&author)) && email == APP_EMAIL {
+    if is_app_author(author, email) {
         return DocVersionKind::App;
     }
     DocVersionKind::Person

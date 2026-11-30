@@ -36,7 +36,7 @@ fn git() -> Git {
 
 fn skeleton() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../resources/vault-kit/projects/2nd-brain-app/vault-skeleton")
+        .join("../../resources/vault-kit/projects/doki-app/vault-skeleton")
 }
 
 /// 보관함 활동 칸 — 노트 칸과 위키화 칸

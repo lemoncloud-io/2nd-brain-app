@@ -33,5 +33,5 @@ before reading or writing. Read and write only under the resolved root.
 
 ## Workflows
 
-This vault is operated by 2nd-brain Desktop. Ingest runs on a work branch and is merged
+This vault is operated by Doki. Ingest runs on a work branch and is merged
 only after the user reviews each page in the app — see `VAULT_RULES.md` § Workflows.

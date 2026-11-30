@@ -28,7 +28,7 @@ fn the_installer_carries_git_the_vault_skeleton_and_the_license_notices() {
     let targets: Vec<&str> = resources.values().filter_map(|v| v.as_str()).collect();
     assert!(targets.contains(&"resources/git/"), "{targets:?}");
     assert!(
-        targets.contains(&"resources/vault-kit/projects/2nd-brain-app/vault-skeleton/"),
+        targets.contains(&"resources/vault-kit/projects/doki-app/vault-skeleton/"),
         "{targets:?}"
     );
     assert!(targets.contains(&"licenses/"), "{targets:?}");
@@ -98,6 +98,42 @@ fn update_bundles_are_signed_and_the_feed_has_a_public_key() {
             .all(|e| e.starts_with("https://") && e.ends_with("/latest.json")),
         "{endpoints:?}"
     );
+}
+
+#[test]
+fn release_builds_ship_the_vault_mcp_server_next_to_the_app() {
+    // 개발 설정에는 넣지 않는다 — externalBin 파일이 없으면 tauri-build 가 cargo build·test 를 멈춘다
+    assert!(conf()["bundle"]["externalBin"].is_null());
+    let text = fs::read_to_string(repo().join("src-tauri/tauri.release.conf.json"))
+        .expect("tauri.release.conf.json");
+    let release: serde_json::Value = serde_json::from_str(&text).expect("json");
+    let bins: Vec<&str> = release["bundle"]["externalBin"]
+        .as_array()
+        .expect("externalBin")
+        .iter()
+        .filter_map(|v| v.as_str())
+        .collect();
+    // 앱은 실행 파일 옆 SERVER_FILE 을 찾는다(lib.rs bundled_mcp_server) — externalBin 은 그 자리에 이 이름으로 놓는다
+    let server = doki_mcp::register::SERVER_FILE.trim_end_matches(".exe");
+    assert_eq!(bins, [format!("binaries/{server}")]);
+    let yml = release_yml();
+    for (job, next) in [
+        ("\n  macos:", "\n  windows:"),
+        ("\n  windows:", "\n  manifest:"),
+    ] {
+        let start = yml.find(job).expect("job");
+        let body = &yml[start..yml.find(next).expect("next job")];
+        let stage = body
+            .find("node scripts/stage-mcp.mjs")
+            .unwrap_or_else(|| panic!("{job:?} stages doki-mcp"));
+        let build = body.find("tauri build").expect("tauri build");
+        assert!(stage < build, "{job:?} stages doki-mcp before building");
+        let line = body[build..].lines().next().unwrap_or("");
+        assert!(
+            line.contains("--config src-tauri/tauri.release.conf.json"),
+            "{job:?} builds with the release config: {line}"
+        );
+    }
 }
 
 #[test]

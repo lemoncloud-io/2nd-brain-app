@@ -15,7 +15,7 @@ use specta::Type;
 use crate::{DEFAULT_PURPOSE, PURPOSE_REL, VaultKind, ensure_purpose, open_vault, vault_kind_of};
 
 /// 고른 폴더가 비어 있지 않으면 그 안에 만드는 새 보관함 폴더 이름(겹치면 `-2`…)
-pub const NEW_VAULT_NAME: &str = "2nd-brain";
+pub const NEW_VAULT_NAME: &str = "Doki";
 
 /// 뼈대에서 `.gitkeep` 으로만 유지되는 빈 필수 폴더 — 번들이 `.gitkeep` 을 빼도 다시 만든다
 const KEEP_DIRS: &[&str] = &["raw", "Clippings", "outputs/runs", "wiki/topics"];
@@ -127,7 +127,7 @@ fn is_empty_dir(dir: &Path) -> bool {
     fs::read_dir(dir).is_ok_and(|mut entries| entries.next().is_none())
 }
 
-/// 고른 폴더가 비었으면 그대로, 아니면 그 안에 `2nd-brain`(`-2`…) 폴더를 만든다 — 비개발자는 문서 폴더 같은 곳을 고른다.
+/// 고른 폴더가 비었으면 그대로, 아니면 그 안에 `Doki`(`-2`…) 폴더를 만든다 — 비개발자는 문서 폴더 같은 곳을 고른다.
 /// `inside` = 고른 곳이 아니라 둘 곳이다(첫 실행의 문서 폴더) — 비어 있어도 그 폴더 자체를 보관함으로 삼지 않는다
 pub fn new_vault_dir(picked: &Path, inside: bool) -> io::Result<PathBuf> {
     if !inside && is_empty_dir(picked) {

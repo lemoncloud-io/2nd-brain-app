@@ -162,7 +162,7 @@ fn full_vault(git: &Git) -> (tempfile::TempDir, PathBuf, PathBuf) {
     fs::create_dir_all(&data).unwrap();
     fs::create_dir_all(&vault).unwrap();
     let skeleton = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../resources/vault-kit/projects/2nd-brain-app/vault-skeleton");
+        .join("../resources/vault-kit/projects/doki-app/vault-skeleton");
     doki_vault::create_vault(git, &vault, &skeleton, None).expect("create vault");
     (tmp, data, vault)
 }

@@ -384,7 +384,7 @@ export const StartView = (): React.JSX.Element => {
       <ViewBody width="reading">
         <div data-testid="start-brand" className="flex items-center gap-3">
           <BrandMark size={40} />
-          <p className="text-title">2nd-brain</p>
+          <p className="text-title">Doki</p>
           <LanguagePicker
             testIdPrefix="start-language"
             onSaved={() => setLanguageError(null)}

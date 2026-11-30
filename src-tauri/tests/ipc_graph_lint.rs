@@ -85,7 +85,7 @@ fn vault(root: &Path) -> PathBuf {
     let dir = root.join("vault");
     fs::create_dir_all(&dir).unwrap();
     let skeleton = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../resources/vault-kit/projects/2nd-brain-app/vault-skeleton");
+        .join("../resources/vault-kit/projects/doki-app/vault-skeleton");
     doki_vault::create_vault(&git(), &dir, &skeleton, None).expect("create vault");
     write(
         &dir,

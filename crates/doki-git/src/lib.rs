@@ -16,7 +16,10 @@ pub use git::{
     FailureCause, GIT_TIMEOUT, Git, GitFailure, GitOutput, OUTPUT_CAP, SpawnOpts, TokenSource,
     is_github_https,
 };
-pub use identity::{APP_EMAIL, APP_NAME, GithubUser, PAST_APP_NAMES, identity_args, noreply_email};
+pub use identity::{
+    APP_EMAIL, APP_NAME, GithubUser, PAST_APP_EMAILS, PAST_APP_NAMES, identity_args, is_app_author,
+    noreply_email,
+};
 
 use std::collections::BTreeMap;
 use std::ffi::OsString;

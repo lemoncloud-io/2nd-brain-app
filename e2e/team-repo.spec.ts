@@ -9,11 +9,11 @@ import { tempDir } from './run-tree'
 // GitHub 는 가짜 서버, 만든 저장소 주소(github.com)는 보관함 git 설정 insteadOf 가 로컬 bare 로 돌린다
 test.slow()
 
-const MADE = 'https://github.com/alice/2nd-brain.git'
+const MADE = 'https://github.com/alice/doki.git'
 
 test('내 계정에 팀 저장소를 만들어 올리고, 있는 아이디만 초대한다', async ({ launch, serve }) => {
   const github = await fakeGithub(serve)
-  const bare = join(tempDir('team-repo-made'), '2nd-brain.git')
+  const bare = join(tempDir('team-repo-made'), 'doki.git')
   execFileSync('git', ['init', '-q', '--bare', '-b', 'main', bare])
 
   const { app, page, vaultDir } = await launch('team-repo-e2e', { env: github.env })
@@ -31,7 +31,7 @@ test('내 계정에 팀 저장소를 만들어 올리고, 있는 아이디만 �
 
   await expect(repo).toHaveAttribute('data-state', 'connected', { timeout: 60_000 })
   await expect(repo.getByTestId('github-push-result')).toContainText('올렸어요')
-  expect(github.created).toEqual([{ owner: 'alice', name: '2nd-brain', private: true }])
+  expect(github.created).toEqual([{ owner: 'alice', name: 'doki', private: true }])
   expect(execFileSync('git', ['rev-parse', 'main'], { cwd: bare, encoding: 'utf8' }).trim()).toBe(
     execFileSync('git', ['rev-parse', 'main'], { cwd: vaultDir, encoding: 'utf8' }).trim()
   )
@@ -46,7 +46,7 @@ test('내 계정에 팀 저장소를 만들어 올리고, 있는 아이디만 �
   await name.fill('bob')
   await repo.getByTestId('team-invite-send').click()
   await expect(repo.getByTestId('team-invite-result')).toContainText('bob — 초대를 보냈어요')
-  expect(github.invited).toEqual([{ repo: 'alice/2nd-brain', user: 'bob' }])
+  expect(github.invited).toEqual([{ repo: 'alice/doki', user: 'bob' }])
 
   await name.fill('bob')
   await repo.getByTestId('team-invite-send').click()

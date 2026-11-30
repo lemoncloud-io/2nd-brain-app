@@ -90,7 +90,7 @@ fn dirs() -> (tempfile::TempDir, PathBuf, PathBuf) {
 
 fn full_vault(vault: &Path) {
     let skeleton = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../resources/vault-kit/projects/2nd-brain-app/vault-skeleton");
+        .join("../resources/vault-kit/projects/doki-app/vault-skeleton");
     doki_vault::create_vault(&git(), vault, &skeleton, None).expect("create vault");
 }
 

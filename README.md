@@ -20,7 +20,7 @@
   <a href="README.en.md"><img alt="English" src="https://img.shields.io/badge/README-English-20242C?labelColor=20242C&color=20242C"></a>
 </p>
 
-**2nd-brain 은 읽은 것을 AI가 위키로 엮고, 사람이 승인한 것만 남기는 개인 위키 앱입니다.** Claude 또는 Codex 를 연결하고
+**Doki 는 읽은 것을 AI가 위키로 엮고, 사람이 승인한 것만 남기는 개인 위키 앱입니다.** Claude 또는 Codex 를 연결하고
 자료를 끌어다 놓으면, AI가 링크로 이어진 위키 페이지를 쓰고 사람이 하나씩 확인합니다.
 
 - **터미널 없이.** Claude·Codex CLI 는 앱이 직접 설치하고 로그인까지 이어 줍니다. 다른 선행 설치가 없어요.
