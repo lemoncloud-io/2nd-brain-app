@@ -24,6 +24,10 @@ pub mod events {
     pub const WIKI_CHANGED: &str = "wiki:changed";
     /// 엔진 CLI 설치기가 내는 최근 출력 한 줄
     pub const INSTALL_EVENT: &str = "engine:install-event";
+    /// 위키화 진행 — doki-engine `EngineEvent`
+    pub const INGEST_EVENT: &str = "ingest:event";
+    /// 위키화·확정이 도는지(bool) — 보관함을 쓰는 일이 시작·끝날 때
+    pub const ACTIVITY_CHANGED: &str = "activity:changed";
 }
 
 /// 번들 git 폴더를 바꾸는 환경 변수 — 개발·시험용
@@ -103,6 +107,9 @@ pub fn specta_builder<R: Runtime>() -> Builder<R> {
             commands::engine::engine_install,
             commands::engine::engine_logout,
             commands::engine::usage_get_account,
+            commands::ingest::ingest_start,
+            commands::ingest::ingest_cancel,
+            commands::ingest::ingest_queue,
         ])
         // 명령 오류는 reject 로 온다(Throw) — 렌더러가 code 를 읽게 모양만 내보낸다
         .typ::<CommandError>()
@@ -310,7 +317,10 @@ pub fn run() {
         .run(|app, event| {
             // 설치기를 남겨 두면 주인 없는 curl·powershell 이 계속 돈다
             if let tauri::RunEvent::Exit = event {
-                app.state::<AppState>().installer().cancel_all();
+                let state = app.state::<AppState>();
+                state.installer().cancel_all();
+                // 초안 엔진의 프로세스 그룹이 앱 종료 뒤에 남지 않게 — 어느 보관함 일인지 묻지 않고 끊는다
+                state.cancel_all_ingests();
             }
         });
 }

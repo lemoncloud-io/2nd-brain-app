@@ -256,9 +256,9 @@ const fn lock_name(lock: EditLock) -> &'static str {
     }
 }
 
-/// 위키화·확정·노트 쓰기 진행 — 그 활동을 옮기는 슬라이스(s13·s14·s17)가 채운다
-fn edit_lock(_state: &AppState, _dir: &Path) -> Option<EditLock> {
-    None
+/// 위키화·확정·노트 쓰기 진행 — 그 일이 도는 동안 편집 저장을 거절한다
+fn edit_lock(state: &AppState, dir: &Path) -> Option<EditLock> {
+    state.activity_holder(dir)
 }
 
 fn write(

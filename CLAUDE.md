@@ -47,6 +47,9 @@ pnpm build && pnpm playwright test e2e/sync.spec.ts   # e2e 는 out/ 빌드 산�
   `crates/doki-wiki/tests/fixtures/graph-lint-parity.json` 에 적어 `cargo test -p doki-wiki --test graph_lint_parity` 가 대조한다
   (재생성은 위와 같은 `DOKI_PARITY_WRITE=1`). 병합 전 검증 `crates/doki-verify` 는 `tests/vault_kit_parity.rs` 가 같은 볼트에
   vault-kit 원본 `vault_verify.py` 를 `python3` 로 나란히 돌려 판정·결함 문구를 대조한다.
+- `src/main/ingest/ingest-parity.test.ts` 는 위키화의 raw 파일명 정규화·초안 프롬프트·초안 파싱 답을
+  `crates/doki-ingest/tests/fixtures/ingest-parity.json` 에 적어 `cargo test -p doki-ingest --test ingest_parity` 가 대조한다
+  (재생성은 같은 `DOKI_PARITY_WRITE=1`).
 - 코드 스타일: prettier (작은따옴표, 세미콜론 없음, 폭 100, trailing comma 없음). 함수 반환 타입 명시(eslint).
 
 ## 외부 입력

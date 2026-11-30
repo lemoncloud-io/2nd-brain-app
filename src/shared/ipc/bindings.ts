@@ -70,6 +70,12 @@ export const commands = {
 	engineLogout: (options?: InvokeOptions) => __TAURI_INVOKE<EngineStatus_Serialize>("engine_logout", undefined, options),
 	/**  계정의 남은 여유 — 나가는 것은 비율과 리셋 시각뿐이다(토큰은 이 선을 넘지 않는다) */
 	usageGetAccount: (fresh: boolean | null, options?: InvokeOptions) => __TAURI_INVOKE<AccountUsage_Serialize>("usage_get_account", { fresh }, options),
+	/**  위키화 한 번 — 끝날 때까지 기다린다. `skip_sync` 는 직전 팀 받기를 건너뛴다(팀 받기는 동기화 슬라이스가 붙인다) */
+	ingestStart: (skipSync: boolean | null, options?: InvokeOptions) => __TAURI_INVOKE<IngestOutcome>("ingest_start", { skipSync }, options),
+	/**  이 보관함의 위키화를 끊는다 — 보관함이 없거나 위키화가 돌지 않으면 아무것도 끊지 않는다 */
+	ingestCancel: (options?: InvokeOptions) => __TAURI_INVOKE<void>("ingest_cancel", undefined, options),
+	/**  마지막 위키화의 항목별 상태 — 진행 중 죽으면 pending/processing 이 남는다 */
+	ingestQueue: (options?: InvokeOptions) => __TAURI_INVOKE<QueuedIngestItem[]>("ingest_queue", undefined, options),
 };
 
 /* Types */
@@ -205,7 +211,9 @@ export type EngineEvent_Deserialize = { type: "session"; id: string } | { type: 
 /**  엔진이 파일을 쓰거나 고쳤다 */
 { type: "file-change"; path: string } | { type: "tool"; name: string; target: string } | 
 /**  엔진이 도구를 써도 되는지 묻는다 — `ClaudeControl::respond(id, …)` 로 답할 때까지 CLI 가 기다린다 */
-{ type: "permission"; id: string; tool: string; target: string } | { type: "error"; message: string } | { type: "fail"; reason: FailReason; detail: string } | { type: "done"; ok: boolean; canceled: boolean };
+{ type: "permission"; id: string; tool: string; target: string } | { type: "error"; message: string } | { type: "fail"; reason: FailReason; detail: string } | 
+/**  앱이 알리는 단계 전환 — 초안 단계는 진행 수를 싣는다 */
+{ type: "phase"; phase: Phase; progress?: PhaseProgress | null } | { type: "done"; ok: boolean; canceled: boolean };
 
 /**  엔진 진행 이벤트 — Electron 판 `EngineEvent` 와 같은 태그. 실패는 문구 대신 [`FailReason`] 으로 낸다(`fail`) */
 export type EngineEvent_Serialize = { type: "session"; id: string } | { type: "usage"; usage: EngineUsage_Serialize } | 
@@ -214,7 +222,9 @@ export type EngineEvent_Serialize = { type: "session"; id: string } | { type: "u
 /**  엔진이 파일을 쓰거나 고쳤다 */
 { type: "file-change"; path: string } | { type: "tool"; name: string; target: string } | 
 /**  엔진이 도구를 써도 되는지 묻는다 — `ClaudeControl::respond(id, …)` 로 답할 때까지 CLI 가 기다린다 */
-{ type: "permission"; id: string; tool: string; target: string } | { type: "error"; message: string } | { type: "fail"; reason: FailReason; detail: string } | { type: "done"; ok: boolean; canceled: boolean };
+{ type: "permission"; id: string; tool: string; target: string } | { type: "error"; message: string } | { type: "fail"; reason: FailReason; detail: string } | 
+/**  앱이 알리는 단계 전환 — 초안 단계는 진행 수를 싣는다 */
+{ type: "phase"; phase: Phase; progress: PhaseProgress | null } | { type: "done"; ok: boolean; canceled: boolean };
 
 export type EngineKind = "claude" | "codex";
 
@@ -359,6 +369,47 @@ export type GraphPageInput_Serialize = {
 	links: WikiLink_Serialize[],
 };
 
+/**  위키화가 안 된 이유 — 문장은 렌더러 사전이 만든다 */
+export type IngestFailure = 
+/**  열린 보관함이 없다 */
+{ kind: "no-vault" } | 
+/**  자료 보관함으로 쓰는 일반 폴더 — 읽기만 한다 */
+{ kind: "read-only-folder" } | 
+/**  같은 보관함에서 다른 일이 돈다 */
+{ kind: "busy"; holder: EditLock } | 
+/**  AI 프로그램을 쓸 수 없다 — 명령 오류 code·detail 그대로(설치·로그인 안내) */
+{ kind: "cli"; code: string; detail: string } | 
+/**  main/master 가 없다 */
+{ kind: "no-default-branch" } | 
+/**  승인을 기다리는 위키 초안 위에 있다 */
+{ kind: "draft-pending" } | 
+/**  팀이 확인 중인 작업 위에 있다 */
+{ kind: "team-pending" } | 
+/**  대기함이 비었다 */
+{ kind: "nothing-queued" } | 
+/**  시작 전 고친 것을 따로 저장하지 못했다 */
+{ kind: "save-before-failed" } | 
+/**  자료를 옮기다 멈췄다 — 자료는 대기함으로 돌아갔다 */
+{ kind: "prepare-stopped" } | 
+/**  에이전트가 기본 브랜치를 바꿨다 */
+{ kind: "wiki-moved"; defaultBranch: string } | 
+/**  작업 브랜치 위에서 끝나지 않았다 */
+{ kind: "not-collected" } | 
+/**  커밋된 페이지가 없다 */
+{ kind: "no-pages" } | 
+/**  대기함에 자료가 남았다 */
+{ kind: "leftover"; names: string[] } | 
+/**  초안이 하나도 안 나왔다 — rewound = 자료가 대기함으로 돌아갔다 */
+{ kind: "none-written"; count: number; rewound: boolean } | 
+/**  초안이 전부 기존 페이지와 겹쳐 탈락했다 */
+{ kind: "all-overlap"; rewound: boolean } | 
+/**  예상하지 못한 오류 — detail 은 원문, stranded = 되감지 못해 작업 브랜치가 남았다 */
+{ kind: "error"; detail: string; stranded: boolean };
+
+export type IngestOutcome = { status: "succeeded"; branch: string } | { status: "failed"; reason: IngestFailure } | 
+/**  rewound = 자료가 대기함으로 돌아갔다(아니면 작업 브랜치가 남아 승인에서 정리) */
+{ status: "canceled"; rewound: boolean };
+
 export type InstallFailure = 
 /**  설치기가 실패로 끝났거나 설치 기록을 남길 수 없어 돌리지 않음 */
 "exit" | "timeout" | 
@@ -407,8 +458,40 @@ export type MissingKind = "not-installed" |
 /**  파일은 있는데 띄우지 못했다(권한 등) — 미설치로 뭉개면 다시 설치해도 안 풀린다 */
 "spawn-failed";
 
+/**  앱이 알리는 단계(엔진이 아니라 앱이 낸다) — 이름은 렌더러 사전이 만든다 */
+export type Phase = 
+/**  팀 것을 먼저 받는다 */
+"sync" | 
+/**  AI 프로그램 확인 */
+"engine" | 
+/**  AI 작업 시작 */
+"write" | 
+/**  위키 초안 — 진행 수를 싣는다 */
+"draft" | 
+/**  초안을 보관함에 정리 */
+"assemble";
+
+/**  위키 초안 진행 — 마친 자료 수/전체·지금까지 나온 페이지 초안 수 */
+export type PhaseProgress = {
+	done: number,
+	total: number,
+	pages: number,
+};
+
 /**  Node 의 `process.platform` 값 — 렌더러 `AppInfo.platform` 과 같은 이름 */
 export type Platform = "darwin" | "win32" | "linux";
+
+export type QueueStatus = "pending" | "processing" | "done" | "skipped" | "empty" | "failed" | "canceled";
+
+export type QueuedIngestItem = {
+	clippingName: string,
+	rawName: string,
+	sha: string,
+	status: QueueStatus,
+	attempts: number,
+	/**  epoch ms */
+	updatedAt: number | null,
+};
 
 export type SavedDoc = {
 	/**  저장한 글의 sha256 — 편집기의 다음 저장 기준 */

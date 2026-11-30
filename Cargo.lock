@@ -970,6 +970,7 @@ dependencies = [
  "doki-cli",
  "doki-engine",
  "doki-git",
+ "doki-ingest",
  "doki-settings",
  "doki-vault",
  "doki-verify",
@@ -1041,6 +1042,27 @@ dependencies = [
  "serde_json",
  "tempfile",
  "thiserror 2.0.21",
+]
+
+[[package]]
+name = "doki-ingest"
+version = "0.1.0"
+dependencies = [
+ "doki-engine",
+ "doki-git",
+ "doki-vault",
+ "doki-verify",
+ "doki-wiki",
+ "jiff 0.2.46",
+ "regex",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "specta",
+ "tempfile",
+ "tokio",
+ "unicode-normalization",
+ "yaml-rust2",
 ]
 
 [[package]]

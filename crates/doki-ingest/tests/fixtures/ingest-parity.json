@@ -1,0 +1,463 @@
+{
+  "rawNames": [
+    {
+      "original": "Back Pressure.md",
+      "taken": [],
+      "name": "Back Pressure.md"
+    },
+    {
+      "original": "He said “hi” — it’s fine….md",
+      "taken": [],
+      "name": "He said 'hi' - it's fine.md"
+    },
+    {
+      "original": "a<b>c:d\"e/f\\g|h?i*j.md",
+      "taken": [],
+      "name": "abcdefghij.md"
+    },
+    {
+      "original": "🚀 Launch 👨‍👩‍👧 day 1️⃣.md",
+      "taken": [],
+      "name": "Launch day 1.md"
+    },
+    {
+      "original": "  spaced   out   name  .md",
+      "taken": [],
+      "name": "spaced out name.md"
+    },
+    {
+      "original": "trailing dots....md",
+      "taken": [],
+      "name": "trailing dots.md"
+    },
+    {
+      "original": "con.md",
+      "taken": [],
+      "name": "con-note.md"
+    },
+    {
+      "original": "LPT1",
+      "taken": [],
+      "name": "LPT1-note.md"
+    },
+    {
+      "original": "🎉.md",
+      "taken": [],
+      "name": "note.md"
+    },
+    {
+      "original": ".md",
+      "taken": [],
+      "name": "note.md"
+    },
+    {
+      "original": "note.md",
+      "taken": [
+        "note.md",
+        "note-1.md"
+      ],
+      "name": "note-2.md"
+    },
+    {
+      "original": "Note.md",
+      "taken": [
+        "note.md"
+      ],
+      "name": "Note-1.md"
+    },
+    {
+      "original": "각 한글 NFD.md",
+      "taken": [],
+      "name": "각 한글 NFD.md"
+    },
+    {
+      "original": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word end.md",
+      "taken": [],
+      "name": "word word word word word word word word word word word word word word word word word word word word word word word.md"
+    },
+    {
+      "original": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가.md",
+      "taken": [],
+      "name": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가.md"
+    },
+    {
+      "original": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.md",
+      "taken": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.md"
+      ],
+      "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-.md"
+    },
+    {
+      "original": "tab\tand\nnewline.md",
+      "taken": [],
+      "name": "tabandnewline.md"
+    }
+  ],
+  "draftPrompts": [
+    {
+      "input": {
+        "title": "백프레셔",
+        "source": "https://example.com/bp",
+        "body": "큐가 넘치면 생산자를 늦춘다.",
+        "updateTargets": [],
+        "bodies": [],
+        "topics": [],
+        "template": "---\ntype: concept\n---\n# {{title}}",
+        "purpose": ""
+      },
+      "prompt": "You are drafting wiki article(s) for an Obsidian markdown knowledge vault.\nRules:\n- Body prose in Korean. Section headings in English: Summary, Details, Connections, Open Questions.\n- type must be one of: concept, tool, model, framework.\n- topics: reuse from [] when one fits; otherwise propose a new English kebab-case slug.\n- status: stub if under 350 words, otherwise draft.\n- Do NOT write sources/created/updated frontmatter — the app fills those.\n- Do NOT write INDEX, TOPIC_MAP, topic pages, or run-logs — the app updates those.\n- No tools needed; all context is in this prompt. Output ONLY the fenced blocks below.\n\nTemplate to follow:\n---\ntype: concept\n---\n# {{title}}\n\n\nSource: 백프레셔 (https://example.com/bp)\n큐가 넘치면 생산자를 늦춘다.\n\nCreate new wiki notes. Split into multiple notes only if the source holds truly separate concepts.\n\n\n\nOutput contract (nothing else):\n```\n@@ wiki/<english-kebab-slug>.md\n---\ntype: <one of the four>\ntopics: [<slug>, ...]\nstatus: <stub|draft>\n---\n# <Korean title>\n<body sections>\n```"
+    },
+    {
+      "input": {
+        "title": "Rate limit",
+        "body": "Token bucket.",
+        "updateTargets": [
+          {
+            "rel": "wiki/rate-limit.md",
+            "content": "# Rate limit\n\nold"
+          }
+        ],
+        "bodies": [
+          {
+            "rel": "wiki/queue.md",
+            "title": "Queue",
+            "content": "# Queue\n\nfifo"
+          }
+        ],
+        "topics": [
+          "networking",
+          "systems"
+        ],
+        "template": "T",
+        "purpose": "# 방향\n\n긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. ",
+        "source": null
+      },
+      "prompt": "You are drafting wiki article(s) for an Obsidian markdown knowledge vault.\nRules:\n- Body prose in Korean. Section headings in English: Summary, Details, Connections, Open Questions.\n- type must be one of: concept, tool, model, framework.\n- topics: reuse from [networking, systems] when one fits; otherwise propose a new English kebab-case slug.\n- status: stub if under 350 words, otherwise draft.\n- Do NOT write sources/created/updated frontmatter — the app fills those.\n- Do NOT write INDEX, TOPIC_MAP, topic pages, or run-logs — the app updates those.\n- No tools needed; all context is in this prompt. Output ONLY the fenced blocks below.\n\nTemplate to follow:\nT\n\nWiki purpose (direction — prefer topics and questions in scope):\n# 방향\n\n긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 \n…(이하 잘림)\n\nSource: Rate limit\nToken bucket.\n\nThis source was clipped before. UPDATE these existing notes instead of creating duplicates.\nRewrite each target file fully, integrating the new material. Keep its path.\n--- FILE wiki/rate-limit.md ---\n# Rate limit\n\nold\n\nRelated notes (full text below) — mention their concept with [[slug|Alias]] links where the draft touches them.\nIf the source belongs inside one of these, output an UPDATE block for its path with the full rewritten file instead of a new page.\nUPDATE blocks are accepted ONLY for paths listed under --- FILE below; any other path is dropped.\n--- FILE wiki/queue.md (Queue) ---\n# Queue\n\nfifo\n\nOutput contract (nothing else):\n```\n@@ wiki/<english-kebab-slug>.md\n---\ntype: <one of the four>\ntopics: [<slug>, ...]\nstatus: <stub|draft>\n---\n# <Korean title>\n<body sections>\n```"
+    },
+    {
+      "input": {
+        "title": "😀 emoji",
+        "source": null,
+        "body": "xxxxxxxxxx",
+        "updateTargets": [],
+        "bodies": [
+          {
+            "rel": "wiki/a.md",
+            "title": "A",
+            "content": "a"
+          }
+        ],
+        "topics": [
+          "t"
+        ],
+        "template": "",
+        "purpose": "# short purpose"
+      },
+      "prompt": "You are drafting wiki article(s) for an Obsidian markdown knowledge vault.\nRules:\n- Body prose in Korean. Section headings in English: Summary, Details, Connections, Open Questions.\n- type must be one of: concept, tool, model, framework.\n- topics: reuse from [t] when one fits; otherwise propose a new English kebab-case slug.\n- status: stub if under 350 words, otherwise draft.\n- Do NOT write sources/created/updated frontmatter — the app fills those.\n- Do NOT write INDEX, TOPIC_MAP, topic pages, or run-logs — the app updates those.\n- No tools needed; all context is in this prompt. Output ONLY the fenced blocks below.\n\nTemplate to follow:\n\n\nWiki purpose (direction — prefer topics and questions in scope):\n# short purpose\n\nSource: 😀 emoji\nxxxxxxxxxx\n\nCreate new wiki notes. Split into multiple notes only if the source holds truly separate concepts.\n\nRelated notes (full text below) — mention their concept with [[slug|Alias]] links where the draft touches them.\nIf the source belongs inside one of these, output an UPDATE block for its path with the full rewritten file instead of a new page.\nUPDATE blocks are accepted ONLY for paths listed under --- FILE below; any other path is dropped.\n--- FILE wiki/a.md (A) ---\na\n\nOutput contract (nothing else):\n```\n@@ wiki/<english-kebab-slug>.md\n---\ntype: <one of the four>\ntopics: [<slug>, ...]\nstatus: <stub|draft>\n---\n# <Korean title>\n<body sections>\n```"
+    }
+  ],
+  "batchPrompts": [
+    {
+      "sources": [
+        {
+          "rawName": "a.md",
+          "title": "A",
+          "source": "https://a",
+          "body": "aa",
+          "updateTargets": [],
+          "bodies": []
+        },
+        {
+          "rawName": "b.md",
+          "title": "B",
+          "body": "bb",
+          "updateTargets": [
+            {
+              "rel": "wiki/b.md",
+              "content": "# B"
+            }
+          ],
+          "bodies": [
+            {
+              "rel": "wiki/c.md",
+              "title": "C",
+              "content": "# C"
+            }
+          ],
+          "source": null
+        }
+      ],
+      "topics": [
+        "x"
+      ],
+      "template": "TPL",
+      "purpose": "# 방향\n\n긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. ",
+      "prompt": "You are drafting wiki article(s) for an Obsidian markdown knowledge vault.\nYou receive 2 independent sources. Draft EACH source independently.\nRules:\n- Body prose in Korean. Section headings in English: Summary, Details, Connections, Open Questions.\n- type must be one of: concept, tool, model, framework.\n- topics: reuse from [x] when one fits; otherwise propose a new English kebab-case slug.\n- status: stub if under 350 words, otherwise draft.\n- Do NOT write sources/created/updated frontmatter — the app fills those.\n- Do NOT write INDEX, TOPIC_MAP, topic pages, or run-logs — the app updates those.\n- Do NOT mix concepts across sources. A page for source N must use only source N material (plus its related notes).\n- No tools needed; all context is in this prompt. Output ONLY the sections below.\n\nTemplate to follow (applies to every page):\nTPL\n\nWiki purpose (direction — prefer topics and questions in scope):\n# 방향\n\n긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 문장. 긴 방향 \n…(이하 잘림)\n\n## SOURCE 1: raw/a.md\nTitle: A (https://a)\naa\n\nCreate new wiki notes for source 1. Split into multiple notes only if this source holds truly separate concepts.\n\n\n\n---\n\n## SOURCE 2: raw/b.md\nTitle: B\nbb\n\nThis source was clipped before. UPDATE these existing notes instead of creating duplicates (source 2 only).\nRewrite each target file fully, integrating the new material. Keep its path.\n--- FILE wiki/b.md ---\n# B\n\nRelated notes for source 2 (full text below) — mention their concept with [[slug|Alias]] links where the draft touches them.\nIf source 2 belongs inside one of these, output an UPDATE block for its path with the full rewritten file instead of a new page.\nUPDATE blocks for source 2 are accepted ONLY for paths listed under its --- FILE below; any other path is dropped.\n--- FILE wiki/c.md (C) ---\n# C\n\nOutput contract (nothing else). One section per source, in order:\n## SOURCE <n>: raw/<file>\n```\n@@ wiki/<english-kebab-slug>.md\n---\ntype: <one of the four>\ntopics: [<slug>, ...]\nstatus: <stub|draft>\n---\n# <Korean title>\n<body sections>\n```\n- Repeat the @@ block(s) under the matching SOURCE section.\n- A source with genuinely nothing new may have an empty section (header only).\n- Never emit the same wiki path under two different SOURCE sections."
+    },
+    {
+      "sources": [
+        {
+          "rawName": "only.md",
+          "title": "Only",
+          "body": "o",
+          "updateTargets": [],
+          "bodies": [],
+          "source": null
+        }
+      ],
+      "topics": [],
+      "template": "",
+      "purpose": "",
+      "prompt": "You are drafting wiki article(s) for an Obsidian markdown knowledge vault.\nYou receive 1 independent sources. Draft EACH source independently.\nRules:\n- Body prose in Korean. Section headings in English: Summary, Details, Connections, Open Questions.\n- type must be one of: concept, tool, model, framework.\n- topics: reuse from [] when one fits; otherwise propose a new English kebab-case slug.\n- status: stub if under 350 words, otherwise draft.\n- Do NOT write sources/created/updated frontmatter — the app fills those.\n- Do NOT write INDEX, TOPIC_MAP, topic pages, or run-logs — the app updates those.\n- Do NOT mix concepts across sources. A page for source N must use only source N material (plus its related notes).\n- No tools needed; all context is in this prompt. Output ONLY the sections below.\n\nTemplate to follow (applies to every page):\n\n\n\n## SOURCE 1: raw/only.md\nTitle: Only\no\n\nCreate new wiki notes for source 1. Split into multiple notes only if this source holds truly separate concepts.\n\n\n\nOutput contract (nothing else). One section per source, in order:\n## SOURCE <n>: raw/<file>\n```\n@@ wiki/<english-kebab-slug>.md\n---\ntype: <one of the four>\ntopics: [<slug>, ...]\nstatus: <stub|draft>\n---\n# <Korean title>\n<body sections>\n```\n- Repeat the @@ block(s) under the matching SOURCE section.\n- A source with genuinely nothing new may have an empty section (header only).\n- Never emit the same wiki path under two different SOURCE sections."
+    }
+  ],
+  "drafts": [
+    {
+      "output": "```\n@@ wiki/back-pressure.md\n---\ntype: concept\ntopics: [systems]\nstatus: draft\n---\n# 백프레셔\n\n## Summary\n\n늦춘다.\n```",
+      "result": {
+        "ok": true,
+        "pages": [
+          {
+            "rel": "wiki/back-pressure.md",
+            "type": "concept",
+            "topics": [
+              "systems"
+            ],
+            "status": "draft",
+            "title": "백프레셔",
+            "body": "---\ntype: concept\ntopics: [systems]\nstatus: draft\n---\n# 백프레셔\n\n## Summary\n\n늦춘다.\n```"
+          }
+        ]
+      }
+    },
+    {
+      "output": "@@ wiki/a.md\n---\ntype: tool\ntopics: []\nstatus: stub\n---\n# A\n@@ wiki/b.md\n---\ntype: model\ntopics:\n  - x\n  - y\nstatus: complete\n---\n# B\n\nbody\n",
+      "result": {
+        "ok": true,
+        "pages": [
+          {
+            "rel": "wiki/a.md",
+            "type": "tool",
+            "topics": [],
+            "status": "stub",
+            "title": "A",
+            "body": "---\ntype: tool\ntopics: []\nstatus: stub\n---\n# A"
+          },
+          {
+            "rel": "wiki/b.md",
+            "type": "model",
+            "topics": [],
+            "status": "complete",
+            "title": "B",
+            "body": "---\ntype: model\ntopics:\n  - x\n  - y\nstatus: complete\n---\n# B\n\nbody"
+          }
+        ]
+      }
+    },
+    {
+      "output": "no blocks here",
+      "result": {
+        "ok": false,
+        "reason": "경로가 wiki 케밥 규칙이 아니에요: no blocks here"
+      }
+    },
+    {
+      "output": "@@ wiki/Bad_Slug.md\n---\ntype: concept\ntopics: []\nstatus: draft\n---\n# Bad\n",
+      "result": {
+        "ok": false,
+        "reason": "경로가 wiki 케밥 규칙이 아니에요: wiki/Bad_Slug.md"
+      }
+    },
+    {
+      "output": "@@ wiki/a.md\n---\ntype: unknown\ntopics: []\nstatus: draft\n---\n# A\n",
+      "result": {
+        "ok": false,
+        "reason": "type 이 목록에 없어요 (wiki/a.md): unknown"
+      }
+    },
+    {
+      "output": "@@ wiki/a.md\n---\ntype: concept\ntopics: []\nstatus: weird\n---\n# A\n",
+      "result": {
+        "ok": false,
+        "reason": "status 가 목록에 없어요 (wiki/a.md): weird"
+      }
+    },
+    {
+      "output": "@@ wiki/a.md\n---\ntype: concept\ntopics: []\nstatus: draft\n---\nno title line\n",
+      "result": {
+        "ok": false,
+        "reason": "H1 제목이 없어요 (wiki/a.md)"
+      }
+    },
+    {
+      "output": "@@ wiki/a.md\nno frontmatter\n# A",
+      "result": {
+        "ok": false,
+        "reason": "type 이 목록에 없어요 (wiki/a.md): (없음)"
+      }
+    },
+    {
+      "output": "@@ raw/a.md\n---\ntype: concept\ntopics: []\nstatus: draft\n---\n# A\n",
+      "result": {
+        "ok": false,
+        "reason": "경로가 wiki 케밥 규칙이 아니에요: raw/a.md"
+      }
+    },
+    {
+      "output": "@@ wiki/topics/a.md\n---\ntype: concept\ntopics: []\nstatus: draft\n---\n# A\n",
+      "result": {
+        "ok": false,
+        "reason": "경로가 wiki 케밥 규칙이 아니에요: wiki/topics/a.md"
+      }
+    },
+    {
+      "output": "@@ wiki/a.md\n---\ntype: concept\ntopics: []\nstatus: draft\n---\n# A\n@@ wiki/a.md\n---\ntype: concept\ntopics: []\nstatus: draft\n---\n# A again\n",
+      "result": {
+        "ok": false,
+        "reason": "같은 경로가 두 번 나왔어요: wiki/a.md"
+      }
+    },
+    {
+      "output": "@@ wiki/a\n---\ntype: concept\ntopics: []\nstatus: draft\n---\n# A\n",
+      "result": {
+        "ok": false,
+        "reason": "경로가 wiki 케밥 규칙이 아니에요: wiki/a"
+      }
+    }
+  ],
+  "batchDrafts": [
+    {
+      "output": "## SOURCE 1: a.md\n@@ wiki/a.md\n---\ntype: concept\ntopics: []\nstatus: draft\n---\n# A\n\n## SOURCE 2: b.md\n@@ wiki/b.md\n---\ntype: concept\ntopics: []\nstatus: draft\n---\n# B\n",
+      "expected": 2,
+      "result": {
+        "ok": true,
+        "pagesPerSource": [
+          [
+            {
+              "rel": "wiki/a.md",
+              "type": "concept",
+              "topics": [],
+              "status": "draft",
+              "title": "A",
+              "body": "---\ntype: concept\ntopics: []\nstatus: draft\n---\n# A"
+            }
+          ],
+          [
+            {
+              "rel": "wiki/b.md",
+              "type": "concept",
+              "topics": [],
+              "status": "draft",
+              "title": "B",
+              "body": "---\ntype: concept\ntopics: []\nstatus: draft\n---\n# B"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "output": "## SOURCE 1: a.md\n\n## SOURCE 2: b.md\n@@ wiki/b.md\n---\ntype: concept\ntopics: []\nstatus: draft\n---\n# B\n",
+      "expected": 2,
+      "result": {
+        "ok": true,
+        "pagesPerSource": [
+          [],
+          [
+            {
+              "rel": "wiki/b.md",
+              "type": "concept",
+              "topics": [],
+              "status": "draft",
+              "title": "B",
+              "body": "---\ntype: concept\ntopics: []\nstatus: draft\n---\n# B"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "output": "@@ wiki/a.md\n---\ntype: concept\ntopics: []\nstatus: draft\n---\n# A\n",
+      "expected": 1,
+      "result": {
+        "ok": false,
+        "reason": "출력에 `## SOURCE n` 섹션이 없어요"
+      }
+    },
+    {
+      "output": "## SOURCE 1: a\n## SOURCE 1: a\n",
+      "expected": 1,
+      "result": {
+        "ok": false,
+        "reason": "SOURCE 섹션이 두 번 나왔어요: 1"
+      }
+    },
+    {
+      "output": "## SOURCE 1: a\n",
+      "expected": 2,
+      "result": {
+        "ok": false,
+        "reason": "SOURCE 섹션이 빠졌어요: 2"
+      }
+    },
+    {
+      "output": "## SOURCE 1: a\n## SOURCE 3: c\n",
+      "expected": 2,
+      "result": {
+        "ok": false,
+        "reason": "SOURCE 섹션이 빠졌어요: 2"
+      }
+    },
+    {
+      "output": "## SOURCE 1: a\n## SOURCE 2: b\n## SOURCE 3: c\n",
+      "expected": 2,
+      "result": {
+        "ok": false,
+        "reason": "SOURCE 섹션이 2개가 아니에요: 3개"
+      }
+    },
+    {
+      "output": "## SOURCE 2: b\n@@ wiki/b.md\n---\ntype: concept\ntopics: []\nstatus: draft\n---\n# B\n## SOURCE 1: a\n@@ wiki/a.md\n---\ntype: concept\ntopics: []\nstatus: draft\n---\n# A\n",
+      "expected": 2,
+      "result": {
+        "ok": true,
+        "pagesPerSource": [
+          [],
+          [
+            {
+              "rel": "wiki/b.md",
+              "type": "concept",
+              "topics": [],
+              "status": "draft",
+              "title": "B",
+              "body": "---\ntype: concept\ntopics: []\nstatus: draft\n---\n# B\n## SOURCE 1: a"
+            },
+            {
+              "rel": "wiki/a.md",
+              "type": "concept",
+              "topics": [],
+              "status": "draft",
+              "title": "A",
+              "body": "---\ntype: concept\ntopics: []\nstatus: draft\n---\n# A"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "output": "## SOURCE 1: a\n@@ wiki/same.md\n---\ntype: concept\ntopics: []\nstatus: draft\n---\n# S\n## SOURCE 2: b\n@@ wiki/same.md\n---\ntype: concept\ntopics: []\nstatus: draft\n---\n# S2\n",
+      "expected": 2,
+      "result": {
+        "ok": false,
+        "reason": "같은 경로가 다른 소스에 두 번 나왔어요: wiki/same.md (SOURCE 1, 2)"
+      }
+    },
+    {
+      "output": "## SOURCE 1: a\nno blocks",
+      "expected": 1,
+      "result": {
+        "ok": false,
+        "reason": "경로가 wiki 케밥 규칙이 아니에요: no blocks"
+      }
+    }
+  ]
+}

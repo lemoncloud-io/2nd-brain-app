@@ -73,4 +73,12 @@ impl CommandError {
     pub fn bare(code: ErrorCode) -> Self {
         Self::new(code, "")
     }
+
+    /// 렌더러가 읽는 code 이름(kebab) — 다른 결과 모양에 실을 때
+    pub fn code_name(&self) -> String {
+        serde_json::to_value(self.code)
+            .ok()
+            .and_then(|v| v.as_str().map(String::from))
+            .unwrap_or_default()
+    }
 }

@@ -1,7 +1,9 @@
 //! 앱 전체가 함께 쓰는 상태 — 명령은 런타임에 묶이지 않게 `State<AppState>` 만 받는다
 //! (이벤트도 여기 든 `emit` 으로 보낸다 — 테스트는 mock runtime 으로 같은 명령을 부른다). ui-hangul-ignore: 주석
 
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
@@ -9,9 +11,11 @@ use doki_cli::EngineKind;
 use doki_cli::install::Installer;
 use doki_cli::resolve::Env;
 use doki_cli::usage::{ClaudeCredentials, UsageReader, UsageSource};
+use doki_engine::oneshot::OneShot;
 use doki_git::Git;
+use doki_ingest::queue::QueueStore;
 use doki_settings::{Language, Settings, SettingsStore, Theme};
-use doki_vault::{VaultWatcher, WatchOpts};
+use doki_vault::{EditLock, VaultWatcher, WatchOpts};
 use doki_wiki::PageCache;
 use serde::Serialize;
 use specta::Type;
@@ -85,6 +89,61 @@ struct OpenVault {
     _watcher: VaultWatcher,
 }
 
+/// 보관함마다 그 보관함을 쓰는 일(위키화·확정·노트 쓰기) — 서로 배타다(Electron 판 `vault-activity.ts`)
+type Activity = Arc<Mutex<HashMap<PathBuf, EditLock>>>;
+
+/// 보관함을 쓰는 일 하나 — 놓으면 칸을 비우고 진행 표시를 다시 알린다
+pub struct ActivityGuard<'a> {
+    state: &'a AppState,
+    dir: PathBuf,
+    kind: EditLock,
+}
+
+impl Drop for ActivityGuard<'_> {
+    fn drop(&mut self) {
+        let mut active = lock(&self.state.activity);
+        if active.get(&self.dir) == Some(&self.kind) {
+            active.remove(&self.dir);
+            if self.kind == EditLock::Ingest {
+                lock(&self.state.ingest_runs).remove(&self.dir);
+            }
+        }
+        // 잠금 안에서 알린다 — 시작·끝이 겹쳐도 마지막 알림이 지금 상태다
+        self.state.notify_activity(&active, &self.dir);
+    }
+}
+
+/// 도는 위키화 하나 — 실행마다 새로 만든다(다른 보관함·다음 실행이 이 취소를 지우지 않게).
+/// 엔진을 만들기 전(CLI 확인 중)에 온 취소도 놓치지 않는다
+#[derive(Default)]
+pub struct IngestRun {
+    canceled: AtomicBool,
+    running: Mutex<Option<Arc<OneShot>>>,
+}
+
+impl IngestRun {
+    pub fn cancel(&self) {
+        self.canceled.store(true, Ordering::SeqCst);
+        if let Some(running) = lock(&self.running).as_ref() {
+            running.cancel();
+        }
+    }
+
+    pub fn is_canceled(&self) -> bool {
+        self.canceled.load(Ordering::SeqCst)
+    }
+
+    /// 지금 도는 초안 엔진 — 취소가 이것을 끊는다
+    pub fn set_running(&self, running: Option<Arc<OneShot>>) {
+        *lock(&self.running) = running;
+    }
+}
+
+/// 잠금은 데이터의 일관성을 깨는 도중에 패닉하지 않는다 — 다른 명령이 패닉했어도 이어서 쓴다
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
 /// 감시 묶음 간격(Electron 판 300ms)
 const WATCH_DEBOUNCE: Duration = Duration::from_millis(300);
 
@@ -115,6 +174,12 @@ pub struct AppState {
     install_commands: Vec<(EngineKind, String)>,
     /// 계정 사용량 — 캐시와 겹친 요청 합치기가 이 안에 있다
     usage: UsageReader,
+    /// 보관함을 쓰는 일 — 편집 저장·클리핑·감시가 같은 값을 본다
+    activity: Activity,
+    /// 도는 위키화 — 보관함마다 하나(활동 칸과 같은 잠금 아래에서 만들고 지운다)
+    ingest_runs: Mutex<HashMap<PathBuf, Arc<IngestRun>>>,
+    /// 마지막 위키화의 항목별 상태(`<앱 데이터>/ingest-queue`)
+    ingest_queue: QueueStore,
 }
 
 /// e2e 가 설치 명령을 가짜 설치기로 바꾸는 환경 변수 접두(환경을 쥔 쪽은 이미 무엇이든 실행한다)
@@ -137,6 +202,7 @@ impl AppState {
         info: AppInfo,
         emit: impl Fn(&str, serde_json::Value) + Send + Sync + 'static,
     ) -> Self {
+        let ingest_queue = QueueStore::new(settings.dir());
         Self {
             settings,
             settings_lock: Mutex::new(()),
@@ -153,6 +219,9 @@ impl AppState {
             installer: Installer::new(),
             install_commands: Vec::new(),
             usage: UsageReader::new(Arc::new(claude_credentials(&Env::new()))),
+            activity: Activity::default(),
+            ingest_runs: Mutex::default(),
+            ingest_queue,
         }
         .with_base_env(std::env::vars().collect())
     }
@@ -184,6 +253,80 @@ impl AppState {
 
     pub fn usage(&self) -> &UsageReader {
         &self.usage
+    }
+
+    /// 이 보관함의 위키화를 끊는다 — 돌고 있지 않으면 아무것도 하지 않는다
+    pub fn cancel_ingest(&self, dir: &Path) {
+        let run = lock(&self.ingest_runs).get(dir).cloned();
+        if let Some(run) = run {
+            run.cancel();
+        }
+    }
+
+    /// 앱 종료 — 어느 보관함 일인지 묻지 않고 끊는다
+    pub fn cancel_all_ingests(&self) {
+        let runs: Vec<Arc<IngestRun>> = lock(&self.ingest_runs).values().cloned().collect();
+        for run in runs {
+            run.cancel();
+        }
+    }
+
+    /// 위키화를 시작한다 — 칸을 잡는 것과 실행을 등록하는 것이 한 임계 구역이라 그 사이 취소를 잃지 않는다
+    pub fn begin_ingest(
+        &self,
+        dir: &Path,
+    ) -> Result<(ActivityGuard<'_>, Arc<IngestRun>), EditLock> {
+        let run = Arc::new(IngestRun::default());
+        let guard = self.claim(dir, EditLock::Ingest, || {
+            lock(&self.ingest_runs).insert(dir.to_path_buf(), Arc::clone(&run));
+        })?;
+        Ok((guard, run))
+    }
+
+    pub fn ingest_queue(&self) -> &QueueStore {
+        &self.ingest_queue
+    }
+
+    /// 보관함을 쓰는 일을 시작한다 — 같은 보관함에서 다른 일이 돌면 그 일
+    pub fn begin_activity(
+        &self,
+        dir: &Path,
+        kind: EditLock,
+    ) -> Result<ActivityGuard<'_>, EditLock> {
+        self.claim(dir, kind, || {})
+    }
+
+    /// 칸을 잡고 같은 잠금 아래에서 `also` 를 한다. 잠금 순서는 activity → ingest_runs 하나뿐이다
+    fn claim(
+        &self,
+        dir: &Path,
+        kind: EditLock,
+        also: impl FnOnce(),
+    ) -> Result<ActivityGuard<'_>, EditLock> {
+        let mut active = lock(&self.activity);
+        if let Some(holder) = active.get(dir) {
+            return Err(*holder);
+        }
+        active.insert(dir.to_path_buf(), kind);
+        also();
+        self.notify_activity(&active, dir);
+        drop(active);
+        Ok(ActivityGuard {
+            state: self,
+            dir: dir.to_path_buf(),
+            kind,
+        })
+    }
+
+    /// 이 보관함을 쓰는 일 — 없으면 None
+    pub fn activity_holder(&self, dir: &Path) -> Option<EditLock> {
+        lock(&self.activity).get(dir).copied()
+    }
+
+    /// 진행 표시(위키화·확정 중인가)를 알린다 — 옛 판 `activity:changed`. 활동 잠금을 쥔 채 부른다
+    fn notify_activity(&self, active: &HashMap<PathBuf, EditLock>, dir: &Path) {
+        let busy = matches!(active.get(dir), Some(EditLock::Ingest | EditLock::Finalize));
+        self.emit(crate::events::ACTIVITY_CHANGED, busy);
     }
 
     pub fn install_command(&self, engine: EngineKind) -> Option<(String, Vec<String>)> {
@@ -317,8 +460,19 @@ impl AppState {
         {
             return;
         }
+        // 다른 보관함으로 옮긴다 — 옛 보관함의 위키화는 끊고 그 기록은 치운다(옛 판 cancelIngestForVaultSwitch)
+        if let Some(old) = slot.as_ref().map(|open| open.dir.clone())
+            && old != dir
+        {
+            self.cancel_ingest(&old);
+            if let Err(err) = self.ingest_queue.clear(&old) {
+                eprintln!("[doki] could not clear the ingest record: {err}");
+            }
+        }
         let emit = self.emit.clone();
         let on_error = self.emit.clone();
+        let activity = Arc::clone(&self.activity);
+        let held = dir.to_path_buf();
         let watcher = doki_vault::watch_vault(
             dir,
             WatchOpts {
@@ -330,8 +484,8 @@ impl AppState {
                 on_error: Box::new(move || {
                     on_error(crate::events::WIKI_CHANGED, serde_json::json!([]));
                 }),
-                // 위키화·확정 hold 는 그 슬라이스(s13)가 꽂는다
-                is_held: Box::new(|| false),
+                // 위키화·확정·노트 쓰기 중 바뀐 파일은 그 일이 끝나고 알린다
+                is_held: Box::new(move || lock(&activity).contains_key(&held)),
             },
         );
         *slot = Some(OpenVault {

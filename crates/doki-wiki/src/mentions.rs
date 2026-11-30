@@ -60,6 +60,19 @@ fn mask_line(line: &str) -> String {
     mask(&line, &MASK_URL_RE)
 }
 
+/// 같은 바이트 수의 빈칸으로 가린다 — 가린 줄에서 찾은 자리를 원문 줄에 그대로 쓸 수 있다
+fn mask_bytes(line: &str, re: &Regex) -> String {
+    re.replace_all(line, |caps: &regex::Captures<'_>| " ".repeat(caps[0].len()))
+        .into_owned()
+}
+
+fn mask_line_bytes(line: &str) -> String {
+    let line = mask_bytes(line, &WIKILINK_RE);
+    let line = mask_bytes(&line, &MASK_CODE_RE);
+    let line = mask_bytes(&line, &MASK_MD_LINK_RE);
+    mask_bytes(&line, &MASK_URL_RE)
+}
+
 struct Term {
     term: String,
     re: Regex,
@@ -84,17 +97,22 @@ impl Term {
 
     /// 옛 판 `(?<![A-Za-z0-9])term(?![A-Za-z0-9])` — Rust regex 에 둘러보기가 없어 맞은 자리마다 앞뒤를 본다
     fn found_in(&self, text: &str) -> bool {
+        self.find_in(text).is_some()
+    }
+
+    /// 첫 자리(바이트 범위)
+    fn find_in(&self, text: &str) -> Option<(usize, usize)> {
         let mut from = 0;
         while let Some(m) = self.re.find_at(text, from) {
             let before = text[..m.start()].chars().next_back();
             let after = text[m.end()..].chars().next();
             if !(self.lead && ascii_word(before)) && !(self.tail && ascii_word(after)) {
-                return true;
+                return Some((m.start(), m.end()));
             }
             // 겹치는 다음 후보도 본다 — 한 글자만 넘긴다
             from = m.start() + text[m.start()..].chars().next().map_or(1, char::len_utf8);
         }
-        false
+        None
     }
 }
 
@@ -165,6 +183,30 @@ pub fn unlinked_mentions(
         }
     }
     out
+}
+
+/// 본문 `line_in_body` 줄의 첫 언급을 링크로 바꾼 글(Electron 판 `linkMention`) — 보이는 글이 대상과 같으면 `[[보이는 글]]`,
+/// 다르면 `[[대상|보이는 글]]`. `body_offset` = 속성 블록 바이트 길이. 그 줄에 언급이 없으면 None
+pub fn link_mention(
+    text: &str,
+    body_offset: usize,
+    line_in_body: usize,
+    term: &str,
+    link_target: &str,
+) -> Option<String> {
+    let (head, body) = text.split_at(body_offset.min(text.len()));
+    let mut lines: Vec<String> = body.split('\n').map(str::to_string).collect();
+    let line = lines.get(line_in_body)?;
+    let (start, end) = Term::new(term)?.find_in(&mask_line_bytes(line))?;
+    let shown = &line[start..end];
+    let link = if shown.to_lowercase() == link_target.to_lowercase() {
+        format!("[[{shown}]]")
+    } else {
+        format!("[[{link_target}|{shown}]]")
+    };
+    let next = format!("{}{link}{}", &line[..start], &line[end..]);
+    lines[line_in_body] = next;
+    Some(format!("{head}{}", lines.join("\n")))
 }
 
 #[cfg(test)]

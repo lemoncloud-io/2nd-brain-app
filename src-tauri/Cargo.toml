@@ -21,6 +21,7 @@ tauri-build = { version = "2.6", features = [] }
 doki-cli = { path = "../crates/doki-cli" }
 doki-engine = { path = "../crates/doki-engine" }
 doki-git = { path = "../crates/doki-git" }
+doki-ingest = { path = "../crates/doki-ingest" }
 doki-settings = { path = "../crates/doki-settings" }
 doki-vault = { path = "../crates/doki-vault" }
 doki-verify = { path = "../crates/doki-verify" }

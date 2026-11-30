@@ -1,0 +1,544 @@
+//! 위키화 조립(결정론, Electron 판 `assemble.ts`) — AI 초안을 볼트에 쓴다. 판단이 필요 없는 일만 한다:
+//! 페이지 쓰기·기존 노트 링크·토픽 페이지·INDEX·TOPIC_MAP·run-log·결과 커밋. 본문에는 손대지 않는다.
+//! ui-hangul-ignore: 볼트에 남는 run-log·탈락 사유 문구
+
+use std::fs;
+use std::path::Path;
+use std::sync::LazyLock;
+use std::time::Instant;
+
+use doki_git::Git;
+use doki_wiki::{
+    MentionDoc, PageCache, frontmatter_length, link_mention, list_docs, mention_terms,
+    unlinked_mentions,
+};
+use regex::Regex;
+use yaml_rust2::Yaml;
+
+use crate::draft::DraftPage;
+use crate::prepare::{PreparedClipping, frontmatter_yaml};
+use crate::{Fallible, read_rel};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PageKind {
+    Created,
+    Updated,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AssembledPage {
+    pub rel: String,
+    pub kind: PageKind,
+    pub title: String,
+    pub topics: Vec<String>,
+}
+
+/// 클리핑 하나의 초안 — `updatable` 은 덮어써도 되는 기존 경로
+#[derive(Debug, Clone)]
+pub struct Draft {
+    pub clipping: PreparedClipping,
+    pub pages: Vec<DraftPage>,
+    pub updatable: Vec<String>,
+}
+
+/// 구간 계측 — 파이프라인이 재고 run-log 에 적는다(ms·UTF-16 문자·호출 횟수)
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct IngestMeasure {
+    pub prompt_chars: u64,
+    pub draft_calls: u32,
+    pub prepare_ms: u64,
+    pub draft_ms: u64,
+    pub assemble_ms: u64,
+}
+
+pub struct AssembleInput<'a> {
+    pub vault: &'a Path,
+    pub date: &'a str,
+    pub author_slug: &'a str,
+    pub drafts: &'a [Draft],
+    pub measure: Option<IngestMeasure>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AssembleResult {
+    pub pages: Vec<AssembledPage>,
+    pub skipped: Vec<(String, String)>,
+    pub topics: Vec<String>,
+    pub run_log_rel: String,
+}
+
+/// ms → "28.6초"
+fn sec(ms: u64) -> String {
+    format!("{:.1}초", ms as f64 / 1000.0)
+}
+
+/// 12345 → "12,345"(ko-KR 자릿수 묶음)
+fn grouped(n: u64) -> String {
+    let digits = n.to_string();
+    let mut out = String::new();
+    for (i, c) in digits.chars().enumerate() {
+        if i > 0 && (digits.len() - i).is_multiple_of(3) {
+            out.push(',');
+        }
+        out.push(c);
+    }
+    out
+}
+
+fn write_rel(vault: &Path, rel: &str, text: &str) -> Fallible<()> {
+    let path = vault.join(rel);
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent)?;
+    }
+    fs::write(path, text)?;
+    Ok(())
+}
+
+/// 멀티바이트를 자르지 않는 바이트 상한
+fn cut_bytes(s: &str, max: usize) -> &str {
+    if s.len() <= max {
+        return s;
+    }
+    let mut end = max;
+    while !s.is_char_boundary(end) {
+        end -= 1;
+    }
+    &s[..end]
+}
+
+fn body_of_page(page: &DraftPage) -> &str {
+    crate::prepare::body_of(&page.body)
+}
+
+/// 옛 판 `String(x)` — YAML 값을 글로
+fn yaml_text(value: &Yaml) -> String {
+    match value {
+        Yaml::String(s) | Yaml::Real(s) => s.clone(),
+        Yaml::Integer(i) => i.to_string(),
+        Yaml::Boolean(b) => b.to_string(),
+        Yaml::Array(items) => items.iter().map(yaml_text).collect::<Vec<_>>().join(","),
+        Yaml::Hash(_) => "[object Object]".into(),
+        _ => "null".into(),
+    }
+}
+
+/// 기존 sources — YAML 로 읽는다(정규식으로는 들여쓰기 변형을 놓쳐 출처를 날린다)
+fn existing_sources(vault: &Path, rel: &str) -> Vec<String> {
+    let Some(text) = read_rel(vault, rel) else {
+        return Vec::new();
+    };
+    let Some(Yaml::Hash(map)) = frontmatter_yaml(&text) else {
+        return Vec::new();
+    };
+    match map.get(&Yaml::String("sources".into())) {
+        Some(Yaml::Array(items)) => items.iter().map(yaml_text).collect(),
+        _ => Vec::new(),
+    }
+}
+
+static CREATED_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r#"(?m)^created:\s*["']?(.*?)["']?\s*$"#).expect("created pattern")
+});
+
+fn existing_created(vault: &Path, rel: &str, date: &str) -> String {
+    let text = read_rel(vault, rel).unwrap_or_default();
+    let value = CREATED_RE
+        .captures(&text)
+        .map(|c| c[1].trim().to_string())
+        .unwrap_or_default();
+    if value.is_empty() || value == "{{date}}" {
+        date.to_string()
+    } else {
+        value
+    }
+}
+
+fn frontmatter(
+    kind: &str,
+    topics: &[String],
+    status: &str,
+    sources: &[String],
+    created: &str,
+    updated: &str,
+) -> String {
+    let mut lines = vec![
+        "---".to_string(),
+        format!("type: {kind}"),
+        format!("topics: [{}]", topics.join(", ")),
+        format!("status: {status}"),
+        "sources:".to_string(),
+    ];
+    lines.extend(sources.iter().map(|s| format!("  - \"{s}\"")));
+    lines.push(format!("created: \"{created}\""));
+    lines.push(format!("updated: \"{updated}\""));
+    lines.push("---".to_string());
+    lines.join("\n")
+}
+
+/// 따옴표 칸에 넣는 제목 — `"` 는 YAML 을 깨서 `'` 로
+fn quote_title(title: &str) -> String {
+    title.replace('"', "'")
+}
+
+fn link_line(slug: &str, title: &str) -> String {
+    format!("- \"[[{slug}|{}]]\"", quote_title(title))
+}
+
+static PLACEHOLDER_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"_No (topics|compiled wiki articles) yet\._").expect("placeholder")
+});
+static HEADING2_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^##\s").expect("h2"));
+
+fn trim_end_newlines(s: &str) -> &str {
+    s.trim_end_matches('\n')
+}
+
+/// 목록 섹션에 링크 추가 — 자리표시면 바꾸고, 이미 있으면 그대로
+fn append_link(text: &str, section: &str, line: &str, slug: &str) -> String {
+    let lines: Vec<&str> = text.split('\n').collect();
+    let Some(head) = lines.iter().position(|l| l.trim() == section) else {
+        return format!("{}\n\n{section}\n\n{line}\n", trim_end_newlines(text));
+    };
+    let end = (head + 1..lines.len())
+        .find(|&i| HEADING2_RE.is_match(lines[i].trim()))
+        .unwrap_or(lines.len());
+    let section_text = lines[head + 1..end].join("\n");
+    // `[[herdr` 가 `[[herdr-x` 에 걸리지 않게 경계까지 본다
+    let present = Regex::new(&format!(r"\[\[{}(?:\]\]|[|#])", regex::escape(slug)))
+        .is_ok_and(|re| re.is_match(&section_text));
+    if present {
+        return text.to_string();
+    }
+    let body = if PLACEHOLDER_RE.is_match(&section_text) {
+        PLACEHOLDER_RE
+            .replace(&section_text, regex::NoExpand(line))
+            .into_owned()
+    } else {
+        format!("{}\n{line}", trim_end_newlines(&section_text))
+    };
+    let mut out: Vec<String> = lines[..=head].iter().map(|s| (*s).to_string()).collect();
+    out.push(body);
+    out.extend(lines[end..].iter().map(|s| (*s).to_string()));
+    out.join("\n")
+}
+
+fn ensure_topic_page(vault: &Path, slug: &str) -> Fallible<bool> {
+    let rel = format!("wiki/topics/{slug}.md");
+    if vault.join(&rel).exists() {
+        return Ok(false);
+    }
+    let text = [
+        "---",
+        "type: topic",
+        "up:",
+        "---",
+        "",
+        &format!("# {slug}"),
+        "",
+        "## Related Notes",
+        "",
+        "-",
+    ]
+    .join("\n");
+    write_rel(vault, &rel, &format!("{text}\n"))?;
+    Ok(true)
+}
+
+/// 이번 페이지들에 기존 노트 링크를 건다 — 본문에 이름이 있으면 첫 언급만 `[[slug|이름]]`.
+/// 짧은 이름(3자 이하)은 흔한 말과 겹쳐 건너뛴다
+pub fn autolink_pages(vault: &Path, rels: &[String]) -> Fallible<usize> {
+    let cache = PageCache::default();
+    let targets: Vec<(String, String, String)> = list_docs(&cache, vault)?
+        .into_iter()
+        .filter(|d| d.page.rel.starts_with("wiki/"))
+        .filter(|d| {
+            mention_terms(&d.page.title, &d.page.slug)
+                .iter()
+                .any(|t| t.chars().count() >= 4)
+        })
+        .map(|d| (d.page.rel, d.page.title, d.page.slug))
+        .collect();
+    let mut applied = 0;
+    for rel in rels {
+        let Some(mut text) = read_rel(vault, rel) else {
+            continue;
+        };
+        let offset = frontmatter_length(&text);
+        for (target_rel, title, slug) in &targets {
+            if target_rel == rel {
+                continue;
+            }
+            let body = text[offset..].to_string();
+            let doc = MentionDoc {
+                rel,
+                title: "",
+                body: &body,
+            };
+            let found = unlinked_mentions(target_rel, title, slug, std::slice::from_ref(&doc), 1);
+            let Some(first) = found.first() else { continue };
+            if first.term.chars().count() < 4 {
+                continue;
+            }
+            if let Some(next) = link_mention(&text, offset, first.line as usize, &first.term, slug)
+                && next != text
+            {
+                text = next;
+                applied += 1;
+            }
+        }
+        write_rel(vault, rel, &text)?;
+    }
+    Ok(applied)
+}
+
+fn slug_of(rel: &str) -> String {
+    let s = rel.strip_prefix("wiki/").unwrap_or(rel);
+    if s.to_lowercase().ends_with(".md") {
+        s[..s.len() - 3].to_string()
+    } else {
+        s.to_string()
+    }
+}
+
+pub fn assemble_pipeline(git: &Git, input: &AssembleInput<'_>) -> Fallible<AssembleResult> {
+    let started = Instant::now();
+    let vault = input.vault;
+    let date = input.date;
+    let mut pages: Vec<AssembledPage> = Vec::new();
+    let mut skipped: Vec<(String, String)> = Vec::new();
+    // 옛 판 Set — 넣은 순서
+    let mut topics: Vec<String> = Vec::new();
+
+    for draft in input.drafts {
+        let raw_ref = format!("raw/{}", draft.clipping.raw_name);
+        for page in &draft.pages {
+            let prev = read_rel(vault, &page.rel);
+            // 남의 파일을 AI 출력으로 덮지 않는다 — 갱신 대상이 아니면 탈락으로 남긴다
+            if prev.is_some() && !draft.updatable.contains(&page.rel) {
+                skipped.push((
+                    page.rel.clone(),
+                    "이미 있는 페이지라 건드리지 않았어요".into(),
+                ));
+                continue;
+            }
+            let mut sources = existing_sources(vault, &page.rel);
+            if !sources.contains(&raw_ref) {
+                sources.push(raw_ref.clone());
+            }
+            if let Some(source) = &draft.clipping.source
+                && !sources.contains(source)
+            {
+                sources.push(source.clone());
+            }
+            let fm = frontmatter(
+                &page.kind,
+                &page.topics,
+                &page.status,
+                &sources,
+                &existing_created(vault, &page.rel, date),
+                date,
+            );
+            write_rel(
+                vault,
+                &page.rel,
+                &format!("{fm}\n\n{}\n", body_of_page(page).trim_end()),
+            )?;
+            pages.push(AssembledPage {
+                rel: page.rel.clone(),
+                kind: if prev.is_none() {
+                    PageKind::Created
+                } else {
+                    PageKind::Updated
+                },
+                title: page.title.clone(),
+                topics: page.topics.clone(),
+            });
+            for t in &page.topics {
+                if !topics.contains(t) {
+                    topics.push(t.clone());
+                }
+            }
+        }
+    }
+
+    // 새로 쓴 뒤 전체 목록 기준으로 한 번
+    autolink_pages(
+        vault,
+        &pages.iter().map(|p| p.rel.clone()).collect::<Vec<_>>(),
+    )?;
+
+    for slug in &topics {
+        ensure_topic_page(vault, slug)?;
+        let rel = format!("wiki/topics/{slug}.md");
+        for page in pages.iter().filter(|p| p.topics.contains(slug)) {
+            let page_slug = slug_of(&page.rel);
+            let current = read_rel(vault, &rel).unwrap_or_default();
+            if !current.contains(&format!("[[{page_slug}")) {
+                let next = append_link(
+                    &current,
+                    "## Related Notes",
+                    &link_line(&page_slug, &page.title),
+                    &page_slug,
+                );
+                write_rel(vault, &rel, &next)?;
+            }
+        }
+    }
+
+    let mut index = read_rel(vault, "wiki/INDEX.md").unwrap_or_default();
+    for page in &pages {
+        let slug = slug_of(&page.rel);
+        index = append_link(&index, "## Articles", &link_line(&slug, &page.title), &slug);
+    }
+    for slug in &topics {
+        let target = format!("topics/{slug}");
+        index = append_link(&index, "## Topics", &link_line(&target, slug), &target);
+    }
+    write_rel(vault, "wiki/INDEX.md", &index)?;
+    let mut map = read_rel(vault, "wiki/TOPIC_MAP.md").unwrap_or_default();
+    for slug in &topics {
+        let target = format!("topics/{slug}");
+        map = append_link(&map, "## Root Topics", &link_line(&target, slug), &target);
+    }
+    write_rel(vault, "wiki/TOPIC_MAP.md", &map)?;
+
+    // run-log
+    let processed = input.drafts.len();
+    let created = pages.iter().filter(|p| p.kind == PageKind::Created).count();
+    let updated = pages.iter().filter(|p| p.kind == PageKind::Updated).count();
+    let summary_full = format!("위키 초안: 자료 {processed}개 → 새 {created}·갱신 {updated}");
+    let summary = cut_bytes(&summary_full, 200);
+    let author = input.author_slug;
+    let mut run_log_rel = format!("outputs/runs/{date}-ingest-{author}.md");
+    let mut n = 2;
+    while vault.join(&run_log_rel).exists() {
+        run_log_rel = format!("outputs/runs/{date}-ingest-{author}-{n}.md");
+        n += 1;
+    }
+    let notes: Vec<String> = pages
+        .iter()
+        .map(|p| format!("\"[[{}|{}]]\"", slug_of(&p.rel), quote_title(&p.title)))
+        .collect();
+    let sources: Vec<String> = input
+        .drafts
+        .iter()
+        .map(|d| {
+            let s = d
+                .clipping
+                .source
+                .clone()
+                .unwrap_or_else(|| format!("raw/{}", d.clipping.raw_name));
+            format!("\"{s}\"")
+        })
+        .collect();
+    let measured = input.measure.map(|m| IngestMeasure {
+        assemble_ms: u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX),
+        ..m
+    });
+    let mut lines: Vec<String> = vec![
+        "---".into(),
+        "type: run-log".into(),
+        "kind: ingest".into(),
+        format!("run_date: \"{date}\""),
+        format!("author: {author}"),
+        format!("summary: \"{summary}\""),
+        "pr:".into(),
+        format!("processed: {processed}"),
+        format!("new_notes: {created}"),
+        format!("updated_notes: {updated}"),
+        "tags: []".into(),
+        "sources:".into(),
+    ];
+    lines.extend(sources.iter().map(|s| format!("  - {s}")));
+    lines.push("notes:".into());
+    lines.extend(notes.iter().map(|n| format!("  - {n}")));
+    lines.extend([
+        "---".into(),
+        String::new(),
+        format!("# {date} ingest"),
+        String::new(),
+        "## Summary".into(),
+        String::new(),
+        summary.to_string(),
+        String::new(),
+        "## Details".into(),
+        String::new(),
+    ]);
+    for d in input.drafts {
+        let rels = d
+            .pages
+            .iter()
+            .map(|p| p.rel.as_str())
+            .collect::<Vec<_>>()
+            .join(", ");
+        let shown = if rels.is_empty() {
+            "초안 없음".to_string()
+        } else {
+            rels
+        };
+        lines.push(format!("- {}: {shown}", d.clipping.raw_name));
+    }
+    if let Some(m) = measured {
+        lines.push(format!(
+            "- 소요: 준비 {} · 초안 {} · 정리 {}",
+            sec(m.prepare_ms),
+            sec(m.draft_ms),
+            sec(m.assemble_ms)
+        ));
+        lines.push(format!(
+            "- 초안 입력: {}자 (호출 {}회)",
+            grouped(m.prompt_chars),
+            m.draft_calls
+        ));
+    }
+    lines.extend([String::new(), "## Dropped / Issues".into(), String::new()]);
+    let issues = if skipped.is_empty() {
+        let rec: Vec<String> = input
+            .drafts
+            .iter()
+            .filter_map(|d| {
+                d.clipping
+                    .duplicate_of
+                    .as_ref()
+                    .map(|dup| format!("- 재클리핑: {} (기존 {dup} 갱신)", d.clipping.raw_name))
+            })
+            .collect();
+        if rec.is_empty() {
+            "없음".to_string()
+        } else {
+            rec.join("\n")
+        }
+    } else {
+        skipped
+            .iter()
+            .map(|(rel, reason)| format!("- 탈락: {rel} — {reason}"))
+            .collect::<Vec<_>>()
+            .join("\n")
+    };
+    lines.push(issues);
+    lines.push(String::new());
+    write_rel(vault, &run_log_rel, &lines.join("\n"))?;
+
+    // 넣은 페이지가 없으면 커밋하지 않는다 — 파이프라인이 실패로 돌린다
+    if !pages.is_empty() {
+        let mut slugs: Vec<String> = Vec::new();
+        for p in &pages {
+            let s = slug_of(&p.rel);
+            if !slugs.contains(&s) {
+                slugs.push(s);
+            }
+        }
+        git.run(vault, &["add", "-A", "--", "wiki", "outputs"])?;
+        let message = format!(
+            "feat: ingest {processed} clippings into wiki ({})",
+            slugs.join(", ")
+        );
+        git.run(vault, &["commit", "-q", "-m", &message])?;
+    }
+    Ok(AssembleResult {
+        pages,
+        skipped,
+        topics,
+        run_log_rel,
+    })
+}

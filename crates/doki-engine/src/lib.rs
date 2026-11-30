@@ -25,6 +25,30 @@ pub struct EngineUsage {
     pub context_percent: Option<u32>,
 }
 
+/// 앱이 알리는 단계(엔진이 아니라 앱이 낸다) — 이름은 렌더러 사전이 만든다
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "kebab-case")]
+pub enum Phase {
+    /// 팀 것을 먼저 받는다
+    Sync,
+    /// AI 프로그램 확인
+    Engine,
+    /// AI 작업 시작
+    Write,
+    /// 위키 초안 — 진행 수를 싣는다
+    Draft,
+    /// 초안을 보관함에 정리
+    Assemble,
+}
+
+/// 위키 초안 진행 — 마친 자료 수/전체·지금까지 나온 페이지 초안 수
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
+pub struct PhaseProgress {
+    pub done: u32,
+    pub total: u32,
+    pub pages: u32,
+}
+
 /// 앱(엔진 실행부)이 내는 실패 — 문구는 렌더러 사전이 만든다(Rust 는 화면 말을 갖지 않는다)
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
 #[serde(rename_all = "kebab-case")]
@@ -81,6 +105,11 @@ pub enum EngineEvent {
     Fail {
         reason: FailReason,
         detail: String,
+    },
+    /// 앱이 알리는 단계 전환 — 초안 단계는 진행 수를 싣는다
+    Phase {
+        phase: Phase,
+        progress: Option<PhaseProgress>,
     },
     Done {
         ok: bool,

@@ -19,7 +19,7 @@ pub use docs::{
 };
 pub use graph::{GraphEdge, GraphNode, WikiGraph, build_graph};
 pub use lint::{LINT_EXEMPT, LintFinding, lint_structure};
-pub use mentions::{Mention, MentionDoc, mention_terms, unlinked_mentions};
+pub use mentions::{Mention, MentionDoc, link_mention, mention_terms, unlinked_mentions};
 pub use parse::{
     FrontmatterError, LinkResolver, PageRef, WikiLink, WikiPage, frontmatter_length, load_yaml,
     parse_wiki_page,

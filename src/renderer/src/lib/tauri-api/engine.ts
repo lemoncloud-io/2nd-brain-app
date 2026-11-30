@@ -13,7 +13,8 @@ import {
   type EngineEvent as RustEngineEvent,
   type EngineSettings as RustEngineSettings,
   type EngineStatus as RustEngineStatus,
-  type InstallResult as RustInstallResult
+  type InstallResult as RustInstallResult,
+  type Phase
 } from '../../../../shared/ipc/bindings'
 import { DETAIL_MARK, layeredFailure } from '../../../../shared/engine-failure'
 import type { EngineSettings } from '../../../../shared/engine-settings'
@@ -65,11 +66,35 @@ const orThrow = async <T>(run: () => Promise<T>): Promise<T> => {
   }
 }
 
+/** 앱이 알리는 단계 → 화면 이름 */
+const phaseLabel = (phase: Phase): string => {
+  const t = getT().ingestMain
+  switch (phase) {
+    case 'sync':
+      return t.phaseSync
+    case 'engine':
+      return t.phaseEngine
+    case 'write':
+      return t.phaseWrite
+    case 'draft':
+      return t.phaseDraft
+    case 'assemble':
+      return t.phaseAssemble
+  }
+}
+
 /**
  * 원샷·채팅 진행 이벤트 → AppApi 모양. 실패 종류는 사전 문장으로 — engine 은 옛 판처럼
  * "사용자 문장 + 칸막이 + 원문"(layeredFailure), 결과 없이 끝남은 문장 + 접은 원문
  */
 export const toEngineEvent = (e: RustEngineEvent): EngineEvent => {
+  if (e.type === 'phase') {
+    return {
+      type: 'phase',
+      label: phaseLabel(e.phase),
+      ...(e.progress ? { progress: e.progress } : {})
+    }
+  }
   if (e.type !== 'fail') return e as EngineEvent
   const t = getT().engineMain
   switch (e.reason) {
