@@ -241,6 +241,8 @@ pub struct AppState {
     chat: Arc<ChatService>,
     /// 대화마다 켜 둔 AI 프로그램(최대 3개·10분 쉬면 끔)
     chat_sessions: ChatSessions,
+    /// 앱에 실린 보관함 MCP 서버 실행 파일(`doki-mcp`) — 찾지 못했으면 None(Claude 연결이 "서버 없음" 으로 끝난다)
+    mcp_server: Option<PathBuf>,
 }
 
 /// e2e 가 설치 명령을 가짜 설치기로 바꾸는 환경 변수 접두(환경을 쥔 쪽은 이미 무엇이든 실행한다)
@@ -309,6 +311,7 @@ impl AppState {
             review_items,
             chat,
             chat_sessions,
+            mcp_server: None,
         }
         .with_base_env(std::env::vars().collect())
     }
@@ -454,6 +457,37 @@ impl AppState {
                 format!("{}: {err}", self.settings.file().display()),
             )
         })
+    }
+
+    pub fn with_mcp_server(mut self, server: Option<PathBuf>) -> Self {
+        self.mcp_server = server;
+        self
+    }
+
+    pub fn mcp_server(&self) -> Option<&Path> {
+        self.mcp_server.as_deref()
+    }
+
+    /// 앱 데이터 폴더(설정·대화·스냅샷이 있는 곳)
+    pub fn data_dir(&self) -> &Path {
+        self.settings.dir()
+    }
+
+    /// 엔진 CLI 환경의 바탕 — 홈·APPDATA 등 사용자 PC 자리를 찾을 때
+    pub fn base_env(&self) -> &Env {
+        &self.base_env
+    }
+
+    /// 한 번이라도 Claude 에 연결했으면 고정 자리의 MCP 서버를 이 판으로 바꾼다 — 앱을 옮기거나 업데이트해도 등록이 산다
+    pub fn refresh_mcp_launcher(&self) {
+        let Some(bundled) = self.mcp_server() else {
+            return;
+        };
+        match doki_mcp::register::refresh_launcher(bundled, self.data_dir()) {
+            Ok(true) => eprintln!("[doki] updated the vault MCP server for Claude"),
+            Ok(false) => {}
+            Err(err) => eprintln!("[doki] could not update the vault MCP server: {err:?}"),
+        }
     }
 
     pub fn with_skeleton(mut self, skeleton: Option<PathBuf>) -> Self {

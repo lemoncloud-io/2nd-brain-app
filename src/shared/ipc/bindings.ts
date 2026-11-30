@@ -112,6 +112,7 @@ export const commands = {
 	chatRemove: (conversationId: string, options?: InvokeOptions) => __TAURI_INVOKE<boolean>("chat_remove", { conversationId }, options),
 	clipFile: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<ClipOutcome>("clip_file", { path }, options),
 	clipUrl: (url: string, options?: InvokeOptions) => __TAURI_INVOKE<ClipOutcome>("clip_url", { url }, options),
+	mcpConnect: (target: McpTarget, options?: InvokeOptions) => __TAURI_INVOKE<McpConnectOutcome>("mcp_connect", { target }, options),
 	/**  카드를 통째로 되돌린다 — 기록이 지워졌으면 카드를 "기록 없음" 으로 바꾼다(잠시 막힌 것은 다시 누를 수 있게 그대로) */
 	chatUndoChanges: (conversationId: string, changeId: string, options?: InvokeOptions) => __TAURI_INVOKE<NoteUndoOutcome_Serialize>("chat_undo_changes", { conversationId, changeId }, options),
 	/**  파일 하나의 고친 곳 — 답이 쓴 그대로일 때만 나눈다 */
@@ -807,6 +808,24 @@ export type LoadedChat_Serialize = {
 	messages: ChatMessage_Serialize[],
 	permission: ChatPermissionRequest | null,
 };
+
+export type McpConnectOutcome = 
+/**  `changed` = 설정이 바뀌었다(이미 같은 등록이면 false) */
+{ status: "connected"; target: McpTarget; changed: boolean } | { status: "failed"; reason: McpFailure };
+
+/**  연결하지 못한 이유 */
+export type McpFailure = { kind: "no-vault" } | 
+/**  앱에 MCP 서버 실행 파일이 없다 */
+{ kind: "no-server" } | 
+/**  Claude Code(claude 명령)를 찾지 못했다 */
+{ kind: "no-claude" } | 
+/**  이 OS 에서 Claude 데스크톱 설정 자리를 모른다 */
+{ kind: "no-desktop" } | 
+/**  Claude 설정 파일을 읽지 못했다 — 건드리지 않았다 */
+{ kind: "bad-config"; detail: string } | { kind: "write-failed"; detail: string } | { kind: "cli-failed"; detail: string };
+
+/**  어느 Claude 에 연결할지 */
+export type McpTarget = "claude-code" | "claude-desktop";
 
 export type Mention = {
 	rel: string,

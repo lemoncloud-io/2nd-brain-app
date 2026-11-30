@@ -3,6 +3,7 @@ pub mod chat;
 pub mod clip;
 pub mod engine;
 pub mod ingest;
+pub mod mcp;
 pub mod note;
 pub mod review;
 pub mod settings;
