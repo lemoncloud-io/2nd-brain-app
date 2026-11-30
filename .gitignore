@@ -28,3 +28,7 @@ resources/models/
 
 # playwright-mcp 검증 산출물
 .playwright-mcp/
+
+# Rust 빌드 산출물 · 번들 git(scripts/fetch-git.mjs 가 받는다)
+target/
+src-tauri/resources/git/
