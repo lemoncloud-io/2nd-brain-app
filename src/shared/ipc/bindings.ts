@@ -44,6 +44,14 @@ export const commands = {
 	wikiDocHistory: (rel: string, options?: InvokeOptions) => __TAURI_INVOKE<DocHistory>("wiki_doc_history", { rel }, options),
 	/**  그 버전의 글 — 되돌리기는 화면이 이 글을 `wiki_write_page` 로 저장한다(편집 저장과 같은 확인) */
 	wikiDocAt: (rel: string, rev: string, options?: InvokeOptions) => __TAURI_INVOKE<string>("wiki_doc_at", { rel, rev }, options),
+	/**  `wiki/` 하위 모든 문서 — 경로순, 보관함 파일로 이어지는 링크 표시까지. wiki/ 가 없는 폴더는 빈 목록 */
+	wikiListPages: (options?: InvokeOptions) => __TAURI_INVOKE<WikiListEntry_Serialize[]>("wiki_list_pages", undefined, options),
+	/**  검색·채팅이 보는 문서 루트의 문서 — 경로순 */
+	vaultListDocs: (options?: InvokeOptions) => __TAURI_INVOKE<VaultDocEntry[]>("vault_list_docs", undefined, options),
+	/**  태그 표 — 많이 쓴 순 */
+	wikiListTags: (options?: InvokeOptions) => __TAURI_INVOKE<TagEntry[]>("wiki_list_tags", undefined, options),
+	/**  보관함 검색 — 키워드(BM25, 한글 부분 일치), `#태그` 는 거르개. limit 이 없거나 0 이면 20 */
+	searchWiki: (query: string, limit: number | null, options?: InvokeOptions) => __TAURI_INVOKE<SearchHit[]>("search_wiki", { query, limit }, options),
 };
 
 /* Types */
@@ -132,7 +140,12 @@ export type ErrorCode =
 /**  문서 기록을 읽지 못했다(git 실패) — detail 에 원문 */
 "history-failed" | 
 /**  그 문서의 기록에 없는 버전 */
-"version-missing" | "version-failed";
+"version-missing" | "version-failed" | 
+/**  위키 목록·문서 목록·태그·검색이 보관함 파일을 읽지 못했다(권한) — detail 에 원문 */
+"list-failed" | "docs-failed" | "tags-failed" | "search-failed";
+
+/**  맨 위 속성 블록이 왜 안 읽혔나 — 문구는 화면이 사전으로(이름: 값 모양 아님) 또는 YAML 원문 오류 */
+export type FrontmatterError = { kind: "not-map" } | { kind: "invalid"; message: string };
 
 export type Language = "ko" | "en";
 
@@ -142,6 +155,14 @@ export type Platform = "darwin" | "win32" | "linux";
 export type SavedDoc = {
 	/**  저장한 글의 sha256 — 편집기의 다음 저장 기준 */
 	hash: string,
+};
+
+export type SearchHit = {
+	rel: string,
+	title: string,
+	/**  늘 유한한 값 — specta 가 f64 를 `number | null` 로 내지 않게 number 로 적는다 */
+	score: number,
+	snippet: string,
 };
 
 /**  만들기·보관함으로 쓰기가 안 된 이유 — 문구는 화면이 사전으로 만든다 */
@@ -170,6 +191,12 @@ export type Starter = {
 /**  첫 실행 보관함을 어디에 만들었나 — GitHub 템플릿 길(template·skeleton)은 s19 */
 export type StarterVia = "local";
 
+export type TagEntry = {
+	tag: string,
+	count: number,
+	rels: string[],
+};
+
 export type Theme = "light" | "dark";
 
 /**  `ext` 는 점 포함 소문자(`.md`), 폴더는 빈 문자열. 폴더의 mtime·size 는 0 */
@@ -196,6 +223,12 @@ export type UiPrefs_Deserialize = {
 export type UiPrefs_Serialize = {
 	showFileExtensions: boolean,
 	showChatMeters: boolean,
+};
+
+/**  문서 목록 한 줄 — 본문은 빼고 목록에 필요한 것만(IPC 로 보관함 전체 본문이 건너가지 않게) */
+export type VaultDocEntry = {
+	rel: string,
+	title: string,
 };
 
 /**  full = 뼈대 보관함, generic = Obsidian 같은 아무 폴더(읽기 중심 — 앱이 사용자 파일을 쓰지 않는다) */
@@ -245,4 +278,57 @@ export type VaultStatus_Serialize = {
 	adopted: Adopted | null,
 	/**  방금 첫 실행 보관함을 만들었다 */
 	starter: Starter | null,
+};
+
+export type WikiLink = WikiLink_Serialize | WikiLink_Deserialize;
+
+export type WikiLink_Deserialize = {
+	target: string,
+	heading?: string | null,
+	alias?: string | null,
+	/**  원문 1-based 줄 번호 — 점검이 끊긴 링크를 지목한다 */
+	line?: number | null,
+	/**  위키 페이지는 아니지만 보관함에 있는 파일로 이어진다(`[[projects/x/README]]`) — 목록을 만드는 쪽이 단다 */
+	vaultFile?: boolean | null,
+};
+
+export type WikiLink_Serialize = {
+	target: string,
+	heading?: string,
+	alias?: string,
+	/**  원문 1-based 줄 번호 — 점검이 끊긴 링크를 지목한다 */
+	line?: number,
+	/**  위키 페이지는 아니지만 보관함에 있는 파일로 이어진다(`[[projects/x/README]]`) — 목록을 만드는 쪽이 단다 */
+	vaultFile?: boolean,
+};
+
+/**  위키 목록 한 줄 — 본문은 빼고(IPC 로 보관함 전체 본문이 건너가지 않게) 시각·크기를 더한다 */
+export type WikiListEntry = WikiListEntry_Serialize | WikiListEntry_Deserialize;
+
+/**  위키 목록 한 줄 — 본문은 빼고(IPC 로 보관함 전체 본문이 건너가지 않게) 시각·크기를 더한다 */
+export type WikiListEntry_Deserialize = {
+	rel: string,
+	slug: string,
+	title: string,
+	/**  맨 위 속성 — YAML 값 그대로(JSON). specta 가 serde_json::Value 의 i64 를 거부해 TS 쪽은 unknown 으로 적는다 */
+	frontmatter?: { [key in string]: unknown } | null,
+	frontmatterError?: FrontmatterError | null,
+	links: WikiLink_Deserialize[],
+	/**  늘 유한한 값 — specta 가 f64 를 `number | null` 로 내지 않게 number 로 적는다 */
+	mtimeMs: number,
+	size: number,
+};
+
+/**  위키 목록 한 줄 — 본문은 빼고(IPC 로 보관함 전체 본문이 건너가지 않게) 시각·크기를 더한다 */
+export type WikiListEntry_Serialize = {
+	rel: string,
+	slug: string,
+	title: string,
+	/**  맨 위 속성 — YAML 값 그대로(JSON). specta 가 serde_json::Value 의 i64 를 거부해 TS 쪽은 unknown 으로 적는다 */
+	frontmatter: { [key in string]: unknown } | null,
+	frontmatterError?: FrontmatterError,
+	links: WikiLink_Serialize[],
+	/**  늘 유한한 값 — specta 가 f64 를 `number | null` 로 내지 않게 number 로 적는다 */
+	mtimeMs: number,
+	size: number,
 };

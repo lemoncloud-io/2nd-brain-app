@@ -72,11 +72,19 @@ export const vaultErrorText = (error: unknown): string => {
       return t.wikiMain.versionMissing
     case 'version-failed':
       return `${t.wikiMain.versionFailed}${DETAIL_MARK}${error.detail}`
+    case 'list-failed':
+      return `${t.wikiMain.listFailed}${DETAIL_MARK}${error.detail}`
+    case 'docs-failed':
+      return `${t.wikiMain.docsFailed}${DETAIL_MARK}${error.detail}`
+    case 'tags-failed':
+      return `${t.wikiMain.tagsFailed}${DETAIL_MARK}${error.detail}`
+    case 'search-failed':
+      return `${t.wikiMain.searchFailed}${DETAIL_MARK}${error.detail}`
   }
 }
 
 /** 실패를 AppApi 의 `{ error }` 모양으로 */
-const orError = async <T>(run: () => Promise<T>): Promise<T | { error: string }> => {
+export const orError = async <T>(run: () => Promise<T>): Promise<T | { error: string }> => {
   try {
     return await run()
   } catch (e) {
@@ -174,7 +182,8 @@ export const wikiApi = {
   readWikiPage: (rel) =>
     orError(async () => {
       const { text, hash } = await commands.wikiReadPage(rel)
-      // 파싱은 공유 순수 함수 그대로 — Electron 판 main 이 하던 것을 렌더러가 한다(검색·위키 파싱 이행은 s09)
+      // 파싱은 공유 순수 함수 그대로 — Electron 판 main 이 하던 것을 렌더러가 한다. Rust doki-wiki 도 같은 답을 내지만
+      // (tests/search_parity.rs) 열린 문서 하나는 받은 글로 바로 파싱해 IPC 를 한 번 아낀다
       return { page: parseWikiPage(rel, text), text, hash }
     }),
   writeWikiPage: (rel, text, baseHash) =>

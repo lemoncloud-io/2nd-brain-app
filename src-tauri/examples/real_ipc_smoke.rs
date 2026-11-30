@@ -29,6 +29,12 @@ const PROBE: &str = r#"(async () => {
       const history = await api.docHistory('wiki/INDEX.md');
       v.history = history.versions ? history.versions.map((x) => x.kind) : history;
       v.restored = history.versions ? await api.docAt('wiki/INDEX.md', history.versions[1].rev) : null;
+      const hits = await api.searchWiki('smoke');
+      v.search = Array.isArray(hits) ? hits.map((h) => h.rel) : hits;
+      const pages = await api.listWikiPages();
+      v.pages = Array.isArray(pages) ? pages.map((p) => p.rel) : pages;
+      v.docs = await api.listVaultDocs();
+      v.tags = await api.listTags();
       const step = async (name, run) => { try { return await run(); } catch (e) { return name + ': ' + String(e); } };
       v.origin = origin;
       v.fetched = await step('fetch', async () => {
@@ -118,6 +124,12 @@ fn report(raw: &str) -> i32 {
     if let Some(vault) = report.get("vault") {
         ok &= vault["saved"]["ok"] == true
             && vault["history"].as_array().is_some_and(|h| h.len() >= 2)
+            && vault["search"][0] == "wiki/INDEX.md"
+            && vault["pages"]
+                .as_array()
+                .is_some_and(|p| p.iter().any(|r| r == "wiki/INDEX.md"))
+            && vault["docs"].is_array()
+            && vault["tags"].is_array()
             && vault["restored"]["text"]
                 .as_str()
                 .is_some_and(|t| !t.contains("- smoke"))

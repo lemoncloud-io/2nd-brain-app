@@ -1,0 +1,2187 @@
+{
+  "docs": [
+    {
+      "rel": "areas/건강.md",
+      "slug": "areas/건강",
+      "title": "건강 관리",
+      "tags": ["건강", "개인/기록"],
+      "links": []
+    },
+    {
+      "rel": "docs/guide.md",
+      "slug": "docs/guide",
+      "title": "User Guide",
+      "tags": [],
+      "links": []
+    },
+    {
+      "rel": "outputs/2026-11-보고서.md",
+      "slug": "outputs/2026-11-보고서",
+      "title": "11월 보고서",
+      "tags": ["보고서", "회의"],
+      "links": [
+        {
+          "line": 6,
+          "target": "지식관리"
+        }
+      ]
+    },
+    {
+      "rel": "private/일기.md",
+      "slug": "private/일기",
+      "title": "일기",
+      "tags": [],
+      "links": []
+    },
+    {
+      "rel": "projects/doki/raw/초안.md",
+      "slug": "projects/doki/raw/초안",
+      "title": "초안",
+      "tags": [],
+      "links": []
+    },
+    {
+      "rel": "projects/doki/README.md",
+      "slug": "projects/doki/README",
+      "title": "Doki 프로젝트",
+      "tags": ["프로젝트", "rust"],
+      "links": []
+    },
+    {
+      "rel": "wiki/alias-bomb.md",
+      "slug": "alias-bomb",
+      "title": "별칭 폭탄",
+      "tags": [],
+      "links": []
+    },
+    {
+      "rel": "wiki/alias-ok.md",
+      "slug": "alias-ok",
+      "title": "작은 별칭",
+      "tags": [],
+      "links": []
+    },
+    {
+      "rel": "wiki/broken-yaml.md",
+      "slug": "broken-yaml",
+      "title": "깨진 속성",
+      "tags": [],
+      "links": [
+        {
+          "line": 7,
+          "target": "지식관리"
+        }
+      ]
+    },
+    {
+      "rel": "wiki/crlf-fence.md",
+      "slug": "crlf-fence",
+      "title": "윈도우 코드",
+      "tags": [],
+      "links": [
+        {
+          "line": 7,
+          "target": "지식관리"
+        },
+        {
+          "line": 11,
+          "target": "graph-notes"
+        }
+      ]
+    },
+    {
+      "rel": "wiki/crlf.md",
+      "slug": "crlf",
+      "title": "줄바꿈 CRLF",
+      "tags": [],
+      "links": [
+        {
+          "line": 6,
+          "target": "지식관리"
+        },
+        {
+          "line": 7,
+          "target": "graph-notes"
+        }
+      ]
+    },
+    {
+      "rel": "wiki/dup-keys.md",
+      "slug": "dup-keys",
+      "title": "같은 키 두 번",
+      "tags": [],
+      "links": []
+    },
+    {
+      "rel": "wiki/emoji.md",
+      "slug": "emoji",
+      "title": "이모지 🦀 노트",
+      "tags": ["이모지"],
+      "links": []
+    },
+    {
+      "rel": "wiki/empty-title.md",
+      "slug": "empty-title",
+      "title": "empty-title",
+      "tags": [],
+      "links": []
+    },
+    {
+      "rel": "wiki/graph-notes.md",
+      "slug": "graph-notes",
+      "title": "Graph Notes",
+      "tags": ["graph", "지식"],
+      "links": [
+        {
+          "line": 8,
+          "target": "INDEX",
+          "alias": "목차"
+        },
+        {
+          "line": 9,
+          "target": "러스트-소유권",
+          "alias": "소유권"
+        }
+      ]
+    },
+    {
+      "rel": "wiki/INDEX.md",
+      "slug": "INDEX",
+      "title": "위키 목차",
+      "tags": [],
+      "links": [
+        {
+          "line": 6,
+          "target": "지식관리"
+        },
+        {
+          "line": 7,
+          "target": "graph-notes",
+          "alias": "그래프 노트"
+        },
+        {
+          "line": 8,
+          "target": "topics/rust/러스트-소유권",
+          "heading": "빌림",
+          "alias": "빌림 규칙"
+        },
+        {
+          "line": 9,
+          "target": "없는-페이지"
+        },
+        {
+          "line": 10,
+          "target": "projects/doki/README"
+        }
+      ]
+    },
+    {
+      "rel": "wiki/line-ends.md",
+      "slug": "line-ends",
+      "title": "줄끝 시험",
+      "tags": [],
+      "links": []
+    },
+    {
+      "rel": "wiki/Mixed Case.md",
+      "slug": "Mixed Case",
+      "title": "Mixed Case Page",
+      "tags": [],
+      "links": [
+        {
+          "line": 4,
+          "target": "MIXED CASE"
+        },
+        {
+          "line": 4,
+          "target": "graph-notes.md"
+        },
+        {
+          "line": 4,
+          "target": "Graph-Notes.MD"
+        }
+      ]
+    },
+    {
+      "rel": "wiki/multi-doc.md",
+      "slug": "multi-doc",
+      "title": "여러 문서",
+      "tags": [],
+      "links": []
+    },
+    {
+      "rel": "wiki/nfd-노트.md",
+      "slug": "nfd-노트",
+      "title": "NFD 링크",
+      "tags": [],
+      "links": [
+        {
+          "line": 3,
+          "target": "지식관리"
+        },
+        {
+          "line": 3,
+          "target": "INDEX",
+          "alias": "목차"
+        }
+      ]
+    },
+    {
+      "rel": "wiki/no-title.md",
+      "slug": "no-title",
+      "title": "no-title",
+      "tags": [],
+      "links": []
+    },
+    {
+      "rel": "wiki/not-map.md",
+      "slug": "not-map",
+      "title": "목록 속성",
+      "tags": [],
+      "links": [
+        {
+          "line": 7,
+          "target": "graph-notes"
+        }
+      ]
+    },
+    {
+      "rel": "wiki/special-case.md",
+      "slug": "special-case",
+      "title": "İstanbul ΟΔΟΣ",
+      "tags": [],
+      "links": []
+    },
+    {
+      "rel": "wiki/topics/rust/러스트-소유권.md",
+      "slug": "topics/rust/러스트-소유권",
+      "title": "러스트 소유권",
+      "tags": ["rust", "언어", "memory", "rust/ownership"],
+      "links": [
+        {
+          "line": 14,
+          "target": "지식관리"
+        },
+        {
+          "line": 14,
+          "target": "graph-notes",
+          "heading": "Graph Notes"
+        }
+      ]
+    },
+    {
+      "rel": "wiki/topics/회의록-2026.md",
+      "slug": "topics/회의록-2026",
+      "title": "2026 회의록",
+      "tags": ["회의", "2026", "예산", "괄호태그", "쉼표태그"],
+      "links": []
+    },
+    {
+      "rel": "wiki/yaml-keys.md",
+      "slug": "yaml-keys",
+      "title": "키 모양",
+      "tags": ["1e+21", "0.5", "1.5e-7"],
+      "links": []
+    },
+    {
+      "rel": "wiki/yaml-types.md",
+      "slug": "yaml-types",
+      "title": "YAML 값 모양",
+      "tags": [],
+      "links": []
+    },
+    {
+      "rel": "wiki/지식관리.md",
+      "slug": "지식관리",
+      "title": "지식 관리",
+      "tags": ["지식", "노트/정리", "PKM"],
+      "links": [
+        {
+          "line": 12,
+          "target": "graph-notes"
+        },
+        {
+          "line": 19,
+          "target": "러스트-소유권"
+        }
+      ]
+    }
+  ],
+  "wiki": [
+    {
+      "rel": "wiki/.hidden/secret.md",
+      "slug": ".hidden/secret",
+      "title": "숨은 위키",
+      "frontmatter": null,
+      "links": [],
+      "size": 64
+    },
+    {
+      "rel": "wiki/alias-bomb.md",
+      "slug": "alias-bomb",
+      "title": "별칭 폭탄",
+      "frontmatter": null,
+      "frontmatterError": "invalid",
+      "links": [],
+      "size": 514
+    },
+    {
+      "rel": "wiki/alias-ok.md",
+      "slug": "alias-ok",
+      "title": "작은 별칭",
+      "frontmatter": {
+        "base": {
+          "k": 1
+        },
+        "copy": {
+          "k": 1
+        },
+        "list": [
+          {
+            "k": 1
+          },
+          {
+            "k": 1
+          }
+        ]
+      },
+      "links": [],
+      "size": 64
+    },
+    {
+      "rel": "wiki/broken-yaml.md",
+      "slug": "broken-yaml",
+      "title": "깨진 속성",
+      "frontmatter": null,
+      "frontmatterError": "invalid",
+      "links": [
+        {
+          "line": 7,
+          "target": "지식관리"
+        }
+      ],
+      "size": 117
+    },
+    {
+      "rel": "wiki/crlf-fence.md",
+      "slug": "crlf-fence",
+      "title": "윈도우 코드",
+      "frontmatter": null,
+      "links": [
+        {
+          "line": 7,
+          "target": "지식관리"
+        },
+        {
+          "line": 11,
+          "target": "graph-notes"
+        }
+      ],
+      "size": 163
+    },
+    {
+      "rel": "wiki/crlf.md",
+      "slug": "crlf",
+      "title": "줄바꿈 CRLF",
+      "frontmatter": {
+        "title": "줄바꿈 CRLF"
+      },
+      "links": [
+        {
+          "line": 6,
+          "target": "지식관리"
+        },
+        {
+          "line": 7,
+          "target": "graph-notes"
+        }
+      ],
+      "size": 132
+    },
+    {
+      "rel": "wiki/dup-keys.md",
+      "slug": "dup-keys",
+      "title": "같은 키 두 번",
+      "frontmatter": null,
+      "frontmatterError": "invalid",
+      "links": [],
+      "size": 57
+    },
+    {
+      "rel": "wiki/emoji.md",
+      "slug": "emoji",
+      "title": "이모지 🦀 노트",
+      "frontmatter": null,
+      "links": [],
+      "size": 160
+    },
+    {
+      "rel": "wiki/empty-title.md",
+      "slug": "empty-title",
+      "title": "empty-title",
+      "frontmatter": {
+        "title": "  ",
+        "tags": []
+      },
+      "links": [],
+      "size": 81
+    },
+    {
+      "rel": "wiki/graph-notes.md",
+      "slug": "graph-notes",
+      "title": "Graph Notes",
+      "frontmatter": null,
+      "links": [
+        {
+          "line": 8,
+          "target": "INDEX",
+          "alias": "목차"
+        },
+        {
+          "line": 9,
+          "target": "러스트-소유권",
+          "alias": "소유권"
+        }
+      ],
+      "size": 300
+    },
+    {
+      "rel": "wiki/INDEX.md",
+      "slug": "INDEX",
+      "title": "위키 목차",
+      "frontmatter": {
+        "title": "위키 목차"
+      },
+      "links": [
+        {
+          "line": 6,
+          "target": "지식관리"
+        },
+        {
+          "line": 7,
+          "target": "graph-notes",
+          "alias": "그래프 노트"
+        },
+        {
+          "line": 8,
+          "target": "topics/rust/러스트-소유권",
+          "heading": "빌림",
+          "alias": "빌림 규칙"
+        },
+        {
+          "line": 9,
+          "target": "없는-페이지"
+        },
+        {
+          "line": 10,
+          "target": "projects/doki/README",
+          "vaultFile": true
+        }
+      ],
+      "size": 223
+    },
+    {
+      "rel": "wiki/line-ends.md",
+      "slug": "line-ends",
+      "title": "줄끝 시험",
+      "frontmatter": null,
+      "links": [],
+      "size": 193
+    },
+    {
+      "rel": "wiki/Mixed Case.md",
+      "slug": "Mixed Case",
+      "title": "Mixed Case Page",
+      "frontmatter": null,
+      "links": [
+        {
+          "line": 4,
+          "target": "MIXED CASE"
+        },
+        {
+          "line": 4,
+          "target": "graph-notes.md"
+        },
+        {
+          "line": 4,
+          "target": "Graph-Notes.MD"
+        }
+      ],
+      "size": 137
+    },
+    {
+      "rel": "wiki/multi-doc.md",
+      "slug": "multi-doc",
+      "title": "여러 문서",
+      "frontmatter": {
+        "a": 1
+      },
+      "links": [],
+      "size": 42
+    },
+    {
+      "rel": "wiki/nfd-노트.md",
+      "slug": "nfd-노트",
+      "title": "NFD 링크",
+      "frontmatter": null,
+      "links": [
+        {
+          "line": 3,
+          "target": "지식관리"
+        },
+        {
+          "line": 3,
+          "target": "INDEX",
+          "alias": "목차"
+        }
+      ],
+      "size": 112
+    },
+    {
+      "rel": "wiki/no-title.md",
+      "slug": "no-title",
+      "title": "no-title",
+      "frontmatter": null,
+      "links": [],
+      "size": 102
+    },
+    {
+      "rel": "wiki/not-map.md",
+      "slug": "not-map",
+      "title": "목록 속성",
+      "frontmatter": null,
+      "frontmatterError": "not-map",
+      "links": [
+        {
+          "line": 7,
+          "target": "graph-notes"
+        }
+      ],
+      "size": 110
+    },
+    {
+      "rel": "wiki/special-case.md",
+      "slug": "special-case",
+      "title": "İstanbul ΟΔΟΣ",
+      "frontmatter": null,
+      "links": [],
+      "size": 78
+    },
+    {
+      "rel": "wiki/topics/rust/러스트-소유권.md",
+      "slug": "topics/rust/러스트-소유권",
+      "title": "러스트 소유권",
+      "frontmatter": {
+        "title": "러스트 소유권",
+        "tags": "rust, 언어 memory"
+      },
+      "links": [
+        {
+          "line": 14,
+          "target": "지식관리"
+        },
+        {
+          "line": 14,
+          "target": "graph-notes",
+          "heading": "Graph Notes"
+        }
+      ],
+      "size": 376
+    },
+    {
+      "rel": "wiki/topics/회의록-2026.md",
+      "slug": "topics/회의록-2026",
+      "title": "2026 회의록",
+      "frontmatter": {
+        "tags": ["회의", 2026]
+      },
+      "links": [],
+      "size": 271
+    },
+    {
+      "rel": "wiki/yaml-keys.md",
+      "slug": "yaml-keys",
+      "title": "키 모양",
+      "frontmatter": {
+        "1": "실수 키",
+        "": "빈 키",
+        "big": null,
+        "nan": null,
+        "tags": [1e21, 0.5, 1.5e-7]
+      },
+      "links": [],
+      "size": 94
+    },
+    {
+      "rel": "wiki/yaml-types.md",
+      "slug": "yaml-types",
+      "title": "YAML 값 모양",
+      "frontmatter": {
+        "1": "숫자 키",
+        "yes_word": "yes",
+        "hex": 31,
+        "octal": 15,
+        "exp": 1000,
+        "neg": -2.5,
+        "tilde": null,
+        "when": "2026-11-30T10:00:00Z",
+        "quoted": "작은 따옴표",
+        "block": "여러 줄\n글\n",
+        "nested": {
+          "inner": [1, "two", 3.5],
+          "deep": {
+            "key": "value"
+          }
+        },
+        "true": "불 키"
+      },
+      "links": [],
+      "size": 254
+    },
+    {
+      "rel": "wiki/지식관리.md",
+      "slug": "지식관리",
+      "title": "지식 관리",
+      "frontmatter": {
+        "title": "지식 관리",
+        "tags": ["지식", "노트/정리", "PKM"],
+        "aliases": ["[[KM]]", "개인 지식"],
+        "created": "2026-11-30",
+        "rating": 4,
+        "draft": false
+      },
+      "links": [
+        {
+          "line": 12,
+          "target": "graph-notes"
+        },
+        {
+          "line": 19,
+          "target": "러스트-소유권"
+        }
+      ],
+      "size": 587
+    }
+  ],
+  "tags": [
+    {
+      "tag": "rust",
+      "count": 2,
+      "rels": ["projects/doki/README.md", "wiki/topics/rust/러스트-소유권.md"]
+    },
+    {
+      "tag": "지식",
+      "count": 2,
+      "rels": ["wiki/graph-notes.md", "wiki/지식관리.md"]
+    },
+    {
+      "tag": "회의",
+      "count": 2,
+      "rels": ["outputs/2026-11-보고서.md", "wiki/topics/회의록-2026.md"]
+    },
+    {
+      "tag": "0.5",
+      "count": 1,
+      "rels": ["wiki/yaml-keys.md"]
+    },
+    {
+      "tag": "1.5e-7",
+      "count": 1,
+      "rels": ["wiki/yaml-keys.md"]
+    },
+    {
+      "tag": "1e+21",
+      "count": 1,
+      "rels": ["wiki/yaml-keys.md"]
+    },
+    {
+      "tag": "2026",
+      "count": 1,
+      "rels": ["wiki/topics/회의록-2026.md"]
+    },
+    {
+      "tag": "graph",
+      "count": 1,
+      "rels": ["wiki/graph-notes.md"]
+    },
+    {
+      "tag": "memory",
+      "count": 1,
+      "rels": ["wiki/topics/rust/러스트-소유권.md"]
+    },
+    {
+      "tag": "PKM",
+      "count": 1,
+      "rels": ["wiki/지식관리.md"]
+    },
+    {
+      "tag": "rust/ownership",
+      "count": 1,
+      "rels": ["wiki/topics/rust/러스트-소유권.md"]
+    },
+    {
+      "tag": "개인/기록",
+      "count": 1,
+      "rels": ["areas/건강.md"]
+    },
+    {
+      "tag": "건강",
+      "count": 1,
+      "rels": ["areas/건강.md"]
+    },
+    {
+      "tag": "괄호태그",
+      "count": 1,
+      "rels": ["wiki/topics/회의록-2026.md"]
+    },
+    {
+      "tag": "노트/정리",
+      "count": 1,
+      "rels": ["wiki/지식관리.md"]
+    },
+    {
+      "tag": "보고서",
+      "count": 1,
+      "rels": ["outputs/2026-11-보고서.md"]
+    },
+    {
+      "tag": "쉼표태그",
+      "count": 1,
+      "rels": ["wiki/topics/회의록-2026.md"]
+    },
+    {
+      "tag": "언어",
+      "count": 1,
+      "rels": ["wiki/topics/rust/러스트-소유권.md"]
+    },
+    {
+      "tag": "예산",
+      "count": 1,
+      "rels": ["wiki/topics/회의록-2026.md"]
+    },
+    {
+      "tag": "이모지",
+      "count": 1,
+      "rels": ["wiki/emoji.md"]
+    },
+    {
+      "tag": "프로젝트",
+      "count": 1,
+      "rels": ["projects/doki/README.md"]
+    }
+  ],
+  "searches": [
+    {
+      "query": "지식",
+      "limit": null,
+      "hits": [
+        {
+          "rel": "wiki/지식관리.md",
+          "title": "지식 관리",
+          "score": 5.832687329956169,
+          "snippet": "지식관리 개요\n\n개인 지식 관리는 노트를 모으고 다시 쓰는 일이다. #지식 #노트/정리\n제텔카스텐은 작은 노트를"
+        },
+        {
+          "rel": "private/일기.md",
+          "title": "일기",
+          "score": 1.2720704936216602,
+          "snippet": "일기\n\n오늘은 지식 관리 앱을 썼다. 검색이 빠르다.\n"
+        },
+        {
+          "rel": "outputs/2026-11-보고서.md",
+          "title": "11월 보고서",
+          "score": 1.1153644676429697,
+          "snippet": "11월에는 검색 품질 개선과 그래프 화면을 만들었다. 회의는 세 번 열렸다.\n지식관리 링크.\n"
+        },
+        {
+          "rel": "wiki/crlf.md",
+          "title": "줄바꿈 CRLF",
+          "score": 1.1096686432596026,
+          "snippet": "무시되는 제목\r\n\r\n윈도우 줄바꿈 문서. 지식관리\r\n둘째 줄 graph-notes\r\n"
+        },
+        {
+          "rel": "wiki/broken-yaml.md",
+          "title": "깨진 속성",
+          "score": 1.055754497829672,
+          "snippet": "---\ntitle: [깨진\ntags: [a\n---\n깨진 속성\n\n속성이 깨지면 본문에 블록이 남는다. 지식관리\n"
+        },
+        {
+          "rel": "projects/doki/README.md",
+          "title": "Doki 프로젝트",
+          "score": 1.0115233866986535,
+          "snippet": "Doki 프로젝트\n\n도키는 개인 지식 관리 앱이다. 위키화와 검색을 한다.\nRust 와 Tauri 로 옮긴다. #프로젝트 #rust\n"
+        },
+        {
+          "rel": "wiki/crlf-fence.md",
+          "title": "윈도우 코드",
+          "score": 0.8363317073529073,
+          "snippet": "윈도우 코드\r\n\r\n앞 문단 needle 설명.\r\r\nlet needle = 2;\r\r\n뒤 문단 needle y 지식관리\r\r\n펜스-안\r\r\n끝 graph-notes\r\n"
+        },
+        {
+          "rel": "docs/guide.md",
+          "title": "User Guide",
+          "score": 0.8205412233300606,
+          "snippet": "ow to search: type words. Korean partial matching works for 지식 and 관리.\nThe the the and or of — stopwords only.\n"
+        },
+        {
+          "rel": "wiki/INDEX.md",
+          "title": "위키 목차",
+          "score": 0.8205412233300606,
+          "snippet": "위키 목차\n지식관리 핵심 개념\n그래프 노트\n빌림 규칙\n없는-페이지\nprojects/doki/README\n"
+        },
+        {
+          "rel": "wiki/graph-notes.md",
+          "title": "Graph Notes",
+          "score": 0.6193946015466151,
+          "snippet": "탐색은 링크를 따라간다.\n\n 문서 링크 \n --- --- \n 목차 목차 \n 소유권 소유권 \n\n#graph #지식\n"
+        },
+        {
+          "rel": "wiki/topics/rust/러스트-소유권.md",
+          "title": "러스트 소유권",
+          "score": 0.6106908733305633,
+          "snippet": "hip rules in Rust. C++ has no borrow checker.\n\n펜스-안 #펜스태그\n\n\n지식관리 와 graph-notes#Graph Notes 를 함께 본다. #rust/ownership\n"
+        }
+      ]
+    },
+    {
+      "query": "지식관리",
+      "limit": null,
+      "hits": [
+        {
+          "rel": "wiki/지식관리.md",
+          "title": "지식 관리",
+          "score": 24.8767288884612,
+          "snippet": "지식관리 개요\n\n개인 지식 관리는 노트를 모으고 다시 쓰는 일이다. #지식 #노트/정리\n제텔카스텐은 작은 노트를 g"
+        },
+        {
+          "rel": "outputs/2026-11-보고서.md",
+          "title": "11월 보고서",
+          "score": 5.492338431353403,
+          "snippet": "11월에는 검색 품질 개선과 그래프 화면을 만들었다. 회의는 세 번 열렸다.\n지식관리 링크.\n"
+        },
+        {
+          "rel": "wiki/crlf.md",
+          "title": "줄바꿈 CRLF",
+          "score": 5.4642907428474965,
+          "snippet": "무시되는 제목\r\n\r\n윈도우 줄바꿈 문서. 지식관리\r\n둘째 줄 graph-notes\r\n"
+        },
+        {
+          "rel": "wiki/broken-yaml.md",
+          "title": "깨진 속성",
+          "score": 5.198803772867052,
+          "snippet": "---\ntitle: [깨진\ntags: [a\n---\n깨진 속성\n\n속성이 깨지면 본문에 블록이 남는다. 지식관리\n"
+        },
+        {
+          "rel": "areas/건강.md",
+          "title": "건강 관리",
+          "score": 4.2510339782245765,
+          "snippet": "건강 관리\n\n운동과 수면 기록. 개인 기록은 매일 남긴다. #건강 #개인/기록\n"
+        },
+        {
+          "rel": "wiki/crlf-fence.md",
+          "title": "윈도우 코드",
+          "score": 4.118310122753652,
+          "snippet": "윈도우 코드\r\n\r\n앞 문단 needle 설명.\r\r\nlet needle = 2;\r\r\n뒤 문단 needle y 지식관리\r\r\n펜스-안\r\r\n끝 graph-notes\r\n"
+        },
+        {
+          "rel": "wiki/INDEX.md",
+          "title": "위키 목차",
+          "score": 4.040553761703684,
+          "snippet": "위키 목차\n지식관리 핵심 개념\n그래프 노트\n빌림 규칙\n없는-페이지\nprojects/doki/README\n"
+        },
+        {
+          "rel": "wiki/topics/rust/러스트-소유권.md",
+          "title": "러스트 소유권",
+          "score": 3.0071972441064765,
+          "snippet": "hip rules in Rust. C++ has no borrow checker.\n\n펜스-안 #펜스태그\n\n\n지식관리 와 graph-notes#Graph Notes 를 함께 본다. #rust/ownership\n"
+        },
+        {
+          "rel": "private/일기.md",
+          "title": "일기",
+          "score": 2.5441409872433205,
+          "snippet": "일기\n\n오늘은 지식 관리 앱을 썼다. 검색이 빠르다.\n"
+        },
+        {
+          "rel": "projects/doki/README.md",
+          "title": "Doki 프로젝트",
+          "score": 2.023046773397307,
+          "snippet": "Doki 프로젝트\n\n도키는 개인 지식 관리 앱이다. 위키화와 검색을 한다.\nRust 와 Tauri 로 옮긴다. #프로젝트 #rust\n"
+        },
+        {
+          "rel": "docs/guide.md",
+          "title": "User Guide",
+          "score": 1.6410824466601213,
+          "snippet": "ow to search: type words. Korean partial matching works for 지식 and 관리.\nThe the the and or of — stopwords only.\n"
+        },
+        {
+          "rel": "wiki/graph-notes.md",
+          "title": "Graph Notes",
+          "score": 0.6193946015466151,
+          "snippet": "탐색은 링크를 따라간다.\n\n 문서 링크 \n --- --- \n 목차 목차 \n 소유권 소유권 \n\n#graph #지식\n"
+        }
+      ]
+    },
+    {
+      "query": "지식 관리",
+      "limit": null,
+      "hits": [
+        {
+          "rel": "wiki/지식관리.md",
+          "title": "지식 관리",
+          "score": 21.506693850882712,
+          "snippet": "지식관리 개요\n\n개인 지식 관리는 노트를 모으고 다시 쓰는 일이다. #지식 #노트/정리\n제텔카스텐은 작은 노트를 graph-notes처럼 "
+        },
+        {
+          "rel": "private/일기.md",
+          "title": "일기",
+          "score": 5.45223155025576,
+          "snippet": "일기\n\n오늘은 지식 관리 앱을 썼다. 검색이 빠르다.\n"
+        },
+        {
+          "rel": "projects/doki/README.md",
+          "title": "Doki 프로젝트",
+          "score": 4.33549850455084,
+          "snippet": "Doki 프로젝트\n\n도키는 개인 지식 관리 앱이다. 위키화와 검색을 한다.\nRust 와 Tauri 로 옮긴다. #프로젝트 #rust\n"
+        },
+        {
+          "rel": "areas/건강.md",
+          "title": "건강 관리",
+          "score": 4.2510339782245765,
+          "snippet": "건강 관리\n\n운동과 수면 기록. 개인 기록은 매일 남긴다. #건강 #개인/기록\n"
+        },
+        {
+          "rel": "outputs/2026-11-보고서.md",
+          "title": "11월 보고서",
+          "score": 2.2307289352859394,
+          "snippet": "11월에는 검색 품질 개선과 그래프 화면을 만들었다. 회의는 세 번 열렸다.\n지식관리 링크.\n"
+        },
+        {
+          "rel": "wiki/crlf.md",
+          "title": "줄바꿈 CRLF",
+          "score": 2.219337286519205,
+          "snippet": "무시되는 제목\r\n\r\n윈도우 줄바꿈 문서. 지식관리\r\n둘째 줄 graph-notes\r\n"
+        },
+        {
+          "rel": "wiki/broken-yaml.md",
+          "title": "깨진 속성",
+          "score": 2.111508995659344,
+          "snippet": "---\ntitle: [깨진\ntags: [a\n---\n깨진 속성\n\n속성이 깨지면 본문에 블록이 남는다. 지식관리\n"
+        },
+        {
+          "rel": "wiki/crlf-fence.md",
+          "title": "윈도우 코드",
+          "score": 1.6726634147058146,
+          "snippet": "윈도우 코드\r\n\r\n앞 문단 needle 설명.\r\r\nlet needle = 2;\r\r\n뒤 문단 needle y 지식관리\r\r\n펜스-안\r\r\n끝 graph-notes\r\n"
+        },
+        {
+          "rel": "docs/guide.md",
+          "title": "User Guide",
+          "score": 1.6410824466601213,
+          "snippet": "ow to search: type words. Korean partial matching works for 지식 and 관리.\nThe the the and or of — stopwords only.\n"
+        },
+        {
+          "rel": "wiki/INDEX.md",
+          "title": "위키 목차",
+          "score": 1.6410824466601213,
+          "snippet": "위키 목차\n지식관리 핵심 개념\n그래프 노트\n빌림 규칙\n없는-페이지\nprojects/doki/README\n"
+        },
+        {
+          "rel": "wiki/topics/rust/러스트-소유권.md",
+          "title": "러스트 소유권",
+          "score": 1.2213817466611265,
+          "snippet": "hip rules in Rust. C++ has no borrow checker.\n\n펜스-안 #펜스태그\n\n\n지식관리 와 graph-notes#Graph Notes 를 함께 본다. #rust/ownership\n"
+        },
+        {
+          "rel": "wiki/graph-notes.md",
+          "title": "Graph Notes",
+          "score": 0.6193946015466151,
+          "snippet": "탐색은 링크를 따라간다.\n\n 문서 링크 \n --- --- \n 목차 목차 \n 소유권 소유권 \n\n#graph #지식\n"
+        }
+      ]
+    },
+    {
+      "query": "관리",
+      "limit": null,
+      "hits": [
+        {
+          "rel": "wiki/지식관리.md",
+          "title": "지식 관리",
+          "score": 5.754270303653539,
+          "snippet": "지식관리 개요\n\n개인 지식 관리는 노트를 모으고 다시 쓰는 일이다. #지식 #노트/정리\n제텔카스텐은 작은 노트를 g"
+        },
+        {
+          "rel": "areas/건강.md",
+          "title": "건강 관리",
+          "score": 4.2510339782245765,
+          "snippet": "건강 관리\n\n운동과 수면 기록. 개인 기록은 매일 남긴다. #건강 #개인/기록\n"
+        },
+        {
+          "rel": "private/일기.md",
+          "title": "일기",
+          "score": 1.2720704936216602,
+          "snippet": "일기\n\n오늘은 지식 관리 앱을 썼다. 검색이 빠르다.\n"
+        },
+        {
+          "rel": "outputs/2026-11-보고서.md",
+          "title": "11월 보고서",
+          "score": 1.1153644676429697,
+          "snippet": "11월에는 검색 품질 개선과 그래프 화면을 만들었다. 회의는 세 번 열렸다.\n지식관리 링크.\n"
+        },
+        {
+          "rel": "wiki/crlf.md",
+          "title": "줄바꿈 CRLF",
+          "score": 1.1096686432596026,
+          "snippet": "무시되는 제목\r\n\r\n윈도우 줄바꿈 문서. 지식관리\r\n둘째 줄 graph-notes\r\n"
+        },
+        {
+          "rel": "wiki/broken-yaml.md",
+          "title": "깨진 속성",
+          "score": 1.055754497829672,
+          "snippet": "---\ntitle: [깨진\ntags: [a\n---\n깨진 속성\n\n속성이 깨지면 본문에 블록이 남는다. 지식관리\n"
+        },
+        {
+          "rel": "projects/doki/README.md",
+          "title": "Doki 프로젝트",
+          "score": 1.0115233866986535,
+          "snippet": "Doki 프로젝트\n\n도키는 개인 지식 관리 앱이다. 위키화와 검색을 한다.\nRust 와 Tauri 로 옮긴다. #프로젝트 #rust\n"
+        },
+        {
+          "rel": "wiki/crlf-fence.md",
+          "title": "윈도우 코드",
+          "score": 0.8363317073529073,
+          "snippet": "우 코드\r\n\r\n앞 문단 needle 설명.\r\r\nlet needle = 2;\r\r\n뒤 문단 needle y 지식관리\r\r\n펜스-안\r\r\n끝 graph-notes\r\n"
+        },
+        {
+          "rel": "docs/guide.md",
+          "title": "User Guide",
+          "score": 0.8205412233300606,
+          "snippet": "earch: type words. Korean partial matching works for 지식 and 관리.\nThe the the and or of — stopwords only.\n"
+        },
+        {
+          "rel": "wiki/INDEX.md",
+          "title": "위키 목차",
+          "score": 0.8205412233300606,
+          "snippet": "위키 목차\n지식관리 핵심 개념\n그래프 노트\n빌림 규칙\n없는-페이지\nprojects/doki/README\n"
+        },
+        {
+          "rel": "wiki/topics/rust/러스트-소유권.md",
+          "title": "러스트 소유권",
+          "score": 0.6106908733305633,
+          "snippet": "p rules in Rust. C++ has no borrow checker.\n\n펜스-안 #펜스태그\n\n\n지식관리 와 graph-notes#Graph Notes 를 함께 본다. #rust/ownership\n"
+        }
+      ]
+    },
+    {
+      "query": "그래프",
+      "limit": null,
+      "hits": [
+        {
+          "rel": "outputs/2026-11-보고서.md",
+          "title": "11월 보고서",
+          "score": 7.649530978673784,
+          "snippet": "11월에는 검색 품질 개선과 그래프 화면을 만들었다. 회의는 세 번 열렸다.\n지식관리 링크.\n"
+        },
+        {
+          "rel": "wiki/graph-notes.md",
+          "title": "Graph Notes",
+          "score": 6.51341473326551,
+          "snippet": "connect notes. A graph shows links between notes and pages.\n그래프는 점과 선이다. 그래프 탐색은 링크를 따라간다.\n\n 문서 링크 \n --- --- \n 목차 목차 \n 소유권 "
+        },
+        {
+          "rel": "wiki/INDEX.md",
+          "title": "위키 목차",
+          "score": 5.627537624904313,
+          "snippet": "위키 목차\n지식관리 핵심 개념\n그래프 노트\n빌림 규칙\n없는-페이지\nprojects/doki/README\n"
+        }
+      ]
+    },
+    {
+      "query": "그래프 탐색",
+      "limit": null,
+      "hits": [
+        {
+          "rel": "wiki/graph-notes.md",
+          "title": "Graph Notes",
+          "score": 10.48021153434777,
+          "snippet": ". A graph shows links between notes and pages.\n그래프는 점과 선이다. 그래프 탐색은 링크를 따라간다.\n\n 문서 링크 \n --- --- \n 목차 목차 \n 소유권 소유권 \n\n#graph #지식"
+        },
+        {
+          "rel": "outputs/2026-11-보고서.md",
+          "title": "11월 보고서",
+          "score": 7.649530978673784,
+          "snippet": "11월에는 검색 품질 개선과 그래프 화면을 만들었다. 회의는 세 번 열렸다.\n지식관리 링크.\n"
+        },
+        {
+          "rel": "wiki/INDEX.md",
+          "title": "위키 목차",
+          "score": 5.627537624904313,
+          "snippet": "위키 목차\n지식관리 핵심 개념\n그래프 노트\n빌림 규칙\n없는-페이지\nprojects/doki/README\n"
+        }
+      ]
+    },
+    {
+      "query": "graph",
+      "limit": null,
+      "hits": [
+        {
+          "rel": "wiki/graph-notes.md",
+          "title": "Graph Notes",
+          "score": 6.447396876330066,
+          "snippet": "Graph Notes\n\nKnowledge graphs connect notes. A graph shows links "
+        },
+        {
+          "rel": "wiki/Mixed Case.md",
+          "title": "Mixed Case Page",
+          "score": 1.507087976509392,
+          "snippet": "D case words. Search should be case insensitive.\nMIXED CASE graph-notes.md Graph-Notes.MD\n"
+        },
+        {
+          "rel": "wiki/crlf.md",
+          "title": "줄바꿈 CRLF",
+          "score": 1.4723174806077983,
+          "snippet": "무시되는 제목\r\n\r\n윈도우 줄바꿈 문서. 지식관리\r\n둘째 줄 graph-notes\r\n"
+        },
+        {
+          "rel": "wiki/not-map.md",
+          "title": "목록 속성",
+          "score": 1.4076227979376734,
+          "snippet": "---\n목록\n형태\n---\n목록 속성\n\n맨 위 속성이 이름: 값 모양이 아니다. graph-notes\n"
+        },
+        {
+          "rel": "wiki/topics/rust/러스트-소유권.md",
+          "title": "러스트 소유권",
+          "score": 1.2464628651544132,
+          "snippet": "es in Rust. C++ has no borrow checker.\n\n펜스-안 #펜스태그\n\n\n지식관리 와 graph-notes#Graph Notes 를 함께 본다. #rust/ownership\n"
+        },
+        {
+          "rel": "wiki/crlf-fence.md",
+          "title": "윈도우 코드",
+          "score": 1.1096517864154718,
+          "snippet": "eedle 설명.\r\r\nlet needle = 2;\r\r\n뒤 문단 needle y 지식관리\r\r\n펜스-안\r\r\n끝 graph-notes\r\n"
+        },
+        {
+          "rel": "wiki/INDEX.md",
+          "title": "위키 목차",
+          "score": 1.088700842369866,
+          "snippet": "위키 목차\n지식관리 핵심 개념\n그래프 노트\n빌림 규칙\n없는-페이지\nprojects/doki/README\n"
+        },
+        {
+          "rel": "wiki/지식관리.md",
+          "title": "지식 관리",
+          "score": 0.7968331602183948,
+          "snippet": "리 개요\n\n개인 지식 관리는 노트를 모으고 다시 쓰는 일이다. #지식 #노트/정리\n제텔카스텐은 작은 노트를 graph-notes처럼 서로 잇는다.\n\n// 코드-안-링크 는 링크가 아니다 #코드태그\nconst x = 1\n\n\n코"
+        }
+      ]
+    },
+    {
+      "query": "Graph Notes",
+      "limit": null,
+      "hits": [
+        {
+          "rel": "wiki/graph-notes.md",
+          "title": "Graph Notes",
+          "score": 21.019955732143373,
+          "snippet": "Graph Notes\n\nKnowledge graphs connect notes. A graph shows links betwee"
+        },
+        {
+          "rel": "wiki/topics/rust/러스트-소유권.md",
+          "title": "러스트 소유권",
+          "score": 4.1111844410769525,
+          "snippet": "C++ has no borrow checker.\n\n펜스-안 #펜스태그\n\n\n지식관리 와 graph-notes#Graph Notes 를 함께 본다. #rust/ownership\n"
+        },
+        {
+          "rel": "wiki/Mixed Case.md",
+          "title": "Mixed Case Page",
+          "score": 3.014175953018784,
+          "snippet": "D case words. Search should be case insensitive.\nMIXED CASE graph-notes.md Graph-Notes.MD\n"
+        },
+        {
+          "rel": "wiki/crlf.md",
+          "title": "줄바꿈 CRLF",
+          "score": 2.9446349612155966,
+          "snippet": "무시되는 제목\r\n\r\n윈도우 줄바꿈 문서. 지식관리\r\n둘째 줄 graph-notes\r\n"
+        },
+        {
+          "rel": "wiki/not-map.md",
+          "title": "목록 속성",
+          "score": 2.815245595875347,
+          "snippet": "---\n목록\n형태\n---\n목록 속성\n\n맨 위 속성이 이름: 값 모양이 아니다. graph-notes\n"
+        },
+        {
+          "rel": "wiki/crlf-fence.md",
+          "title": "윈도우 코드",
+          "score": 2.2193035728309436,
+          "snippet": "eedle 설명.\r\r\nlet needle = 2;\r\r\n뒤 문단 needle y 지식관리\r\r\n펜스-안\r\r\n끝 graph-notes\r\n"
+        },
+        {
+          "rel": "wiki/INDEX.md",
+          "title": "위키 목차",
+          "score": 2.177401684739732,
+          "snippet": "위키 목차\n지식관리 핵심 개념\n그래프 노트\n빌림 규칙\n없는-페이지\nprojects/doki/README\n"
+        },
+        {
+          "rel": "wiki/지식관리.md",
+          "title": "지식 관리",
+          "score": 1.5936663204367896,
+          "snippet": "리 개요\n\n개인 지식 관리는 노트를 모으고 다시 쓰는 일이다. #지식 #노트/정리\n제텔카스텐은 작은 노트를 graph-notes처럼 서로 잇는다.\n\n// 코드-안-링크 는 링크가 아니다 #코드태그\nconst x = 1\n\n\n코"
+        }
+      ]
+    },
+    {
+      "query": "borrow checker",
+      "limit": null,
+      "hits": [
+        {
+          "rel": "wiki/topics/rust/러스트-소유권.md",
+          "title": "러스트 소유권",
+          "score": 9.024745999466775,
+          "snippet": "빌림\n\n러스트의 소유권은 메모리 안전을 지킨다. 빌림 검사기가 참조를 확인한다.\nThe borrow checker enforces ownership rules in Rust. C++ has no borrow checker"
+        }
+      ]
+    },
+    {
+      "query": "c++",
+      "limit": null,
+      "hits": [
+        {
+          "rel": "wiki/topics/rust/러스트-소유권.md",
+          "title": "러스트 소유권",
+          "score": 4.525373095814998,
+          "snippet": " 확인한다.\nThe borrow checker enforces ownership rules in Rust. C++ has no borrow checker.\n\n펜스-안 #펜스태그\n\n\n지식관리 와 graph-notes#Gra"
+        },
+        {
+          "rel": "wiki/Mixed Case.md",
+          "title": "Mixed Case Page",
+          "score": 3.361657580554749,
+          "snippet": "Mixed Case Page\n\nUPPER lower MiXeD case words. Search should be cas"
+        },
+        {
+          "rel": "wiki/crlf.md",
+          "title": "줄바꿈 CRLF",
+          "score": 2.816378923090096,
+          "snippet": "무시되는 제목\r\n\r\n윈도우 줄바꿈 문서. 지식관리\r\n둘째 줄 graph-notes\r\n"
+        },
+        {
+          "rel": "wiki/crlf-fence.md",
+          "title": "윈도우 코드",
+          "score": 2.6403661538871193,
+          "snippet": "윈도우 코드\r\n\r\n앞 문단 needle 설명.\r\r\nlet needle = 2;\r\r\n뒤 문단 needle y 지식관리\r\r\n펜스-안\r\r\n끝 grap"
+        },
+        {
+          "rel": "docs/guide.md",
+          "title": "User Guide",
+          "score": 2.5684462453624954,
+          "snippet": "User Guide\n\nHow to search: type words. Korean partial matching works for 지식 and 관리.\n"
+        },
+        {
+          "rel": "wiki/special-case.md",
+          "title": "İstanbul ΟΔΟΣ",
+          "score": 2.2835790496029467,
+          "snippet": "İstanbul ΟΔΟΣ\n\nİstanbul 의 ΟΔΟΣ 거리와 Straße. ﬁle 합자.\n"
+        },
+        {
+          "rel": "wiki/multi-doc.md",
+          "title": "여러 문서",
+          "score": 2.032766858999778,
+          "snippet": "b: 2\n---\n여러 문서\n"
+        },
+        {
+          "rel": "projects/doki/raw/초안.md",
+          "title": "초안",
+          "score": 1.7046860017630836,
+          "snippet": "초안\n\n프로젝트 안의 raw 는 검색에 든다. 회의 메모.\n"
+        },
+        {
+          "rel": "wiki/topics/회의록-2026.md",
+          "title": "2026 회의록",
+          "score": 1.6709748762475616,
+          "snippet": "2026 회의록\n\n예산 회의에서 검색 기능을 논의했다. #회의 #예산\n다음 회의는 12월이다. 검색 품질과 한글 부분 일치를 점검한다.\n#123"
+        },
+        {
+          "rel": "projects/doki/README.md",
+          "title": "Doki 프로젝트",
+          "score": 1.4937378357083604,
+          "snippet": "Doki 프로젝트\n\n도키는 개인 지식 관리 앱이다. 위키화와 검색을 한다.\nRust 와 Tauri 로 옮긴다. #프로젝트 #rust\n"
+        },
+        {
+          "rel": "wiki/INDEX.md",
+          "title": "위키 목차",
+          "score": 0.7920857841943403,
+          "snippet": "위키 목차\n지식관리 핵심 개념\n그래프 노트\n빌림 규칙\n없는-페이지\nprojects/doki/README\n"
+        },
+        {
+          "rel": "wiki/emoji.md",
+          "title": "이모지 🦀 노트",
+          "score": 0.6725683519293382,
+          "snippet": "이모지 🦀 노트\n\n러스트 마스코트 🦀 는 게다. 😀😀😀 웃음 뒤 crab 이 온다. 𝒳 수학 글자.\n#이모지 태그와 🦀 검색.\n"
+        },
+        {
+          "rel": "wiki/graph-notes.md",
+          "title": "Graph Notes",
+          "score": 0.6432258319317966,
+          "snippet": "Graph Notes\n\nKnowledge graphs connect notes. A graph shows links between notes and pages.\n그"
+        },
+        {
+          "rel": "wiki/line-ends.md",
+          "title": "줄끝 시험",
+          "score": 0.5149101952106779,
+          "snippet": "줄끝 시험\r인용 marker 줄\r번호 marker\r둘째 marker\r\rcode marker\r\r\n####### 일곱 marker\r목록 줄분리 marker\r\n세칸 marker\n 네칸 "
+        },
+        {
+          "rel": "wiki/지식관리.md",
+          "title": "지식 관리",
+          "score": 0.4067541498638886,
+          "snippet": "텐은 작은 노트를 graph-notes처럼 서로 잇는다.\n\n// 코드-안-링크 는 링크가 아니다 #코드태그\nconst x = 1\n\n\n코드 블록 뒤의 링크는 러스트-소유권 이다. 인라인 인라인 도 아니다.\n지식관리 지식"
+        }
+      ]
+    },
+    {
+      "query": "소유권",
+      "limit": null,
+      "hits": [
+        {
+          "rel": "wiki/topics/rust/러스트-소유권.md",
+          "title": "러스트 소유권",
+          "score": 24.066141096174917,
+          "snippet": "빌림\n\n러스트의 소유권은 메모리 안전을 지킨다. 빌림 검사기가 참조를 확인한다.\nThe borrow checker enforces"
+        },
+        {
+          "rel": "wiki/graph-notes.md",
+          "title": "Graph Notes",
+          "score": 6.980083381820558,
+          "snippet": "\n그래프는 점과 선이다. 그래프 탐색은 링크를 따라간다.\n\n 문서 링크 \n --- --- \n 목차 목차 \n 소유권 소유권 \n\n#graph #지식\n"
+        },
+        {
+          "rel": "wiki/INDEX.md",
+          "title": "위키 목차",
+          "score": 4.9586989293284,
+          "snippet": "위키 목차\n지식관리 핵심 개념\n그래프 노트\n빌림 규칙\n없는-페이지\nprojects/doki/README\n"
+        },
+        {
+          "rel": "wiki/지식관리.md",
+          "title": "지식 관리",
+          "score": 3.6293310197384354,
+          "snippet": "\n\n// 코드-안-링크 는 링크가 아니다 #코드태그\nconst x = 1\n\n\n코드 블록 뒤의 링크는 러스트-소유권 이다. 인라인 인라인 도 아니다.\n지식관리 지식관리 지식 관리를 반복한다.\n"
+        }
+      ]
+    },
+    {
+      "query": "러스트의 소유권",
+      "limit": null,
+      "hits": [
+        {
+          "rel": "wiki/topics/rust/러스트-소유권.md",
+          "title": "러스트 소유권",
+          "score": 44.248851507175694,
+          "snippet": "빌림\n\n러스트의 소유권은 메모리 안전을 지킨다. 빌림 검사기가 참조를 확인한다.\nThe borrow checker enforces"
+        },
+        {
+          "rel": "wiki/graph-notes.md",
+          "title": "Graph Notes",
+          "score": 9.206743061940005,
+          "snippet": "\n그래프는 점과 선이다. 그래프 탐색은 링크를 따라간다.\n\n 문서 링크 \n --- --- \n 목차 목차 \n 소유권 소유권 \n\n#graph #지식\n"
+        },
+        {
+          "rel": "wiki/INDEX.md",
+          "title": "위키 목차",
+          "score": 7.908459959377399,
+          "snippet": "위키 목차\n지식관리 핵심 개념\n그래프 노트\n빌림 규칙\n없는-페이지\nprojects/doki/README\n"
+        },
+        {
+          "rel": "wiki/지식관리.md",
+          "title": "지식 관리",
+          "score": 5.78829637733525,
+          "snippet": "\n\n// 코드-안-링크 는 링크가 아니다 #코드태그\nconst x = 1\n\n\n코드 블록 뒤의 링크는 러스트-소유권 이다. 인라인 인라인 도 아니다.\n지식관리 지식관리 지식 관리를 반복한다.\n"
+        },
+        {
+          "rel": "wiki/emoji.md",
+          "title": "이모지 🦀 노트",
+          "score": 3.569851156816277,
+          "snippet": "이모지 🦀 노트\n\n러스트 마스코트 🦀 는 게다. 😀😀😀 웃음 뒤 crab 이 온다. 𝒳 수학 글자.\n#이모지 태그와 🦀"
+        }
+      ]
+    },
+    {
+      "query": "회의",
+      "limit": null,
+      "hits": [
+        {
+          "rel": "wiki/topics/회의록-2026.md",
+          "title": "2026 회의록",
+          "score": 10.1496147337259,
+          "snippet": "2026 회의록\n\n예산 회의에서 검색 기능을 논의했다. #회의 #예산\n다음 회의는 12월이다. 검색 품질과 한글 부분 일"
+        },
+        {
+          "rel": "projects/doki/raw/초안.md",
+          "title": "초안",
+          "score": 2.5182352277905684,
+          "snippet": "초안\n\n프로젝트 안의 raw 는 검색에 든다. 회의 메모.\n"
+        },
+        {
+          "rel": "wiki/no-title.md",
+          "title": "no-title",
+          "score": 2.3942666250550295,
+          "snippet": "본문만 있는 문서. 제목 줄도 속성도 없다.\n검색어 회의와 노트가 들어 있다.\n"
+        },
+        {
+          "rel": "outputs/2026-11-보고서.md",
+          "title": "11월 보고서",
+          "score": 2.2467920904961862,
+          "snippet": "11월에는 검색 품질 개선과 그래프 화면을 만들었다. 회의는 세 번 열렸다.\n지식관리 링크.\n"
+        }
+      ]
+    },
+    {
+      "query": "회의 검색",
+      "limit": null,
+      "hits": [
+        {
+          "rel": "wiki/topics/회의록-2026.md",
+          "title": "2026 회의록",
+          "score": 11.931495535032662,
+          "snippet": "2026 회의록\n\n예산 회의에서 검색 기능을 논의했다. #회의 #예산\n다음 회의는 12월이다. 검색 품질과 한글 부분 일"
+        },
+        {
+          "rel": "projects/doki/raw/초안.md",
+          "title": "초안",
+          "score": 4.346063438294783,
+          "snippet": "초안\n\n프로젝트 안의 raw 는 검색에 든다. 회의 메모.\n"
+        },
+        {
+          "rel": "wiki/no-title.md",
+          "title": "no-title",
+          "score": 4.13211384141057,
+          "snippet": "본문만 있는 문서. 제목 줄도 속성도 없다.\n검색어 회의와 노트가 들어 있다.\n"
+        },
+        {
+          "rel": "outputs/2026-11-보고서.md",
+          "title": "11월 보고서",
+          "score": 3.877596838529918,
+          "snippet": "11월에는 검색 품질 개선과 그래프 화면을 만들었다. 회의는 세 번 열렸다.\n지식관리 링크.\n"
+        },
+        {
+          "rel": "private/일기.md",
+          "title": "일기",
+          "score": 1.8599288941091385,
+          "snippet": "일기\n\n오늘은 지식 관리 앱을 썼다. 검색이 빠르다.\n"
+        },
+        {
+          "rel": "projects/doki/README.md",
+          "title": "Doki 프로젝트",
+          "score": 1.4789758770613484,
+          "snippet": "Doki 프로젝트\n\n도키는 개인 지식 관리 앱이다. 위키화와 검색을 한다.\nRust 와 Tauri 로 옮긴다. #프로젝트 #rust\n"
+        },
+        {
+          "rel": "wiki/emoji.md",
+          "title": "이모지 🦀 노트",
+          "score": 1.4519405745918081,
+          "snippet": " 마스코트 🦀 는 게다. 😀😀😀 웃음 뒤 crab 이 온다. 𝒳 수학 글자.\n#이모지 태그와 🦀 검색.\n"
+        }
+      ]
+    },
+    {
+      "query": "검색 품질",
+      "limit": 3,
+      "hits": [
+        {
+          "rel": "outputs/2026-11-보고서.md",
+          "title": "11월 보고서",
+          "score": 7.541973046982525,
+          "snippet": "11월에는 검색 품질 개선과 그래프 화면을 만들었다. 회의는 세 번 열렸다.\n지식관리 링크.\n"
+        },
+        {
+          "rel": "wiki/topics/회의록-2026.md",
+          "title": "2026 회의록",
+          "score": 6.391662512638523,
+          "snippet": "2026 회의록\n\n예산 회의에서 검색 기능을 논의했다. #회의 #예산\n다음 회의는 12월이다. 검색 품질과 한글 부분 일치를 점검한다.\n#123 은 태그가 아니다. (#괄호태그) 쉼표,#쉼표태그\n"
+        },
+        {
+          "rel": "private/일기.md",
+          "title": "일기",
+          "score": 1.8599288941091385,
+          "snippet": "일기\n\n오늘은 지식 관리 앱을 썼다. 검색이 빠르다.\n"
+        }
+      ]
+    },
+    {
+      "query": "한글 부분 일치",
+      "limit": null,
+      "hits": [
+        {
+          "rel": "wiki/topics/회의록-2026.md",
+          "title": "2026 회의록",
+          "score": 10.660683202420214,
+          "snippet": "2026 회의록\n\n예산 회의에서 검색 기능을 논의했다. #회의 #예산\n다음 회의는 12월이다. 검색 품질과 한글 부분 일치를 점검한다.\n#123 은 태그가 아니다. (#괄호태그) 쉼표,#쉼표태그\n"
+        },
+        {
+          "rel": "wiki/nfd-노트.md",
+          "title": "NFD 링크",
+          "score": 2.9255509953516308,
+          "snippet": "NFD 링크\n\n분해형 한글 링크: 지식관리 와 별칭 목차.\n"
+        }
+      ]
+    },
+    {
+      "query": "노트",
+      "limit": null,
+      "hits": [
+        {
+          "rel": "wiki/emoji.md",
+          "title": "이모지 🦀 노트",
+          "score": 7.179674753210638,
+          "snippet": "이모지 🦀 노트\n\n러스트 마스코트 🦀 는 게다. 😀😀😀 웃음 뒤 crab 이 온다. 𝒳 수학 글자.\n#이모지 태그"
+        },
+        {
+          "rel": "wiki/nfd-노트.md",
+          "title": "NFD 링크",
+          "score": 5.667435323042441,
+          "snippet": "NFD 링크\n\n분해형 한글 링크: 지식관리 와 별칭 목차.\n"
+        },
+        {
+          "rel": "wiki/no-title.md",
+          "title": "no-title",
+          "score": 2.136401449288272,
+          "snippet": "본문만 있는 문서. 제목 줄도 속성도 없다.\n검색어 회의와 노트가 들어 있다.\n"
+        },
+        {
+          "rel": "wiki/지식관리.md",
+          "title": "지식 관리",
+          "score": 2.0364171719148403,
+          "snippet": "지식관리 개요\n\n개인 지식 관리는 노트를 모으고 다시 쓰는 일이다. #지식 #노트/정리\n제텔카스텐은 작은 노트를 graph-notes처럼 서로 잇"
+        },
+        {
+          "rel": "wiki/INDEX.md",
+          "title": "위키 목차",
+          "score": 1.4748805150244997,
+          "snippet": "위키 목차\n지식관리 핵심 개념\n그래프 노트\n빌림 규칙\n없는-페이지\nprojects/doki/README\n"
+        }
+      ]
+    },
+    {
+      "query": "notes",
+      "limit": null,
+      "hits": [
+        {
+          "rel": "wiki/graph-notes.md",
+          "title": "Graph Notes",
+          "score": 6.26166113601168,
+          "snippet": "Graph Notes\n\nKnowledge graphs connect notes. A graph shows links betwee"
+        },
+        {
+          "rel": "wiki/Mixed Case.md",
+          "title": "Mixed Case Page",
+          "score": 1.507087976509392,
+          "snippet": " words. Search should be case insensitive.\nMIXED CASE graph-notes.md Graph-Notes.MD\n"
+        },
+        {
+          "rel": "wiki/crlf.md",
+          "title": "줄바꿈 CRLF",
+          "score": 1.4723174806077983,
+          "snippet": "무시되는 제목\r\n\r\n윈도우 줄바꿈 문서. 지식관리\r\n둘째 줄 graph-notes\r\n"
+        },
+        {
+          "rel": "wiki/not-map.md",
+          "title": "목록 속성",
+          "score": 1.4076227979376734,
+          "snippet": "---\n목록\n형태\n---\n목록 속성\n\n맨 위 속성이 이름: 값 모양이 아니다. graph-notes\n"
+        },
+        {
+          "rel": "wiki/topics/rust/러스트-소유권.md",
+          "title": "러스트 소유권",
+          "score": 1.2464628651544132,
+          "snippet": "Rust. C++ has no borrow checker.\n\n펜스-안 #펜스태그\n\n\n지식관리 와 graph-notes#Graph Notes 를 함께 본다. #rust/ownership\n"
+        },
+        {
+          "rel": "wiki/crlf-fence.md",
+          "title": "윈도우 코드",
+          "score": 1.1096517864154718,
+          "snippet": "설명.\r\r\nlet needle = 2;\r\r\n뒤 문단 needle y 지식관리\r\r\n펜스-안\r\r\n끝 graph-notes\r\n"
+        },
+        {
+          "rel": "wiki/INDEX.md",
+          "title": "위키 목차",
+          "score": 1.088700842369866,
+          "snippet": "위키 목차\n지식관리 핵심 개념\n그래프 노트\n빌림 규칙\n없는-페이지\nprojects/doki/README\n"
+        },
+        {
+          "rel": "wiki/지식관리.md",
+          "title": "지식 관리",
+          "score": 0.7968331602183948,
+          "snippet": "개인 지식 관리는 노트를 모으고 다시 쓰는 일이다. #지식 #노트/정리\n제텔카스텐은 작은 노트를 graph-notes처럼 서로 잇는다.\n\n// 코드-안-링크 는 링크가 아니다 #코드태그\nconst x = 1\n\n\n코드 블록 뒤"
+        }
+      ]
+    },
+    {
+      "query": "mixed case",
+      "limit": null,
+      "hits": [
+        {
+          "rel": "wiki/Mixed Case.md",
+          "title": "Mixed Case Page",
+          "score": 43.339942629169315,
+          "snippet": "Mixed Case Page\n\nUPPER lower MiXeD case words. Search should be case i"
+        },
+        {
+          "rel": "wiki/special-case.md",
+          "title": "İstanbul ΟΔΟΣ",
+          "score": 6.171543320604321,
+          "snippet": "İstanbul ΟΔΟΣ\n\nİstanbul 의 ΟΔΟΣ 거리와 Straße. ﬁle 합자.\n"
+        }
+      ]
+    },
+    {
+      "query": "UPPER",
+      "limit": null,
+      "hits": [
+        {
+          "rel": "wiki/Mixed Case.md",
+          "title": "Mixed Case Page",
+          "score": 2.522714293476049,
+          "snippet": "Mixed Case Page\n\nUPPER lower MiXeD case words. Search should be case insensitive.\n"
+        }
+      ]
+    },
+    {
+      "query": "개인 기록",
+      "limit": null,
+      "hits": [
+        {
+          "rel": "areas/건강.md",
+          "title": "건강 관리",
+          "score": 12.411586527942632,
+          "snippet": "건강 관리\n\n운동과 수면 기록. 개인 기록은 매일 남긴다. #건강 #개인/기록\n"
+        },
+        {
+          "rel": "projects/doki/README.md",
+          "title": "Doki 프로젝트",
+          "score": 2.3124517311535326,
+          "snippet": "Doki 프로젝트\n\n도키는 개인 지식 관리 앱이다. 위키화와 검색을 한다.\nRust 와 Tauri 로 옮긴다. #프로젝트 #rust\n"
+        },
+        {
+          "rel": "wiki/지식관리.md",
+          "title": "지식 관리",
+          "score": 1.3729540186446054,
+          "snippet": "지식관리 개요\n\n개인 지식 관리는 노트를 모으고 다시 쓰는 일이다. #지식 #노트/정리\n제텔카스텐은 작은 노트를 graph-no"
+        }
+      ]
+    },
+    {
+      "query": "2026",
+      "limit": null,
+      "hits": [
+        {
+          "rel": "wiki/topics/회의록-2026.md",
+          "title": "2026 회의록",
+          "score": 11.616874680048348,
+          "snippet": "2026 회의록\n\n예산 회의에서 검색 기능을 논의했다. #회의 #예산\n다음 회의는 12월이다. 검색 품질과 한글 부"
+        },
+        {
+          "rel": "outputs/2026-11-보고서.md",
+          "title": "11월 보고서",
+          "score": 6.171543320604321,
+          "snippet": "11월에는 검색 품질 개선과 그래프 화면을 만들었다. 회의는 세 번 열렸다.\n지식관리 링크.\n"
+        }
+      ]
+    },
+    {
+      "query": "ownership rules",
+      "limit": null,
+      "hits": [
+        {
+          "rel": "wiki/topics/rust/러스트-소유권.md",
+          "title": "러스트 소유권",
+          "score": 6.919304069181995,
+          "snippet": " 메모리 안전을 지킨다. 빌림 검사기가 참조를 확인한다.\nThe borrow checker enforces ownership rules in Rust. C++ has no borrow checker.\n\n펜스-안 #펜스태그\n\n\n지식관리 와 gr"
+        }
+      ]
+    },
+    {
+      "query": "Tauri",
+      "limit": null,
+      "hits": [
+        {
+          "rel": "projects/doki/README.md",
+          "title": "Doki 프로젝트",
+          "score": 3.2390561078163795,
+          "snippet": "Doki 프로젝트\n\n도키는 개인 지식 관리 앱이다. 위키화와 검색을 한다.\nRust 와 Tauri 로 옮긴다. #프로젝트 #rust\n"
+        }
+      ]
+    },
+    {
+      "query": "검",
+      "limit": null,
+      "hits": [
+        {
+          "rel": "wiki/topics/회의록-2026.md",
+          "title": "2026 회의록",
+          "score": 1.8665241031612847,
+          "snippet": "2026 회의록\n\n예산 회의에서 검색 기능을 논의했다. #회의 #예산\n다음 회의는 12월이다. 검색 품질과 한글 부분 일치를 점검한다.\n#12"
+        },
+        {
+          "rel": "private/일기.md",
+          "title": "일기",
+          "score": 1.6877935910877184,
+          "snippet": "일기\n\n오늘은 지식 관리 앱을 썼다. 검색이 빠르다.\n"
+        },
+        {
+          "rel": "projects/doki/raw/초안.md",
+          "title": "초안",
+          "score": 1.6586638064870673,
+          "snippet": "초안\n\n프로젝트 안의 raw 는 검색에 든다. 회의 메모.\n"
+        },
+        {
+          "rel": "wiki/no-title.md",
+          "title": "no-title",
+          "score": 1.5770104993499818,
+          "snippet": "본문만 있는 문서. 제목 줄도 속성도 없다.\n검색어 회의와 노트가 들어 있다.\n"
+        },
+        {
+          "rel": "outputs/2026-11-보고서.md",
+          "title": "11월 보고서",
+          "score": 1.4798747472360323,
+          "snippet": "11월에는 검색 품질 개선과 그래프 화면을 만들었다. 회의는 세 번 열렸다.\n지식관리 링크.\n"
+        },
+        {
+          "rel": "projects/doki/README.md",
+          "title": "Doki 프로젝트",
+          "score": 1.3420975471608576,
+          "snippet": "Doki 프로젝트\n\n도키는 개인 지식 관리 앱이다. 위키화와 검색을 한다.\nRust 와 Tauri 로 옮긴다. #프로젝트 #rust\n"
+        },
+        {
+          "rel": "wiki/emoji.md",
+          "title": "이모지 🦀 노트",
+          "score": 1.3175643457112056,
+          "snippet": " 마스코트 🦀 는 게다. 😀😀😀 웃음 뒤 crab 이 온다. 𝒳 수학 글자.\n#이모지 태그와 🦀 검색.\n"
+        },
+        {
+          "rel": "wiki/topics/rust/러스트-소유권.md",
+          "title": "러스트 소유권",
+          "score": 0.8102696724051549,
+          "snippet": "빌림\n\n러스트의 소유권은 메모리 안전을 지킨다. 빌림 검사기가 참조를 확인한다.\nThe borrow checker enforces ownership rules in"
+        }
+      ]
+    },
+    {
+      "query": "검 색",
+      "limit": null,
+      "hits": [
+        {
+          "rel": "wiki/topics/회의록-2026.md",
+          "title": "2026 회의록",
+          "score": 3.4834929055994532,
+          "snippet": "2026 회의록\n\n예산 회의에서 검색 기능을 논의했다. #회의 #예산\n다음 회의는 12월이다. 검색 품질과 한글 부분 일치를 점검한다.\n#12"
+        },
+        {
+          "rel": "private/일기.md",
+          "title": "일기",
+          "score": 3.375587182175437,
+          "snippet": "일기\n\n오늘은 지식 관리 앱을 썼다. 검색이 빠르다.\n"
+        },
+        {
+          "rel": "projects/doki/raw/초안.md",
+          "title": "초안",
+          "score": 3.3173276129741347,
+          "snippet": "초안\n\n프로젝트 안의 raw 는 검색에 든다. 회의 메모.\n"
+        },
+        {
+          "rel": "wiki/no-title.md",
+          "title": "no-title",
+          "score": 3.1540209986999637,
+          "snippet": "본문만 있는 문서. 제목 줄도 속성도 없다.\n검색어 회의와 노트가 들어 있다.\n"
+        },
+        {
+          "rel": "outputs/2026-11-보고서.md",
+          "title": "11월 보고서",
+          "score": 2.9597494944720646,
+          "snippet": "11월에는 검색 품질 개선과 그래프 화면을 만들었다. 회의는 세 번 열렸다.\n지식관리 링크.\n"
+        },
+        {
+          "rel": "projects/doki/README.md",
+          "title": "Doki 프로젝트",
+          "score": 2.684195094321715,
+          "snippet": "Doki 프로젝트\n\n도키는 개인 지식 관리 앱이다. 위키화와 검색을 한다.\nRust 와 Tauri 로 옮긴다. #프로젝트 #rust\n"
+        },
+        {
+          "rel": "wiki/emoji.md",
+          "title": "이모지 🦀 노트",
+          "score": 2.6351286914224112,
+          "snippet": " 마스코트 🦀 는 게다. 😀😀😀 웃음 뒤 crab 이 온다. 𝒳 수학 글자.\n#이모지 태그와 🦀 검색.\n"
+        },
+        {
+          "rel": "wiki/graph-notes.md",
+          "title": "Graph Notes",
+          "score": 0.821817850572387,
+          "snippet": "raph shows links between notes and pages.\n그래프는 점과 선이다. 그래프 탐색은 링크를 따라간다.\n\n 문서 링크 \n --- --- \n 목차 목차 \n 소유권 소유권 \n\n#graph #지식"
+        },
+        {
+          "rel": "wiki/topics/rust/러스트-소유권.md",
+          "title": "러스트 소유권",
+          "score": 0.8102696724051549,
+          "snippet": "빌림\n\n러스트의 소유권은 메모리 안전을 지킨다. 빌림 검사기가 참조를 확인한다.\nThe borrow checker enforces ownership rules in"
+        }
+      ]
+    },
+    {
+      "query": "the",
+      "limit": null,
+      "hits": []
+    },
+    {
+      "query": "the and",
+      "limit": null,
+      "hits": []
+    },
+    {
+      "query": "없는단어",
+      "limit": null,
+      "hits": [
+        {
+          "rel": "wiki/INDEX.md",
+          "title": "위키 목차",
+          "score": 2.6275013470688497,
+          "snippet": "위키 목차\n지식관리 핵심 개념\n그래프 노트\n빌림 규칙\n없는-페이지\nprojects/doki/README\n"
+        }
+      ]
+    },
+    {
+      "query": "#회의",
+      "limit": null,
+      "hits": [
+        {
+          "rel": "outputs/2026-11-보고서.md",
+          "title": "11월 보고서",
+          "score": 1,
+          "snippet": ""
+        },
+        {
+          "rel": "wiki/topics/회의록-2026.md",
+          "title": "2026 회의록",
+          "score": 1,
+          "snippet": "예산 회의에서 검색 기능을 논의했다. #회의 #예산"
+        }
+      ]
+    },
+    {
+      "query": "#회의 예산",
+      "limit": null,
+      "hits": [
+        {
+          "rel": "wiki/topics/회의록-2026.md",
+          "title": "2026 회의록",
+          "score": 0.8722804389029764,
+          "snippet": "2026 회의록\n\n예산 회의에서 검색 기능을 논의했다. #회의 #예산\n다음 회의는 12월이다. 검색 품질과 한글 부분 일치를 점검"
+        }
+      ]
+    },
+    {
+      "query": "#rust",
+      "limit": null,
+      "hits": [
+        {
+          "rel": "projects/doki/README.md",
+          "title": "Doki 프로젝트",
+          "score": 1,
+          "snippet": "Rust 와 Tauri 로 옮긴다. #프로젝트 #rust"
+        },
+        {
+          "rel": "wiki/topics/rust/러스트-소유권.md",
+          "title": "러스트 소유권",
+          "score": 1,
+          "snippet": "[[지식관리]] 와 [[graph-notes#Graph Notes]] 를 함께 본다. #rust/ownership"
+        }
+      ]
+    },
+    {
+      "query": "#노트",
+      "limit": null,
+      "hits": [
+        {
+          "rel": "wiki/지식관리.md",
+          "title": "지식 관리",
+          "score": 1,
+          "snippet": "개인 지식 관리는 **노트**를 모으고 다시 쓰는 일이다. #지식 #노트/정리"
+        }
+      ]
+    },
+    {
+      "query": "#지식 그래프",
+      "limit": null,
+      "hits": [
+        {
+          "rel": "wiki/graph-notes.md",
+          "title": "Graph Notes",
+          "score": 2.8797128361010103,
+          "snippet": "connect notes. A graph shows links between notes and pages.\n그래프는 점과 선이다. 그래프 탐색은 링크를 따라간다.\n\n 문서 링크 \n --- --- \n 목차 목차 \n 소유권 "
+        }
+      ]
+    },
+    {
+      "query": "#개인",
+      "limit": null,
+      "hits": [
+        {
+          "rel": "areas/건강.md",
+          "title": "건강 관리",
+          "score": 1,
+          "snippet": "운동과 수면 기록. 개인 기록은 매일 남긴다. #건강 #개인/기록"
+        }
+      ]
+    },
+    {
+      "query": "#건강!",
+      "limit": null,
+      "hits": [
+        {
+          "rel": "areas/건강.md",
+          "title": "건강 관리",
+          "score": 1,
+          "snippet": "운동과 수면 기록. 개인 기록은 매일 남긴다. #건강 #개인/기록"
+        }
+      ]
+    },
+    {
+      "query": "#없는태그",
+      "limit": null,
+      "hits": []
+    },
+    {
+      "query": "needle",
+      "limit": null,
+      "hits": [
+        {
+          "rel": "wiki/crlf-fence.md",
+          "title": "윈도우 코드",
+          "score": 4.4095637469292015,
+          "snippet": "윈도우 코드\r\n\r\n앞 문단 needle 설명.\r\r\nlet needle = 2;\r\r\n뒤 문단 needle y 지식관리\r\r\n펜스-안\r\r\n끝 graph"
+        }
+      ]
+    },
+    {
+      "query": "marker",
+      "limit": null,
+      "hits": [
+        {
+          "rel": "wiki/line-ends.md",
+          "title": "줄끝 시험",
+          "score": 5.387045239281242,
+          "snippet": "줄끝 시험\r인용 marker 줄\r번호 marker\r둘째 marker\r\rcode marker\r\r\n####### 일곱 marker\r목록 줄"
+        }
+      ]
+    },
+    {
+      "query": "🦀",
+      "limit": null,
+      "hits": [
+        {
+          "rel": "wiki/emoji.md",
+          "title": "이모지 🦀 노트",
+          "score": 14.438435683166752,
+          "snippet": "이모지 🦀 노트\n\n러스트 마스코트 🦀 는 게다. 😀😀😀 웃음 뒤 crab 이 온다. 𝒳 수학 글자.\n#이모지"
+        }
+      ]
+    },
+    {
+      "query": "crab 🦀",
+      "limit": null,
+      "hits": [
+        {
+          "rel": "wiki/emoji.md",
+          "title": "이모지 🦀 노트",
+          "score": 3.179846986863966,
+          "snippet": "이모지 🦀 노트\n\n러스트 마스코트 🦀 는 게다. 😀😀😀 웃음 뒤 crab 이 온다. 𝒳 수학 글자.\n#이모지 태그와 🦀 검색.\n"
+        }
+      ]
+    },
+    {
+      "query": "😀",
+      "limit": null,
+      "hits": [
+        {
+          "rel": "wiki/emoji.md",
+          "title": "이모지 🦀 노트",
+          "score": 4.827683775133936,
+          "snippet": "이모지 🦀 노트\n\n러스트 마스코트 🦀 는 게다. 😀😀😀 웃음 뒤 crab 이 온다. 𝒳 수학 글자.\n#이모지 태그와 🦀 검색.\n"
+        }
+      ]
+    },
+    {
+      "query": "İstanbul",
+      "limit": null,
+      "hits": [
+        {
+          "rel": "wiki/special-case.md",
+          "title": "İstanbul ΟΔΟΣ",
+          "score": 25.981007063464403,
+          "snippet": "İstanbul ΟΔΟΣ\n\nİstanbul 의 ΟΔΟΣ 거리와 Straße. ﬁle 합자.\n"
+        },
+        {
+          "rel": "docs/guide.md",
+          "title": "User Guide",
+          "score": 1.8870097163559518,
+          "snippet": "User Guide\n\nHow to search: type words. Korean partial matching works"
+        },
+        {
+          "rel": "wiki/Mixed Case.md",
+          "title": "Mixed Case Page",
+          "score": 1.8855615212649677,
+          "snippet": "Mixed Case Page\n\nUPPER lower MiXeD case words. Search should b"
+        },
+        {
+          "rel": "projects/doki/README.md",
+          "title": "Doki 프로젝트",
+          "score": 1.7219322125138632,
+          "snippet": "Doki 프로젝트\n\n도키는 개인 지식 관리 앱이다. 위키화와 검색을 한다.\nRust 와 Tauri 로 옮긴다. #프"
+        },
+        {
+          "rel": "wiki/INDEX.md",
+          "title": "위키 목차",
+          "score": 1.6839747169808115,
+          "snippet": "위키 목차\n지식관리 핵심 개념\n그래프 노트\n빌림 규칙\n없는-페이지\nprojects/doki/README\n"
+        },
+        {
+          "rel": "wiki/no-title.md",
+          "title": "no-title",
+          "score": 1.4619807032293841,
+          "snippet": "본문만 있는 문서. 제목 줄도 속성도 없다.\n검색어 회의와 노트가 들어 있다.\n"
+        },
+        {
+          "rel": "wiki/empty-title.md",
+          "title": "empty-title",
+          "score": 1.3366751750120027,
+          "snippet": "제목이 비어 있으면 파일 이름을 쓴다.\n"
+        },
+        {
+          "rel": "wiki/topics/rust/러스트-소유권.md",
+          "title": "러스트 소유권",
+          "score": 1.302760166233519,
+          "snippet": "을 지킨다. 빌림 검사기가 참조를 확인한다.\nThe borrow checker enforces ownership rules in Rust. C++ has no borrow checker.\n\n펜스-안 #펜스태그\n\n\n지식"
+        },
+        {
+          "rel": "private/일기.md",
+          "title": "일기",
+          "score": 1.1824434240490793,
+          "snippet": "일기\n\n오늘은 지식 관리 앱을 썼다. 검색이 빠르다.\n"
+        },
+        {
+          "rel": "wiki/alias-ok.md",
+          "title": "작은 별칭",
+          "score": 1.153295840867981,
+          "snippet": "작은 별칭\n"
+        },
+        {
+          "rel": "wiki/emoji.md",
+          "title": "이모지 🦀 노트",
+          "score": 1.1255506807821831,
+          "snippet": "이모지 🦀 노트\n\n러스트 마스코트 🦀 는 게다. 😀😀😀 웃음 뒤 crab 이 온다. 𝒳 수학 글자.\n#이모지 태그와 🦀 검색.\n"
+        },
+        {
+          "rel": "wiki/line-ends.md",
+          "title": "줄끝 시험",
+          "score": 1.1255506807821831,
+          "snippet": "줄끝 시험\r인용 marker 줄\r번호 marker\r둘째 marker\r\rcode marker\r\r\n####### 일곱 marker\r목록 줄분리 ma"
+        },
+        {
+          "rel": "wiki/multi-doc.md",
+          "title": "여러 문서",
+          "score": 1.1255506807821831,
+          "snippet": "b: 2\n---\n여러 문서\n"
+        },
+        {
+          "rel": "wiki/alias-bomb.md",
+          "title": "별칭 폭탄",
+          "score": 1.0991091061054696,
+          "snippet": "---\na0: &a0 [x, x, x, x, x, x, x, x, x]\na1: &a1 [a0, a0, a0, a0, a0, a0, a0, a0,"
+        },
+        {
+          "rel": "projects/doki/raw/초안.md",
+          "title": "초안",
+          "score": 0.9438910720673581,
+          "snippet": "초안\n\n프로젝트 안의 raw 는 검색에 든다. 회의 메모.\n"
+        },
+        {
+          "rel": "wiki/topics/회의록-2026.md",
+          "title": "2026 회의록",
+          "score": 0.9252250946553693,
+          "snippet": "2026 회의록\n\n예산 회의에서 검색 기능을 논의했다. #회의 #예산\n다음 회의는 12월이다. 검색 품질과 한글 부분 일치를 점검한다.\n#123"
+        },
+        {
+          "rel": "wiki/dup-keys.md",
+          "title": "같은 키 두 번",
+          "score": 0.5726482792303701,
+          "snippet": "---\ntitle: 첫째\ntitle: 둘째\n---\n같은 키 두 번\n"
+        },
+        {
+          "rel": "wiki/nfd-노트.md",
+          "title": "NFD 링크",
+          "score": 0.4140295896558537,
+          "snippet": "NFD 링크\n\n분해형 한글 링크: 지식관리 와 별칭 목차.\n"
+        },
+        {
+          "rel": "wiki/broken-yaml.md",
+          "title": "깨진 속성",
+          "score": 0.3959252244652801,
+          "snippet": "---\ntitle: [깨진\ntags: [a\n---\n깨진 속성\n\n속성이 깨지면 본문에 블록이 남는다. 지식관리\n"
+        },
+        {
+          "rel": "wiki/graph-notes.md",
+          "title": "Graph Notes",
+          "score": 0.356156570450856,
+          "snippet": "Graph Notes\n\nKnowledge graphs connect notes. A graph shows links between notes and pages.\n그래프는 점과 선이다. 그래프 탐색은 링크를 따라간다.\n"
+        }
+      ]
+    },
+    {
+      "query": "ΟΔΟΣ",
+      "limit": null,
+      "hits": [
+        {
+          "rel": "wiki/special-case.md",
+          "title": "İstanbul ΟΔΟΣ",
+          "score": 12.087206001889388,
+          "snippet": "İstanbul ΟΔΟΣ\n\nİstanbul 의 ΟΔΟΣ 거리와 Straße. ﬁle 합자.\n"
+        }
+      ]
+    },
+    {
+      "query": "straße",
+      "limit": null,
+      "hits": [
+        {
+          "rel": "wiki/special-case.md",
+          "title": "İstanbul ΟΔΟΣ",
+          "score": 3.589998615904832,
+          "snippet": "İstanbul ΟΔΟΣ\n\nİstanbul 의 ΟΔΟΣ 거리와 Straße. ﬁle 합자.\n"
+        }
+      ]
+    },
+    {
+      "query": "#이모지",
+      "limit": null,
+      "hits": [
+        {
+          "rel": "wiki/emoji.md",
+          "title": "이모지 🦀 노트",
+          "score": 1,
+          "snippet": "#이모지 태그와 🦀 검색."
+        }
+      ]
+    },
+    {
+      "query": "#1e+21",
+      "limit": null,
+      "hits": [
+        {
+          "rel": "wiki/yaml-keys.md",
+          "title": "키 모양",
+          "score": 1,
+          "snippet": ""
+        }
+      ]
+    },
+    {
+      "query": "   ",
+      "limit": null,
+      "hits": []
+    }
+  ]
+}

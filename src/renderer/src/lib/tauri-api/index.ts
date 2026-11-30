@@ -3,10 +3,17 @@
 import type { AppApi } from '../../../../shared/ipc-contract'
 import { appApi, settingsApi } from './app'
 import { vaultApi, wikiApi } from './vault'
+import { searchApi } from './wiki'
 
 export { isTauri } from './core'
 
-const PORTED: Partial<AppApi> = { ...appApi, ...settingsApi, ...vaultApi, ...wikiApi }
+const PORTED: Partial<AppApi> = {
+  ...appApi,
+  ...settingsApi,
+  ...vaultApi,
+  ...wikiApi,
+  ...searchApi
+}
 
 const reported = new Set<string>()
 

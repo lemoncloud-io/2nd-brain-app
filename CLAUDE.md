@@ -40,6 +40,9 @@ pnpm build && pnpm playwright test e2e/sync.spec.ts   # e2e 는 out/ 빌드 산�
   fs.watch 테스트는 `src/main/vault/vault-watcher.test.ts` 하나뿐이다. DOM 이 필요한 파일은 `*.dom.test.ts(x)` +
   첫 줄 `// @vitest-environment jsdom`.
 - `vault-verify.test.ts` 는 개발 PC 의 `python3` 로 vault-kit 원본 스크립트를 같이 돌려 판정을 대조한다.
+- `src/main/wiki/search-parity.test.ts` 는 TS 의 파싱·태그·검색 답을 Rust doki-wiki 가 대조하는 기대값
+  (`crates/doki-wiki/tests/fixtures/search-parity.json`)과 비교한다 — 그 동작을 바꾸면 `DOKI_PARITY_WRITE=1` 로 다시 쓰고
+  `cargo test -p doki-wiki --test search_parity` 를 같이 돌린다.
 - 코드 스타일: prettier (작은따옴표, 세미콜론 없음, 폭 100, trailing comma 없음). 함수 반환 타입 명시(eslint).
 
 ## 외부 입력

@@ -8,6 +8,7 @@ use std::time::Duration;
 use doki_git::Git;
 use doki_settings::{Language, SettingsStore, Theme};
 use doki_vault::{VaultWatcher, WatchOpts};
+use doki_wiki::PageCache;
 use serde::Serialize;
 use specta::Type;
 
@@ -100,6 +101,8 @@ pub struct AppState {
     skeleton: Option<PathBuf>,
     /// 첫 실행 보관함을 둘 곳(문서 폴더) — 테스트는 임시 폴더
     vault_parent: Option<PathBuf>,
+    /// 문서 파싱 캐시 — 위키 목록·문서 목록·태그·검색이 같이 쓴다(바뀌지 않은 파일은 다시 읽지 않는다)
+    pages: PageCache,
 }
 
 impl AppState {
@@ -119,6 +122,7 @@ impl AppState {
             pick_folder: Box::new(|| None),
             skeleton: None,
             vault_parent: None,
+            pages: PageCache::default(),
         }
     }
 
@@ -134,6 +138,10 @@ impl AppState {
 
     pub fn skeleton(&self) -> Option<&Path> {
         self.skeleton.as_deref()
+    }
+
+    pub fn pages(&self) -> &PageCache {
+        &self.pages
     }
 
     pub fn vault_parent(&self) -> Option<&Path> {

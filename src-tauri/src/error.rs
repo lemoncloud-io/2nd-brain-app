@@ -36,6 +36,11 @@ pub enum ErrorCode {
     /// 그 문서의 기록에 없는 버전
     VersionMissing,
     VersionFailed,
+    /// 위키 목록·문서 목록·태그·검색이 보관함 파일을 읽지 못했다(권한) — detail 에 원문
+    ListFailed,
+    DocsFailed,
+    TagsFailed,
+    SearchFailed,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]

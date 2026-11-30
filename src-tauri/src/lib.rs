@@ -86,6 +86,10 @@ pub fn specta_builder<R: Runtime>() -> Builder<R> {
             commands::vault::vault_adopt_preview,
             commands::vault::wiki_doc_history,
             commands::vault::wiki_doc_at,
+            commands::wiki::wiki_list_pages,
+            commands::wiki::vault_list_docs,
+            commands::wiki::wiki_list_tags,
+            commands::wiki::search_wiki,
         ])
         // 명령 오류는 reject 로 온다(Throw) — 렌더러가 code 를 읽게 모양만 내보낸다
         .typ::<CommandError>()
