@@ -12,6 +12,8 @@ sources:
   - crates/doki-engine/src/protocol.rs
   - crates/doki-engine/src/claude.rs
   - crates/doki-engine/tests/claude_control.rs
+  - crates/doki-web/src/lib.rs
+  - crates/doki-web/examples/web_spike.rs
 ---
 
 <!-- ui-hangul-ignore: 결정 기록 문서 -->
@@ -91,3 +93,29 @@ sha256 을 대조하고 Git Credential Manager 를 뺀 뒤 `src-tauri/resources/
 - 끄기는 입력을 닫고 2초 기다린 뒤 프로세스 그룹째 SIGKILL — 도구가 띄운 손주 프로세스까지 남지 않는다(unix).
   Windows 는 CLI 자신만 죽인다: 손주 정리(Job Object)와 `claude.cmd`(npm 설치본) 띄우기는 s15 채팅 세션에서 한다.
 - GOTCHA: CLI 가 바뀌면 모양이 바뀔 수 있다. 실 CLI 기록 테스트를 CLI 큰 버전이 바뀔 때 다시 돌린다.
+
+## D — 웹 탭 (판정: 자식 webview 로 통과 — mac arm64 실측, Windows 미판정)
+
+`cargo run -p doki-web --example web_spike` 가 창 하나에 앱 webview(창 전체)를 깔고 그 위 문서 자리에 웹 탭 자식 webview
+(`Window::add_child`, tauri 2.13.0 `unstable`)를 겹쳐 띄운 뒤, 127.0.0.1 에 띄운 작은 서버의 페이지로 여섯 요구를 재서
+`target/web-spike/report.json` 에 남긴다(2026-11-30, macOS arm64). 정책·캡처 코드는 `crates/doki-web/src/`.
+
+| 요구 | mac arm64 실측 | Windows | 판정 |
+|---|---|---|---|
+| web-overlay | 앱 webview 위 (240,60) 740×620 에 자식 webview 가 떠 페이지를 그림. 보고된 위치·크기가 준 값과 같고 `hide()`·`show()` 가 오류 없이 돈다. 앱 webview 는 그대로 살아 있다 | 미판정 | 통과(mac) |
+| web-session | 같은 `profile_identifier`(`WEB_STORE_ID`) 를 준 두 탭이 쿠키를 같이 씀(`cookie=[sid=doki-123]`). 다른 식별자 탭은 `cookie=[]`, 같은 주소를 연 앱 webview 의 `document.cookie` 도 빈칸 — 웹 탭 로그인이 앱 화면과 섞이지 않는다 | 미판정 — WebView2 profile(런타임 101+) | 통과(mac) |
+| web-permission | 카메라·마이크(`getUserMedia`)·위치는 3초 안에 답이 없어 부여되지 않음, 알림은 `denied`. 권한 핸들러(`deny_permission`)는 한 번도 불리지 않았다 — 번들이 아닌 실행 파일이라 WebKit 이 UI delegate 까지 가지 않는다 | 미판정 | 통과(부여 안 됨) — 단 시간 초과는 거절이 아니다: `deny_permission` 은 아직 어느 OS 에서도 불린 적이 없다. s29 는 번들 앱에서 mac·Windows 각각 핸들러가 불려 거절하는 것을 보아야 끝난다(필수) |
+| web-navigation | 직접 이동과 302 리다이렉트 모두 `doki-evil://` 를 `on_navigation` 이 막음(`is_web_url`), `file:///etc/hosts` 는 WebKit 이 핸들러 전에 막음. 페이지는 원래 주소에 남는다. `window.open` 은 `on_new_window` 가 받아 거절(s29 에서 새 탭으로 연다) | 미판정 | 통과(mac) |
+| web-outerhtml | `Webview::eval_with_callback("document.documentElement.outerHTML")` 가 원격 페이지에 IPC 를 열지 않고 html 을 돌려줌. 단 페이지 world 에서 돌아 페이지가 `outerHTML` getter 를 바꿔 두면 가짜를 받는다(실측 `<html>fake</html>`) — Electron 판은 격리 world 라 안 속았다 | 미판정 | 통과(읽기) · 약점 기록 — s29 에서 mac `WKContentWorld` 로 읽기를 시도하고, 안 되면 담기 글은 페이지가 꾸밀 수 있는 입력으로 다룬다(어차피 신뢰하지 않는 글) |
+| web-capture | `png_of`(WKWebView `takeSnapshot`, dou-app `crates/capture` 에서 옮김)가 44,083 B PNG(1480×1240, 2배율)를 냄. 다른 탭에 가려진 탭도 제 내용을 찍는다 — 화면 기록 권한이 필요 없다 | 미판정 — WebView2 `CapturePreview` 코드는 있으나 이 PC 에서 컴파일되지 않는다 | 통과(mac) |
+
+- 앱 IPC 차단: 웹 탭 페이지에 `__TAURI_INTERNALS__` 객체는 있지만 앱 명령 `spike_secret` 은 `not allowed` 로 거절된다(원격 주소에
+  capability 가 없다). 대조군 — 같은 명령을 로컬 앱 주소(`tauri://localhost`) webview 에서 부르면 닿는다. 막힌 까닭이 원격 주소다.
+  (`event.emit` 거절은 mock context 에 event 플러그인이 없어서라 근거로 쓰지 않는다.)
+  s29 는 웹 탭 라벨·원격 주소를 어떤 capability 에도 넣지 않는다(플랜 Failure Modes "원격 페이지가 앱 IPC 에 닿음").
+- 저장 구역: `profile_identifier` 는 macOS 14 이상에서만 따로 선다 — 그 아래에서 wry 는 말없이 기본 구역을 쓴다(앱 webview 와 같은 구역,
+  쿠키는 origin 별이라 앱 화면 데이터가 사이트로 새지는 않는다). 최소 macOS 버전은 s26 패키징에서 정한다.
+- 판정에 따라 웹 탭은 **자식 webview** 로 짓는다(플랜 Decisions 웹 탭 — 별도 창은 쓰지 않는다).
+- Windows 여섯 행은 이 PC 에서 잴 수 없다. s04 Windows CI 에서 `doki-web` 컴파일을 확인하고, s29 e2e 를 Windows 에서 한 번 돌려 이 표의
+  Windows 칸을 채운다 — 그 전에는 "로그인 유지가 한쪽에서만 됨" 위험이 열려 있다. s04 Windows CI 의 `doki-web` 빌드는
+  s29 시작 조건이다(`win.rs` 의 `webview2-com`·`windows` 버전이 tauri 가 고른 wry 와 맞는지도 그때 본다).
