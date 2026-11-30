@@ -17,6 +17,7 @@ use doki_cli::usage::{ClaudeCredentials, UsageReader, UsageSource};
 use doki_engine::oneshot::OneShot;
 use doki_git::Git;
 use doki_ingest::queue::QueueStore;
+use doki_note::{ChangeSet, NoteDesk, NoteRuns};
 use doki_review::items::ReviewItemStore;
 use doki_settings::{Language, Settings, SettingsStore, Theme};
 use doki_vault::{EditLock, VaultWatcher, WatchOpts};
@@ -96,24 +97,75 @@ struct OpenVault {
 /// 보관함마다 그 보관함을 쓰는 일(위키화·확정·노트 쓰기) — 서로 배타다(Electron 판 `vault-activity.ts`)
 type Activity = Arc<Mutex<HashMap<PathBuf, EditLock>>>;
 
+type IngestRuns = Arc<Mutex<HashMap<PathBuf, Arc<IngestRun>>>>;
+
+/// 활동 칸과 그 알림 — 칸을 쥔 값(`ActivityGuard`)이 앱 상태를 빌리지 않고 놓을 수 있게 묶어 둔다
+#[derive(Clone)]
+struct Board {
+    active: Activity,
+    ingest_runs: IngestRuns,
+    emit: Emit,
+}
+
+impl Board {
+    /// 칸을 잡고 같은 잠금 아래에서 `also` 를 한다. 잠금 순서는 activity → ingest_runs 하나뿐이다
+    fn claim(
+        &self,
+        dir: &Path,
+        kind: EditLock,
+        also: impl FnOnce(),
+    ) -> Result<ActivityGuard, EditLock> {
+        let mut active = lock(&self.active);
+        if let Some(holder) = active.get(dir) {
+            return Err(*holder);
+        }
+        active.insert(dir.to_path_buf(), kind);
+        also();
+        self.notify(&active, dir);
+        drop(active);
+        Ok(ActivityGuard {
+            board: self.clone(),
+            dir: dir.to_path_buf(),
+            kind,
+        })
+    }
+
+    /// 진행 표시(위키화·확정 중인가)를 알린다 — 옛 판 `activity:changed`. 활동 잠금을 쥔 채 부른다
+    fn notify(&self, active: &HashMap<PathBuf, EditLock>, dir: &Path) {
+        let busy = matches!(active.get(dir), Some(EditLock::Ingest | EditLock::Finalize));
+        (self.emit)(crate::events::ACTIVITY_CHANGED, serde_json::json!(busy));
+    }
+}
+
+/// 노트 쓰기 창구가 잡는 활동 칸 — 위키화·확정과 배타
+impl doki_note::Activity for Board {
+    fn begin_note(&self, vault: &Path) -> Result<Box<dyn std::any::Any + Send>, doki_note::Holder> {
+        match self.claim(vault, EditLock::Note, || {}) {
+            Ok(guard) => Ok(Box::new(guard)),
+            Err(EditLock::Note) => Err(doki_note::Holder::Note),
+            Err(_) => Err(doki_note::Holder::Other),
+        }
+    }
+}
+
 /// 보관함을 쓰는 일 하나 — 놓으면 칸을 비우고 진행 표시를 다시 알린다
-pub struct ActivityGuard<'a> {
-    state: &'a AppState,
+pub struct ActivityGuard {
+    board: Board,
     dir: PathBuf,
     kind: EditLock,
 }
 
-impl Drop for ActivityGuard<'_> {
+impl Drop for ActivityGuard {
     fn drop(&mut self) {
-        let mut active = lock(&self.state.activity);
+        let mut active = lock(&self.board.active);
         if active.get(&self.dir) == Some(&self.kind) {
             active.remove(&self.dir);
             if self.kind == EditLock::Ingest {
-                lock(&self.state.ingest_runs).remove(&self.dir);
+                lock(&self.board.ingest_runs).remove(&self.dir);
             }
         }
         // 잠금 안에서 알린다 — 시작·끝이 겹쳐도 마지막 알림이 지금 상태다
-        self.state.notify_activity(&active, &self.dir);
+        self.board.notify(&active, &self.dir);
     }
 }
 
@@ -158,10 +210,10 @@ pub struct AppState {
     info: AppInfo,
     emit: Emit,
     /// 앱에 실린 git — 찾지 못했으면 None(저장·커밋이 `git-missing` 으로 끝난다)
-    git: Option<Git>,
+    git: Option<Arc<Git>>,
     vault: Mutex<Option<OpenVault>>,
-    /// 보관함 git 쓰기를 한 줄로 세운다(Electron 판 `withVaultGit`)
-    vault_git_lock: Mutex<()>,
+    /// 보관함 git 쓰기를 한 줄로 세운다(Electron 판 `withVaultGit`) — 노트 쓰기 창구도 같은 잠금을 쥔다
+    vault_git_lock: Arc<Mutex<()>>,
     /// 폴더 고르기 창 — 앱은 OS 창, 테스트는 정해 둔 폴더
     pick_folder: PickFolder,
     /// 앱에 실린 보관함 뼈대(vault-kit) — 찾지 못했으면 None(만들기·보관함으로 쓰기가 "뼈대 없음" 으로 끝난다)
@@ -178,10 +230,9 @@ pub struct AppState {
     install_commands: Vec<(EngineKind, String)>,
     /// 계정 사용량 — 캐시와 겹친 요청 합치기가 이 안에 있다
     usage: UsageReader,
-    /// 보관함을 쓰는 일 — 편집 저장·클리핑·감시가 같은 값을 본다
-    activity: Activity,
+    /// 보관함을 쓰는 일(편집 저장·클리핑·감시·노트 쓰기가 같은 값을 본다)과
     /// 도는 위키화 — 보관함마다 하나(활동 칸과 같은 잠금 아래에서 만들고 지운다)
-    ingest_runs: Mutex<HashMap<PathBuf, Arc<IngestRun>>>,
+    board: Board,
     /// 마지막 위키화의 항목별 상태(`<앱 데이터>/ingest-queue`)
     ingest_queue: QueueStore,
     /// 승인 탭 검토 항목(`<앱 데이터>/review-items`)
@@ -237,10 +288,10 @@ impl AppState {
             settings,
             settings_lock: Mutex::new(()),
             info,
-            emit,
+            emit: Arc::clone(&emit),
             git: None,
             vault: Mutex::new(None),
-            vault_git_lock: Mutex::new(()),
+            vault_git_lock: Arc::new(Mutex::new(())),
             pick_folder: Box::new(|| None),
             skeleton: None,
             vault_parent: None,
@@ -249,8 +300,11 @@ impl AppState {
             installer: Installer::new(),
             install_commands: Vec::new(),
             usage: UsageReader::new(Arc::new(claude_credentials(&Env::new()))),
-            activity: Activity::default(),
-            ingest_runs: Mutex::default(),
+            board: Board {
+                active: Activity::default(),
+                ingest_runs: IngestRuns::default(),
+                emit: Arc::clone(&emit),
+            },
             ingest_queue,
             review_items,
             chat,
@@ -290,7 +344,7 @@ impl AppState {
 
     /// 이 보관함의 위키화를 끊는다 — 돌고 있지 않으면 아무것도 하지 않는다
     pub fn cancel_ingest(&self, dir: &Path) {
-        let run = lock(&self.ingest_runs).get(dir).cloned();
+        let run = lock(&self.board.ingest_runs).get(dir).cloned();
         if let Some(run) = run {
             run.cancel();
         }
@@ -298,20 +352,17 @@ impl AppState {
 
     /// 앱 종료 — 어느 보관함 일인지 묻지 않고 끊는다
     pub fn cancel_all_ingests(&self) {
-        let runs: Vec<Arc<IngestRun>> = lock(&self.ingest_runs).values().cloned().collect();
+        let runs: Vec<Arc<IngestRun>> = lock(&self.board.ingest_runs).values().cloned().collect();
         for run in runs {
             run.cancel();
         }
     }
 
     /// 위키화를 시작한다 — 칸을 잡는 것과 실행을 등록하는 것이 한 임계 구역이라 그 사이 취소를 잃지 않는다
-    pub fn begin_ingest(
-        &self,
-        dir: &Path,
-    ) -> Result<(ActivityGuard<'_>, Arc<IngestRun>), EditLock> {
+    pub fn begin_ingest(&self, dir: &Path) -> Result<(ActivityGuard, Arc<IngestRun>), EditLock> {
         let run = Arc::new(IngestRun::default());
-        let guard = self.claim(dir, EditLock::Ingest, || {
-            lock(&self.ingest_runs).insert(dir.to_path_buf(), Arc::clone(&run));
+        let guard = self.board.claim(dir, EditLock::Ingest, || {
+            lock(&self.board.ingest_runs).insert(dir.to_path_buf(), Arc::clone(&run));
         })?;
         Ok((guard, run))
     }
@@ -333,45 +384,13 @@ impl AppState {
     }
 
     /// 보관함을 쓰는 일을 시작한다 — 같은 보관함에서 다른 일이 돌면 그 일
-    pub fn begin_activity(
-        &self,
-        dir: &Path,
-        kind: EditLock,
-    ) -> Result<ActivityGuard<'_>, EditLock> {
-        self.claim(dir, kind, || {})
-    }
-
-    /// 칸을 잡고 같은 잠금 아래에서 `also` 를 한다. 잠금 순서는 activity → ingest_runs 하나뿐이다
-    fn claim(
-        &self,
-        dir: &Path,
-        kind: EditLock,
-        also: impl FnOnce(),
-    ) -> Result<ActivityGuard<'_>, EditLock> {
-        let mut active = lock(&self.activity);
-        if let Some(holder) = active.get(dir) {
-            return Err(*holder);
-        }
-        active.insert(dir.to_path_buf(), kind);
-        also();
-        self.notify_activity(&active, dir);
-        drop(active);
-        Ok(ActivityGuard {
-            state: self,
-            dir: dir.to_path_buf(),
-            kind,
-        })
+    pub fn begin_activity(&self, dir: &Path, kind: EditLock) -> Result<ActivityGuard, EditLock> {
+        self.board.claim(dir, kind, || {})
     }
 
     /// 이 보관함을 쓰는 일 — 없으면 None
     pub fn activity_holder(&self, dir: &Path) -> Option<EditLock> {
-        lock(&self.activity).get(dir).copied()
-    }
-
-    /// 진행 표시(위키화·확정 중인가)를 알린다 — 옛 판 `activity:changed`. 활동 잠금을 쥔 채 부른다
-    fn notify_activity(&self, active: &HashMap<PathBuf, EditLock>, dir: &Path) {
-        let busy = matches!(active.get(dir), Some(EditLock::Ingest | EditLock::Finalize));
-        self.emit(crate::events::ACTIVITY_CHANGED, busy);
+        lock(&self.board.active).get(dir).copied()
     }
 
     pub fn install_command(&self, engine: EngineKind) -> Option<(String, Vec<String>)> {
@@ -389,7 +408,7 @@ impl AppState {
     /// Git Bash 를 요구하므로 번들 git 에 bash 가 있으면 `CLAUDE_CODE_GIT_BASH_PATH` 로 알려 준다
     pub fn cli_env(&self) -> Env {
         let base: Vec<(String, String)> = self.base_env.clone().into_iter().collect();
-        let Some(git) = &self.git else {
+        let Some(git) = self.git.as_deref() else {
             return self.base_env.clone();
         };
         let mut env = git
@@ -459,9 +478,63 @@ impl AppState {
         self.vault_parent.as_deref()
     }
 
+    /// git 을 정하고 노트 쓰기 창구(`<앱 데이터>/snapshots`)를 채팅에 붙인다 — git 이 없으면 채팅은 읽기 전용이다
     pub fn with_git(mut self, git: Option<Git>) -> Self {
-        self.git = git;
+        self.git = git.map(Arc::new);
+        let desk = self.git.as_ref().map(|git| {
+            Arc::new(NoteDesk::new(
+                NoteRuns::new(self.settings.dir().join("snapshots")),
+                Arc::clone(git),
+                Arc::clone(&self.vault_git_lock),
+                Arc::new(self.board.clone()),
+            ))
+        });
+        self.chat.set_notes(desk);
         self
+    }
+
+    /// 노트 쓰기 창구 — git 이 없으면 None
+    pub fn notes(&self) -> Option<Arc<NoteDesk>> {
+        self.chat.notes()
+    }
+
+    /// 카드를 대화 저장소와 메모리 대화에 함께 반영한다 — 지워진 대화에는 붙이지 않는다
+    pub fn apply_card(&self, vault: &Path, conversation: &str, changes: &ChangeSet) -> bool {
+        match self
+            .chat
+            .store()
+            .apply_changes(vault, conversation, changes.clone())
+        {
+            Ok(true) => {
+                self.chat.apply_changes(conversation, changes);
+                true
+            }
+            Ok(false) => false,
+            Err(err) => {
+                eprintln!("[doki] could not save a change card: {err}");
+                false
+            }
+        }
+    }
+
+    /// 앱이 노트를 쓰다 꺼졌으면 그 실행을 마무리하고 대화에 끊긴 카드를 붙인다(옛 판 `recoverNoteRuns`).
+    /// 보관함을 열 때 부른다 — 다음 질문의 자동 저장보다 먼저, 반쯤 쓴 파일이 `save:` 로 섞이지 않게
+    pub fn recover_notes(&self, vault: &Path) {
+        let Some(desk) = self.notes() else {
+            return;
+        };
+        for (conversation, changes) in desk.recover(vault) {
+            if !self.apply_card(vault, &conversation, &changes) {
+                continue;
+            }
+            self.emit(
+                crate::events::CHAT_EVENT,
+                serde_json::json!({
+                    "conversationId": conversation,
+                    "event": doki_chat::ChatEvent::Changes { changes },
+                }),
+            );
+        }
     }
 
     pub fn with_folder_picker(
@@ -473,7 +546,7 @@ impl AppState {
     }
 
     pub fn git(&self) -> Option<&Git> {
-        self.git.as_ref()
+        self.git.as_deref()
     }
 
     pub fn pick_folder(&self) -> Option<PathBuf> {
@@ -519,7 +592,7 @@ impl AppState {
         }
         let emit = self.emit.clone();
         let on_error = self.emit.clone();
-        let activity = Arc::clone(&self.activity);
+        let activity = Arc::clone(&self.board.active);
         let held = dir.to_path_buf();
         let watcher = doki_vault::watch_vault(
             dir,

@@ -129,6 +129,10 @@ pub fn specta_builder<R: Runtime>() -> Builder<R> {
             commands::chat::chat_load,
             commands::chat::chat_rename,
             commands::chat::chat_remove,
+            commands::note::chat_undo_changes,
+            commands::note::chat_review_change,
+            commands::note::chat_reject_hunk,
+            commands::note::chat_doc_changes,
         ])
         // 명령 오류는 reject 로 온다(Throw) — 렌더러가 code 를 읽게 모양만 내보낸다
         .typ::<CommandError>()

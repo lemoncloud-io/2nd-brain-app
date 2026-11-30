@@ -1,7 +1,7 @@
 //! 채팅 명령 — 질문·멈춤·`/` 목록·압축·다시 답하기·승인 답·대화 목록(Electron 판 `ipc/chat-handlers.ts`).
 //! 답은 `chat:event` 로 흐른다. 질문마다 설정의 엔진 CLI 를 확인하고 그 CLI 로 대화의 켜 둔 세션을 쓴다.
-//! 대화 id 는 저장 파일 이름이 되므로 모든 명령에서 모양을 확인한다. 노트 쓰기·되돌리기·선택 영역 고치기·위키로 저장은
-//! 그 일을 옮기는 슬라이스(s17·s18)가 붙인다. ui-hangul-ignore: 주석
+//! 대화 id 는 저장 파일 이름이 되므로 모든 명령에서 모양을 확인한다. 노트 쓰기 카드 명령은 `note.rs`,
+//! 선택 영역 고치기·위키로 저장은 그 일을 옮기는 슬라이스(s18)가 붙인다. ui-hangul-ignore: 주석
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -291,8 +291,15 @@ pub fn chat_load(state: State<'_, AppState>, conversation_id: String) -> Option<
             eprintln!("[doki] could not read a chat: {err}");
             None
         })?;
+    // 정리로 기록이 지워진 카드는 되돌리기 버튼 대신 "기록 없음" 으로 보인다
+    let mut messages = loaded.messages;
+    if let Some(desk) = state.notes() {
+        for changes in messages.iter_mut().filter_map(|m| m.changes.as_mut()) {
+            doki_note::mark_pruned(changes, |id| desk.has(&vault, id));
+        }
+    }
     Some(LoadedChat {
-        messages: loaded.messages,
+        messages,
         permission: state.chat().pending_for(&conversation_id),
     })
 }

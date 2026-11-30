@@ -128,6 +128,7 @@ fn switch_to(state: &AppState, dir: &Path) -> Result<VaultStatus, CommandError> 
             .map_err(|err| CommandError::new(ErrorCode::SettingsWrite, err))?;
     }
     state.attach_vault(&dir);
+    state.recover_notes(&dir);
     state.emit(events::WIKI_CHANGED, Vec::<String>::new());
     Ok(status(state))
 }
@@ -140,6 +141,7 @@ pub fn resume(state: &AppState) {
     };
     if let Some(dir) = dir.filter(|d| d.is_dir()) {
         state.attach_vault(&dir);
+        state.recover_notes(&dir);
     }
 }
 

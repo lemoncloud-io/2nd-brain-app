@@ -1,6 +1,6 @@
 // 채팅 도메인 어댑터 — 질문·멈춤·`/` 목록·압축·다시 답하기·승인 답·대화 목록·진행 이벤트(플랜 s15).
 // Rust 는 알림·실패를 종류로 주고, 화면 문장은 여기서 사전으로 만든다(Electron 판 main 이 내던 문장과 같은 키).
-// 노트 쓰기 되돌리기·고친 곳 검토·선택 영역 고치기·위키로 저장은 그 일을 옮기는 슬라이스(s17·s18)가 붙인다
+// 변경 카드·읽기 전용 알림은 note.ts 가 문장으로 바꾼다. 선택 영역 고치기·위키로 저장은 그 일을 옮기는 슬라이스(s18)가 붙인다
 import type {
   AppApi,
   ChatAskContext,
@@ -22,6 +22,7 @@ import { layeredFailure } from '../../../../shared/engine-failure'
 import { getT } from '../i18n'
 import { subscribe } from './core'
 import { toEngineEvent } from './engine'
+import { readonlyText, toChangeSet, toChatMessage } from './note'
 import { vaultErrorText } from './vault'
 
 /** 채팅 명령이 거절한 이유 → 화면 문장 */
@@ -57,6 +58,20 @@ const noticeText = (notice: ChatNotice): string => {
       return chat.keptPrevious
     case 'compact-failed':
       return chat.compactFailed
+    case 'readonly-generic':
+      return readonlyText('generic')
+    case 'readonly-wiki-busy':
+      return readonlyText('wiki-busy')
+    case 'readonly-note-busy':
+      return readonlyText('note-busy')
+    case 'readonly-stuck':
+      return readonlyText('stuck')
+    case 'readonly-no-git':
+      return readonlyText('no-git')
+    case 'readonly-read-failed':
+      return readonlyText('read-failed')
+    case 'readonly-save-failed':
+      return readonlyText('save-failed')
   }
 }
 
@@ -69,6 +84,8 @@ const failText = (reason: ChatFailReason): string => {
       return chat.runFailedRetry
     case 'save-failed':
       return chat.saveFailed
+    case 'files-unchecked':
+      return chat.filesUnchecked
   }
 }
 
@@ -86,6 +103,8 @@ export const toChatEvent = (e: ChatEvent_Serialize): ChatEvent => {
     }
     case 'fail':
       return { type: 'error', message: failText(e.reason) }
+    case 'changes':
+      return { type: 'changes', changes: toChangeSet(e.changes) }
     default:
       return e
   }
@@ -135,9 +154,8 @@ export const chatApi = {
   loadChat: async (conversationId) => {
     const loaded = await commands.chatLoad(conversationId)
     if (loaded === null) return null
-    return loaded.permission === null
-      ? { messages: loaded.messages }
-      : { messages: loaded.messages, permission: loaded.permission }
+    const messages = loaded.messages.map(toChatMessage)
+    return loaded.permission === null ? { messages } : { messages, permission: loaded.permission }
   },
   renameChat: (conversationId, title) => commands.chatRename(conversationId, title),
   removeChat: (conversationId) => commands.chatRemove(conversationId),

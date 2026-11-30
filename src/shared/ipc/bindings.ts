@@ -110,6 +110,14 @@ export const commands = {
 	chatRename: (conversationId: string, title: string, options?: InvokeOptions) => __TAURI_INVOKE<boolean>("chat_rename", { conversationId, title }, options),
 	/**  대화를 지운다 — 도는 답을 끊고 그 대화의 세션을 끈다 */
 	chatRemove: (conversationId: string, options?: InvokeOptions) => __TAURI_INVOKE<boolean>("chat_remove", { conversationId }, options),
+	/**  카드를 통째로 되돌린다 — 기록이 지워졌으면 카드를 "기록 없음" 으로 바꾼다(잠시 막힌 것은 다시 누를 수 있게 그대로) */
+	chatUndoChanges: (conversationId: string, changeId: string, options?: InvokeOptions) => __TAURI_INVOKE<NoteUndoOutcome_Serialize>("chat_undo_changes", { conversationId, changeId }, options),
+	/**  파일 하나의 고친 곳 — 답이 쓴 그대로일 때만 나눈다 */
+	chatReviewChange: (conversationId: string, changeId: string, rel: string, options?: InvokeOptions) => __TAURI_INVOKE<HunkReview>("chat_review_change", { conversationId, changeId, rel }, options),
+	/**  고친 곳 하나만 되돌린다 — `hash` 는 검토 때 본 내용, 그 사이 바뀌었으면 `moved` */
+	chatRejectHunk: (conversationId: string, changeId: string, rel: string, index: number, hash: string, options?: InvokeOptions) => __TAURI_INVOKE<HunkRejectOutcome_Serialize>("chat_reject_hunk", { conversationId, changeId, rel, index, hash }, options),
+	/**  문서의 "바뀐 곳" — 이번 답·오늘 아침·어제 아침 기준 */
+	chatDocChanges: (rel: string, since: ChangeSince, options?: InvokeOptions) => __TAURI_INVOKE<DocChanges>("chat_doc_changes", { rel, since }, options),
 };
 
 /* Types */
@@ -133,6 +141,11 @@ export type AccountUsage_Serialize = {
 	fiveHourResetsAt: string | null,
 	sevenDayResetsAt: string | null,
 	scoped: ScopedUsage[],
+};
+
+export type AddedLines = {
+	from: number,
+	to: number,
 };
 
 /**  보관함으로 쓰기 전 미리보기 — 뼈대 중 더할 이름·그 사람 것이라 둘 이름·대기함에 들어갈 노트 수 */
@@ -186,6 +199,35 @@ export type AuthState_Serialize = {
 	unknown: boolean,
 };
 
+/**  변경 카드의 막은 것 한 줄 — 무엇을 왜 그대로 두거나 되돌렸는지(옛 판 `noteRun.blocked.*` 문장) */
+export type Blocked = 
+/**  실행 중에 생긴 폴더라 그대로 두었다 */
+{ kind: "new-folder"; rel: string } | 
+/**  실행 중에 생긴 파일이라(엔진이 쓴 것이 아니라) 그대로 두었다 */
+{ kind: "new-file"; rel: string } | 
+/**  되돌리지 못했다 */
+{ kind: "failed"; rel: string } | 
+/**  지우려 한 파일을 되살렸다 */
+{ kind: "restored"; rel: string } | 
+/**  승인 대기 중이라 쓸 수 없어 되돌렸다 */
+{ kind: "pending"; rel: string } | 
+/**  쓸 수 없는 곳이라 되돌렸다 */
+{ kind: "denied"; rel: string } | 
+/**  보관함 밖에 쓰려 했다 */
+{ kind: "outside"; path: string } | 
+/**  쓸 수 없는 곳에 쓰려 했다 */
+{ kind: "denied-try"; rel: string } | 
+/**  노트는 저장했지만 커밋하지 못했다 */
+{ kind: "not-committed" } | 
+/**  되돌렸지만 커밋하지 못했다 */
+{ kind: "undo-not-committed" } | 
+/**  쓴 파일을 확인하지 못했다 */
+{ kind: "unchecked" } | 
+/**  되돌리지 못한 파일이 있다 */
+{ kind: "undo-partial" } | 
+/**  Electron 판이 문장으로 저장한 줄 — 옛 대화를 읽을 때만 생긴다 */
+{ kind: "legacy"; text: string };
+
 /**  첫 페인트 전에 렌더러가 읽는 값 — `window.__DOKI_BOOT__` */
 export type BootState = {
 	theme: Theme,
@@ -218,6 +260,13 @@ export type ChangeFile_Serialize = {
 	state?: ChangeState,
 };
 
+/**  고친 곳 하나 — `line` 은 지금 문서에서 시작하는 줄(1부터) */
+export type ChangeHunk = {
+	line: number,
+	removed: string[],
+	added: string[],
+};
+
 export type ChangeKind = "created" | "edited";
 
 /**  채팅 쓰기 한 번의 결과(변경 카드) */
@@ -227,7 +276,7 @@ export type ChangeSet = ChangeSet_Serialize | ChangeSet_Deserialize;
 export type ChangeSet_Deserialize = {
 	id: string,
 	files: ChangeFile_Deserialize[],
-	blocked?: string[],
+	blocked?: Blocked[],
 	interrupted?: boolean | null,
 	undone?: boolean | null,
 	pruned?: boolean | null,
@@ -237,13 +286,21 @@ export type ChangeSet_Deserialize = {
 export type ChangeSet_Serialize = {
 	id: string,
 	files: ChangeFile_Serialize[],
-	blocked: string[],
+	blocked: Blocked[],
 	interrupted?: boolean,
 	undone?: boolean,
 	pruned?: boolean,
 };
 
+/**  "바뀐 곳" 의 기준 시점 — 이번 답 / 오늘 아침 / 어제 아침 */
+export type ChangeSince = { kind: "change"; id: string } | { kind: "today" } | { kind: "yesterday" };
+
 export type ChangeState = "undone" | "kept";
+
+/**  "바뀐 곳" 을 보이지 못하는 이유 */
+export type ChangesUnavailable = "not-found" | "gone" | "failed" | "too-big" | "no-base-today" | "no-base-yesterday" | 
+/**  견주는 사이에 문서가 바뀌었다 */
+"changed-midway";
 
 /**  질문에 붙인 것 — 그림·`@` 문서·권한 모드 */
 export type ChatAskContext = ChatAskContext_Serialize | ChatAskContext_Deserialize;
@@ -290,7 +347,9 @@ export type ChatFailReason =
 /**  압축을 못 했다 — 다시 누르면 된다 */
 "run-failed-retry" | 
 /**  답을 저장하지 못했다 */
-"save-failed";
+"save-failed" | 
+/**  답이 쓴 파일을 확인하지 못했다 */
+"files-unchecked";
 
 /**  명령이 거절한 사유 — 문장은 렌더러 사전(`chatService.*`·`common.noVault`) */
 export type ChatFailure = { kind: "no-vault" } | { kind: "no-conversation" } | { kind: "busy" } | { kind: "nothing-to-regenerate" } | { kind: "files-remain" } | { kind: "nothing-to-compact" } | 
@@ -341,7 +400,9 @@ export type ChatNotice =
 /**  다시 답하기의 새 답이 비어 앞 답을 남겼다 */
 "kept-previous" | 
 /**  압축이 일어나지 않았다 */
-"compact-failed";
+"compact-failed" | 
+/**  노트를 쓰지 않고 읽기만 했다 — 그 이유(`noteRun.*` 문장) */
+"readonly-generic" | "readonly-wiki-busy" | "readonly-note-busy" | "readonly-stuck" | "readonly-no-git" | "readonly-read-failed" | "readonly-save-failed";
 
 export type ChatOutcome = { status: "ok" } | { status: "failed"; reason: ChatFailure };
 
@@ -391,6 +452,9 @@ export type CommandError = {
 	/**  원문(경로·OS 오류) — 화면에는 접어 둔다 */
 	detail: string,
 };
+
+/**  기준 이후 바뀐 곳 — 줄 번호는 지금 문서 기준(1부터), `hash` 는 견준 내용의 sha256(읽기 결과와 같은 값) */
+export type DocChanges = { status: "ready"; added: AddedLines[]; removed: RemovedText[]; hash: string } | { status: "unavailable"; reason: ChangesUnavailable };
 
 export type DocHistory = {
 	versions: DocVersion[],
@@ -611,6 +675,18 @@ export type GraphPageInput_Serialize = {
 	links: WikiLink_Serialize[],
 };
 
+/**  고친 곳 하나 되돌리기 결과 */
+export type HunkRejectOutcome = HunkRejectOutcome_Serialize | HunkRejectOutcome_Deserialize;
+
+/**  고친 곳 하나 되돌리기 결과 */
+export type HunkRejectOutcome_Deserialize = { status: "done"; changes: ChangeSet_Deserialize; review: HunkReview } | { status: "failed"; reason: NoteRefusal };
+
+/**  고친 곳 하나 되돌리기 결과 */
+export type HunkRejectOutcome_Serialize = { status: "done"; changes: ChangeSet_Serialize; review: HunkReview } | { status: "failed"; reason: NoteRefusal };
+
+/**  고친 곳 검토 — 답이 쓴 그대로일 때만 나눈다. `hash` 는 견준 내용의 sha256 */
+export type HunkReview = { status: "ready"; hunks: ChangeHunk[]; hash: string } | { status: "unavailable"; reason: NoteRefusal };
+
 /**  위키화가 안 된 이유 — 문장은 렌더러 사전이 만든다 */
 export type IngestFailure = 
 /**  열린 보관함이 없다 */
@@ -721,6 +797,36 @@ export type MissingKind = "not-installed" |
 /**  파일은 있는데 띄우지 못했다(권한 등) — 미설치로 뭉개면 다시 설치해도 안 풀린다 */
 "spawn-failed";
 
+/**  되돌리기·고친 곳 검토가 안 되는 이유 */
+export type NoteRefusal = 
+/**  되돌릴 기록이 지워졌다(없는 기록·다른 대화의 카드·모양이 틀린 id) */
+"gone" | 
+/**  위키화나 다른 답이 보관함을 쓰는 중 */
+"busy" | 
+/**  승인을 기다리는 위키화가 있다(작업 브랜치) */
+"pending" | 
+/**  보관함이 정리 중(병합·되감기) */
+"stuck" | 
+/**  되돌리지 못했다 */
+"failed" | 
+/**  이미 되돌렸거나 그 뒤에 고쳐 두었다 */
+"done" | 
+/**  답이 쓴 뒤에 사람이 고쳤다 */
+"edited" | 
+/**  답 전 내용을 찾지 못했다 */
+"no-base" | 
+/**  그 사이 문서가 바뀌었다 */
+"moved";
+
+/**  통째 되돌리기 결과 */
+export type NoteUndoOutcome = NoteUndoOutcome_Serialize | NoteUndoOutcome_Deserialize;
+
+/**  통째 되돌리기 결과 */
+export type NoteUndoOutcome_Deserialize = { status: "done"; changes: ChangeSet_Deserialize } | { status: "failed"; reason: NoteRefusal };
+
+/**  통째 되돌리기 결과 */
+export type NoteUndoOutcome_Serialize = { status: "done"; changes: ChangeSet_Serialize } | { status: "failed"; reason: NoteRefusal };
+
 export type PageStatus = "added" | "modified";
 
 /**  앱이 알리는 단계(엔진이 아니라 앱이 낸다) — 이름은 렌더러 사전이 만든다 */
@@ -756,6 +862,11 @@ export type QueuedIngestItem = {
 	attempts: number,
 	/**  epoch ms */
 	updatedAt: number | null,
+};
+
+export type RemovedText = {
+	after: number,
+	text: string,
 };
 
 /**  페이지가 아닌 변경(INDEX·topics·raw·run-log 등). status 는 git name-status 머리글자, from 은 R/C 의 원래 경로 */

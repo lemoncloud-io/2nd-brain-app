@@ -1,6 +1,6 @@
 //! 채팅 서비스 — 대화별 실행 하나, 스트리밍 이벤트·참조 칩·세션 이어가기·승인 카드를 맡는다(Electron 판 `chat-service.ts`).
 //! 대화는 [`ChatStore`] 에 남기고, 메모리에는 실행 중 상태(도는 엔진·멈춤 요청·기다리는 승인·"계속 허용" 규칙)만 둔다.
-//! 노트 쓰기(쓰는 턴·변경 카드)는 s17 이 붙인다 — 그때까지 질문은 늘 읽기 전용 턴이다.
+//! 노트 쓰기 창구([`NoteDesk`])가 붙어 있으면 질문마다 노트 실행을 준비해 쓰는 턴으로 묻고, 끝에 판정한 변경 카드를 낸다.
 //! ui-hangul-ignore: AI 에게 보내는 지시·개발자 주석
 
 use std::collections::{HashMap, HashSet};
@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, LazyLock, Mutex, MutexGuard, PoisonError};
 
 use doki_engine::{EngineEvent, EngineUsage, FailReason};
+use doki_note::{ChangeSet, NoteDesk, PreparedNote};
 use regex::Regex;
 use tokio::task::JoinHandle;
 
@@ -88,6 +89,8 @@ pub struct ChatService {
     inner: Mutex<Inner>,
     store: ChatStore,
     emit: Emit,
+    /// 노트 쓰기 창구 — 앱이 git 을 찾은 뒤 붙인다. 없으면 질문은 읽기 전용 턴이다
+    notes: Mutex<Option<Arc<NoteDesk>>>,
 }
 
 /// 질문 하나
@@ -138,7 +141,38 @@ impl ChatService {
             inner: Mutex::default(),
             store,
             emit,
+            notes: Mutex::new(None),
         })
+    }
+
+    pub fn set_notes(&self, desk: Option<Arc<NoteDesk>>) {
+        *self.notes.lock().unwrap_or_else(PoisonError::into_inner) = desk;
+    }
+
+    pub fn notes(&self) -> Option<Arc<NoteDesk>> {
+        self.notes
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+
+    /// 되돌리기·고친 곳 되돌리기가 바꾼 카드를 메모리의 대화에 반영한다 — 카드가 없으면 빈 답으로 붙인다(Electron 판 `applyChanges`)
+    pub fn apply_changes(&self, id: &str, changes: &ChangeSet) {
+        let mut inner = lock(&self.inner);
+        let Some(found) = inner.conversations.get_mut(id) else {
+            return;
+        };
+        if let Some(message) = found
+            .messages
+            .iter_mut()
+            .find(|m| m.changes.as_ref().is_some_and(|c| c.id == changes.id))
+        {
+            message.changes = Some(changes.clone());
+        } else {
+            let mut card = ChatMessage::assistant();
+            card.changes = Some(changes.clone());
+            found.messages.push(card);
+        }
     }
 
     pub fn store(&self) -> &ChatStore {
@@ -324,12 +358,24 @@ impl ChatService {
             replacing,
             make,
         } = input;
+        let _release = PanicRelease {
+            service: &self,
+            id: &id,
+        };
         let real_vault = std::fs::canonicalize(&vault).unwrap_or_else(|_| vault.clone());
         let injected: Vec<String> = attached.iter().map(|d| d.rel.clone()).collect();
-        let engine = make(SessionUse::Chat, &id);
+        lock(&self.inner).stop_requested.remove(&id);
+        // 위키화 중·다른 대화가 쓰는 중이면 읽기 전용으로 답하고 그 이유를 한 줄 알린다
+        let mut writer = self.prepare_note(&vault, &id).await;
+        let ignored_only = writer.as_ref().is_some_and(PreparedNote::ignored_only);
+        let use_ = if writer.is_some() {
+            SessionUse::Note
+        } else {
+            SessionUse::Chat
+        };
+        let engine = make(use_, &id);
         let session_id = {
             let mut inner = lock(&self.inner);
-            inner.stop_requested.remove(&id);
             inner.engines.insert(id.clone(), Arc::clone(&engine));
             inner
                 .conversations
@@ -347,6 +393,7 @@ impl ChatService {
             engine: &engine,
             assistant: &mut assistant,
             done: &mut done,
+            writer: &mut writer,
         };
         let prompt_for = |resume: bool| {
             // CLI 세션을 앞 턴으로 되감는 옵션은 없다 — 이어 묻는 세션에는 지운 답이 남으므로 새로 답하라는 한 줄을 붙인다
@@ -358,8 +405,8 @@ impl ChatService {
             chat_message(
                 &asked,
                 &ChatTurn {
-                    readonly: true,
-                    ignored_only: false,
+                    readonly: use_ != SessionUse::Note,
+                    ignored_only,
                     attached: &attached,
                     linked: &[],
                 },
@@ -401,7 +448,49 @@ impl ChatService {
             );
             done = Some((false, false));
         }
+        // 엔진이 실패·취소돼도 판정한다 — 반쯤 쓴 파일이 카드 없이 남지 않게. 끝 알림(settle)은 판정 뒤에 간다
+        if let Some(run) = writer.take() {
+            match tokio::task::spawn_blocking(move || run.finish()).await {
+                Ok(Some(changes)) => {
+                    assistant.changes = Some(changes.clone());
+                    self.emit(&id, ChatEvent::Changes { changes });
+                }
+                Ok(None) => {}
+                Err(err) => {
+                    eprintln!("[doki] note run finish failed: {err}");
+                    self.emit(
+                        &id,
+                        ChatEvent::Fail {
+                            reason: ChatFailReason::FilesUnchecked,
+                        },
+                    );
+                }
+            }
+        }
         self.settle(&id, &vault, assistant, &injected, replacing, done);
+    }
+
+    /// 노트 실행을 준비한다 — 창구가 없으면 조용히 읽기 전용, 못 쓰면 이유를 알리고 읽기 전용
+    async fn prepare_note(&self, vault: &Path, id: &str) -> Option<PreparedNote> {
+        let desk = self.notes()?;
+        let (vault_dir, conversation) = (vault.to_path_buf(), id.to_string());
+        let prepared =
+            tokio::task::spawn_blocking(move || desk.prepare(&vault_dir, &conversation)).await;
+        let reason = match prepared {
+            Ok(Ok(run)) => return Some(run),
+            Ok(Err(reason)) => reason,
+            Err(err) => {
+                eprintln!("[doki] note run prepare failed: {err}");
+                doki_note::ReadonlyReason::ReadFailed
+            }
+        };
+        self.emit(
+            id,
+            ChatEvent::Notice {
+                notices: vec![ChatNotice::from(reason)],
+            },
+        );
+        None
     }
 
     /// 답을 정리한다 — 칩을 고르고, 남길 답을 저장하고, 끝 알림을 저장 뒤에 보낸다
@@ -678,6 +767,43 @@ impl ChatService {
     }
 }
 
+/// 답 작업이 패닉하면 대화를 바쁨에서 풀고 화면이 기다리지 않게 실패로 닫는다 — 노트 실행은 제 Drop 이 활동 칸을 놓는다.
+/// 패닉 중에만 일한다(정상 끝은 settle 이 정리한다 — 그 뒤 새 질문의 상태를 건드리지 않게)
+struct PanicRelease<'a> {
+    service: &'a ChatService,
+    id: &'a str,
+}
+
+impl Drop for PanicRelease<'_> {
+    fn drop(&mut self) {
+        if !std::thread::panicking() {
+            return;
+        }
+        {
+            let mut inner = lock(&self.service.inner);
+            if let Some(c) = inner.conversations.get_mut(self.id) {
+                c.running = false;
+            }
+            inner.engines.remove(self.id);
+            inner.stop_requested.remove(self.id);
+            inner.pending.remove(self.id);
+        }
+        self.service.emit(
+            self.id,
+            ChatEvent::Fail {
+                reason: ChatFailReason::RunFailed,
+            },
+        );
+        self.service.emit(
+            self.id,
+            ChatEvent::Done {
+                ok: false,
+                canceled: false,
+            },
+        );
+    }
+}
+
 /// 한 번 묻기의 문맥 — 이어가려던 세션이 사라졌으면 true 를 돌려 새 세션으로 다시 묻게 한다
 struct RunCtx<'a> {
     service: &'a ChatService,
@@ -687,6 +813,8 @@ struct RunCtx<'a> {
     engine: &'a Arc<dyn ChatEngine>,
     assistant: &'a mut ChatMessage,
     done: &'a mut Option<(bool, bool)>,
+    /// 이번 답의 노트 실행 — 쓴 도구·쓰려던 경로를 쌓는다
+    writer: &'a mut Option<PreparedNote>,
 }
 
 impl RunCtx<'_> {
@@ -731,6 +859,9 @@ impl RunCtx<'_> {
                         && !self.assistant.refs.contains(&rel)
                     {
                         self.assistant.refs.push(rel);
+                    }
+                    if let Some(run) = self.writer.as_mut() {
+                        run.used(&name);
                     }
                     service.emit(id, ChatEvent::Tool { name, target });
                 }
@@ -800,7 +931,12 @@ impl RunCtx<'_> {
                         *self.done = Some((ok, canceled));
                     }
                 }
-                EngineEvent::FileChange { .. } | EngineEvent::Phase { .. } => {}
+                EngineEvent::FileChange { path } => {
+                    if let Some(run) = self.writer.as_mut() {
+                        run.saw(&path);
+                    }
+                }
+                EngineEvent::Phase { .. } => {}
             }
         }
         resume_failed
@@ -830,5 +966,36 @@ mod tests {
             Some("wiki/a.md")
         );
         assert_eq!(vault_rel("/etc/passwd", &[vault, real]), None);
+    }
+
+    #[tokio::test]
+    async fn a_panicked_answer_frees_the_conversation_and_closes_the_turn() {
+        let tmp = tempfile::tempdir().unwrap();
+        let seen: Arc<Mutex<Vec<ChatEvent>>> = Arc::default();
+        let sink = Arc::clone(&seen);
+        let service = ChatService::new(
+            ChatStore::new(&tmp.path().join("data")),
+            Arc::new(move |_: &str, event| sink.lock().unwrap().push(event)),
+        );
+        let make: EngineMaker = Arc::new(|_, _| panic!("engine maker broke"));
+        let (id, task) = service
+            .ask(
+                AskInput {
+                    vault: tmp.path().join("vault"),
+                    question: "q".into(),
+                    ..AskInput::default()
+                },
+                make,
+            )
+            .unwrap();
+        assert!(task.await.unwrap_err().is_panic());
+        assert!(!lock(&service.inner).conversations[&id].running);
+        assert_eq!(
+            seen.lock().unwrap().last(),
+            Some(&ChatEvent::Done {
+                ok: false,
+                canceled: false
+            })
+        );
     }
 }

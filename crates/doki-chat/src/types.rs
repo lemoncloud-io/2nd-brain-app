@@ -3,6 +3,9 @@
 //! ui-hangul-ignore: 개발자 주석
 
 use doki_engine::{EngineUsage, FailReason};
+pub use doki_note::{
+    Blocked, ChangeFile, ChangeKind, ChangeSet, ChangeState, NoteRefusal, ReadonlyReason,
+};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
@@ -56,48 +59,6 @@ impl ChatMessage {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
-#[serde(rename_all = "lowercase")]
-pub enum ChangeKind {
-    Created,
-    Edited,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
-#[serde(rename_all = "lowercase")]
-pub enum ChangeState {
-    Undone,
-    Kept,
-}
-
-/// 채팅 한 번이 남긴 파일 하나
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
-#[serde(rename_all = "camelCase")]
-pub struct ChangeFile {
-    pub rel: String,
-    pub kind: ChangeKind,
-    pub tracked: bool,
-    pub after_hash: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub state: Option<ChangeState>,
-}
-
-/// 채팅 쓰기 한 번의 결과(변경 카드)
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
-#[serde(rename_all = "camelCase")]
-pub struct ChangeSet {
-    pub id: String,
-    pub files: Vec<ChangeFile>,
-    #[serde(default)]
-    pub blocked: Vec<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub interrupted: Option<bool>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub undone: Option<bool>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub pruned: Option<bool>,
-}
-
 /// 답 앞에 앱이 알리는 것 — 화면은 사전 문장을 ` · ` 로 잇는다
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
 #[serde(rename_all = "kebab-case")]
@@ -108,6 +69,28 @@ pub enum ChatNotice {
     KeptPrevious,
     /// 압축이 일어나지 않았다
     CompactFailed,
+    /// 노트를 쓰지 않고 읽기만 했다 — 그 이유(`noteRun.*` 문장)
+    ReadonlyGeneric,
+    ReadonlyWikiBusy,
+    ReadonlyNoteBusy,
+    ReadonlyStuck,
+    ReadonlyNoGit,
+    ReadonlyReadFailed,
+    ReadonlySaveFailed,
+}
+
+impl From<ReadonlyReason> for ChatNotice {
+    fn from(reason: ReadonlyReason) -> Self {
+        match reason {
+            ReadonlyReason::Generic => Self::ReadonlyGeneric,
+            ReadonlyReason::WikiBusy => Self::ReadonlyWikiBusy,
+            ReadonlyReason::NoteBusy => Self::ReadonlyNoteBusy,
+            ReadonlyReason::Stuck => Self::ReadonlyStuck,
+            ReadonlyReason::NoGit => Self::ReadonlyNoGit,
+            ReadonlyReason::ReadFailed => Self::ReadonlyReadFailed,
+            ReadonlyReason::SaveFailed => Self::ReadonlySaveFailed,
+        }
+    }
 }
 
 /// 앱이 낸 실패 — 엔진 원문이 없는 것
@@ -120,6 +103,8 @@ pub enum ChatFailReason {
     RunFailedRetry,
     /// 답을 저장하지 못했다
     SaveFailed,
+    /// 답이 쓴 파일을 확인하지 못했다
+    FilesUnchecked,
 }
 
 /// 채팅 스트리밍 이벤트 — Electron 판 `ChatEvent` 와 같은 태그. `engine-fail`·`fail`·`notice` 는 어댑터가 문장으로

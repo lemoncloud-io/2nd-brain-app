@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // fake claude (켜 둔 채팅 세션): Agent SDK 가 띄우는 stream-json 입력 모드를 흉내 낸다.
 // 첫 줄 initialize 에 명령 목록으로 답하고, 사용자 줄마다 턴 하나를 돈다. 프로세스는 stdin 이 닫힐 때까지 산다.
-// 질문 글로 동작을 고른다 — 기억해 <말>·무엇을 기억해·천천히·써 줘·죽어·조용히·/compact
+// 질문 글로 동작을 고른다 — 기억해 <말>·무엇을 기억해·천천히·써 줘·노트 만들기·노트 다듬기·죽어·조용히·/compact
 // FAKE_CLAUDE_SPAWN_LOG: 띄울 때마다 인자 한 줄 · FAKE_CLAUDE_CONTROL_LOG: 받은 제어 요청 한 줄씩
 // FAKE_CLAUDE_OLD: initialize 를 모르는 구버전처럼 곧바로 끝난다
 // --resume=gone: 없는 세션 — claude 2.1.309 실측(2026-10-23)처럼 initialize 전에 오류 result 를 내고 끝난다
@@ -141,6 +141,27 @@ const startTurn = (prompt) => {
         tool_use_id: `tool-${asks}`
       }
     })
+    return
+  }
+  // 노트 쓰기 턴 — 승인 없이 곧바로 쓰는 도구(편집 허용 모드). 만들기는 노트 범위 안(outputs/)과 밖(wiki/)에 하나씩,
+  // 다듬기는 outputs/plan.md 의 첫 줄과 끝 줄을 고친다(떨어진 고친 곳 둘)
+  if (prompt.includes('노트 만들기') || prompt.includes('노트 다듬기')) {
+    const fs = require('node:fs')
+    const files = prompt.includes('노트 만들기')
+      ? [
+          ['outputs/note.md', '# 노트\n\n새로 쓴 노트\n'],
+          ['wiki/stray.md', '범위 밖\n']
+        ]
+      : [['outputs/plan.md', 'A\nb\nc\nd\nE\n']]
+    for (const [rel, body] of files) {
+      const file = `${process.cwd()}/${rel}`
+      const input = { file_path: file }
+      out({ type: 'assistant', message: { content: [{ type: 'tool_use', name: 'Write', input }] }, session_id: session })
+      fs.mkdirSync(require('node:path').dirname(file), { recursive: true })
+      fs.writeFileSync(file, body)
+    }
+    say('썼다')
+    result('썼다')
     return
   }
   if (prompt.includes('써 줘')) {

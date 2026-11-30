@@ -972,6 +972,7 @@ dependencies = [
  "doki-engine",
  "doki-git",
  "doki-ingest",
+ "doki-note",
  "doki-review",
  "doki-settings",
  "doki-vault",
@@ -997,6 +998,7 @@ dependencies = [
  "base64 0.23.1",
  "doki-engine",
  "doki-ingest",
+ "doki-note",
  "doki-vault",
  "doki-wiki",
  "nix 0.30.1",
@@ -1086,6 +1088,24 @@ dependencies = [
  "tokio",
  "unicode-normalization",
  "yaml-rust2",
+]
+
+[[package]]
+name = "doki-note"
+version = "0.1.0"
+dependencies = [
+ "doki-engine",
+ "doki-git",
+ "doki-ingest",
+ "doki-vault",
+ "jiff 0.2.46",
+ "regex",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "specta",
+ "tempfile",
+ "uuid",
 ]
 
 [[package]]

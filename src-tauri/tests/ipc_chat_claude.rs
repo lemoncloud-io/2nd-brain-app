@@ -187,7 +187,7 @@ fn a_question_streams_its_answer_is_saved_and_follow_ups_share_one_process() {
     let h = Harness::new(&data, Some(vault));
     let id = h.ask("안녕", None);
     let events = h.wait_done(&id, 1);
-    // 노트 쓰기 전(s17)이라 질문은 읽기 전용 턴 — 안내 한 줄 뒤 질문 줄
+    // git 없는 앱(노트 쓰기 창구 없음)이라 질문은 읽기 전용 턴 — 안내 한 줄 뒤 질문 줄
     let first = last_answer(&events);
     assert!(
         first.starts_with("답: 이번 질문에는 파일을 쓰거나 고치지 마라"),

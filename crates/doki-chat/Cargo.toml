@@ -8,6 +8,7 @@ publish.workspace = true
 [dependencies]
 doki-engine = { path = "../doki-engine" }
 doki-ingest = { path = "../doki-ingest" }
+doki-note = { path = "../doki-note" }
 doki-vault = { path = "../doki-vault" }
 doki-wiki = { path = "../doki-wiki" }
 base64 = "0.23"
