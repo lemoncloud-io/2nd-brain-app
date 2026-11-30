@@ -969,6 +969,7 @@ version = "0.1.0"
 dependencies = [
  "doki-chat",
  "doki-cli",
+ "doki-clip",
  "doki-engine",
  "doki-git",
  "doki-ingest",
@@ -1033,14 +1034,25 @@ version = "0.1.0"
 dependencies = [
  "calamine",
  "cfb 0.16.0",
+ "doki-vault",
+ "encoding_rs",
  "flate2",
  "htmd",
+ "jiff 0.2.46",
  "legible",
  "pdf_oxide",
+ "percent-encoding",
+ "regex",
  "roxmltree",
+ "serde",
+ "serde_json",
+ "specta",
  "strsim",
+ "tempfile",
  "thiserror 2.0.21",
  "unicode-normalization",
+ "ureq",
+ "url",
  "zip",
 ]
 

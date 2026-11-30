@@ -16,9 +16,15 @@ use crate::{ClipError, Extracted};
 const PRESENTATION: &str = "ppt/presentation.xml";
 const PRESENTATION_RELS: &str = "ppt/_rels/presentation.xml.rels";
 
-struct Slide {
-    title: String,
-    blocks: Vec<String>,
+pub(crate) struct Slide {
+    /// 발표 순서(0부터)
+    pub index: usize,
+    /// zip 안 슬라이드 경로 — 그림 관계 파일을 찾는다
+    pub name: String,
+    pub title: String,
+    pub blocks: Vec<String>,
+    /// 그림 자리표 블록의 위치와 그 그림의 관계 id(`r:embed`) — 미리보기가 그림으로 바꾼다
+    pub pictures: Vec<(usize, Option<String>)>,
     images: usize,
     left: i64,
 }
@@ -170,6 +176,10 @@ fn walk(node: Node<'_, '_>, slide: &mut Slide) {
                         .filter(|d| !d.is_empty())
                         .or_else(|| attr(p, "title"))
                 });
+                let embed = path(child, &["blipFill", "blip"])
+                    .and_then(|b| attr(b, "embed"))
+                    .map(str::to_string);
+                slide.pictures.push((slide.blocks.len(), embed));
                 slide.add(image_mark(alt));
             }
             "AlternateContent" => {
@@ -240,7 +250,8 @@ fn rel_id<'a>(node: Node<'a, '_>) -> Option<&'a str> {
         .map(|a| a.value())
 }
 
-pub fn extract(bytes: &[u8]) -> Result<Extracted, ClipError> {
+/// 발표 순서대로 슬라이드를 글자 상한까지 걷는다 — (걸은 슬라이드, 전체 슬라이드 수)
+pub(crate) fn read_slides(bytes: &[u8]) -> Result<(Vec<Slide>, usize), ClipError> {
     let meta = unzip_within(
         bytes,
         |n| n == PRESENTATION || n == PRESENTATION_RELS,
@@ -249,9 +260,7 @@ pub fn extract(bytes: &[u8]) -> Result<Extracted, ClipError> {
     let order = slide_order(&meta)?;
     let wanted: BTreeSet<&str> = order.iter().map(String::as_str).collect();
     let files = unzip_within(bytes, |n| wanted.contains(n), ZIP_INFLATE_LIMIT)?;
-    let mut sections = Vec::new();
-    let mut images = 0;
-    let mut has_text = false;
+    let mut slides = Vec::new();
     let mut length: i64 = 0;
     for (index, name) in order.iter().enumerate() {
         let body = files
@@ -262,33 +271,47 @@ pub fn extract(bytes: &[u8]) -> Result<Extracted, ClipError> {
         let tree = path(doc.root_element(), &["cSld", "spTree"])
             .ok_or_else(|| ClipError::Malformed(format!("pptx slide {name} has no body tree")))?;
         let mut slide = Slide {
+            index,
+            name: name.clone(),
             title: String::new(),
             blocks: Vec::new(),
+            pictures: Vec::new(),
             images: 0,
             left: CLIP_TEXT_LIMIT as i64 - length,
         };
         walk(tree, &mut slide);
-        images += slide.images;
         length += slide.title.chars().count() as i64
             + slide
                 .blocks
                 .iter()
                 .map(|b| b.chars().count() as i64 + 2)
                 .sum::<i64>();
+        slides.push(slide);
+        if length > CLIP_TEXT_LIMIT as i64 {
+            break;
+        }
+    }
+    Ok((slides, order.len()))
+}
+
+pub fn extract(bytes: &[u8]) -> Result<Extracted, ClipError> {
+    let (slides, _) = read_slides(bytes)?;
+    let mut sections = Vec::new();
+    let mut images = 0;
+    let mut has_text = false;
+    for slide in slides {
+        images += slide.images;
         if !(slide.title.is_empty() && slide.blocks.is_empty()) {
             has_text |= !slide.title.is_empty() || slide.blocks.len() > slide.images;
             // ui-hangul-ignore: 보관함에 남는 자료 본문 제목(D8)
             let title = if slide.title.is_empty() {
-                format!("슬라이드 {}", index + 1)
+                format!("슬라이드 {}", slide.index + 1)
             } else {
-                slide.title.clone()
+                slide.title
             };
             let mut parts = vec![format!("## {title}")];
             parts.extend(slide.blocks);
             sections.push(parts.join("\n\n"));
-        }
-        if length > CLIP_TEXT_LIMIT as i64 {
-            break;
         }
     }
     Ok(Extracted {

@@ -110,6 +110,8 @@ export const commands = {
 	chatRename: (conversationId: string, title: string, options?: InvokeOptions) => __TAURI_INVOKE<boolean>("chat_rename", { conversationId, title }, options),
 	/**  대화를 지운다 — 도는 답을 끊고 그 대화의 세션을 끈다 */
 	chatRemove: (conversationId: string, options?: InvokeOptions) => __TAURI_INVOKE<boolean>("chat_remove", { conversationId }, options),
+	clipFile: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<ClipOutcome>("clip_file", { path }, options),
+	clipUrl: (url: string, options?: InvokeOptions) => __TAURI_INVOKE<ClipOutcome>("clip_url", { url }, options),
 	/**  카드를 통째로 되돌린다 — 기록이 지워졌으면 카드를 "기록 없음" 으로 바꾼다(잠시 막힌 것은 다시 누를 수 있게 그대로) */
 	chatUndoChanges: (conversationId: string, changeId: string, options?: InvokeOptions) => __TAURI_INVOKE<NoteUndoOutcome_Serialize>("chat_undo_changes", { conversationId, changeId }, options),
 	/**  파일 하나의 고친 곳 — 답이 쓴 그대로일 때만 나눈다 */
@@ -447,6 +449,26 @@ export type CliInfo = ({ path: string; version: string }) & { detail?: never; ki
 /**  SpawnFailed 의 원문(후보 경로: 오류) */
 detail: string }) & { path?: never; version?: never };
 
+/**  보관함을 쓰는 중인 일 — 자료 넣기를 미룬다(`vaultMain.clipIngest` …) */
+export type ClipBusy = "ingest" | "finalize" | "note";
+
+export type ClipOutcome = 
+/**  만든 파일의 절대경로 */
+{ status: "added"; path: string } | { status: "refused"; reason: ClipRefusal };
+
+/**  자료 넣기를 거절한 이유 */
+export type ClipRefusal = { kind: "no-vault" } | 
+/**  읽기 중심으로 연 폴더 — 입력함이 없다 */
+{ kind: "read-only-folder" } | { kind: "busy"; activity: ClipBusy } | { kind: "no-file-path" } | { kind: "no-url" } | 
+/**  옛 형식(.xls·.doc·.ppt) — 새 형식으로 저장하라는 안내 */
+{ kind: "old-format"; ext: string } | 
+/**  받지 않는 확장자 — 빈 글자면 확장자 없음 */
+{ kind: "unsupported"; ext: string } | { kind: "gone-after-drop" } | { kind: "too-big" } | { kind: "file-unreadable" } | { kind: "pdf-unreadable" } | { kind: "pdf-no-text" } | { kind: "damaged"; doc: DocKind } | { kind: "doc-images-only" } | { kind: "doc-no-text" } | { kind: "xlsx-unreadable" } | { kind: "xlsx-empty" } | { kind: "zip-too-large" } | { kind: "hwp3" } | { kind: "bad-file-name" } | { kind: "bad-title" } | { kind: "not-web-address" } | { kind: "silent" } | { kind: "redirects" } | { kind: "page-too-big"; megabytes: number } | { kind: "timeout" } | 
+/**  바깥 주소에서 시작해 이 컴퓨터·사내망 주소로 넘어갔다 */
+{ kind: "inside" } | { kind: "unreachable"; detail: string } | { kind: "http-failed"; status: number } | 
+/**  글이 아닌 응답 — 빈 글자면 형식 모름 */
+{ kind: "not-text"; contentType: string };
+
 export type CommandError = {
 	code: ErrorCode,
 	/**  원문(경로·OS 오류) — 화면에는 접어 둔다 */
@@ -465,6 +487,9 @@ export type DocHistory = {
 	/**  누가 썼는지 일부를 가르지 못했다 — AI 가 쓴 버전이 사람 이름으로 보일 수 있다 */
 	labelsPartial: boolean,
 };
+
+/**  열지 못한 문서의 종류 — 문장 머리(`clipMain.hwpUnreadable` …) */
+export type DocKind = "hwp" | "word" | "ppt";
 
 export type DocText = {
 	text: string,

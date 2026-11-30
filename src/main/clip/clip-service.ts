@@ -63,7 +63,7 @@ export const claimUniquePath = (dir: string, name: string): string => {
   }
 }
 
-const slugOf = (title: string, fallback: string): string =>
+export const slugOf = (title: string, fallback: string): string =>
   title.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '') || fallback
 
 /** 옛 형식은 "받지 않는다" 목록 문장 대신 다음 행동을 말한다 — 비개발자에게 목록 문장은 막다른 길이다 */

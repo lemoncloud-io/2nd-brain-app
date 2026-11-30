@@ -129,6 +129,8 @@ pub fn specta_builder<R: Runtime>() -> Builder<R> {
             commands::chat::chat_load,
             commands::chat::chat_rename,
             commands::chat::chat_remove,
+            commands::clip::clip_file,
+            commands::clip::clip_url,
             commands::note::chat_undo_changes,
             commands::note::chat_review_change,
             commands::note::chat_reject_hunk,
@@ -216,7 +218,15 @@ pub fn vault_response(
             .headers()
             .get(tauri::http::header::RANGE)
             .and_then(|v| v.to_str().ok());
-        doki_vault::serve_first(vaults, uri.path(), uri.query().unwrap_or(""), range)
+        let query = uri.query().unwrap_or("");
+        if query
+            .split('&')
+            .any(|pair| pair.split('=').next() == Some("preview"))
+        {
+            doki_clip::preview::serve_preview_first(vaults, uri.path())
+        } else {
+            doki_vault::serve_first(vaults, uri.path(), query, range)
+        }
     } else {
         eprintln!("[doki] refused vault request from webview {webview}");
         doki_vault::Served {

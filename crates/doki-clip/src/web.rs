@@ -98,24 +98,39 @@ pub fn extract(bytes: &[u8], url: Option<&str>) -> Result<Extracted, ClipError> 
 }
 
 fn convert(bytes: &[u8], url: Option<&str>) -> Result<Extracted, ClipError> {
+    let (title, md) = title_and_body(bytes, url)?;
+    Ok(Extracted {
+        text: cap_text(&format!("# {}\n\n{md}", title_or_default(&title))),
+        images: 0,
+    })
+}
+
+/// 자료 넣기용 — 제목(빈 글자일 수 있다)과 본문 markdown 을 따로. 본문은 글자 상한까지
+pub fn page(bytes: &[u8], url: Option<&str>) -> Result<(String, String), ClipError> {
+    let (title, md) = std::panic::catch_unwind(|| title_and_body(bytes, url))
+        .map_err(|_| ClipError::Malformed("HTML converter panicked".into()))??;
+    Ok((
+        title.split_whitespace().collect::<Vec<_>>().join(" "),
+        cap_text(&md),
+    ))
+}
+
+fn title_and_body(bytes: &[u8], url: Option<&str>) -> Result<(String, String), ClipError> {
     let html = String::from_utf8_lossy(bytes);
     let (depth, tags) = shape(&html);
     if depth > MAX_DEPTH || tags > MAX_TAGS {
-        let (title, text) = text::html_to_text(&html);
-        return Ok(Extracted {
-            text: cap_text(&format!("# {}\n\n{text}", title_or_default(&title))),
-            images: 0,
-        });
+        return Ok(text::html_to_text(&html));
     }
     let (title, content) = match legible::parse(&html, url, None) {
         Ok(article) => (article.title, article.content),
-        Err(_) => (String::new(), html.to_string()),
+        Err(err) => {
+            // 본문을 고르지 못했다 — 페이지 전체를 옮긴다(사유는 남긴다)
+            eprintln!("[doki-clip] readability failed, converting the whole page: {err}");
+            (String::new(), html.to_string())
+        }
     };
     let md = htmd::convert(&content).map_err(ClipError::malformed)?;
-    Ok(Extracted {
-        text: cap_text(&format!("# {}\n\n{}", title_or_default(&title), md.trim())),
-        images: 0,
-    })
+    Ok((title, md.trim().to_string()))
 }
 
 fn title_or_default(title: &str) -> String {

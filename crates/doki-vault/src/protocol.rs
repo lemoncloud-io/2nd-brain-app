@@ -1,6 +1,6 @@
 //! `vault://<무시되는 호스트>/<볼트 상대경로>` 서빙 — 같은 `resolve_in_vault` 검사·확장자 표를 거친다(Electron 판 `vault-protocol.ts`).
 //! 거절 403, 없음 404, 범위 밖 416. 소리·영상은 통째로 읽지 않고 구간(206)으로 — 한 응답은 `STREAM_CHUNK` 까지.
-//! html 은 글자로 내주고 `?page` 일 때만 `HTML_PAGE_CSP` 에 갇힌 페이지로. 워드·파워포인트 `?preview` 는 s18.
+//! html 은 글자로 내주고 `?page` 일 때만 `HTML_PAGE_CSP` 에 갇힌 페이지로. 워드·파워포인트 `?preview` 는 doki-clip `preview`.
 //! CORS 헤더는 여기서 달지 않는다 — 누가 물었는지(웹뷰·Origin)는 앱 셸만 안다(src-tauri `vault_response`).
 //! ui-hangul-ignore: 개발자 주석
 
@@ -113,7 +113,8 @@ pub fn serve(vault: &Path, path: &str, query: &str, range: Option<&str>) -> Serv
     };
     let full_str = full.to_string_lossy();
     if has_query_key(query, "preview") {
-        // 워드·파워포인트 미리보기 HTML 은 변환 슬라이스(s18)에서 — 그 전까지는 원본도 변환도 내주지 않는다
+        // 워드·파워포인트 미리보기 HTML 은 변환기(doki-clip `preview`)가 내준다 — 앱 셸이 여기 오기 전에 가로챈다.
+        // 여기까지 온 `?preview` 는 원본도 변환도 내주지 않는다
         return Served::plain(403, "forbidden");
     }
     let Some(content_type) = mime_of(&full_str) else {

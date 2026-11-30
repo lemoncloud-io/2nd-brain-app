@@ -42,6 +42,8 @@ export const clipMain: typeof ko = {
     "The address redirects too many times — paste the final address from your browser's address bar",
   timeout: 'No response within 30 seconds — paste it again in a moment',
   unreachable: "Couldn't connect to the page — check the address and your internet connection",
+  inside:
+    "This address leads to this computer or an internal network, so it wasn't clipped — paste that address directly or copy the text you see in the browser",
   httpFailed: (status: number): string =>
     `Couldn't get the page (HTTP ${status}) — check that the address is right and that the page doesn't need a sign-in`,
   notText: (type: string): string =>

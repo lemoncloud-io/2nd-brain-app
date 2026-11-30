@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react'
 import { ExternalLink } from 'lucide-react'
 import { ErrorNote } from '../components/error-note'
 import { Button } from '../components/ui/button'
-import { officeFailure } from '../lib/file-preview-text'
+import { fillPreviewCut, officeFailure } from '../lib/file-preview-text'
 import { toUserError, type UserError } from '../lib/user-error'
 import { vaultUrl } from '../../../shared/vault-file-types'
 import { useT } from '../lib/i18n'
@@ -22,7 +22,7 @@ export const OfficePreview = ({ rel }: { rel: string }): React.JSX.Element => {
       .then(async (res): Promise<Loaded> => {
         if (!res.ok)
           return { error: { text: officeFailure(res.status), detail: `HTTP ${res.status}` } }
-        return { html: await res.text() }
+        return { html: fillPreviewCut(await res.text()) }
       })
       .catch((cause: unknown): Loaded => ({ error: toUserError(cause, officeFailure(0)) }))
       .then((next) => {

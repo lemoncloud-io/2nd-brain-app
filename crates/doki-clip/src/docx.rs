@@ -67,8 +67,23 @@ impl Numbering {
     }
 }
 
+/// numId → (단계 → 번호 목록인가) — 미리보기가 ol·ul 을 고른다
+pub(crate) fn list_kinds(
+    xml_text: Option<&str>,
+) -> Result<BTreeMap<String, BTreeMap<usize, bool>>, ClipError> {
+    let numbering = Numbering::parse(xml_text)?;
+    Ok(numbering
+        .formats
+        .keys()
+        .map(|id| {
+            let levels = (0..9).map(|l| (l, numbering.ordered(id, l))).collect();
+            (id.clone(), levels)
+        })
+        .collect())
+}
+
 /// styleId → 제목 단계(스타일 이름 `heading N`, mammoth 기본 대응)
-fn heading_levels(xml_text: Option<&str>) -> Result<BTreeMap<String, usize>, ClipError> {
+pub(crate) fn heading_levels(xml_text: Option<&str>) -> Result<BTreeMap<String, usize>, ClipError> {
     let mut out = BTreeMap::new();
     let Some(text) = xml_text else {
         return Ok(out);

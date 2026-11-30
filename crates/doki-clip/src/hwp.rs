@@ -40,14 +40,19 @@ fn read(bytes: &[u8]) -> Result<Extracted, ClipError> {
         // 암호(bit1)·배포용(bit2) 문서는 본문이 암호화돼 있다
         return Err(ClipError::Malformed("encrypted or distribution HWP".into()));
     }
+    // BodyText 안은 SectionN 스트림뿐이다 — 다른 것이 있으면 모르는 모양이라 부분 글을 내지 않는다
     let mut sections: Vec<(u32, String)> = file
         .read_storage("/BodyText")
         .map_err(ClipError::malformed)?
-        .filter_map(|e| {
-            let n = e.name().strip_prefix("Section")?.parse().ok()?;
-            Some((n, e.path().to_string_lossy().into_owned()))
+        .map(|e| {
+            let n = e
+                .name()
+                .strip_prefix("Section")
+                .and_then(|n| n.parse().ok())
+                .ok_or_else(|| ClipError::Malformed(format!("HWP BodyText has {}", e.name())))?;
+            Ok((n, e.path().to_string_lossy().into_owned()))
         })
-        .collect();
+        .collect::<Result<_, ClipError>>()?;
     sections.sort_by_key(|(n, _)| *n);
     if sections.is_empty() {
         return Err(ClipError::Malformed("HWP has no body section".into()));
@@ -100,7 +105,9 @@ fn walk(data: &[u8], blocks: &mut Vec<String>, images: &mut usize) -> Result<(),
         let mut size = (head >> 20) as usize;
         if size == 0xfff {
             if at + 4 > data.len() {
-                break;
+                return Err(ClipError::Malformed(
+                    "HWP record size runs past the stream".into(),
+                ));
             }
             size =
                 u32::from_le_bytes([data[at], data[at + 1], data[at + 2], data[at + 3]]) as usize;

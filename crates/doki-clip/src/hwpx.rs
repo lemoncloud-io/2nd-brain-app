@@ -119,8 +119,12 @@ pub fn extract(bytes: &[u8]) -> Result<Extracted, ClipError> {
         let text = utf8(body, "HWPX body")?;
         let doc = xml::parse(&text, "HWPX body")?;
         let root = doc.root_element();
+        // 본문 구역의 뿌리가 sec 가 아니면 모르는 모양이다 — 부분 글을 내지 않고 읽지 못한 문서로
         if local(root) != "sec" {
-            continue;
+            return Err(ClipError::Malformed(format!(
+                "HWPX section root is {}",
+                local(root)
+            )));
         }
         for p in children(root, "p") {
             paragraph(p, &mut out);

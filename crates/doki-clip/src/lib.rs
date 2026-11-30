@@ -3,11 +3,14 @@
 //! ui-hangul-ignore: 개발자 주석
 
 mod docx;
+pub mod fetch;
 mod hwp;
 mod hwpx;
 mod markdown;
 mod pdf;
 mod pptx;
+pub mod preview;
+pub mod service;
 mod web;
 mod xlsx;
 mod xml;
