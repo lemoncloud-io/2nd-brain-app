@@ -233,6 +233,19 @@ const api: AppApi = {
   // 미니앱은 Tauri 판 기능이다 — Electron 판은 빈 목록이라 구역이 "없어요" 로 보인다
   listMiniApps: () => Promise.resolve([]),
   openMiniApp: () => Promise.reject(new Error('mini apps need the Tauri app')),
+  // PR 리뷰 보기도 Tauri 판 기능이다
+  listPullRequests: () =>
+    Promise.resolve({
+      ok: false,
+      reason: 'pull request review needs the Tauri app',
+      needLogin: false
+    }),
+  pullRequestFiles: () =>
+    Promise.resolve({
+      ok: false,
+      reason: 'pull request review needs the Tauri app',
+      needLogin: false
+    }),
   getProcessMetrics: () => ipcRenderer.invoke(APP_CHANNELS.getProcessMetrics),
   startTrace: () => ipcRenderer.invoke(APP_CHANNELS.startTrace),
   stopTrace: () => ipcRenderer.invoke(APP_CHANNELS.stopTrace)

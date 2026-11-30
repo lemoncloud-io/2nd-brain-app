@@ -42,6 +42,10 @@ pub enum GithubFailure {
     NoPushRight {
         status: u16,
     },
+    /// 읽기(확인 요청 보기)에서 403 — 저장소를 볼 권한이 없다(보내기와 다른 문장)
+    NoReadRight {
+        status: u16,
+    },
     RepoNotFound,
     SendFailed {
         status: u16,
@@ -61,7 +65,7 @@ impl From<Unreached> for GithubFailure {
 }
 
 /// GitHub API 응답 → 종류
-fn api_failure(status: u16, body: &Map<String, Value>) -> GithubFailure {
+pub(crate) fn api_failure(status: u16, body: &Map<String, Value>) -> GithubFailure {
     let message = body
         .get("message")
         .and_then(Value::as_str)

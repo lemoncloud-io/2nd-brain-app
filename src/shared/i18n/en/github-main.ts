@@ -17,6 +17,8 @@ export const githubMain: typeof ko = {
   orgBlocked: 'A GitHub organization blocks this app. An organization admin needs to approve it',
   noPushRight: (status: number): string =>
     `You don't have permission to send to the team repository. Check that you're signed in with an account that can write to it (${status})`,
+  noReadRight: (status) =>
+    `You can't view the team repository (${status}) — ask its owner for an invite`,
   repoNotFound: "Couldn't find the team repository. Check the address and your access",
   sendFailed: (status: number): string => `Couldn't send to the team (${status})`,
   notGithubRepo: "The team repository isn't a GitHub address",

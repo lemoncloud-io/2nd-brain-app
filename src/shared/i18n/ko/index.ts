@@ -33,6 +33,7 @@ import { miniApp } from './mini-app'
 import { noteRun } from './note-run'
 import { onboarding } from './onboarding'
 import { preview } from './preview'
+import { prReview } from './pr-review'
 import { review } from './review'
 import { reviewMain } from './review-main'
 import { settings } from './settings'
@@ -92,6 +93,7 @@ export const ko = {
   noteRun,
   onboarding,
   preview,
+  prReview,
   review,
   reviewMain,
   settings,

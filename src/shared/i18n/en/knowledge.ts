@@ -19,6 +19,11 @@ export const knowledge: typeof ko = {
       label: 'Mini apps',
       describe: 'Where you open small apps kept in your vault',
       countWord: ''
+    },
+    requests: {
+      label: 'Review requests',
+      describe: 'Where you see the edits your team sent, line by line',
+      countWord: ''
     }
   },
   tabCount: (label: string, word: string, n: number): string => `${label} — ${n} ${word}`,

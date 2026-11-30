@@ -6,6 +6,7 @@ import { APP_CHANNELS_ENGINE, type AppApiEngine } from './ipc/engine'
 import { APP_CHANNELS_GITHUB, type AppApiGithub } from './ipc/github'
 import { APP_CHANNELS_LINT, type AppApiLint } from './ipc/lint'
 import type { AppApiMiniApp } from './ipc/mini-app'
+import type { AppApiPrReview } from './ipc/pr-review'
 import { APP_CHANNELS_REVIEW, type AppApiReview } from './ipc/review'
 import { APP_CHANNELS_SETTINGS, type AppApiSettings } from './ipc/settings'
 import { APP_CHANNELS_SYNC, type AppApiSync } from './ipc/sync'
@@ -21,6 +22,7 @@ export * from './ipc/engine'
 export * from './ipc/github'
 export * from './ipc/lint'
 export * from './ipc/mini-app'
+export * from './ipc/pr-review'
 export * from './ipc/review'
 export * from './ipc/settings'
 export * from './ipc/sync'
@@ -62,4 +64,5 @@ export type AppApi = AppApiApp &
   AppApiSettings &
   AppApiWeb &
   AppApiDiagnostics &
-  AppApiMiniApp
+  AppApiMiniApp &
+  AppApiPrReview

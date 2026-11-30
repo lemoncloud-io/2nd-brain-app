@@ -175,6 +175,8 @@ export const commands = {
 	miniappList: (options?: InvokeOptions) => __TAURI_INVOKE<MiniAppEntry[]>("miniapp_list", undefined, options),
 	/**  미니앱 창을 연다 — 이미 열려 있으면 앞으로 */
 	miniappOpen: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("miniapp_open", { id }, options),
+	prReviewList: (options?: InvokeOptions) => __TAURI_INVOKE<PrListReply_Serialize>("pr_review_list", undefined, options),
+	prReviewFiles: (number: number, options?: InvokeOptions) => __TAURI_INVOKE<PrFilesReply_Serialize>("pr_review_files", { number }, options),
 };
 
 /* Types */
@@ -592,6 +594,22 @@ export type DiagnosticsState_Serialize = {
 	traceStartedAt: number | null,
 };
 
+export type DiffLine = DiffLine_Serialize | DiffLine_Deserialize;
+
+export type DiffLine_Deserialize = {
+	kind: LineKind,
+	old?: number | null,
+	new?: number | null,
+	text: string,
+};
+
+export type DiffLine_Serialize = {
+	kind: LineKind,
+	old: number | null,
+	new: number | null,
+	text: string,
+};
+
 /**  기준 이후 바뀐 곳 — 줄 번호는 지금 문서 기준(1부터), `hash` 는 견준 내용의 sha256(읽기 결과와 같은 값) */
 export type DocChanges = { status: "ready"; added: AddedLines[]; removed: RemovedText[]; hash: string } | { status: "unavailable"; reason: ChangesUnavailable };
 
@@ -793,6 +811,8 @@ export type FailReason =
 /**  Codex 채팅 세션(app-server)을 열지 못했다 — 옛 codex 이거나 시작 요청에 답이 없다. `detail` 은 원문 */
 "codex-update-required";
 
+export type FileStatus = "added" | "modified" | "removed" | "renamed";
+
 /**  확정 결과 — 팀에 보내기(PR·올리기)는 동기화 슬라이스가 얹는다 */
 export type FinalizeOutcome = 
 /**  rejected = 거절한 페이지의 slug */
@@ -830,10 +850,14 @@ export type GithubAuthState_Serialize = {
 export type GithubFailure = GithubFailure_Serialize | GithubFailure_Deserialize;
 
 /**  REST 실패 — 문장은 렌더러 사전 `githubMain.*` */
-export type GithubFailure_Deserialize = { kind: "need-login" } | { kind: "offline" } | { kind: "already-sent" } | { kind: "org-blocked" } | { kind: "no-push-right"; status: number } | { kind: "repo-not-found" } | { kind: "send-failed"; status: number; message?: string | null } | { kind: "not-github-repo" } | { kind: "no-result" };
+export type GithubFailure_Deserialize = { kind: "need-login" } | { kind: "offline" } | { kind: "already-sent" } | { kind: "org-blocked" } | { kind: "no-push-right"; status: number } | 
+/**  읽기(확인 요청 보기)에서 403 — 저장소를 볼 권한이 없다(보내기와 다른 문장) */
+{ kind: "no-read-right"; status: number } | { kind: "repo-not-found" } | { kind: "send-failed"; status: number; message?: string | null } | { kind: "not-github-repo" } | { kind: "no-result" };
 
 /**  REST 실패 — 문장은 렌더러 사전 `githubMain.*` */
-export type GithubFailure_Serialize = { kind: "need-login" } | { kind: "offline" } | { kind: "already-sent" } | { kind: "org-blocked" } | { kind: "no-push-right"; status: number } | { kind: "repo-not-found" } | { kind: "send-failed"; status: number; message: string | null } | { kind: "not-github-repo" } | { kind: "no-result" };
+export type GithubFailure_Serialize = { kind: "need-login" } | { kind: "offline" } | { kind: "already-sent" } | { kind: "org-blocked" } | { kind: "no-push-right"; status: number } | 
+/**  읽기(확인 요청 보기)에서 403 — 저장소를 볼 권한이 없다(보내기와 다른 문장) */
+{ kind: "no-read-right"; status: number } | { kind: "repo-not-found" } | { kind: "send-failed"; status: number; message: string | null } | { kind: "not-github-repo" } | { kind: "no-result" };
 
 /**  그래프 입력 한 줄 — 경로·이름·속성·링크 */
 export type GraphPageInput = GraphPageInput_Serialize | GraphPageInput_Deserialize;
@@ -856,6 +880,8 @@ export type GraphPageInput_Serialize = {
 	links: WikiLink_Serialize[],
 };
 
+export type Hunk = Hunk_Serialize | Hunk_Deserialize;
+
 /**  고친 곳 하나 되돌리기 결과 */
 export type HunkRejectOutcome = HunkRejectOutcome_Serialize | HunkRejectOutcome_Deserialize;
 
@@ -867,6 +893,16 @@ export type HunkRejectOutcome_Serialize = { status: "done"; changes: ChangeSet_S
 
 /**  고친 곳 검토 — 답이 쓴 그대로일 때만 나눈다. `hash` 는 견준 내용의 sha256 */
 export type HunkReview = { status: "ready"; hunks: ChangeHunk[]; hash: string } | { status: "unavailable"; reason: NoteRefusal };
+
+export type Hunk_Deserialize = {
+	header: string,
+	lines: DiffLine_Deserialize[],
+};
+
+export type Hunk_Serialize = {
+	header: string,
+	lines: DiffLine_Serialize[],
+};
 
 /**  위키화가 안 된 이유 — 문장은 렌더러 사전이 만든다 */
 export type IngestFailure = 
@@ -934,6 +970,10 @@ export type InstallResult_Serialize = {
 };
 
 export type Language = "ko" | "en";
+
+export type LineKind = "add" | "del" | "context" | 
+/**  "\ No newline at end of file" 같은 알림 */
+"note";
 
 export type LintFinding = { kind: "orphan"; rel: string } | { kind: "broken-link"; rel: string; line: number; target: string } | { kind: "no-outlinks"; rel: string };
 
@@ -1108,6 +1148,13 @@ export type NoteUndoOutcome_Serialize = { status: "done"; changes: ChangeSet_Ser
 
 export type PageStatus = "added" | "modified";
 
+/**  바뀐 줄을 다 실었는가 */
+export type PatchState = "shown" | 
+/**  상한에서 잘랐다 — 나머지는 GitHub 에서 */
+"cut" | 
+/**  GitHub 이 줄을 주지 않았다(큰 파일·그림 같은 바이너리) */
+"too-large";
+
 /**  앱이 알리는 단계(엔진이 아니라 앱이 낸다) — 이름은 렌더러 사전이 만든다 */
 export type Phase = 
 /**  팀 것을 먼저 받는다 */
@@ -1130,6 +1177,86 @@ export type PhaseProgress = {
 
 /**  Node 의 `process.platform` 값 — 렌더러 `AppInfo.platform` 과 같은 이름 */
 export type Platform = "darwin" | "win32" | "linux";
+
+export type PrFilesReply = PrFilesReply_Serialize | PrFilesReply_Deserialize;
+
+export type PrFilesReply_Deserialize = { kind: "ready"; pull: PullFiles_Deserialize } | { kind: "refused"; reason: PrRefusal_Deserialize };
+
+export type PrFilesReply_Serialize = { kind: "ready"; pull: PullFiles_Serialize } | { kind: "refused"; reason: PrRefusal_Serialize };
+
+export type PrListReply = PrListReply_Serialize | PrListReply_Deserialize;
+
+export type PrListReply_Deserialize = { kind: "ready"; repo: string; pulls: PullSummary[] } | { kind: "refused"; reason: PrRefusal_Deserialize };
+
+export type PrListReply_Serialize = { kind: "ready"; repo: string; pulls: PullSummary[] } | { kind: "refused"; reason: PrRefusal_Serialize };
+
+/**  읽지 못한 까닭 — 문장은 렌더러 사전(prReview.*·githubMain.*) */
+export type PrRefusal = PrRefusal_Serialize | PrRefusal_Deserialize;
+
+/**  읽지 못한 까닭 — 문장은 렌더러 사전(prReview.*·githubMain.*) */
+export type PrRefusal_Deserialize = { kind: "no-vault" } | 
+/**  보관함이 GitHub 팀 저장소에 이어져 있지 않다 */
+{ kind: "not-linked" } | { kind: "bad-number" } | { kind: "github"; failure: GithubFailure_Deserialize };
+
+/**  읽지 못한 까닭 — 문장은 렌더러 사전(prReview.*·githubMain.*) */
+export type PrRefusal_Serialize = { kind: "no-vault" } | 
+/**  보관함이 GitHub 팀 저장소에 이어져 있지 않다 */
+{ kind: "not-linked" } | { kind: "bad-number" } | { kind: "github"; failure: GithubFailure_Serialize };
+
+export type PullFile = PullFile_Serialize | PullFile_Deserialize;
+
+export type PullFile_Deserialize = {
+	/**  저장소 안 경로 — 보여 주기만 한다 */
+	path: string,
+	previousPath?: string | null,
+	status: FileStatus,
+	additions: number,
+	deletions: number,
+	patch: PatchState,
+	hunks: Hunk_Deserialize[],
+};
+
+export type PullFile_Serialize = {
+	/**  저장소 안 경로 — 보여 주기만 한다 */
+	path: string,
+	previousPath: string | null,
+	status: FileStatus,
+	additions: number,
+	deletions: number,
+	patch: PatchState,
+	hunks: Hunk_Serialize[],
+};
+
+export type PullFiles = PullFiles_Serialize | PullFiles_Deserialize;
+
+export type PullFiles_Deserialize = {
+	pull: PullSummary,
+	files: PullFile_Deserialize[],
+	/**  GitHub 이 센 바뀐 파일 수 — files 보다 많으면 파일 상한에서 잘랐다 */
+	changedFiles: number,
+	/**  파일 상한 또는 줄 상한에서 잘랐다 */
+	truncated: boolean,
+};
+
+export type PullFiles_Serialize = {
+	pull: PullSummary,
+	files: PullFile_Serialize[],
+	/**  GitHub 이 센 바뀐 파일 수 — files 보다 많으면 파일 상한에서 잘랐다 */
+	changedFiles: number,
+	/**  파일 상한 또는 줄 상한에서 잘랐다 */
+	truncated: boolean,
+};
+
+export type PullSummary = {
+	number: number,
+	title: string,
+	author: string,
+	head: string,
+	base: string,
+	url: string,
+	updatedAt: string,
+	draft: boolean,
+};
 
 /**  올리지 못한 이유 — 문장은 렌더러 사전 `syncMain.*` */
 export type PushFailure = { kind: "not-linked" } | 

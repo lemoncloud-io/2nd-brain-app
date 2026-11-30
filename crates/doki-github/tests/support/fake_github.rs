@@ -27,6 +27,8 @@ pub struct FakeState {
     pub public: BTreeSet<String>,
     pub pulls: BTreeMap<u64, (String, String)>,
     pub closed: BTreeSet<u64>,
+    /// PR 리뷰 보기 — 번호마다 PR 정보와 바뀐 파일(GitHub pulls/{n}/files 모양)
+    pub reviews: BTreeMap<u64, (Value, Vec<Value>)>,
 }
 
 #[derive(Clone)]
@@ -62,6 +64,16 @@ impl FakeGithub {
             .filter(|s| s.method == method && s.path == path)
             .cloned()
             .collect()
+    }
+
+    /// 리뷰할 PR 하나를 둔다 — 목록(GET pulls)·정보(GET pulls/{n})·파일(GET pulls/{n}/files, 100개씩 쪽)
+    pub fn add_review(&self, meta: Value, files: Vec<Value>) {
+        let number = meta["number"].as_u64().unwrap();
+        self.state
+            .lock()
+            .unwrap()
+            .reviews
+            .insert(number, (meta, files));
     }
 
     pub fn set_public(&self, full: &str, public: bool) {
@@ -171,6 +183,12 @@ fn repos(
     let Some(rest) = path.strip_prefix("/repos/") else {
         return (404, json!({ "message": "Not Found" }));
     };
+    let (rest, query) = rest.split_once('?').unwrap_or((rest, ""));
+    let page: usize = query
+        .split('&')
+        .find_map(|kv| kv.strip_prefix("page="))
+        .and_then(|p| p.parse().ok())
+        .unwrap_or(1);
     let segments: Vec<&str> = rest.split('/').collect();
     let full = format!("{}/{}", segments[0], segments.get(1).unwrap_or(&""));
     match (method, &segments[2..]) {
@@ -195,6 +213,32 @@ fn repos(
             let url = format!("https://github.com/{full}/pull/{number}");
             state.pulls.insert(number, (head, url.clone()));
             (201, json!({ "number": number, "html_url": url }))
+        }
+        ("GET", ["pulls"]) if authed => (
+            200,
+            Value::Array(
+                state
+                    .reviews
+                    .values()
+                    .map(|(meta, _)| meta.clone())
+                    .collect(),
+            ),
+        ),
+        ("GET", ["pulls", n, "files"]) if authed => {
+            let number: u64 = n.parse().unwrap_or(0);
+            match state.reviews.get(&number) {
+                Some((_, files)) => {
+                    let start = (page.max(1) - 1) * 100;
+                    (
+                        200,
+                        Value::Array(files.iter().skip(start).take(100).cloned().collect()),
+                    )
+                }
+                None => (404, json!({ "message": "Not Found" })),
+            }
+        }
+        ("GET", ["pulls", n]) if authed && state.reviews.contains_key(&n.parse().unwrap_or(0)) => {
+            (200, state.reviews[&n.parse::<u64>().unwrap()].0.clone())
         }
         ("GET", ["pulls", n]) if authed => {
             let number: u64 = n.parse().unwrap_or(0);

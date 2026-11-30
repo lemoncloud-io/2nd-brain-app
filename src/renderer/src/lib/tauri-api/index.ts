@@ -10,6 +10,7 @@ import { ingestApi } from './ingest'
 import { lintApi } from './lint'
 import { miniAppApi } from './miniapp'
 import { noteApi } from './note'
+import { prReviewApi } from './pr-review'
 import { reviewApi } from './review'
 import { vaultApi, wikiApi } from './vault'
 import { syncApi } from './sync'
@@ -28,6 +29,7 @@ const PORTED: Partial<AppApi> = {
   ...lintApi,
   ...miniAppApi,
   ...noteApi,
+  ...prReviewApi,
   ...reviewApi,
   ...vaultApi,
   ...wikiApi,

@@ -129,6 +129,8 @@ export const githubFailureText = (reason: GithubFailure): string => {
       return t.orgBlocked
     case 'no-push-right':
       return t.noPushRight(reason.status)
+    case 'no-read-right':
+      return t.noReadRight(reason.status)
     case 'repo-not-found':
       return t.repoNotFound
     case 'send-failed':
