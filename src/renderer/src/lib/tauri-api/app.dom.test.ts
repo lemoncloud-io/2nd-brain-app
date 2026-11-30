@@ -60,17 +60,17 @@ describe('Tauri window.api adapter', () => {
   it('reads the first-paint values Rust planted, defaulting when absent', () => {
     const api = createTauriApi()
     expect([api.initialTheme(), api.initialLanguage()]).toEqual(['light', 'ko'])
-    window.__DOKI_BOOT__ = { theme: 'dark', language: 'en' }
+    window.__DOKI_BOOT__ = { theme: 'dark', language: 'en', vaultOrigin: 'vault://localhost' }
     expect([api.initialTheme(), api.initialLanguage()]).toEqual(['dark', 'en'])
   })
 
   it('fails methods that are not ported yet instead of hanging, and says so once', async () => {
     const api = createTauriApi()
     const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined)
-    await expect(api.getVaultStatus()).rejects.toThrow('not-ported: getVaultStatus')
-    await expect(api.getVaultStatus()).rejects.toThrow('not-ported: getVaultStatus')
+    await expect(api.getRemote()).rejects.toThrow('not-ported: getRemote')
+    await expect(api.getRemote()).rejects.toThrow('not-ported: getRemote')
     expect(
-      errors.mock.calls.filter(([m]) => m === '[tauri-api] not-ported: getVaultStatus')
+      errors.mock.calls.filter(([m]) => m === '[tauri-api] not-ported: getRemote')
     ).toHaveLength(1)
     errors.mockRestore()
     expect(api.onUpdateChanged(() => undefined)).toBeTypeOf('function')

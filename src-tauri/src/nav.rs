@@ -3,6 +3,29 @@
 
 use tauri::Url;
 
+/// `vault://` 를 물을 수 있는 웹뷰 — 앱 창만. 웹 탭(자식 웹뷰)은 남의 페이지라 보관함을 못 본다
+pub const APP_WEBVIEW: &str = "main";
+
+/// `vault://` 응답에 CORS 를 열어 줄 요청 출처 — 앱 화면 주소만, 그 출처를 그대로 돌려준다(`*` 를 쓰지 않는다).
+/// 갇힌 iframe(`?page`)·data: 의 `null` 출처와 웹 페이지 출처는 열지 않는다
+pub fn is_app_origin(origin: &str, dev_url: Option<&Url>) -> bool {
+    let Ok(url) = origin.parse::<Url>() else {
+        return false;
+    };
+    // 출처는 경로·쿼리 없는 scheme://host(:port) 뿐이다
+    if !matches!(url.path(), "" | "/") || url.query().is_some() || url.fragment().is_some() {
+        return false;
+    }
+    match url.scheme() {
+        "tauri" => url.host_str() == Some("localhost") && url.port().is_none(),
+        "http" | "https" => {
+            (url.host_str() == Some("tauri.localhost") && url.port().is_none())
+                || dev_url.is_some_and(|dev| dev.origin() == url.origin())
+        }
+        _ => false,
+    }
+}
+
 /// 앱 창(과 그 안의 iframe)이 갈 수 있는 주소인가.
 /// WKWebView 는 iframe 이동도 같은 처리기로 묻는다 — 문서 미리보기가 쓰는 about:·blob:·data:·vault: 는 둔다
 pub fn is_app_url(url: &Url, dev_url: Option<&Url>) -> bool {
@@ -57,6 +80,38 @@ mod tests {
         }
         assert!(
             !is_app_url(&url("http://localhost:5174/"), None),
+            "dev origin only in dev"
+        );
+    }
+
+    #[test]
+    fn only_app_origins_get_vault_cors() {
+        let dev = url("http://localhost:5174");
+        for ok in [
+            "tauri://localhost",
+            "http://tauri.localhost",
+            "https://tauri.localhost",
+            "http://localhost:5174",
+        ] {
+            assert!(is_app_origin(ok, Some(&dev)), "{ok}");
+        }
+        for no in [
+            "null",
+            "",
+            "https://example.com",
+            "tauri://evil.com",
+            "tauri://localhost:1",
+            "http://tauri.localhost.evil.com",
+            "http://vault.localhost",
+            "vault://localhost",
+            "http://localhost:5175",
+            "tauri://localhost/page",
+            "*",
+        ] {
+            assert!(!is_app_origin(no, Some(&dev)), "{no}");
+        }
+        assert!(
+            !is_app_origin("http://localhost:5174", None),
             "dev origin only in dev"
         );
     }

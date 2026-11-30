@@ -1,7 +1,9 @@
 //! 실 webview 스모크 — 묶은 렌더러(dist-web)를 실제 창에 띄우고 페이지 안에서 window.api 를 불러 본다.
 //! mock runtime 이 못 보는 것: CSP 가 IPC 를 막는가, 부팅 스크립트가 첫 페인트 전에 심기는가, 어댑터가 실제 invoke 로 닿는가.
 //!   pnpm build:web && DOKI_USER_DATA=<빈 폴더> cargo run -p doki --example real_ipc_smoke --features tauri/custom-protocol
-//! 결과 JSON 한 줄을 stdout 에 쓰고, 기대와 다르면 exit 1. ui-hangul-ignore: 예제 주석
+//! 결과 JSON 한 줄을 stdout 에 쓰고, 기대와 다르면 exit 1.
+//! settings.json 에 vaultDir 을 적어 두면 보관함도 본다 — 상태·트리·읽기·저장(edit: 커밋)과 `vault://` 글자·그림·밖 경로 403.
+//! ui-hangul-ignore: 예제 주석
 
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
@@ -15,6 +17,30 @@ const PROBE: &str = r#"(async () => {
     out.language = await api.getLanguage();
     out.prefs = await api.setUiPrefs({ showFileExtensions: true, showChatMeters: false });
     out.info = await api.getAppInfo();
+    const status = await api.getVaultStatus();
+    if (status.vaultDir) {
+      const origin = window.__DOKI_BOOT__.vaultOrigin;
+      const v = { status };
+      const tree = await api.listVaultTree();
+      v.tree = Array.isArray(tree) ? tree.map((e) => e.rel).sort() : tree;
+      const page = await api.readWikiPage('wiki/INDEX.md');
+      v.links = page.page ? page.page.links.map((l) => l.target) : page;
+      v.saved = await api.writeWikiPage('wiki/INDEX.md', page.text + '\n- smoke\n', page.hash);
+      const step = async (name, run) => { try { return await run(); } catch (e) { return name + ': ' + String(e); } };
+      v.origin = origin;
+      v.fetched = await step('fetch', async () => {
+        const res = await fetch(origin + '/wiki/INDEX.md');
+        return { status: res.status, type: res.headers.get('content-type'), text: await res.text() };
+      });
+      v.outside = await step('outside', async () => (await fetch(origin + '/..%2F..%2Fetc%2Fpasswd')).status);
+      v.image = await new Promise((done) => {
+        const img = new Image();
+        img.onload = () => done(img.naturalWidth);
+        img.onerror = () => done('error');
+        img.src = origin + '/wiki/dot.png';
+      });
+      out.vault = v;
+    }
     window.__smoke = JSON.stringify(out);
   } catch (e) {
     window.__smoke = JSON.stringify({ error: String(e && e.stack || e) });
@@ -85,6 +111,15 @@ fn report(raw: &str) -> i32 {
         .and_then(|inner| serde_json::from_str(&inner).ok())
         .unwrap_or_else(|| serde_json::Value::String(raw.to_string()));
     println!("{report}");
-    let ok = report.get("error").is_none() && report.get("language").is_some();
+    let mut ok = report.get("error").is_none() && report.get("language").is_some();
+    if let Some(vault) = report.get("vault") {
+        ok &= vault["saved"]["ok"] == true
+            && vault["fetched"]["status"] == 200
+            && vault["fetched"]["text"]
+                .as_str()
+                .is_some_and(|t| t.ends_with("- smoke\n"))
+            && vault["outside"] == 403
+            && vault["image"] == 1;
+    }
     if ok { 0 } else { 1 }
 }

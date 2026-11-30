@@ -16,6 +16,22 @@ export const commands = {
 	settingsGetOnboardingPurpose: (options?: InvokeOptions) => __TAURI_INVOKE<string | null>("settings_get_onboarding_purpose", undefined, options),
 	/**  정규화해 저장하고 저장된 값을 돌려준다 — 빈 답은 지운다 */
 	settingsSetOnboardingPurpose: (text: string, options?: InvokeOptions) => __TAURI_INVOKE<string | null>("settings_set_onboarding_purpose", { text }, options),
+	vaultGetStatus: (options?: InvokeOptions) => __TAURI_INVOKE<VaultStatus_Serialize>("vault_get_status", undefined, options),
+	/**
+	 *  폴더를 골라 연다 — 뼈대 보관함이든 아무 폴더든 존재하는 폴더면 연다(아무 폴더는 읽기 중심).
+	 *  노트가 있는 보관함 아닌 폴더를 보관함으로 삼는 길(adopt)은 s08
+	 */
+	vaultOpen: (options?: InvokeOptions) => __TAURI_INVOKE<VaultStatus_Serialize>("vault_open", undefined, options),
+	/**  최근 보관함으로 — 경로는 목록 안의 것만 받는다 */
+	vaultOpenRecent: (dir: string, options?: InvokeOptions) => __TAURI_INVOKE<VaultStatus_Serialize>("vault_open_recent", { dir }, options),
+	vaultListTree: (options?: InvokeOptions) => __TAURI_INVOKE<TreeEntry[]>("vault_list_tree", undefined, options),
+	wikiReadPage: (rel: string, options?: InvokeOptions) => __TAURI_INVOKE<DocText>("wiki_read_page", { rel }, options),
+	/**  편집 저장 — `edit: <slug>` 커밋. 잠금·충돌은 오류 코드로 거절 */
+	wikiWritePage: (rel: string, text: string, baseHash: string, options?: InvokeOptions) => __TAURI_INVOKE<SavedDoc>("wiki_write_page", { rel, text, baseHash }, options),
+	/**  글·코드 파일 편집 저장 — md 는 `wiki_write_page` 로만 */
+	vaultWriteText: (rel: string, text: string, baseHash: string, options?: InvokeOptions) => __TAURI_INVOKE<SavedDoc>("vault_write_text", { rel, text, baseHash }, options),
+	/**  편집 잠금 — None 이면 저장할 수 있다 */
+	wikiGetEditLock: (options?: InvokeOptions) => __TAURI_INVOKE<EditLock | null>("wiki_get_edit_lock", undefined, options),
 };
 
 /* Types */
@@ -30,6 +46,11 @@ export type AppInfo = {
 export type BootState = {
 	theme: Theme,
 	language: Language,
+	/**
+	 *  보관함 파일 주소의 앞부분 — mac 은 `vault://localhost`, Windows WebView2 는 `http://vault.localhost`.
+	 *  렌더러는 이 값으로만 주소를 만든다(`shared/vault-file-types.ts` `vaultUrl`)
+	 */
+	vaultOrigin: string,
 };
 
 export type CommandError = {
@@ -38,16 +59,53 @@ export type CommandError = {
 	detail: string,
 };
 
+export type DocText = {
+	text: string,
+	/**  sha256(text) — 편집 충돌 검사용 */
+	hash: string,
+};
+
+/**  보관함을 쓰는 활동 — 그동안 편집 저장을 받지 않는다(`vaultActivity.editLock`) */
+export type EditLock = "ingest" | "finalize" | "note";
+
 export type ErrorCode = 
 /**  settings.json 을 쓰지 못했다(디스크 가득·권한) — 읽지 못해 덮어쓰기를 멈춘 경우도 여기다 */
-"settings-write";
+"settings-write" | 
+/**  열린 보관함이 없다 */
+"no-vault" | 
+/**  보관함 밖·숨김 폴더·빈 경로 */
+"bad-path" | 
+/**  앱에 실린 git 을 찾지 못했다 — 앱 파일이 손상됐다(다시 설치) */
+"git-missing" | 
+/**  파일 트리를 읽지 못했다(권한) */
+"tree-failed" | "page-unreadable" | 
+/**  저장 중 파일·git 실패 — detail 에 원문 */
+"save-failed" | "md-only" | "text-only" | 
+/**  위키화·확정·노트 쓰기 중 — detail 은 그 활동(ingest·finalize·note) */
+"edit-locked" | "ingest-busy" | "no-default-branch" | "draft-pending" | "team-pending" | "conflict-pending" | "mid-merge" | "file-gone" | "file-changed";
 
 export type Language = "ko" | "en";
 
 /**  Node 의 `process.platform` 값 — 렌더러 `AppInfo.platform` 과 같은 이름 */
 export type Platform = "darwin" | "win32" | "linux";
 
+export type SavedDoc = {
+	/**  저장한 글의 sha256 — 편집기의 다음 저장 기준 */
+	hash: string,
+};
+
 export type Theme = "light" | "dark";
+
+/**  `ext` 는 점 포함 소문자(`.md`), 폴더는 빈 문자열. 폴더의 mtime·size 는 0 */
+export type TreeEntry = {
+	rel: string,
+	kind: TreeEntryKind,
+	ext: string,
+	mtimeMs: number,
+	size: number,
+};
+
+export type TreeEntryKind = "dir" | "file";
 
 /**  고급 표시 — 기본은 둘 다 꺼짐(`src/shared/ui-prefs.ts`) */
 export type UiPrefs = UiPrefs_Serialize | UiPrefs_Deserialize;
@@ -62,4 +120,39 @@ export type UiPrefs_Deserialize = {
 export type UiPrefs_Serialize = {
 	showFileExtensions: boolean,
 	showChatMeters: boolean,
+};
+
+/**  full = 뼈대 보관함, generic = Obsidian 같은 아무 폴더(읽기 중심 — 앱이 사용자 파일을 쓰지 않는다) */
+export type VaultKind = "full" | "generic";
+
+/**  열기 실패 사유 — 문구는 화면이 사전으로 만든다 */
+export type VaultOpenError = 
+/**  폴더가 아니거나 없다 — 빠진 항목과 고른 폴더 */
+{ code: "not-vault"; dir: string; missing: string[] } | 
+/**  최근 목록에 없는 폴더 */
+{ code: "not-recent" } | 
+/**  폴더 값이 비었거나 이상하다 */
+{ code: "no-vault-dir" };
+
+/**  `AppApi.getVaultStatus` 모양 — 열기 실패는 `error` 에 사유 종류로 */
+export type VaultStatus = VaultStatus_Serialize | VaultStatus_Deserialize;
+
+/**  `AppApi.getVaultStatus` 모양 — 열기 실패는 `error` 에 사유 종류로 */
+export type VaultStatus_Deserialize = {
+	vaultDir?: string | null,
+	valid: boolean,
+	missing: string[],
+	kind?: VaultKind | null,
+	recentVaults: string[],
+	error?: VaultOpenError | null,
+};
+
+/**  `AppApi.getVaultStatus` 모양 — 열기 실패는 `error` 에 사유 종류로 */
+export type VaultStatus_Serialize = {
+	vaultDir: string | null,
+	valid: boolean,
+	missing: string[],
+	kind: VaultKind | null,
+	recentVaults: string[],
+	error: VaultOpenError | null,
 };

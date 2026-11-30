@@ -4,7 +4,7 @@
 
 use std::fs;
 use std::io::{self, Write};
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
@@ -12,6 +12,9 @@ use serde_json::{Map, Value};
 use specta::Type;
 
 pub const SETTINGS_FILE: &str = "settings.json";
+
+/// 최근 보관함 목록 길이 — 맨 앞이 가장 최근(`RECENT_VAULT_LIMIT`)
+pub const RECENT_VAULT_LIMIT: usize = 10;
 
 /// 첫 질문 답의 글자 수 상한 — 한 줄 목표다(`PURPOSE_ANSWER_LIMIT`)
 pub const PURPOSE_ANSWER_LIMIT: usize = 300;
@@ -82,6 +85,42 @@ impl Settings {
         self.0.insert("uiPrefs".into(), to_value(prefs));
     }
 
+    /// 마지막으로 연 보관함 — 문자열이 아니거나 비었으면 없다
+    pub fn vault_dir(&self) -> Option<PathBuf> {
+        self.0
+            .get("vaultDir")
+            .and_then(Value::as_str)
+            .filter(|s| !s.is_empty())
+            .map(PathBuf::from)
+    }
+
+    /// 최근에 연 보관함 — 문자열만, 맨 앞이 가장 최근
+    pub fn recent_vault_dirs(&self) -> Vec<String> {
+        self.0
+            .get("recentVaultDirs")
+            .and_then(Value::as_array)
+            .map(|list| {
+                list.iter()
+                    .filter_map(Value::as_str)
+                    .map(str::to_string)
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+
+    /// 이 보관함을 연 것으로 남긴다 — 마지막 보관함 + 최근 목록 맨 앞
+    pub fn open_vault_dir(&mut self, dir: &Path) {
+        let recents = record_recent_vault(&self.recent_vault_dirs(), dir);
+        self.0.insert(
+            "vaultDir".into(),
+            Value::String(normalize_dir(dir).to_string_lossy().into_owned()),
+        );
+        self.0.insert(
+            "recentVaultDirs".into(),
+            Value::Array(recents.into_iter().map(Value::String).collect()),
+        );
+    }
+
     pub fn onboarding_purpose(&self) -> Option<String> {
         self.0
             .get("onboardingPurpose")
@@ -117,6 +156,41 @@ pub fn normalize_ui_prefs(raw: Option<&Value>) -> UiPrefs {
         show_file_extensions: flag("showFileExtensions").unwrap_or(defaults.show_file_extensions),
         show_chat_meters: flag("showChatMeters").unwrap_or(defaults.show_chat_meters),
     }
+}
+
+/// 절대경로로, `.`·`..`·꼬리 구분자를 접는다(Node `path.resolve` 와 같다) — 같은 폴더가 두 표기로 갈라지지 않게
+pub fn normalize_dir(dir: &Path) -> PathBuf {
+    let abs = std::path::absolute(dir).unwrap_or_else(|_| dir.to_path_buf());
+    let mut out = PathBuf::new();
+    for part in abs.components() {
+        match part {
+            Component::CurDir => {}
+            Component::ParentDir => {
+                out.pop();
+            }
+            other => out.push(other),
+        }
+    }
+    out
+}
+
+/// 같은 보관함인지 가르는 열쇠 — macOS·Windows 파일 시스템이 대소문자를 가리지 않아 소문자로(`normalizeVaultKey`)
+pub fn normalize_vault_key(dir: &Path) -> String {
+    normalize_dir(dir).to_string_lossy().to_lowercase()
+}
+
+/// 최근 보관함 기록 — 맨 앞에 쌓고 같은 폴더는 하나로 합친다(`recordRecentVault`)
+pub fn record_recent_vault(recents: &[String], dir: &Path) -> Vec<String> {
+    let key = normalize_vault_key(dir);
+    let mut out = vec![normalize_dir(dir).to_string_lossy().into_owned()];
+    out.extend(
+        recents
+            .iter()
+            .filter(|entry| normalize_vault_key(Path::new(entry)) != key)
+            .cloned(),
+    );
+    out.truncate(RECENT_VAULT_LIMIT);
+    out
 }
 
 /// 줄바꿈·연속 공백은 한 칸으로, 앞뒤 공백을 떼고 상한에서 자른다. 비면 None(`normalizeOnboardingPurpose`)
@@ -239,6 +313,26 @@ mod tests {
             normalize_onboarding_purpose(&long),
             Some("가".repeat(PURPOSE_ANSWER_LIMIT))
         );
+    }
+
+    #[test]
+    fn recent_vaults_put_the_latest_first_and_merge_the_same_folder() {
+        let a = Path::new("/v/A");
+        let mut recents = record_recent_vault(&[], a);
+        recents = record_recent_vault(&recents, Path::new("/v/b"));
+        // 대소문자·꼬리 구분자·`.` 가 달라도 같은 폴더
+        recents = record_recent_vault(&recents, Path::new("/v/./a/"));
+        assert_eq!(recents.len(), 2);
+        assert_eq!(
+            normalize_vault_key(Path::new(&recents[0])),
+            normalize_vault_key(a)
+        );
+        let many: Vec<String> = (0..20).map(|i| format!("/v/{i}")).collect();
+        assert_eq!(record_recent_vault(&many, a).len(), RECENT_VAULT_LIMIT);
+        let mut settings = Settings::default();
+        settings.open_vault_dir(Path::new("/v/x/../y"));
+        assert_eq!(settings.vault_dir(), Some(normalize_dir(Path::new("/v/y"))));
+        assert_eq!(settings.recent_vault_dirs().len(), 1);
     }
 
     #[test]

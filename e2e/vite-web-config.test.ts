@@ -49,4 +49,20 @@ describe('renderer CSP', () => {
       ?.split(/\s+/)
     expect(connect).toEqual(expect.arrayContaining(['ipc:', 'http://ipc.localhost']))
   })
+
+  // 보관함 파일 — mac 은 vault:, Windows WebView2 는 http://vault.localhost 로 서빙된다. 한쪽만 열면 그쪽 OS 에서 그림·영상이 빈칸이다
+  it('lets vault files through on both webview URL forms', () => {
+    const html = readFileSync('src/renderer/index.html', 'utf8')
+    const csp = /http-equiv="Content-Security-Policy"\s+content="([^"]+)"/.exec(html)?.[1] ?? ''
+    for (const directive of ['img-src', 'media-src', 'connect-src', 'frame-src']) {
+      const sources = csp
+        .split(';')
+        .map((part) => part.trim())
+        .find((part) => part.startsWith(directive))
+        ?.split(/\s+/)
+      expect(sources, directive).toEqual(
+        expect.arrayContaining(['vault:', 'http://vault.localhost'])
+      )
+    }
+  })
 })

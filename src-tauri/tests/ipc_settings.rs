@@ -205,9 +205,17 @@ fn boot_script_carries_saved_values_as_json() {
     let store = SettingsStore::new(dir.path());
     store.update(|s| s.set_theme(Theme::Dark)).unwrap();
     let script = AppState::new(store, AppInfo::current("0"), |_, _| {}).boot_script();
-    assert!(
-        script.contains(r#"{"theme":"dark","language":"ko"}"#),
-        "{script}"
+    let expected = format!(
+        r#"{{"theme":"dark","language":"ko","vaultOrigin":"{}"}}"#,
+        doki_lib::state::vault_origin()
     );
+    assert!(script.contains(&expected), "{script}");
+    // 이 OS 의 webview 가 커스텀 프로토콜을 서빙하는 꼴 — Windows 는 http://<scheme>.localhost
+    let origin = if cfg!(windows) {
+        "http://vault.localhost"
+    } else {
+        "vault://localhost"
+    };
+    assert_eq!(doki_lib::state::vault_origin(), origin);
     assert!(script.contains("__DOKI_BOOT__"), "{script}");
 }

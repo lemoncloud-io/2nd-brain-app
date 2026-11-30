@@ -1,13 +1,18 @@
 //! 앱 전체가 함께 쓰는 상태 — 명령은 런타임에 묶이지 않게 `State<AppState>` 만 받는다
 //! (이벤트도 여기 든 `emit` 으로 보낸다 — 테스트는 mock runtime 으로 같은 명령을 부른다). ui-hangul-ignore: 주석
 
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::Duration;
 
+use doki_git::Git;
 use doki_settings::{Language, SettingsStore, Theme};
+use doki_vault::{VaultWatcher, WatchOpts};
 use serde::Serialize;
 use specta::Type;
 
-type Emit = Box<dyn Fn(&str, serde_json::Value) + Send + Sync>;
+type Emit = Arc<dyn Fn(&str, serde_json::Value) + Send + Sync>;
+type PickFolder = Box<dyn Fn() -> Option<PathBuf> + Send + Sync>;
 
 /// Node 의 `process.platform` 값 — 렌더러 `AppInfo.platform` 과 같은 이름
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
@@ -50,11 +55,33 @@ impl AppInfo {
 }
 
 /// 첫 페인트 전에 렌더러가 읽는 값 — `window.__DOKI_BOOT__`
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
 pub struct BootState {
     pub theme: Theme,
     pub language: Language,
+    /// 보관함 파일 주소의 앞부분 — mac 은 `vault://localhost`, Windows WebView2 는 `http://vault.localhost`.
+    /// 렌더러는 이 값으로만 주소를 만든다(`shared/vault-file-types.ts` `vaultUrl`)
+    pub vault_origin: String,
 }
+
+/// 이 OS 의 webview 가 커스텀 프로토콜을 서빙하는 주소 꼴
+pub fn vault_origin() -> &'static str {
+    if cfg!(windows) {
+        "http://vault.localhost"
+    } else {
+        "vault://localhost"
+    }
+}
+
+/// 열린 보관함 — 감시는 보관함을 바꾸거나 앱을 닫을 때 함께 멈춘다
+struct OpenVault {
+    dir: PathBuf,
+    _watcher: VaultWatcher,
+}
+
+/// 감시 묶음 간격(Electron 판 300ms)
+const WATCH_DEBOUNCE: Duration = Duration::from_millis(300);
 
 pub struct AppState {
     settings: SettingsStore,
@@ -62,6 +89,13 @@ pub struct AppState {
     settings_lock: Mutex<()>,
     info: AppInfo,
     emit: Emit,
+    /// 앱에 실린 git — 찾지 못했으면 None(저장·커밋이 `git-missing` 으로 끝난다)
+    git: Option<Git>,
+    vault: Mutex<Option<OpenVault>>,
+    /// 보관함 git 쓰기를 한 줄로 세운다(Electron 판 `withVaultGit`)
+    vault_git_lock: Mutex<()>,
+    /// 폴더 고르기 창 — 앱은 OS 창, 테스트는 정해 둔 폴더
+    pick_folder: PickFolder,
 }
 
 impl AppState {
@@ -74,8 +108,81 @@ impl AppState {
             settings,
             settings_lock: Mutex::new(()),
             info,
-            emit: Box::new(emit),
+            emit: Arc::new(emit),
+            git: None,
+            vault: Mutex::new(None),
+            vault_git_lock: Mutex::new(()),
+            pick_folder: Box::new(|| None),
         }
+    }
+
+    pub fn with_git(mut self, git: Option<Git>) -> Self {
+        self.git = git;
+        self
+    }
+
+    pub fn with_folder_picker(
+        mut self,
+        pick: impl Fn() -> Option<PathBuf> + Send + Sync + 'static,
+    ) -> Self {
+        self.pick_folder = Box::new(pick);
+        self
+    }
+
+    pub fn git(&self) -> Option<&Git> {
+        self.git.as_ref()
+    }
+
+    pub fn pick_folder(&self) -> Option<PathBuf> {
+        (self.pick_folder)()
+    }
+
+    pub fn vault_git_lock(&self) -> MutexGuard<'_, ()> {
+        self.vault_git_lock
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// 지금 열린 보관함 폴더
+    pub fn vault_dir(&self) -> Option<PathBuf> {
+        self.vault
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .as_ref()
+            .map(|open| open.dir.clone())
+    }
+
+    /// 이 폴더를 열린 보관함으로 삼고 감시를 옮긴다 — 같은 폴더면 감시를 그대로 둔다
+    pub fn attach_vault(&self, dir: &Path) {
+        let mut slot = self.vault.lock().unwrap_or_else(PoisonError::into_inner);
+        // 같은 폴더라도 감시가 죽었으면(폴더가 지워졌다 다시 생김) 새로 건다
+        if slot
+            .as_ref()
+            .is_some_and(|open| open.dir == dir && open._watcher.is_alive())
+        {
+            return;
+        }
+        let emit = self.emit.clone();
+        let on_error = self.emit.clone();
+        let watcher = doki_vault::watch_vault(
+            dir,
+            WatchOpts {
+                debounce: WATCH_DEBOUNCE,
+                on_change: Box::new(move |rels| {
+                    emit(crate::events::WIKI_CHANGED, serde_json::json!(rels));
+                }),
+                // 볼트 폴더 삭제·이동·권한 — 상태를 다시 보라고 빈 묶음
+                on_error: Box::new(move || {
+                    on_error(crate::events::WIKI_CHANGED, serde_json::json!([]));
+                }),
+                // 위키화·확정 hold 는 그 슬라이스(s13)가 꽂는다
+                is_held: Box::new(|| false),
+            },
+        );
+        *slot = Some(OpenVault {
+            dir: dir.to_path_buf(),
+            _watcher: watcher,
+        });
     }
 
     pub fn settings(&self) -> &SettingsStore {
@@ -108,12 +215,13 @@ impl AppState {
         BootState {
             theme: settings.theme(),
             language: settings.language(),
+            vault_origin: vault_origin().to_string(),
         }
     }
 
     /// 창을 만들 때 심는 스크립트 — 값은 JSON 으로만 넣는다(문자열 조립 없음)
     pub fn boot_script(&self) -> String {
-        // 두 enum 만 든 구조체라 직렬화는 실패하지 않는다
+        // enum 둘과 문자열 하나라 직렬화는 실패하지 않는다
         let json = serde_json::to_string(&self.boot()).expect("BootState serializes");
         format!(
             "Object.defineProperty(window, '__DOKI_BOOT__', {{ value: Object.freeze({json}) }});"

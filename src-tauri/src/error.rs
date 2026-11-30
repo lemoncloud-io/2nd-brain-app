@@ -8,6 +8,29 @@ use specta::Type;
 pub enum ErrorCode {
     /// settings.json 을 쓰지 못했다(디스크 가득·권한) — 읽지 못해 덮어쓰기를 멈춘 경우도 여기다
     SettingsWrite,
+    /// 열린 보관함이 없다
+    NoVault,
+    /// 보관함 밖·숨김 폴더·빈 경로
+    BadPath,
+    /// 앱에 실린 git 을 찾지 못했다 — 앱 파일이 손상됐다(다시 설치)
+    GitMissing,
+    /// 파일 트리를 읽지 못했다(권한)
+    TreeFailed,
+    PageUnreadable,
+    /// 저장 중 파일·git 실패 — detail 에 원문
+    SaveFailed,
+    MdOnly,
+    TextOnly,
+    /// 위키화·확정·노트 쓰기 중 — detail 은 그 활동(ingest·finalize·note)
+    EditLocked,
+    IngestBusy,
+    NoDefaultBranch,
+    DraftPending,
+    TeamPending,
+    ConflictPending,
+    MidMerge,
+    FileGone,
+    FileChanged,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
@@ -23,5 +46,9 @@ impl CommandError {
             code,
             detail: detail.to_string(),
         }
+    }
+
+    pub fn bare(code: ErrorCode) -> Self {
+        Self::new(code, "")
     }
 }

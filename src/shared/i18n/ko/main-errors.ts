@@ -4,6 +4,7 @@ export const mainErrors = {
   badName: '잘못된 이름이에요',
   badRequest: '요청을 처리하지 못했어요',
   saveFailed: '저장하지 못했어요',
+  appDamaged: '앱 파일 일부가 없어요 — 앱을 다시 설치해 주세요',
   engineUnchecked: 'AI 연결을 아직 확인하지 못했어요. 설정에서 확인해 주세요',
   aiWriting: '지금 AI가 보관함을 쓰고 있어요. 끝난 뒤 다시 해 주세요',
   ingestWriting: '위키 초안 만들기가 보관함을 쓰고 있어요. 끝난 뒤 다시 해 주세요',

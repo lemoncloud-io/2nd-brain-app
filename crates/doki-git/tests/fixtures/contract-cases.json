@@ -1,129 +1,45 @@
 {
   "_comment": "doki-git 과 src/main/git*.ts 가 함께 지키는 표 — 양쪽 테스트가 이 파일을 읽는다(차등 기준). ui-hangul-ignore: 픽스처",
   "classify": [
-    [
-      "fatal: Authentication failed for https://github.com/",
-      "auth"
-    ],
-    [
-      "fatal: could not read Username for 'https://github.com': terminal prompts disabled",
-      "auth"
-    ],
-    [
-      "error: failed to push some refs ... Updates were rejected",
-      "rejected"
-    ],
-    [
-      " ! [rejected]        main -> main (fetch first)",
-      "rejected"
-    ],
+    ["fatal: Authentication failed for https://github.com/", "auth"],
+    ["fatal: could not read Username for 'https://github.com': terminal prompts disabled", "auth"],
+    ["error: failed to push some refs ... Updates were rejected", "rejected"],
+    [" ! [rejected]        main -> main (fetch first)", "rejected"],
     [
       "hint: Updates were rejected because the tip of your current branch is behind (non-fast-forward)",
       "rejected"
     ],
-    [
-      "fatal: Could not resolve host github.com",
-      "offline"
-    ],
-    [
-      "fatal: unable to access 'https://github.com/a/b.git/': Failed to connect",
-      "offline"
-    ],
-    [
-      "ssh: connect to host github.com port 22: Connection timed out",
-      "offline"
-    ],
-    [
-      "fatal: unable to connect to 127.0.0.1: Connection refused",
-      "offline"
-    ],
-    [
-      "Permission denied (publickey). fatal: Could not read from remote repository.",
-      "offline"
-    ],
-    [
-      "ERROR: Repository not found.",
-      "not-found"
-    ],
-    [
-      "fatal: 'origin' does not appear to be a git repository",
-      "not-found"
-    ],
-    [
-      "remote: Permission to acme/team.git denied to bob. fatal: ... error: 403",
-      "not-found"
-    ],
+    ["fatal: Could not resolve host github.com", "offline"],
+    ["fatal: unable to access 'https://github.com/a/b.git/': Failed to connect", "offline"],
+    ["ssh: connect to host github.com port 22: Connection timed out", "offline"],
+    ["fatal: unable to connect to 127.0.0.1: Connection refused", "offline"],
+    ["Permission denied (publickey). fatal: Could not read from remote repository.", "offline"],
+    ["ERROR: Repository not found.", "not-found"],
+    ["fatal: 'origin' does not appear to be a git repository", "not-found"],
+    ["remote: Permission to acme/team.git denied to bob. fatal: ... error: 403", "not-found"],
     [
       "fatal: remote error: access denied or repository not exported: /x does not exist",
       "not-found"
     ],
-    [
-      "zzz unrelated output",
-      "unknown"
-    ],
-    [
-      "",
-      "unknown"
-    ],
-    [
-      "오류: 알 수 없는 실패",
-      "unknown"
-    ]
+    ["zzz unrelated output", "unknown"],
+    ["", "unknown"],
+    ["오류: 알 수 없는 실패", "unknown"]
   ],
   "githubHttps": [
-    [
-      "https://github.com/acme/team.git",
-      true
-    ],
-    [
-      "HTTPS://GITHUB.COM/acme/team",
-      true
-    ],
-    [
-      "  https://github.com/acme/team.git  ",
-      true
-    ],
-    [
-      "https://www.github.com/acme/team.git",
-      false
-    ],
-    [
-      "git@github.com:acme/team.git",
-      false
-    ],
-    [
-      "https://gitlab.com/acme/team.git",
-      false
-    ],
-    [
-      "https://github.com.evil.com/acme/team.git",
-      false
-    ],
-    [
-      "/tmp/team.git",
-      false
-    ]
+    ["https://github.com/acme/team.git", true],
+    ["HTTPS://GITHUB.COM/acme/team", true],
+    ["  https://github.com/acme/team.git  ", true],
+    ["https://www.github.com/acme/team.git", false],
+    ["git@github.com:acme/team.git", false],
+    ["https://gitlab.com/acme/team.git", false],
+    ["https://github.com.evil.com/acme/team.git", false],
+    ["/tmp/team.git", false]
   ],
   "lastLine": [
-    [
-      "",
-      ""
-    ],
-    [
-      "   \n  ",
-      ""
-    ],
-    [
-      "first\nsecond\n",
-      " — second"
-    ],
-    [
-      "only",
-      " — only"
-    ],
-    [
-      "fatal: 저장소 없음\n",
-      " — fatal: 저장소 없음"
-    ]
+    ["", ""],
+    ["   \n  ", ""],
+    ["first\nsecond\n", " — second"],
+    ["only", " — only"],
+    ["fatal: 저장소 없음\n", " — fatal: 저장소 없음"]
   ]
 }

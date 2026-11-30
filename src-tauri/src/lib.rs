@@ -19,7 +19,12 @@ pub use state::{AppInfo, AppState, Platform};
 /// main → 렌더러 푸시 이름 — Electron 판 `APP_CHANNELS` 이벤트 이름 그대로(어댑터 매핑 0)
 pub mod events {
     pub const LANGUAGE_CHANGED: &str = "app:language-changed";
+    /// 보관함 파일 변경(볼트 상대경로 묶음, 빈 묶음은 "전부 다시 보라")
+    pub const WIKI_CHANGED: &str = "wiki:changed";
 }
+
+/// 번들 git 폴더를 바꾸는 환경 변수 — 개발·시험용
+pub const GIT_ROOT_ENV: &str = "DOKI_GIT_ROOT";
 
 /// 앱 데이터 폴더를 바꾸는 환경 변수 — 테스트가 앱마다 격리된 폴더를 쓴다(Electron 판 SECOND_BRAIN_USER_DATA 자리)
 pub const USER_DATA_ENV: &str = "DOKI_USER_DATA";
@@ -36,6 +41,14 @@ pub fn specta_builder<R: Runtime>() -> Builder<R> {
             commands::settings::settings_set_ui_prefs,
             commands::settings::settings_get_onboarding_purpose,
             commands::settings::settings_set_onboarding_purpose,
+            commands::vault::vault_get_status,
+            commands::vault::vault_open,
+            commands::vault::vault_open_recent,
+            commands::vault::vault_list_tree,
+            commands::vault::wiki_read_page,
+            commands::vault::wiki_write_page,
+            commands::vault::vault_write_text,
+            commands::vault::wiki_get_edit_lock,
         ])
         // 명령 오류는 reject 로 온다(Throw) — 렌더러가 code 를 읽게 모양만 내보낸다
         .typ::<CommandError>()
@@ -56,17 +69,129 @@ pub fn export_bindings(path: &Path) -> Result<(), specta_typescript::Error> {
     )
 }
 
+/// 앱에 실린 git — 못 찾으면 None(사용자 PC git 으로 떨어지지 않는다). 설치본 자리는 릴리스 슬라이스(s25)가 싣는다
+fn bundled_git<R: Runtime>(app: &tauri::App<R>) -> Option<doki_git::Git> {
+    let target = doki_git::host_target();
+    let mut candidates: Vec<PathBuf> = Vec::new();
+    if let Some(dir) = std::env::var_os(GIT_ROOT_ENV) {
+        candidates.push(PathBuf::from(dir));
+    }
+    if let Ok(dir) = app.path().resource_dir() {
+        candidates.push(dir.join("resources").join("git").join(target));
+    }
+    if cfg!(debug_assertions) {
+        candidates.push(
+            Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("resources")
+                .join("git")
+                .join(target),
+        );
+    }
+    for root in &candidates {
+        if let Ok(runtime) = doki_git::GitRuntime::from_root(root) {
+            match doki_git::Git::new(runtime, std::env::vars().collect()) {
+                Ok(git) => return Some(git),
+                Err(err) => eprintln!("[doki] bundled git at {}: {err}", root.display()),
+            }
+        }
+    }
+    eprintln!("[doki] bundled git not found in {candidates:?}");
+    None
+}
+
+/// OS 폴더 고르기 창 — macOS 는 main 스레드에서만 띄울 수 있다. 명령 스레드는 고를 때까지 기다린다.
+/// tauri-plugin-dialog 2.6 은 Tauri 2.13 과 gtk 버전이 갈라져 함께 묶이지 않는다 — rfd 를 직접 쓴다
+fn pick_folder_on_main<R: Runtime>(app: &tauri::AppHandle<R>) -> Option<PathBuf> {
+    let (tx, rx) = std::sync::mpsc::channel();
+    let shown = app.run_on_main_thread(move || {
+        let _ = tx.send(rfd::FileDialog::new().pick_folder());
+    });
+    if let Err(err) = shown {
+        eprintln!("[doki] could not show the folder picker: {err}");
+        return None;
+    }
+    rx.recv().ok().flatten()
+}
+
+/// `vault://` 요청 하나 — 열린 보관함에서 찾는다. 응답 본문은 doki-vault `serve` 가 정하고,
+/// 누가 물었는지는 여기서 본다: 앱 창(`nav::APP_WEBVIEW`)이 아니면 403, CORS 는 앱 화면 출처에만 그 출처로 연다
+/// (렌더러는 앱 주소에서 다른 출처로 묻는다 — 헤더가 없으면 403·404 도 "Load failed" 로만 보인다)
+pub fn vault_response(
+    vaults: &[PathBuf],
+    webview: &str,
+    dev_url: Option<&tauri::Url>,
+    request: &tauri::http::Request<Vec<u8>>,
+) -> tauri::http::Response<Vec<u8>> {
+    let uri = request.uri();
+    let served = if webview == nav::APP_WEBVIEW {
+        let range = request
+            .headers()
+            .get(tauri::http::header::RANGE)
+            .and_then(|v| v.to_str().ok());
+        doki_vault::serve_first(vaults, uri.path(), uri.query().unwrap_or(""), range)
+    } else {
+        eprintln!("[doki] refused vault request from webview {webview}");
+        doki_vault::Served {
+            status: 403,
+            headers: vec![("Content-Type", "text/plain; charset=utf-8".into())],
+            body: b"forbidden".to_vec(),
+        }
+    };
+    let mut response = tauri::http::Response::builder().status(served.status);
+    for (name, value) in &served.headers {
+        response = response.header(*name, value);
+    }
+    let origin = request
+        .headers()
+        .get(tauri::http::header::ORIGIN)
+        .and_then(|v| v.to_str().ok());
+    if let Some(origin) = origin.filter(|o| nav::is_app_origin(o, dev_url)) {
+        response = response
+            .header("Access-Control-Allow-Origin", origin)
+            .header("Vary", "Origin");
+    }
+    response.body(served.body).unwrap_or_else(|err| {
+        eprintln!("[doki] vault response for {uri}: {err}");
+        tauri::http::Response::builder()
+            .status(500)
+            .body(Vec::new())
+            .unwrap_or_default()
+    })
+}
+
 /// 명령·상태·main 창까지 붙인 앱 — `run` 과 실 webview 스모크(examples/real_ipc_smoke.rs)가 같이 쓴다
 pub fn app_builder() -> tauri::Builder<tauri::Wry> {
     let builder = specta_builder::<tauri::Wry>();
     tauri::Builder::default()
         .invoke_handler(builder.invoke_handler())
+        // 보관함 파일 — 그림·소리·영상·글자. 읽기는 다른 스레드에서(큰 파일이 main 을 세우지 않게)
+        .register_asynchronous_uri_scheme_protocol("vault", |ctx, request, responder| {
+            let handle = ctx.app_handle().clone();
+            let webview = ctx.webview_label().to_string();
+            std::thread::spawn(move || {
+                let vaults: Vec<PathBuf> =
+                    handle.state::<AppState>().vault_dir().into_iter().collect();
+                let dev_url = if tauri::is_dev() {
+                    handle.config().build.dev_url.clone()
+                } else {
+                    None
+                };
+                responder.respond(vault_response(
+                    &vaults,
+                    &webview,
+                    dev_url.as_ref(),
+                    &request,
+                ));
+            });
+        })
         .setup(|app| {
             let dir = match std::env::var_os(USER_DATA_ENV) {
                 Some(dir) => PathBuf::from(dir),
                 None => app.path().app_data_dir()?,
             };
             let handle = app.handle().clone();
+            let picker = app.handle().clone();
+            let git = bundled_git(app);
             let state = AppState::new(
                 doki_settings::SettingsStore::new(dir),
                 AppInfo::current(&app.package_info().version.to_string()),
@@ -76,7 +201,10 @@ pub fn app_builder() -> tauri::Builder<tauri::Wry> {
                         eprintln!("[doki] emit {event} failed: {err}");
                     }
                 },
-            );
+            )
+            .with_git(git)
+            .with_folder_picker(move || pick_folder_on_main(&picker));
+            commands::vault::resume(&state);
             // 첫 페인트 전에 테마·언어를 안다 — Electron 판 부팅 인자(--theme=·--second-brain-lang=) 자리
             let boot = state.boot_script();
             app.manage(state);
