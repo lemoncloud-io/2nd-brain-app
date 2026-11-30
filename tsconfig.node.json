@@ -2,6 +2,7 @@
   "extends": "@electron-toolkit/tsconfig/tsconfig.node.json",
   "include": [
     "electron.vite.config.*",
+    "vite.web.config.*",
     "playwright.config.*",
     "vitest.config.*",
     "src/main/**/*",

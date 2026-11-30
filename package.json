@@ -26,6 +26,10 @@
     "build:unpack": "npm run build && electron-builder --dir",
     "build:win": "npm run build && electron-builder --win",
     "build:mac": "npm run build && electron-builder --mac",
+    "dev:web": "vite --config vite.web.config.ts",
+    "build:web": "vite build --config vite.web.config.ts",
+    "tauri": "tauri",
+    "tauri:dev": "tauri dev",
     "test": "vitest run --project unit && vitest run --project watch",
     "test:e2e": "npm run build && playwright test",
     "test:e2e:stray": "left=$(pgrep -fl out/main/index.js | tee /dev/stderr | wc -l | tr -d ' '); test \"$left\" = 0"
@@ -70,6 +74,7 @@
     "@electron-toolkit/tsconfig": "^2.0.0",
     "@playwright/test": "^1.63.0",
     "@tailwindcss/vite": "^4.3.3",
+    "@tauri-apps/cli": "^2.13.0",
     "@types/cross-spawn": "^6.0.6",
     "@types/node": "^22.19.1",
     "@types/pako": "2.0.3",

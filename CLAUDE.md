@@ -19,6 +19,9 @@ pnpm test             # vitest — src/**/*.test.ts(x), e2e/**/*.test.ts
 pnpm test:e2e         # build 후 Playwright (e2e/**/*.spec.ts)
 pnpm test:e2e:stray   # 스위트 뒤 남은 앱 프로세스 수 — 0 이어야 한다
 pnpm build:mac        # mac arm64 dmg (Windows 빌드는 CI .github/workflows/installer.yml)
+pnpm tauri:dev        # Tauri 판(이행 중, docs/decisions/2026-11-30-electron-to-tauri-rust.md) — 렌더러 dev 서버 5174 + src-tauri
+pnpm build:web        # Tauri 판이 싣는 렌더러 웹 빌드 dist-web/ (cargo build -p doki 전에)
+cargo test --workspace # Rust 크레이트·src-tauri — CI .github/workflows/rust.yml (macOS·Windows)
 ```
 
 PR 검사는 `.github/workflows/ci.yml` — macOS 에서 build·lint·test·e2e. 같은 순서로 로컬에서 돌리면 CI 와 같다.

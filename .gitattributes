@@ -1,0 +1,2 @@
+# Windows 러너의 CRLF 체크아웃에서도 cargo fmt --check 가 같은 결과를 내게 한다(.github/workflows/rust.yml)
+*.rs text eol=lf

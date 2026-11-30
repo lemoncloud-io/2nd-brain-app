@@ -34,10 +34,14 @@ const EXCLUDE = {
     }
   },
   'win32-x64': (root) => {
-    for (const dir of [join(root, 'mingw64', 'bin'), join(root, 'mingw64', 'libexec', 'git-core')]) {
+    for (const dir of [
+      join(root, 'mingw64', 'bin'),
+      join(root, 'mingw64', 'libexec', 'git-core')
+    ]) {
       if (!existsSync(dir)) continue
       for (const name of readdirSync(dir)) {
-        if (name.startsWith('git-credential-manager')) rmSync(join(dir, name), { recursive: true, force: true })
+        if (name.startsWith('git-credential-manager'))
+          rmSync(join(dir, name), { recursive: true, force: true })
       }
     }
   }

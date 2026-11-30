@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vitest'
+import type { PluginOption, UserConfig } from 'vite'
+import electronConfig from '../electron.vite.config'
+import webConfig from '../vite.web.config'
+
+// Tauri 판 렌더러 웹 빌드(vite.web.config.ts)는 Electron 판 renderer 옵션과 같아야 한다 —
+// optimizeDeps 가 어긋나면 3D 화면이 dev 에서 React 두 벌로 터지고, alias 가 어긋나면 @renderer import 가 한 판에서만 깨진다.
+// ui-hangul-ignore: 테스트 주석
+
+function pluginNames(plugins: PluginOption[] | undefined): string[] {
+  const names: string[] = []
+  const walk = (option: PluginOption): void => {
+    if (!option) return
+    if (Array.isArray(option)) return option.forEach(walk)
+    if (typeof option === 'object' && 'name' in option) names.push(option.name)
+  }
+  ;(plugins ?? []).forEach(walk)
+  return names.sort()
+}
+
+const renderer = (electronConfig as { renderer: UserConfig }).renderer
+const web = webConfig as UserConfig
+
+describe('vite.web.config.ts', () => {
+  it('pre-bundles the same deps as the Electron renderer', () => {
+    expect(web.optimizeDeps?.include).toEqual(renderer.optimizeDeps?.include)
+  })
+
+  it('resolves the same aliases as the Electron renderer', () => {
+    expect(web.resolve?.alias).toEqual(renderer.resolve?.alias)
+  })
+
+  it('runs the same plugins as the Electron renderer', () => {
+    expect(pluginNames(web.plugins)).toEqual(pluginNames(renderer.plugins))
+    expect(pluginNames(web.plugins).length).toBeGreaterThan(0)
+  })
+})

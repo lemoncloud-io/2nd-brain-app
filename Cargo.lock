@@ -859,6 +859,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "doki"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "tauri",
+ "tauri-build",
+]
+
+[[package]]
 name = "doki-clip"
 version = "0.1.0"
 dependencies = [
