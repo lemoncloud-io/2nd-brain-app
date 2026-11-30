@@ -1,3 +1,5 @@
+// Tauri 판이면 window.api 를 어댑터로 채운다 — 아래 어느 모듈보다 먼저(Electron 판은 preload 가 채운다)
+import './lib/tauri-api/install'
 import './assets/main.css'
 
 import { StrictMode } from 'react'

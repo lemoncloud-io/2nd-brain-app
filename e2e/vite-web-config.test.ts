@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { PluginOption, UserConfig } from 'vite'
 import electronConfig from '../electron.vite.config'
@@ -33,5 +34,19 @@ describe('vite.web.config.ts', () => {
   it('runs the same plugins as the Electron renderer', () => {
     expect(pluginNames(web.plugins)).toEqual(pluginNames(renderer.plugins))
     expect(pluginNames(web.plugins).length).toBeGreaterThan(0)
+  })
+})
+
+describe('renderer CSP', () => {
+  // Tauri IPC 는 mac ipc://localhost, Windows http://ipc.localhost 로 fetch 한다 — 막히면 느린 postMessage 로 떨어지며 오류를 남긴다
+  it('lets the Tauri IPC through connect-src', () => {
+    const html = readFileSync('src/renderer/index.html', 'utf8')
+    const csp = /http-equiv="Content-Security-Policy"\s+content="([^"]+)"/.exec(html)?.[1] ?? ''
+    const connect = csp
+      .split(';')
+      .map((part) => part.trim())
+      .find((part) => part.startsWith('connect-src'))
+      ?.split(/\s+/)
+    expect(connect).toEqual(expect.arrayContaining(['ipc:', 'http://ipc.localhost']))
   })
 })

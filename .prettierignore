@@ -4,3 +4,5 @@ pnpm-lock.yaml
 LICENSE.md
 tsconfig.json
 tsconfig.*.json
+# tauri-specta 생성물 — pnpm gen:bindings
+src/shared/ipc/bindings.ts

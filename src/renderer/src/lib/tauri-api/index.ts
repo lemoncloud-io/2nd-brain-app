@@ -1,0 +1,40 @@
+// Tauri 판 window.api — 도메인 어댑터를 모으고, 아직 옮기지 않은 메서드는 not-ported 로 실패시킨다.
+// 도메인이 옮겨질 때마다 그 어댑터를 PORTED 에 더한다(플랜 s06~s23)
+import type { AppApi } from '../../../../shared/ipc-contract'
+import { appApi, settingsApi } from './app'
+
+export { isTauri } from './core'
+
+const PORTED: Partial<AppApi> = { ...appApi, ...settingsApi }
+
+const reported = new Set<string>()
+
+/**
+ * 옮기지 않은 메서드 — 구독은 아무것도 안 하는 해제 함수, 나머지는 거절된 promise.
+ * 호출하는 쪽이 거절을 삼키는 곳(오류 보고·창 닫기·외부 링크)이 있어 이름마다 한 번 콘솔에 남긴다
+ */
+const notPorted = (name: string): unknown => {
+  const report = (): void => {
+    if (reported.has(name)) return
+    reported.add(name)
+    console.error(`[tauri-api] not-ported: ${name}`)
+  }
+  return name.startsWith('on')
+    ? () => {
+        report()
+        return () => undefined
+      }
+    : () => {
+        report()
+        return Promise.reject(new Error(`not-ported: ${name}`))
+      }
+}
+
+export const createTauriApi = (): AppApi =>
+  // 옮긴 메서드의 모양은 도메인 파일의 satisfies 가 이미 확인했다 — 여기 단언은 아직 비어 있는 나머지 몫이다
+  new Proxy(PORTED, {
+    get: (target, key) => {
+      if (typeof key !== 'string' || key === 'then') return undefined
+      return key in target ? target[key as keyof AppApi] : notPorted(key)
+    }
+  }) as AppApi

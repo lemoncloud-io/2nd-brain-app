@@ -5,6 +5,7 @@ description = "Doki desktop app (Tauri shell)"
 edition.workspace = true
 license.workspace = true
 publish.workspace = true
+default-run = "doki"
 
 [lib]
 name = "doki_lib"
@@ -17,10 +18,17 @@ path = "src/main.rs"
 tauri-build = { version = "2.6", features = [] }
 
 [dependencies]
+doki-settings = { path = "../crates/doki-settings" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+specta = { version = "=2.0.0-rc.28", features = ["derive"] }
+specta-typescript = "=0.0.15"
 tauri = { version = "2.13", features = [] }
+tauri-specta = { version = "=2.0.0-rc.29", features = ["derive", "typescript"] }
 
 [dev-dependencies]
-serde_json = "1"
+tauri = { version = "2.13", features = ["test"] }
+tempfile = "3"
 
 [lints]
 workspace = true

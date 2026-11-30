@@ -30,6 +30,8 @@
     "build:web": "vite build --config vite.web.config.ts",
     "tauri": "tauri",
     "tauri:dev": "tauri dev",
+    "gen:bindings": "cargo run -q -p doki --example gen_bindings",
+    "check:bindings": "cargo test -q -p doki --test bindings_fresh && printf 'bindings: %s\\n' 'up to date'",
     "test": "vitest run --project unit && vitest run --project watch",
     "test:e2e": "npm run build && playwright test",
     "test:e2e:stray": "left=$(pgrep -fl out/main/index.js | tee /dev/stderr | wc -l | tr -d ' '); test \"$left\" = 0"
@@ -74,6 +76,7 @@
     "@electron-toolkit/tsconfig": "^2.0.0",
     "@playwright/test": "^1.63.0",
     "@tailwindcss/vite": "^4.3.3",
+    "@tauri-apps/api": "^2.13.0",
     "@tauri-apps/cli": "^2.13.0",
     "@types/cross-spawn": "^6.0.6",
     "@types/node": "^22.19.1",
