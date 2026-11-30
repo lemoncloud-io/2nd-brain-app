@@ -34,6 +34,8 @@
     "check:bindings": "cargo test -q -p doki --test bindings_fresh && printf 'bindings: %s\\n' 'up to date'",
     "test": "vitest run --project unit && vitest run --project watch",
     "test:e2e": "npm run build && playwright test",
+    "test:web-e2e": "playwright test -c playwright.web.config.ts",
+    "test:web-e2e:stray": "left=$(pgrep -fl e2e-web/vite.config.ts | tee /dev/stderr | wc -l | tr -d ' '); test \"$left\" = 0",
     "test:e2e:stray": "left=$(pgrep -fl out/main/index.js | tee /dev/stderr | wc -l | tr -d ' '); test \"$left\" = 0"
   },
   "dependencies": {

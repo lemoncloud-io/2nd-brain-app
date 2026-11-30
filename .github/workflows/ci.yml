@@ -33,10 +33,17 @@ jobs:
       - run: pnpm exec playwright test --retries 1
       - name: Stray app processes must be zero
         run: pnpm test:e2e:stray
+      # Tauri 판 렌더러를 브라우저에서 가짜 백엔드 위에 띄운 웹 e2e — 러너의 Google Chrome 을 쓴다(playwright.web.config.ts)
+      - run: pnpm test:web-e2e
+      - name: Stray web e2e servers must be zero
+        if: always()
+        run: pnpm test:web-e2e:stray
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
           name: e2e-results
           retention-days: 3
-          path: test-results/
+          path: |
+            test-results/
+            test-results-web/
           if-no-files-found: ignore

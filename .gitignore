@@ -20,6 +20,7 @@ out
 *.log*
 
 test-results/
+test-results-web/
 
 # 임베딩 모델은 fetch 스크립트 산출물이다 (슬라이스 07)
 resources/models/

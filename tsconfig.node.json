@@ -8,7 +8,10 @@
     "src/main/**/*",
     "src/preload/**/*",
     "src/shared/**/*",
-    "e2e/**/*"
+    "e2e/**/*",
+    "e2e-web/specs/**/*",
+    "e2e-web/*.ts",
+    "playwright.web.config.*"
   ],
   "compilerOptions": {
     "composite": true,
