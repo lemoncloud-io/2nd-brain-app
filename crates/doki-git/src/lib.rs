@@ -1,7 +1,22 @@
-//! 앱에 번들한 git(dugite-native) 실행 — 사용자 PC 의 git 에 기대지 않는다.
+//! 앱에 번들한 git(dugite-native) 실행 — 사용자 PC 의 git 에 기대지 않는다. 볼트 git 은 [`Git`] 한 곳에서만 띄운다.
 //! 번들이 없으면 시스템 git 으로 떨어지지 않고 `GitError::BundleMissing` 으로 끝난다.
 //! 환경 구성은 dugite `setupEnvironment`(node_modules/dugite/build/lib/git-environment.js)와 같다.
 //! ui-hangul-ignore: 개발자 주석
+
+mod config;
+mod failure;
+mod git;
+mod identity;
+
+pub use config::{
+    Env, GITHUB_HEADER_KEY, with_git_config, with_github_auth, with_plain_paths, without_repo_exec,
+};
+pub use failure::{GitFailureKind, classify_git_failure, failure_kind, last_stderr_line};
+pub use git::{
+    FailureCause, GIT_TIMEOUT, Git, GitFailure, GitOutput, OUTPUT_CAP, SpawnOpts, TokenSource,
+    is_github_https,
+};
+pub use identity::{APP_EMAIL, APP_NAME, GithubUser, PAST_APP_NAMES, identity_args, noreply_email};
 
 use std::collections::BTreeMap;
 use std::ffi::OsString;
@@ -16,6 +31,9 @@ pub enum GitError {
     Spawn(#[from] std::io::Error),
     #[error("git exited with {code:?}: {stderr}")]
     Failed { code: Option<i32>, stderr: String },
+    /// 네트워크 명령은 시간 제한·로그인 확인이 있는 `Git::spawn` 으로만 띄운다
+    #[error("network git must go through Git::spawn: {0}")]
+    NetworkNeedsSpawn(String),
 }
 
 /// 번들 git 한 벌 — `root` 는 dugite-native 아카이브를 푼 폴더(`resources/git/<target>`)
