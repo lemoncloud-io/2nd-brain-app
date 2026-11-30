@@ -26,12 +26,41 @@
     }
   },
   "bundle": {
+    "active": true,
+    "targets": ["app", "dmg", "nsis"],
+    "createUpdaterArtifacts": true,
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "resources": {
+      "resources/git/": "resources/git/",
+      "../resources/vault-kit/projects/2nd-brain-app/vault-skeleton/": "resources/vault-kit/projects/2nd-brain-app/vault-skeleton/",
+      "licenses/": "licenses/"
+    },
+    "macOS": {
+      "minimumSystemVersion": "12.0",
+      "hardenedRuntime": true
+    },
+    "windows": {
+      "webviewInstallMode": {
+        "type": "embedBootstrapper"
+      },
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": ["Korean", "English"]
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDMyNDJCMTdDNEZBRjY2QjAKUldTd1pxOVBmTEZDTXFyRWx1TGE4dEg1dUtpSjgvSWNkZW0rSTJjSGREQzlTS2RpRmV3NXlmRWEK",
+      "endpoints": [
+        "https://github.com/lemoncloud-io/2nd-brain-app/releases/latest/download/latest.json"
+      ]
+    }
   }
 }

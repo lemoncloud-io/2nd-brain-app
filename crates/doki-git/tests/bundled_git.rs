@@ -61,3 +61,50 @@ fn bundle_bin_goes_first_and_existing_path_is_kept() {
         1
     );
 }
+
+/// fetch-git.mjs 는 내장 명령 링크(git-add -> git 등)를 지운다(Tauri 가 링크를 사본으로 풀어 번들이 10배가 돼서).
+/// 상대편 git 이 이름으로 띄우는 upload-pack·receive-pack 은 남겨야 한다 — 로컬 경로 clone·push 가 pack 프로토콜로 돈다
+#[test]
+fn the_pruned_bundle_still_clones_and_pushes_over_the_pack_protocol() {
+    let git = GitRuntime::from_root(bundle_root()).expect("bundle present");
+    let base = vec![("PATH".to_string(), "/nonexistent".to_string())];
+    let dir = tempfile::tempdir().unwrap();
+    let run = |args: &[&str]| {
+        let out = git
+            .command(args, &base)
+            .expect("command")
+            .current_dir(dir.path())
+            .output()
+            .expect("spawn git");
+        assert!(
+            out.status.success(),
+            "git {args:?}: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+    };
+    run(&["init", "-q", "src"]);
+    run(&[
+        "-C",
+        "src",
+        "-c",
+        "user.name=t",
+        "-c",
+        "user.email=t@example.com",
+        "commit",
+        "-q",
+        "--allow-empty",
+        "-m",
+        "first",
+    ]);
+    run(&["init", "-q", "--bare", "remote.git"]);
+    // --no-local: 하드 링크 복사 대신 upload-pack 을 띄운다
+    run(&["clone", "-q", "--no-local", "src", "copy"]);
+    run(&[
+        "-C",
+        "src",
+        "push",
+        "-q",
+        "../remote.git",
+        "HEAD:refs/heads/main",
+    ]);
+}

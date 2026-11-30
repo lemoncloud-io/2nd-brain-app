@@ -1,73 +1,93 @@
 # 릴리스
 
-설치본을 만들어 팀에 전하는 절차. `v*` 태그를 올리면 `.github/workflows/release.yml` 이 mac·Windows 설치본과
-업데이트 목록(`latest-mac.yml`·`latest.yml`)을 이 레포의 **draft** Release 에 올린다. 공개는 사람이 draft 를 풀어서 한다.
+설치본을 만들어 팀에 전하는 절차. `v*` 태그를 올리면 `.github/workflows/release.yml` 이 Tauri 판 mac·Windows 설치본, 업데이트 묶음과
+그 서명, 업데이트 목록(`latest.json`)을 이 레포의 **draft** Release 에 올린다. 공개는 사람이 draft 를 풀어서 한다.
 
-레포가 private 인 동안 앱의 자동 업데이트는 꺼져 있다(`src/main/update/updater.ts` `AUTO_UPDATE = false`).
-설치본은 draft Release 에서 받아 사람이 직접 전한다 — 앱이 private 레포를 읽으려면 토큰을 앱에 넣어야 하고,
-그건 유출이다(2nd-brain `projects/2nd-brain-app/design.md` §4.5). 결정 기록: `docs/decisions/2026-09-27-release-updater-off-while-private.md`.
+레포가 private 인 동안 앱의 자동 업데이트는 꺼져 있다 — Tauri 판 앱에는 아직 업데이트 확인 기능(`tauri-plugin-updater`)을 넣지 않았다.
+릴리스는 공개 전환 때 바로 켤 수 있게 서명된 업데이트 묶음과 `latest.json` 을 미리 만든다(`src-tauri/tauri.conf.json` `plugins.updater` 의
+공개 키·피드 주소). 앱이 private 레포를 읽으려면 토큰을 앱에 넣어야 하고, 그건 유출이다
+(결정 기록: `docs/decisions/2026-09-27-release-updater-off-while-private.md`).
 
 ## 릴리스 내기
 
-1. `package.json` 의 `version` 을 올려 main 에 머지한다.
+1. `src-tauri/tauri.conf.json` 과 `package.json` 의 `version` 을 같이 올려 main 에 머지한다.
 2. 같은 버전으로 태그를 올린다: `git tag v0.2.0 && git push origin v0.2.0`.
-   태그가 `v` + package.json version 과 다르면 `prepare` 잡이 멈춘다. 이미 공개된 릴리스의 태그면 역시 멈춘다.
-3. Actions `release` 가 끝나면 Releases 에 `v0.2.0` draft 가 있다. `assets` 잡이 `.dmg`·`-mac.zip`·`latest-mac.yml`·
-   `-setup.exe`·`latest.yml` 이 다 올라갔는지 이미 확인했다.
+   태그가 `v` + 두 version 과 다르면 `prepare` 잡이 멈춘다. 이미 공개된 릴리스의 태그면 역시 멈춘다.
+3. Actions `release` 가 끝나면 Releases 에 `v0.2.0` draft 가 있다. `assets` 잡이 아래가 다 올라갔는지 이미 확인했다.
+
+   | 파일                                      | 무엇                                                                  |
+   | ----------------------------------------- | --------------------------------------------------------------------- |
+   | `Doki_<버전>_aarch64.dmg`                 | mac 설치본                                                            |
+   | `Doki_<버전>_aarch64.app.tar.gz` · `.sig` | mac 업데이트 묶음과 서명                                              |
+   | `Doki_<버전>_x64-setup.exe` · `.sig`      | Windows 설치본(업데이트 묶음 겸)과 서명                               |
+   | `latest.json`                             | 업데이트 목록 — `scripts/updater-manifest.mjs` 가 두 서명을 모아 쓴다 |
+
 4. 설치본을 한 번 깔아 본다(`docs/INSTALL-TEST.md`). 괜찮으면 draft 를 그대로 두고 설치본 파일을 팀에 전한다.
 
-서명 비밀값이 비어 있으면 mac 은 ad-hoc 서명, Windows 는 서명 없이 올라가고 잡 로그에 경고가 남는다.
+mac 서명 비밀값이 비어 있으면 ad-hoc 서명, Windows 는 서명 없이 올라가고 잡 로그에 경고가 남는다.
 이 설치본은 Gatekeeper·SmartScreen 경고를 띄운다(우회 방법은 `docs/INSTALL-TEST.md`).
+업데이트 서명 키가 없으면 두 빌드 잡이 처음에 멈춘다 — 서명 없는 업데이트 묶음은 앱이 받지 않는다.
+
+설치본에 실리는 것(`tauri.conf.json` `bundle.resources`): 번들 git(`node scripts/fetch-git.mjs` 가 받는다 — 로컬에서
+`pnpm exec tauri build` 전에도 먼저 돌린다), 보관함 뼈대(`resources/vault-kit/…/vault-skeleton`), 제3자 고지
+(`src-tauri/licenses/` — git 은 GPL-2.0 이라 전문과 소스 위치를 같이 싣는다). Windows 설치본은 WebView2 가 없는 PC 에서도
+설치되게 부트스트래퍼를 품는다(`webviewInstallMode: embedBootstrapper`), 설치는 사용자별(`%LOCALAPPDATA%\Doki`)이다.
 
 ## 한 번 할 일 — 서명 준비
 
 GitHub 설정에서 사람이 한다. 코드에는 없다.
 
-1. **environment `release`** — Settings → Environments 에서 만들고 **필수 리뷰어**를 둔다. mac 서명 잡이 이 environment 에서
-   돌아서, 리뷰어가 승인해야 서명한다.
+1. **environment `release`** — Settings → Environments 에서 만들고 **필수 리뷰어**를 둔다. mac·Windows 빌드 잡이 이 environment 에서
+   돌아서, 리뷰어가 승인해야 서명 비밀값을 읽는다.
 2. **`v*` 태그 보호** — Settings → Rules 에서 태그 ruleset 으로 `v*` 생성·삭제를 관리자만 하게 한다.
-3. **mac 비밀값** — environment `release` 에 넣는다(레포 비밀값이 아니다).
+3. **업데이트 서명 키** — `pnpm exec tauri signer generate -w <키 파일>` 로 만든 개인 키를 environment `release` 비밀값에 넣는다
+   (레포 비밀값이 아니다 — 공개 뒤에는 이 키가 자동 업데이트의 신뢰 뿌리다).
+   공개 키는 `src-tauri/tauri.conf.json` `plugins.updater.pubkey` 에 있다 — 키를 새로 만들면 공개 키도 같이 바꾼다
+   (이미 설치된 앱은 옛 공개 키로 확인하므로, 공개 뒤에는 키를 바꾸지 않는다).
 
-   | 이름                   | 내용                                                                                                                                                                  |
-   | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-   | `MAC_CSC_NAME`         | 인증서 이름. 예: `Developer ID Application: <법인> (<TEAMID>)` — 워크플로가 접두어를 떼고 넘긴다 — `electron-builder.yml` 의 `mac.identity: null` 을 이 값으로 덮는다 |
-   | `MAC_CSC_LINK`         | Developer ID Application 인증서 `.p12` 의 base64                                                                                                                      |
-   | `MAC_CSC_KEY_PASSWORD` | 그 `.p12` 암호                                                                                                                                                        |
-   | `APPLE_API_KEY`        | App Store Connect API 키 `.p8` 파일 **내용** — 워크플로가 임시 파일로 쓰고 끝나면 지운다                                                                              |
-   | `APPLE_API_KEY_ID`     | 그 키의 ID                                                                                                                                                            |
-   | `APPLE_API_ISSUER`     | Issuer ID                                                                                                                                                             |
+   | 이름                                 | 내용                                    |
+   | ------------------------------------ | --------------------------------------- |
+   | `TAURI_SIGNING_PRIVATE_KEY`          | 개인 키 파일 **내용**                   |
+   | `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` | 그 키의 암호(없이 만들었으면 비워 둔다) |
 
-   `MAC_CSC_*` 만 있으면 서명만 하고 공증은 건너뛴다(경고). 공증까지 되면 `spctl -a -vv -t install <앱>` 이 accepted,
-   `xcrun stapler validate <dmg>` 가 통과한다.
+4. **mac 비밀값** — environment `release` 에 넣는다(레포 비밀값이 아니다).
 
-**첫 서명 릴리스 전에 반드시** — `build/entitlements.mac.plist` 의 `allow-dyld-environment-variables`·
-`allow-unsigned-executable-memory` 를 빼 보고 공증본이 뜨는지 확인한다. 둘 다 hardened runtime 의 방어를 푼다.
-hardened runtime 은 Developer ID 서명에서만 켜져 ad-hoc 빌드로는 확인할 수 없어 미뤄 두었다.
+   | 이름                   | 내용                                                                                     |
+   | ---------------------- | ---------------------------------------------------------------------------------------- |
+   | `MAC_CSC_NAME`         | 인증서 이름. 예: `Developer ID Application: <법인> (<TEAMID>)` — 접두어는 없어도 된다    |
+   | `MAC_CSC_LINK`         | Developer ID Application 인증서 `.p12` 의 base64                                         |
+   | `MAC_CSC_KEY_PASSWORD` | 그 `.p12` 암호                                                                           |
+   | `APPLE_API_KEY`        | App Store Connect API 키 `.p8` 파일 **내용** — 워크플로가 임시 파일로 쓰고 끝나면 지운다 |
+   | `APPLE_API_KEY_ID`     | 그 키의 ID                                                                               |
+   | `APPLE_API_ISSUER`     | Issuer ID                                                                                |
+
+   워크플로는 인증서를 임시 키체인에 넣고, **Tauri 빌드 전에** 번들 git 안의 Mach-O 를 전부 hardened runtime 으로 서명한다 —
+   Tauri 는 resources 안 실행 파일을 서명하지 않아서, 그대로 두면 공증이 거절한다. 그 뒤 `tauri build` 가 앱을 서명하고
+   `APPLE_API_*` 가 다 있으면 공증한다. `MAC_CSC_*` 만 있으면 서명만 하고 공증은 건너뛴다(경고).
+   공증까지 되면 `Verify the signature and notarization` 스텝이 `Doki.app` 에 `codesign --verify --deep --strict`·`xcrun stapler validate`·`spctl` 을
+   돌린다. Tauri 는 `.app` 만 공증·스테이플하고 dmg 는 서명만 한다 — 손으로 볼 때도 dmg 를 마운트해 안의 `Doki.app` 에 `stapler validate` 를 쓴다.
 
 ## Windows 서명 — 아직 없음
 
 인증서 종류를 정해야 붙일 수 있다. 2023-06 부터 코드 서명 키는 하드웨어(HSM)에만 둘 수 있어 `.pfx` 파일 방식은 없다.
 
-- **Azure Trusted Signing** — electron-builder 26 의 `win.azureSignOptions`. 한국 법인이 가입 자격이 되는지는 미검증.
-- **클라우드 HSM 인증서**(SSL.com eSigner·DigiCert KeyLocker 등) — 벤더 서명 도구를 `win.signtoolOptions` 로 부른다.
+- **Azure Trusted Signing** — Tauri 는 `bundle.windows.signCommand` 로 서명 도구를 부른다. 한국 법인이 가입 자격이 되는지는 미검증.
+- **클라우드 HSM 인증서**(SSL.com eSigner·DigiCert KeyLocker 등) — 벤더 서명 도구를 같은 `signCommand` 로 부른다.
 
-정하면 `release.yml` `windows` 잡에 서명 비밀값과 옵션을 더한다. 서명이 붙으면 설치본의 `app-update.yml` 에
-`publisherName` 이 들어가 업데이터가 새 설치 파일의 서명을 대조한다.
+정하면 `release.yml` `windows` 잡에 서명 비밀값과 `signCommand` 를 더한다.
 
 ## 공개 전환 — 자동 업데이트 켜기
 
-1. 레포를 `lemoncloud-io` 로 옮기고 이력의 비밀값을 스캔한다.
-2. `electron-builder.yml` 의 `publish.owner`·`publish.repo` 를 새 위치로 바꾼다.
-3. `src/main/update/updater.ts` 의 `AUTO_UPDATE` 를 `true` 로 바꾼다.
-4. mac 업데이터 캐시(`~/Library/Caches/2nd-brain-app-updater`)를 `build/uninstall-targets.json` 에 더한다 —
-   Windows 쪽(`%LOCALAPPDATA%\2nd-brain-app-updater`)은 이미 있다.
-5. Windows 서명을 먼저 붙인다 — 서명 없는 설치 파일을 앱이 스스로 받아 실행하게 두지 않는다.
-6. 새 버전을 태그로 내고 draft 를 **공개**한다. 설치된 앱이 그 버전을 받으면 설정 → 앱 업데이트와 사이드바에
-   "다시 시작" 이 선다.
+1. 레포 이력의 비밀값을 스캔하고 공개로 바꾼다. `src-tauri/licenses/THIRD-PARTY-NOTICES.md` 의 소스 요청 연락처(지금은
+   `https://lemoncloud.io`)가 외부 사람에게 닿는지 확인한다. 피드 주소(`plugins.updater.endpoints`)가 이 레포의
+   `releases/latest/download/latest.json` 이다 — 레포를 옮기면 같이 바꾼다.
+2. 앱에 `tauri-plugin-updater` 를 넣고 시작 30초 뒤·6시간마다 확인하는 흐름과 설정 → 앱 업데이트 화면을 Tauri 판으로 옮긴다.
+3. Windows 서명을 먼저 붙인다 — 서명 없는 설치 파일을 앱이 스스로 받아 실행하게 두지 않는다.
+4. 새 버전을 태그로 내고 draft 를 **공개**한다.
 
-켜진 앱은 시작 30초 뒤와 6시간마다 새 버전을 보고, 있으면 받아 둔다. 설치는 사람이 "다시 시작" 을 누르거나
-앱을 닫을 때 된다.
+## 언인스톨 — Electron 판 그대로
 
-`patches/@electron__notarize@2.5.0.patch` — `@electron/notarize` 는 `codesign` 에 `2nd-brain.app` 처럼 앱 이름만 넘기는데,
-`codesign` 은 숫자로 시작하는 인자를 프로세스 번호로 읽어 `No such process` 로 실패한다. 패치가 `./` 를 붙인다.
-electron-builder 를 올려 `@electron/notarize` 버전이 바뀌면 이 패치도 다시 본다.
+`build/uninstall-targets.json`·`build/uninstall-mac.command`·`build/installer.nsh`·`.github/workflows/installer.yml` 은 아직 Electron 판
+경로(2nd-brain)를 본다. Tauri 판 경로(`io.lemoncloud.doki`)와 NSIS 훅(`bundle.windows.nsis.installerHooks`)으로 옮기는 일은
+Electron 을 지울 때(플랜 s27) 같이 한다. 그때까지 Tauri 설치본의 Windows 언인스톨러는 설치 폴더와, 사람이 "앱 데이터 지우기" 를
+고르면 `%APPDATA%\io.lemoncloud.doki`·`%LOCALAPPDATA%\io.lemoncloud.doki` 만 지운다 — 앱이 깐 AI 프로그램은 남는다.
