@@ -24,6 +24,7 @@ doki-clip = { path = "../crates/doki-clip" }
 doki-engine = { path = "../crates/doki-engine" }
 doki-git = { path = "../crates/doki-git" }
 doki-github = { path = "../crates/doki-github" }
+doki-lint = { path = "../crates/doki-lint" }
 doki-ingest = { path = "../crates/doki-ingest" }
 doki-mcp = { path = "../crates/doki-mcp" }
 doki-note = { path = "../crates/doki-note" }

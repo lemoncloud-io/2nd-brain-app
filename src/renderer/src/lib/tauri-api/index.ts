@@ -6,6 +6,7 @@ import { chatApi } from './chat'
 import { clipApi } from './clip'
 import { engineApi } from './engine'
 import { ingestApi } from './ingest'
+import { lintApi } from './lint'
 import { noteApi } from './note'
 import { reviewApi } from './review'
 import { vaultApi, wikiApi } from './vault'
@@ -21,6 +22,7 @@ const PORTED: Partial<AppApi> = {
   ...clipApi,
   ...engineApi,
   ...ingestApi,
+  ...lintApi,
   ...noteApi,
   ...reviewApi,
   ...vaultApi,

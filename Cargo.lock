@@ -984,6 +984,7 @@ dependencies = [
  "doki-git",
  "doki-github",
  "doki-ingest",
+ "doki-lint",
  "doki-mcp",
  "doki-note",
  "doki-review",
@@ -1130,6 +1131,23 @@ dependencies = [
  "tokio",
  "unicode-normalization",
  "yaml-rust2",
+]
+
+[[package]]
+name = "doki-lint"
+version = "0.1.0"
+dependencies = [
+ "doki-engine",
+ "doki-git",
+ "doki-review",
+ "doki-vault",
+ "doki-wiki",
+ "regex",
+ "serde",
+ "serde_json",
+ "specta",
+ "tempfile",
+ "unicode-normalization",
 ]
 
 [[package]]

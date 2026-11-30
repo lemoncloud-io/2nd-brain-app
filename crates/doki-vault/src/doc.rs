@@ -155,7 +155,7 @@ pub(crate) fn ignored_by_git(git: &Git, vault: &Path, rel: &str) -> Result<bool,
 }
 
 /// 지금 커밋하면 안 되는 상태 — 고르기를 기다리는 충돌·멈춘 병합(`commitBlockedReason`)
-fn commit_blocked(git: &Git, vault: &Path) -> Result<Option<WriteRefusal>, GitError> {
+pub fn commit_blocked(git: &Git, vault: &Path) -> Result<Option<WriteRefusal>, GitError> {
     // git 기록이 없는 보관함에서는 물을 수 없다 — 그때는 기다리는 충돌도 없다
     let conflicts = git
         .run(vault, &["diff", "--name-only", "--diff-filter=U"])

@@ -245,6 +245,8 @@ pub struct AppState {
     mcp_server: Option<PathBuf>,
     /// GitHub 로그인·팀 변경 받기·내 수정 보내기
     team: Arc<crate::team::TeamDesk>,
+    /// AI 점검·합치기 제안 — 무거운 작업 칸과 도는 엔진
+    lint: crate::lint::LintDesk,
 }
 
 /// e2e 가 설치 명령을 가짜 설치기로 바꾸는 환경 변수 접두(환경을 쥔 쪽은 이미 무엇이든 실행한다)
@@ -316,6 +318,7 @@ impl AppState {
             chat_sessions,
             mcp_server: None,
             team,
+            lint: crate::lint::LintDesk::default(),
         }
         .with_base_env(std::env::vars().collect())
     }
@@ -384,6 +387,10 @@ impl AppState {
 
     pub fn chat_sessions(&self) -> &ChatSessions {
         &self.chat_sessions
+    }
+
+    pub fn lint(&self) -> &crate::lint::LintDesk {
+        &self.lint
     }
 
     pub fn review_items(&self) -> &ReviewItemStore {
@@ -685,6 +692,8 @@ impl AppState {
             // 옛 보관함의 채팅은 끝내고 그 세션을 끈다 — 실행은 시작 시점 보관함에 묶인다(옛 판 cancelChatsForVaultSwitch)
             self.chat.leave_vault(&old);
             self.chat_sessions.close_vault(&old);
+            // 옛 보관함의 AI 점검·합치기 제안을 끊는다 — 옛 보관함 진행이 새 보관함 화면에 뜨지 않게
+            self.lint.leave_vault(&old);
         }
         let emit = self.emit.clone();
         let on_error = self.emit.clone();

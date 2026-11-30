@@ -138,6 +138,20 @@ export const commands = {
 	pushRemote: (options?: InvokeOptions) => __TAURI_INVOKE<PushOutcome>("push_remote", undefined, options),
 	/**  이 컴퓨터의 연결만 지운다 — 이미 GitHub 에 올라간 것은 그대로 남는다 */
 	disconnectRemote: (options?: InvokeOptions) => __TAURI_INVOKE<RemoteStatus_Serialize | null>("disconnect_remote", undefined, options),
+	/**  화면이 "약 N페이지를 점검합니다" 로 쓰는 값 — 실제로 보내는 수와 같다 */
+	lintAiPages: (options?: InvokeOptions) => __TAURI_INVOKE<number>("lint_ai_pages", undefined, options),
+	/**  AI 점검 한 번 — 진행은 `lint:ai-event` 로, 발견은 승인 탭 검토 항목에도 쌓는다(기록이 실패해도 결과는 돌려준다) */
+	lintAiRun: (options?: InvokeOptions) => __TAURI_INVOKE<SemanticLintResult_Serialize>("lint_ai_run", undefined, options),
+	/**  점검 중인 보관함 일만 끊는다 — 보관함 없는 창은 아무것도 끊지 않는다 */
+	lintAiCancel: (options?: InvokeOptions) => __TAURI_INVOKE<void>("lint_ai_cancel", undefined, options),
+	/**  합치기 제안 — 두 페이지를 읽어 남길 쪽을 고르고 엔진이 합친 본문을 받는다. 파일은 쓰지 않는다 */
+	mergePropose: (relA: string, relB: string, options?: InvokeOptions) => __TAURI_INVOKE<MergeProposeOutcome>("merge_propose", { relA, relB }, options),
+	/**  제안 중인 보관함 일만 끊는다 */
+	mergeCancel: (options?: InvokeOptions) => __TAURI_INVOKE<void>("merge_cancel", undefined, options),
+	/**  제안을 받는다 — `edit: merge …` 커밋 하나 */
+	mergeApply: (input: MergeApplyInput, options?: InvokeOptions) => __TAURI_INVOKE<MergeApplyOutcome>("merge_apply", { input }, options),
+	/**  방금 합친 것을 되돌린다 — 그 커밋이 아직 맨 위일 때만 */
+	mergeUndo: (commit: string, options?: InvokeOptions) => __TAURI_INVOKE<MergeUndoOutcome>("merge_undo", { commit }, options),
 	/**  카드를 통째로 되돌린다 — 기록이 지워졌으면 카드를 "기록 없음" 으로 바꾼다(잠시 막힌 것은 다시 누를 수 있게 그대로) */
 	chatUndoChanges: (conversationId: string, changeId: string, options?: InvokeOptions) => __TAURI_INVOKE<NoteUndoOutcome_Serialize>("chat_undo_changes", { conversationId, changeId }, options),
 	/**  파일 하나의 고친 곳 — 답이 쓴 그대로일 때만 나눈다 */
@@ -189,6 +203,9 @@ export type Adopted = {
 	/**  뼈대와 이름이 같아 그 사람 것을 둔 파일 */
 	kept: string[],
 };
+
+/**  옛 이름을 aliases 에 넣지 못한 이유 — 문장은 화면 사전(속성 블록을 못 읽음·이름: 값 모양 아님) */
+export type AliasRefusal = "unreadable" | "not-map";
 
 export type AppInfo = {
 	version: string,
@@ -878,6 +895,21 @@ export type LintReport = {
 	verify: VerifyOutcome,
 };
 
+/**  답을 발견으로 풀지 못한 이유 — 문장은 화면 사전이 만든다 */
+export type LintUnparsed = 
+/**  블록이 닫히지 않았다 */
+{ kind: "cut-off" } | 
+/**  블록도 "문제 없음" 도 없다 */
+{ kind: "unreadable" } | { kind: "no-vault" } | 
+/**  무거운 작업 칸(점검·합치기 제안)이 차 있다 — 보관함이 달라도 한 번에 하나 */
+{ kind: "busy" } | 
+/**  엔진 CLI 를 못 쓴다 — code·detail 은 명령 오류와 같다 */
+{ kind: "cli"; code: string; detail: string } | 
+/**  엔진이 실패했다 — 문장은 엔진 이벤트 사전으로 */
+{ kind: "engine"; reason: FailReason; detail: string } | 
+/**  엔진이 낸 오류 원문 */
+{ kind: "error"; message: string };
+
 export type ListOutcome = ListOutcome_Serialize | ListOutcome_Deserialize;
 
 export type ListOutcome_Deserialize = { status: "ready"; listing: ReviewListing_Deserialize } | { status: "failed"; reason: ReviewFailure };
@@ -925,6 +957,53 @@ export type Mention = {
 	term: string,
 	snippet: string,
 };
+
+/**  제안을 받는다 — 해시는 제안을 받은 때의 두 페이지 */
+export type MergeApplyInput = {
+	keep: string,
+	drop: string,
+	body: string,
+	keepHash: string,
+	dropHash: string,
+};
+
+export type MergeApplyOutcome = { status: "merged"; commit: string; edited: number } | { status: "failed"; reason: MergeFailure };
+
+export type MergeEditCount = {
+	rel: string,
+	count: number,
+};
+
+/**  합치기 제안·받기·되돌리기가 안 된 이유 — 문장은 화면 사전이 만든다 */
+export type MergeFailure = { kind: "no-vault" } | { kind: "only-wiki" } | { kind: "page-gone"; name: string } | { kind: "same" } | 
+/**  다른 보관함이 제안을 만들고 있다 */
+{ kind: "other-vault" } | 
+/**  무거운 작업 칸(점검·제안)이 차 있다 */
+{ kind: "busy" } | 
+/**  보관함을 쓰는 다른 일(위키화·확정·노트 쓰기)이 돈다 */
+{ kind: "locked"; holder: EditLock } | { kind: "stopped" } | { kind: "cli"; code: string; detail: string } | { kind: "engine"; reason: FailReason; detail: string } | { kind: "error"; message: string } | { kind: "ai-unreadable" } | { kind: "ai-cut-off" } | { kind: "ingest-busy" } | { kind: "no-history" } | { kind: "no-default-branch" } | { kind: "draft-pending" } | { kind: "team-pending" } | { kind: "conflict-pending" } | { kind: "mid-merge" } | { kind: "stale" } | { kind: "untracked" } | { kind: "empty" } | { kind: "dirty" } | { kind: "alias-failed"; why: AliasRefusal } | { kind: "undo-missing" } | { kind: "undo-changed" } | { kind: "undo-unsaved" } | 
+/**  파일·git 실패 — 원문과, 돌리지 못한 파일 */
+{ kind: "failed"; detail: string; unrestored: string[] };
+
+/**  합치기 제안 — 위 + 엔진이 합친 본문 */
+export type MergeProposal = {
+	keep: MergeSide,
+	drop: MergeSide,
+	edits: MergeEditCount[],
+	body: string,
+};
+
+export type MergeProposeOutcome = { status: "proposed"; proposal: MergeProposal } | { status: "failed"; reason: MergeFailure };
+
+/**  합치기 한쪽 — 받을 때 해시로 그사이 바뀌지 않았는지 본다 */
+export type MergeSide = {
+	rel: string,
+	title: string,
+	text: string,
+	hash: string,
+};
+
+export type MergeUndoOutcome = { status: "undone" } | { status: "failed"; reason: MergeFailure };
 
 /**  왜 CLI 를 못 쓰나 — 문구는 렌더러 사전(`engineMain.cli.notInstalled`·`spawnFailed`) */
 export type MissingKind = "not-installed" | 
@@ -1161,6 +1240,38 @@ export type SearchHit = {
 	score: number,
 	snippet: string,
 };
+
+export type SemanticFinding = SemanticFinding_Serialize | SemanticFinding_Deserialize;
+
+export type SemanticFinding_Deserialize = {
+	kind: SemanticKind,
+	/**  high · medium · low */
+	severity: string,
+	title: string,
+	rel: string,
+	/**  duplicate 만 — 같은 개념을 다루는 두 번째 페이지 */
+	rel2?: string | null,
+	detail: string,
+};
+
+export type SemanticFinding_Serialize = {
+	kind: SemanticKind,
+	/**  high · medium · low */
+	severity: string,
+	title: string,
+	rel: string,
+	/**  duplicate 만 — 같은 개념을 다루는 두 번째 페이지 */
+	rel2?: string,
+	detail: string,
+};
+
+export type SemanticKind = "contradiction" | "outdated" | "missing-page" | "suggestion" | "duplicate";
+
+export type SemanticLintResult = SemanticLintResult_Serialize | SemanticLintResult_Deserialize;
+
+export type SemanticLintResult_Deserialize = { status: "found"; findings: SemanticFinding_Deserialize[] } | { status: "clean" } | { status: "unparsed"; reason: LintUnparsed };
+
+export type SemanticLintResult_Serialize = { status: "found"; findings: SemanticFinding_Serialize[] } | { status: "clean" } | { status: "unparsed"; reason: LintUnparsed };
 
 /**  만들기·보관함으로 쓰기가 안 된 이유 — 문구는 화면이 사전으로 만든다 */
 export type SetupFailure = 

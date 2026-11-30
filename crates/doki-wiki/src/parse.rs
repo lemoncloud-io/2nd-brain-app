@@ -16,7 +16,7 @@ static FRONTMATTER_RE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"^---\r?\n((?s:.*?))\r?\n---(?:\r?\n|$)").expect("frontmatter pattern")
 });
 /// `[[target(#heading)?(|alias)?]]` — 표 안의 `\|` 도 별칭 구분으로 인정한다
-pub(crate) static WIKILINK_RE: LazyLock<Regex> = LazyLock::new(|| {
+pub static WIKILINK_RE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"\[\[([^\[|#]+)(?:#([^\[|]*))?(?:\\?\|([^\[\]]*))?\]\]").expect("wikilink pattern")
 });
 static FENCE_RE: LazyLock<Regex> =

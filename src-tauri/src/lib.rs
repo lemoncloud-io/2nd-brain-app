@@ -6,6 +6,7 @@
 pub mod commands;
 pub mod engine;
 pub mod error;
+pub mod lint;
 pub mod nav;
 pub mod state;
 pub mod team;
@@ -33,6 +34,8 @@ pub mod events {
     pub const CHAT_EVENT: &str = "chat:event";
     /// 팀 변경 받기 상태 — doki-github `SyncState`
     pub const SYNC_CHANGED: &str = "vault:sync-changed";
+    /// AI 점검 진행 — doki-engine `EngineEvent`
+    pub const LINT_AI_EVENT: &str = "lint:ai-event";
 }
 
 /// 번들 git 폴더를 바꾸는 환경 변수 — 개발·시험용
@@ -148,6 +151,13 @@ pub fn specta_builder<R: Runtime>() -> Builder<R> {
             commands::team::connect_remote,
             commands::team::push_remote,
             commands::team::disconnect_remote,
+            commands::lint::lint_ai_pages,
+            commands::lint::lint_ai_run,
+            commands::lint::lint_ai_cancel,
+            commands::lint::merge_propose,
+            commands::lint::merge_cancel,
+            commands::lint::merge_apply,
+            commands::lint::merge_undo,
             commands::note::chat_undo_changes,
             commands::note::chat_review_change,
             commands::note::chat_reject_hunk,
