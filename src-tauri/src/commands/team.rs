@@ -22,7 +22,7 @@ use crate::state::AppState;
 use crate::team::{ShareRefusal, SyncCtx};
 
 fn blocking_failed(err: tauri::Error) -> CommandError {
-    eprintln!("[doki] team task failed: {err}");
+    crate::doki_warn!("team task failed: {err}");
     CommandError::bare(ErrorCode::SaveFailed)
 }
 
@@ -145,7 +145,7 @@ pub async fn github_auth_finish(
 pub fn github_sign_out(state: State<'_, AppState>) {
     let team = state.team();
     if let Err(err) = team.auth.sign_out() {
-        eprintln!("[doki] could not remove the GitHub token: {err}");
+        crate::doki_warn!("could not remove the GitHub token: {err}");
     }
     team.save_user(None);
     if let Some(git) = state.git() {

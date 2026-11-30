@@ -194,6 +194,15 @@ impl Settings {
         self.0.insert("theme".into(), to_value(theme));
     }
 
+    /// 개발자 모드 — 상세 기록(debug)·개발자 도구. true 일 때만 켜진다
+    pub fn developer_mode(&self) -> bool {
+        self.0.get("developerMode") == Some(&Value::Bool(true))
+    }
+
+    pub fn set_developer_mode(&mut self, on: bool) {
+        self.0.insert("developerMode".into(), Value::Bool(on));
+    }
+
     /// 모르는 값은 한국어(`normalizeLanguage`)
     pub fn language(&self) -> Language {
         match self.0.get("language").and_then(Value::as_str) {

@@ -98,7 +98,7 @@ impl TeamDesk {
                 }),
         };
         if let Err(err) = result {
-            eprintln!("[doki] could not remember the GitHub account: {err}");
+            crate::doki_warn!("could not remember the GitHub account: {err}");
         }
     }
 

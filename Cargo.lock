@@ -980,6 +980,7 @@ dependencies = [
  "doki-chat",
  "doki-cli",
  "doki-clip",
+ "doki-diagnostics",
  "doki-engine",
  "doki-git",
  "doki-github",
@@ -1003,6 +1004,7 @@ dependencies = [
  "tauri-specta",
  "tempfile",
  "tokio",
+ "zip",
 ]
 
 [[package]]
@@ -1066,6 +1068,20 @@ dependencies = [
  "unicode-normalization",
  "ureq",
  "url",
+ "zip",
+]
+
+[[package]]
+name = "doki-diagnostics"
+version = "0.1.0"
+dependencies = [
+ "doki-settings",
+ "jiff 0.2.46",
+ "regex",
+ "serde",
+ "serde_json",
+ "specta",
+ "tempfile",
  "zip",
 ]
 

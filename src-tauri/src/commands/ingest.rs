@@ -66,7 +66,7 @@ struct QueueHooks<'a> {
 impl QueueHooks<'_> {
     fn save(&self) {
         if let Err(err) = self.store.write(self.vault, &self.queue) {
-            eprintln!("[doki] could not write the ingest record: {err}");
+            crate::doki_warn!("could not write the ingest record: {err}");
         }
     }
 }
@@ -131,7 +131,7 @@ pub async fn ingest_start(
     };
     // 묵은 기록(죽은 실행의 pending)은 새 실행이 덮는다
     if let Err(err) = state.ingest_queue().clear(&vault) {
-        eprintln!("[doki] could not clear the ingest record: {err}");
+        crate::doki_warn!("could not clear the ingest record: {err}");
     }
     let state_ref: &AppState = &state;
     let mut emit = |event: EngineEvent| state_ref.emit(events::INGEST_EVENT, event);

@@ -107,10 +107,7 @@ pub async fn engine_status(state: &AppState) -> EngineStatus {
         EngineKind::Codex => codex_auth_status(path, &env).await,
     };
     let auth = auth.unwrap_or_else(|err| {
-        eprintln!(
-            "[doki] could not read the {} login status: {err}",
-            engine.name()
-        );
+        crate::doki_warn!("could not read the {} login status: {err}", engine.name());
         AuthState {
             unknown: true,
             ..AuthState::default()

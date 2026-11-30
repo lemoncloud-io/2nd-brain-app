@@ -160,6 +160,17 @@ export const commands = {
 	chatRejectHunk: (conversationId: string, changeId: string, rel: string, index: number, hash: string, options?: InvokeOptions) => __TAURI_INVOKE<HunkRejectOutcome_Serialize>("chat_reject_hunk", { conversationId, changeId, rel, index, hash }, options),
 	/**  문서의 "바뀐 곳" — 이번 답·오늘 아침·어제 아침 기준 */
 	chatDocChanges: (rel: string, since: ChangeSince, options?: InvokeOptions) => __TAURI_INVOKE<DocChanges>("chat_doc_changes", { rel, since }, options),
+	/**  렌더러에서 난 오류 한 건 — main 이 거르고 가린 뒤 main.log 에 [renderer] 로 남긴다 */
+	diagnosticsReportError: (report: RendererReport_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<void>("diagnostics_report_error", { report }, options),
+	/**  기록 폴더를 연다 — 아직 한 줄도 안 썼어도 폴더는 있게 만든다. 실패면 원문, 아니면 빈 글 */
+	diagnosticsOpenLogsFolder: (options?: InvokeOptions) => __TAURI_INVOKE<string>("diagnostics_open_logs_folder", undefined, options),
+	/**  진단 정보(기록 + 앱·설정 요약 zip)를 저장 창으로 고른 곳에 쓴다 — 저장한 경로, 취소면 null. 쓰기 실패는 export-failed */
+	diagnosticsExport: (text: SaveText, options?: InvokeOptions) => __TAURI_INVOKE<string | null>("diagnostics_export", { text }, options),
+	diagnosticsGetState: (options?: InvokeOptions) => __TAURI_INVOKE<DiagnosticsState_Serialize>("diagnostics_get_state", undefined, options),
+	/**  켜면 상세 기록(debug)·개발자 도구가 열린다 — 켜기 전에 묻고, 취소면 꺼진 상태를 돌려준다. 저장 실패는 settings-write */
+	diagnosticsSetDeveloperMode: (on: boolean, confirm: ConfirmText, options?: InvokeOptions) => __TAURI_INVOKE<DiagnosticsState_Serialize>("diagnostics_set_developer_mode", { on, confirm }, options),
+	/**  개발자 모드일 때만 — 렌더러가 버튼을 숨긴 것만 믿지 않는다 */
+	diagnosticsOpenDevtools: (options?: InvokeOptions) => __TAURI_INVOKE<null>("diagnostics_open_devtools", undefined, options),
 };
 
 /* Types */
@@ -524,6 +535,14 @@ export type CommandError = {
 /**  지금 앱이 커밋하면 안 되는 상태 — 고르기를 기다리는 충돌·멈춘 병합 */
 export type CommitBlocked = "conflict-pending" | "mid-merge";
 
+/**  개발자 모드를 켜기 전에 묻는 창의 문구 */
+export type ConfirmText = {
+	title: string,
+	detail: string,
+	confirm: string,
+	cancel: string,
+};
+
 /**  고를 수 없는 이유 */
 export type ConflictFailure = "pick-unavailable" | "both-unreadable";
 
@@ -552,6 +571,21 @@ export type ConflictSides_Serialize = {
 	path: string,
 	team: string | null,
 	mine: string | null,
+};
+
+/**  개발자 모드와 성능 기록 상태 — 성능 기록은 Tauri 판에 없어 늘 null */
+export type DiagnosticsState = DiagnosticsState_Serialize | DiagnosticsState_Deserialize;
+
+/**  개발자 모드와 성능 기록 상태 — 성능 기록은 Tauri 판에 없어 늘 null */
+export type DiagnosticsState_Deserialize = {
+	developerMode: boolean,
+	traceStartedAt?: number | null,
+};
+
+/**  개발자 모드와 성능 기록 상태 — 성능 기록은 Tauri 판에 없어 늘 null */
+export type DiagnosticsState_Serialize = {
+	developerMode: boolean,
+	traceStartedAt: number | null,
 };
 
 /**  기준 이후 바뀐 곳 — 줄 번호는 지금 문서 기준(1부터), `hash` 는 견준 내용의 sha256(읽기 결과와 같은 값) */
@@ -720,7 +754,13 @@ export type ErrorCode =
 /**  로그인 창을 띄우지 못했다 — detail 에 원문 */
 "login-failed" | 
 /**  로그아웃이 실패했다 — detail 에 원문 */
-"logout-failed";
+"logout-failed" | 
+/**  진단 정보를 쓰지 못했다(디스크 가득·권한) — detail 에 원문 */
+"export-failed" | 
+/**  개발자 모드가 꺼져 있어 개발자 손잡이를 거절했다 */
+"developer-mode-off" | 
+/**  개발자 도구를 열지 못했다(배포본에 없음) — detail 에 원문 */
+"devtools-failed";
 
 /**  앱(엔진 실행부)이 내는 실패 — 문구는 렌더러 사전이 만든다(Rust 는 화면 말을 갖지 않는다) */
 export type FailReason = 
@@ -1114,6 +1154,23 @@ export type RemovedText = {
 	text: string,
 };
 
+/**  렌더러가 보낸 그대로 — 칸이 없거나 모양이 달라도 받는다(거르는 건 normalize_report) */
+export type RendererReport = RendererReport_Serialize | RendererReport_Deserialize;
+
+/**  렌더러가 보낸 그대로 — 칸이 없거나 모양이 달라도 받는다(거르는 건 normalize_report) */
+export type RendererReport_Deserialize = {
+	level?: string | null,
+	message?: string | null,
+	stack?: string | null,
+};
+
+/**  렌더러가 보낸 그대로 — 칸이 없거나 모양이 달라도 받는다(거르는 건 normalize_report) */
+export type RendererReport_Serialize = {
+	level: string | null,
+	message: string | null,
+	stack: string | null,
+};
+
 /**  페이지가 아닌 변경(INDEX·topics·raw·run-log 등). status 는 git name-status 머리글자, from 은 R/C 의 원래 경로 */
 export type ReviewChange = ReviewChange_Serialize | ReviewChange_Deserialize;
 
@@ -1221,6 +1278,12 @@ export type ReviewPage = {
 };
 
 export type Role = "user" | "assistant";
+
+/**  저장 대화상자 문구 — 화면 사전의 말을 어댑터가 넘긴다(Rust 에 화면 문구를 두지 않는다) */
+export type SaveText = {
+	title: string,
+	fileName: string,
+};
 
 export type SavedDoc = {
 	/**  저장한 글의 sha256 — 편집기의 다음 저장 기준 */

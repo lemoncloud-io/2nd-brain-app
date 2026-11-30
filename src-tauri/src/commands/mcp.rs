@@ -92,7 +92,7 @@ pub async fn mcp_connect(
         Err(err) => return failed(err.into()),
     };
     let blocking_failed = |err: tauri::Error| {
-        eprintln!("[doki] mcp connect task failed: {err}");
+        crate::doki_warn!("mcp connect task failed: {err}");
         CommandError::bare(ErrorCode::SaveFailed)
     };
     match target {

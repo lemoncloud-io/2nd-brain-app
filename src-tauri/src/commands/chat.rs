@@ -271,7 +271,7 @@ pub fn chat_list(state: State<'_, AppState>) -> Vec<ChatSummary> {
         return Vec::new();
     };
     state.chat().store().list(&vault).unwrap_or_else(|err| {
-        eprintln!("[doki] could not list chats: {err}");
+        crate::doki_warn!("could not list chats: {err}");
         Vec::new()
     })
 }
@@ -288,7 +288,7 @@ pub fn chat_load(state: State<'_, AppState>, conversation_id: String) -> Option<
         .store()
         .load(&vault, &conversation_id)
         .unwrap_or_else(|err| {
-            eprintln!("[doki] could not read a chat: {err}");
+            crate::doki_warn!("could not read a chat: {err}");
             None
         })?;
     // 정리로 기록이 지워진 카드는 되돌리기 버튼 대신 "기록 없음" 으로 보인다

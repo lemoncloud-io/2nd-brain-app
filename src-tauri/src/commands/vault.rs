@@ -281,7 +281,7 @@ fn write(
         Ok(ok) => Ok(SavedDoc { hash: ok.hash }),
         Err(WriteError::Refused(r)) => Err(refusal(r)),
         Err(WriteError::Failed(detail)) => {
-            eprintln!("[doki] could not save {rel}: {detail}");
+            crate::doki_warn!("could not save {rel}: {detail}");
             Err(CommandError::new(ErrorCode::SaveFailed, detail))
         }
     }
@@ -361,7 +361,7 @@ fn open_created(state: &AppState, dir: &Path) -> Result<VaultStatus, CommandErro
             if let Err(err) = state.settings().update(|s| {
                 s.set_onboarding_purpose("");
             }) {
-                eprintln!("[doki] could not clear the moved onboarding answer: {err}");
+                crate::doki_warn!("could not clear the moved onboarding answer: {err}");
             }
         }
     }
@@ -382,8 +382,8 @@ pub fn vault_create(
     let dir = match doki_vault::new_vault_dir(&picked, false) {
         Ok(dir) => dir,
         Err(err) => {
-            eprintln!(
-                "[doki] could not make a vault folder in {}: {err}",
+            crate::doki_warn!(
+                "could not make a vault folder in {}: {err}",
                 picked.display()
             );
             return Ok(setup_failed(&state, &picked, SetupFailure::SeedFailed));
@@ -431,8 +431,8 @@ pub fn vault_create_starter(
         }
     };
     let parent_failed = |err: std::io::Error| {
-        eprintln!(
-            "[doki] could not make the vault parent {}: {err}",
+        crate::doki_warn!(
+            "could not make the vault parent {}: {err}",
             parent.display()
         );
         with_error(
@@ -524,7 +524,7 @@ pub fn wiki_doc_history(
     let dir = history_target(&state, &rel)?;
     let git = git_of(&state)?;
     doki_vault::doc_history(git, &dir, &rel).map_err(|err| {
-        eprintln!("[doki] could not read the history of {rel}: {err}");
+        crate::doki_warn!("could not read the history of {rel}: {err}");
         CommandError::new(ErrorCode::HistoryFailed, err)
     })
 }
@@ -543,7 +543,7 @@ pub fn wiki_doc_at(
         Ok(Some(text)) => Ok(text),
         Ok(None) => Err(CommandError::bare(ErrorCode::VersionMissing)),
         Err(err) => {
-            eprintln!("[doki] could not read {rel} at {rev}: {err}");
+            crate::doki_warn!("could not read {rel} at {rev}: {err}");
             Err(CommandError::new(ErrorCode::VersionFailed, err))
         }
     }

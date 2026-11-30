@@ -4,6 +4,7 @@ import type { AppApi } from '../../../../shared/ipc-contract'
 import { appApi, settingsApi } from './app'
 import { chatApi } from './chat'
 import { clipApi } from './clip'
+import { diagnosticsApi } from './diagnostics'
 import { engineApi } from './engine'
 import { ingestApi } from './ingest'
 import { lintApi } from './lint'
@@ -20,6 +21,7 @@ const PORTED: Partial<AppApi> = {
   ...settingsApi,
   ...chatApi,
   ...clipApi,
+  ...diagnosticsApi,
   ...engineApi,
   ...ingestApi,
   ...lintApi,

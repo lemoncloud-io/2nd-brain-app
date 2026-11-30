@@ -37,7 +37,7 @@ async fn blocking(
     tauri::async_runtime::spawn_blocking(work)
         .await
         .map_err(|err| {
-            eprintln!("[doki] clip task failed: {err}");
+            crate::doki_warn!("clip task failed: {err}");
             CommandError::bare(crate::error::ErrorCode::SaveFailed)
         })
 }

@@ -53,6 +53,12 @@ pub enum ErrorCode {
     LoginFailed,
     /// 로그아웃이 실패했다 — detail 에 원문
     LogoutFailed,
+    /// 진단 정보를 쓰지 못했다(디스크 가득·권한) — detail 에 원문
+    ExportFailed,
+    /// 개발자 모드가 꺼져 있어 개발자 손잡이를 거절했다
+    DeveloperModeOff,
+    /// 개발자 도구를 열지 못했다(배포본에 없음) — detail 에 원문
+    DevtoolsFailed,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]

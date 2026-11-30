@@ -3,13 +3,25 @@
 //! 명령 이름은 `<domain>_<verb>`. TS 바인딩(`src/shared/ipc/bindings.ts`)은 `specta_builder` 에서 생성한다 — `pnpm gen:bindings`.
 //! ui-hangul-ignore: 주석
 
+/// 앱 경고 한 줄 — 개발 터미널(stderr)과 진단 기록(main.log, 가림을 거친다)에 같이 남긴다
+#[macro_export]
+macro_rules! doki_warn {
+    ($($arg:tt)*) => {{
+        let message = format!($($arg)*);
+        eprintln!("[doki] {message}");
+        doki_diagnostics::log::log(doki_diagnostics::Level::Warn, "main", &message);
+    }};
+}
+
 pub mod commands;
+pub mod diag;
 pub mod engine;
 pub mod error;
 pub mod lint;
 pub mod nav;
 pub mod state;
 pub mod team;
+pub mod window;
 
 use std::path::{Path, PathBuf};
 
@@ -67,7 +79,7 @@ fn bundled_skeleton<R: Runtime>(app: &tauri::App<R>) -> Option<PathBuf> {
     }
     let found = candidates.into_iter().find(|dir| dir.is_dir());
     if found.is_none() {
-        eprintln!("[doki] vault skeleton not found — creating and adopting vaults will fail");
+        crate::doki_warn!("vault skeleton not found — creating and adopting vaults will fail");
     }
     found
 }
@@ -162,6 +174,12 @@ pub fn specta_builder<R: Runtime>() -> Builder<R> {
             commands::note::chat_review_change,
             commands::note::chat_reject_hunk,
             commands::note::chat_doc_changes,
+            commands::diagnostics::diagnostics_report_error,
+            commands::diagnostics::diagnostics_open_logs_folder,
+            commands::diagnostics::diagnostics_export,
+            commands::diagnostics::diagnostics_get_state,
+            commands::diagnostics::diagnostics_set_developer_mode,
+            commands::diagnostics::diagnostics_open_devtools,
         ])
         // 명령 오류는 reject 로 온다(Throw) — 렌더러가 code 를 읽게 모양만 내보낸다
         .typ::<CommandError>()
@@ -203,7 +221,7 @@ fn bundled_mcp_server() -> Option<PathBuf> {
     }
     let found = candidates.into_iter().find(|path| path.is_file());
     if found.is_none() {
-        eprintln!("[doki] the vault MCP server is not bundled — Claude cannot be connected");
+        crate::doki_warn!("the vault MCP server is not bundled — Claude cannot be connected");
     }
     found
 }
@@ -230,26 +248,132 @@ fn bundled_git<R: Runtime>(app: &tauri::App<R>) -> Option<doki_git::Git> {
         if let Ok(runtime) = doki_git::GitRuntime::from_root(root) {
             match doki_git::Git::new(runtime, std::env::vars().collect()) {
                 Ok(git) => return Some(git),
-                Err(err) => eprintln!("[doki] bundled git at {}: {err}", root.display()),
+                Err(err) => crate::doki_warn!("bundled git at {}: {err}", root.display()),
             }
         }
     }
-    eprintln!("[doki] bundled git not found in {candidates:?}");
+    crate::doki_warn!("bundled git not found in {candidates:?}");
     None
 }
 
-/// OS 폴더 고르기 창 — macOS 는 main 스레드에서만 띄울 수 있다. 명령 스레드는 고를 때까지 기다린다.
-/// tauri-plugin-dialog 2.6 은 Tauri 2.13 과 gtk 버전이 갈라져 함께 묶이지 않는다 — rfd 를 직접 쓴다
-fn pick_folder_on_main<R: Runtime>(app: &tauri::AppHandle<R>) -> Option<PathBuf> {
+/// OS 창(폴더 고르기·저장·확인) — macOS 는 main 스레드에서만 띄울 수 있다. 명령 스레드는 답할 때까지 기다린다
+/// (명령은 async 라 main 스레드가 아니다). tauri-plugin-dialog 2.6 은 Tauri 2.13 과 gtk 버전이 갈라져
+/// 함께 묶이지 않는다 — rfd 를 직접 쓴다
+fn on_main<R: Runtime, T: Send + 'static>(
+    app: &tauri::AppHandle<R>,
+    what: &str,
+    task: impl FnOnce() -> T + Send + 'static,
+) -> Option<T> {
     let (tx, rx) = std::sync::mpsc::channel();
     let shown = app.run_on_main_thread(move || {
-        let _ = tx.send(rfd::FileDialog::new().pick_folder());
+        let _ = tx.send(task());
     });
     if let Err(err) = shown {
-        eprintln!("[doki] could not show the folder picker: {err}");
+        crate::doki_warn!("could not show the {what}: {err}");
         return None;
     }
-    rx.recv().ok().flatten()
+    rx.recv().ok()
+}
+
+fn pick_folder_on_main<R: Runtime>(app: &tauri::AppHandle<R>) -> Option<PathBuf> {
+    on_main(app, "folder picker", || {
+        rfd::FileDialog::new().pick_folder()
+    })
+    .flatten()
+}
+
+/// 진단 정보 저장 창 — 받은 파일 폴더에서 시작한다
+fn save_zip_on_main<R: Runtime>(
+    app: &tauri::AppHandle<R>,
+    text: &diag::SaveText,
+) -> Option<PathBuf> {
+    let start = app.path().download_dir().ok();
+    let (title, name) = (text.title.clone(), text.file_name.clone());
+    on_main(app, "save dialog", move || {
+        let mut dialog = rfd::FileDialog::new()
+            .set_title(&title)
+            .set_file_name(&name)
+            .add_filter("zip", &["zip"]);
+        if let Some(dir) = start {
+            dialog = dialog.set_directory(dir);
+        }
+        dialog.save_file()
+    })
+    .flatten()
+}
+
+/// 경고 확인 창 — 켜기 단추를 골랐을 때만 true
+fn confirm_on_main<R: Runtime>(app: &tauri::AppHandle<R>, text: &diag::ConfirmText) -> bool {
+    let text = text.clone();
+    on_main(app, "confirm dialog", move || {
+        let answer = rfd::MessageDialog::new()
+            .set_level(rfd::MessageLevel::Warning)
+            .set_title(&text.title)
+            .set_description(&text.detail)
+            .set_buttons(rfd::MessageButtons::OkCancelCustom(
+                text.confirm.clone(),
+                text.cancel.clone(),
+            ))
+            .show();
+        match answer {
+            rfd::MessageDialogResult::Ok | rfd::MessageDialogResult::Yes => true,
+            rfd::MessageDialogResult::Custom(label) => label == text.confirm,
+            _ => false,
+        }
+    })
+    .unwrap_or(false)
+}
+
+/// 앱 창의 개발자 도구 — 개발 빌드에만 있다(배포본에 넣으면 누구나 오른쪽 클릭으로 연다)
+fn open_devtools<R: Runtime>(app: &tauri::AppHandle<R>) -> Result<(), String> {
+    let window = app
+        .get_webview_window(nav::APP_WEBVIEW)
+        .ok_or("the app window is gone")?;
+    #[cfg(debug_assertions)]
+    {
+        window.open_devtools();
+        Ok(())
+    }
+    #[cfg(not(debug_assertions))]
+    {
+        let _ = window;
+        Err("developer tools are not built into this release".into())
+    }
+}
+
+/// 진단 기록을 앱 전체에 건다 — 크레이트의 경고·패닉도 같은 파일로 간다
+fn install_logger(state: &AppState) {
+    let logger = doki_diagnostics::install(std::sync::Arc::clone(state.diag().logger()));
+    doki_diagnostics::remember_secrets(doki_diagnostics::mcp_secret_values(
+        state.load_settings().mcp_servers_raw(),
+    ));
+    let previous = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        doki_diagnostics::log::log(
+            doki_diagnostics::Level::Fatal,
+            "main",
+            &format!("panic: {info}"),
+        );
+        previous(info);
+    }));
+    logger.info(
+        "main",
+        &format!(
+            "start Doki {} · {} {} · {} · {}",
+            state.info().version,
+            std::env::consts::OS,
+            std::env::consts::ARCH,
+            state.info().electron_version,
+            if cfg!(debug_assertions) {
+                "dev"
+            } else {
+                "packaged"
+            }
+        ),
+    );
+    if state.diag().developer_mode() {
+        logger.info("main", "developer mode on");
+    }
 }
 
 /// `vault://` 요청 하나 — 열린 보관함에서 찾는다. 응답 본문은 doki-vault `serve` 가 정하고,
@@ -277,7 +401,7 @@ pub fn vault_response(
             doki_vault::serve_first(vaults, uri.path(), query, range)
         }
     } else {
-        eprintln!("[doki] refused vault request from webview {webview}");
+        crate::doki_warn!("refused vault request from webview {webview}");
         doki_vault::Served {
             status: 403,
             headers: vec![("Content-Type", "text/plain; charset=utf-8".into())],
@@ -298,7 +422,7 @@ pub fn vault_response(
             .header("Vary", "Origin");
     }
     response.body(served.body).unwrap_or_else(|err| {
-        eprintln!("[doki] vault response for {uri}: {err}");
+        crate::doki_warn!("vault response for {uri}: {err}");
         tauri::http::Response::builder()
             .status(500)
             .body(Vec::new())
@@ -338,6 +462,12 @@ pub fn app_builder() -> tauri::Builder<tauri::Wry> {
             };
             let handle = app.handle().clone();
             let picker = app.handle().clone();
+            let (saver, asker, badge, tools) = (
+                app.handle().clone(),
+                app.handle().clone(),
+                app.handle().clone(),
+                app.handle().clone(),
+            );
             let git = bundled_git(app);
             let state = AppState::new(
                 doki_settings::SettingsStore::new(dir),
@@ -345,12 +475,22 @@ pub fn app_builder() -> tauri::Builder<tauri::Wry> {
                 move |event, payload| {
                     use tauri::Emitter;
                     if let Err(err) = handle.emit(event, payload) {
-                        eprintln!("[doki] emit {event} failed: {err}");
+                        crate::doki_warn!("emit {event} failed: {err}");
                     }
                 },
             )
             .with_git(git)
             .with_folder_picker(move || pick_folder_on_main(&picker))
+            .with_save_picker(move |text| save_zip_on_main(&saver, text))
+            .with_confirm(move |text| confirm_on_main(&asker, text))
+            .with_devtools(move || open_devtools(&tools))
+            .with_badge(move |count| {
+                if let Some(window) = badge.get_webview_window(nav::APP_WEBVIEW)
+                    && let Err(err) = window.set_badge_count(count.map(i64::from))
+                {
+                    crate::doki_warn!("dock badge: {err}");
+                }
+            })
             .with_skeleton(bundled_skeleton(app))
             .with_mcp_server(bundled_mcp_server())
             .with_vault_parent(
@@ -362,6 +502,7 @@ pub fn app_builder() -> tauri::Builder<tauri::Wry> {
             #[cfg(any(target_os = "macos", windows))]
             let state = state
                 .with_token_store(std::sync::Arc::new(doki_github::KeychainStore::new("doki")));
+            install_logger(&state);
             commands::vault::resume(&state);
             state.refresh_mcp_launcher();
             // 첫 페인트 전에 테마·언어를 안다 — Electron 판 부팅 인자(--theme=·--second-brain-lang=) 자리
@@ -380,22 +521,36 @@ pub fn app_builder() -> tauri::Builder<tauri::Wry> {
             } else {
                 None
             };
-            WebviewWindowBuilder::from_config(app.handle(), &config)?
+            let main_window = WebviewWindowBuilder::from_config(app.handle(), &config)?
                 .initialization_script(boot)
                 // 링크가 앱 창을 외부 페이지로 바꾸지 못한다(Electron will-navigate 차단과 같다)
                 .on_navigation(move |url| {
                     let ok = nav::is_app_url(url, dev_url.as_ref());
                     if !ok {
-                        eprintln!("[doki] blocked navigation of the app window to {url}");
+                        crate::doki_warn!("blocked navigation of the app window to {url}");
                     }
                     ok
                 })
                 // 새 창은 열지 않는다. 외부 링크를 기본 브라우저로 여는 길은 openExternal 이 옮겨질 때 붙는다
                 .on_new_window(|url, _features| {
-                    eprintln!("[doki] blocked new window for {url}");
+                    crate::doki_warn!("blocked new window for {url}");
                     tauri::webview::NewWindowResponse::Deny
                 })
                 .build()?;
+            #[cfg(target_os = "macos")]
+            app.set_menu(window::app_menu(app.handle())?)?;
+            // macOS 는 닫기 = 숨기기 — 탭·채팅·쓰던 글을 그대로 두고, 보관함 감시·진행 작업·팀 살펴보기도 그대로 돈다.
+            // ⌘Q 로 끝나는 중이면 닫는다
+            let closing = main_window.clone();
+            let asked = app.handle().clone();
+            main_window.on_window_event(move |event| {
+                if let tauri::WindowEvent::CloseRequested { api, .. } = event
+                    && asked.state::<AppState>().hides_on_close()
+                {
+                    api.prevent_close();
+                    window::hide(&closing);
+                }
+            });
             watch_team(app.handle());
             Ok(())
         })
@@ -459,6 +614,15 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("failed to build the Doki app")
         .run(|app, event| {
+            // 종료가 시작되면 그 뒤 창 닫기는 숨기지 않는다
+            if let tauri::RunEvent::ExitRequested { .. } = event {
+                app.state::<AppState>().quit_started();
+            }
+            // Dock 아이콘을 누르면 닫아 숨긴 창을 그대로 꺼낸다
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Reopen { .. } = event {
+                window::show(app);
+            }
             // 설치기를 남겨 두면 주인 없는 curl·powershell 이 계속 돈다
             if let tauri::RunEvent::Exit = event {
                 let state = app.state::<AppState>();

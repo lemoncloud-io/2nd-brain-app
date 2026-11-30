@@ -21,7 +21,7 @@ fn vault_of(state: &AppState) -> Result<PathBuf, CommandError> {
 
 fn failed(code: ErrorCode, what: &str) -> impl Fn(std::io::Error) -> CommandError + '_ {
     move |err| {
-        eprintln!("[doki] could not {what}: {err}");
+        crate::doki_warn!("could not {what}: {err}");
         CommandError::new(code, err)
     }
 }

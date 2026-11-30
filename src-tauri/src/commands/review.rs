@@ -129,7 +129,7 @@ fn set_dismissed(state: &AppState, id: &str, dismissed: bool) -> bool {
         items.restore(&vault, id)
     };
     done.unwrap_or_else(|err| {
-        eprintln!("[doki] could not save the review items: {err}");
+        crate::doki_warn!("could not save the review items: {err}");
         false
     })
 }

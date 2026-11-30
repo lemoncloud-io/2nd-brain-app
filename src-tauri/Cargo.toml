@@ -21,6 +21,7 @@ tauri-build = { version = "2.6", features = [] }
 doki-chat = { path = "../crates/doki-chat" }
 doki-cli = { path = "../crates/doki-cli" }
 doki-clip = { path = "../crates/doki-clip" }
+doki-diagnostics = { path = "../crates/doki-diagnostics" }
 doki-engine = { path = "../crates/doki-engine" }
 doki-git = { path = "../crates/doki-git" }
 doki-github = { path = "../crates/doki-github" }
@@ -44,6 +45,8 @@ tokio = { version = "1", features = ["time"] }
 
 [dev-dependencies]
 tauri = { version = "2.13", features = ["test"] }
+tempfile = "3"
+zip = { version = "9", default-features = false, features = ["deflate"] }
 
 [target.'cfg(unix)'.dev-dependencies]
 nix = { version = "0.30", default-features = false, features = ["signal"] }

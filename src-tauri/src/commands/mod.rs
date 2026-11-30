@@ -1,6 +1,7 @@
 pub mod app;
 pub mod chat;
 pub mod clip;
+pub mod diagnostics;
 pub mod engine;
 pub mod ingest;
 pub mod lint;

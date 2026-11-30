@@ -100,6 +100,12 @@ export const vaultErrorText = (error: unknown): string => {
     // 옛 판처럼 CLI 원문 그대로 — 무엇이 막혔는지는 CLI 가 가장 잘 안다
     case 'logout-failed':
       return error.detail
+    case 'export-failed':
+      return `${t.diagnostics.exportFailed}${DETAIL_MARK}${error.detail}`
+    case 'developer-mode-off':
+      return `${t.diagnostics.devToolsFailed}${DETAIL_MARK}developer mode is off`
+    case 'devtools-failed':
+      return `${t.diagnostics.devToolsFailed}${DETAIL_MARK}${error.detail}`
   }
 }
 

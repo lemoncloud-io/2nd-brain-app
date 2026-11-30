@@ -27,6 +27,11 @@ use specta::Type;
 
 pub type Emit = Arc<dyn Fn(&str, serde_json::Value) + Send + Sync>;
 type PickFolder = Box<dyn Fn() -> Option<PathBuf> + Send + Sync>;
+type PickSave = Box<dyn Fn(&crate::diag::SaveText) -> Option<PathBuf> + Send + Sync>;
+type Confirm = Box<dyn Fn(&crate::diag::ConfirmText) -> bool + Send + Sync>;
+type OpenPath = Box<dyn Fn(&Path) -> Result<(), String> + Send + Sync>;
+type DevTools = Box<dyn Fn() -> Result<(), String> + Send + Sync>;
+type Badge = Arc<dyn Fn(Option<u32>) + Send + Sync>;
 
 /// Node 의 `process.platform` 값 — 렌더러 `AppInfo.platform` 과 같은 이름
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
@@ -247,6 +252,20 @@ pub struct AppState {
     team: Arc<crate::team::TeamDesk>,
     /// AI 점검·합치기 제안 — 무거운 작업 칸과 도는 엔진
     lint: crate::lint::LintDesk,
+    /// 진단 기록·렌더러 오류·개발자 모드(`<앱 데이터>/logs`)
+    diag: crate::diag::DiagDesk,
+    /// 진단 정보 저장 창 — 앱은 OS 창, 테스트는 정해 둔 파일
+    pick_save: PickSave,
+    /// 개발자 모드를 켜기 전에 묻는 창 — 앱은 OS 창, 테스트는 정해 둔 답
+    confirm: Confirm,
+    /// 폴더를 파일 관리자로 연다
+    open_path: OpenPath,
+    /// 앱 창의 개발자 도구
+    devtools: DevTools,
+    /// Dock 배지 — 팀 변경 받기 상태가 나갈 때마다 받을 수를 싣는다
+    badge: Arc<Mutex<Option<Badge>>>,
+    /// 종료(⌘Q)가 시작됐다 — 그 뒤의 창 닫기는 숨기지 않는다
+    quitting: AtomicBool,
 }
 
 /// e2e 가 설치 명령을 가짜 설치기로 바꾸는 환경 변수 접두(환경을 쥔 쪽은 이미 무엇이든 실행한다)
@@ -272,7 +291,22 @@ impl AppState {
         let ingest_queue = QueueStore::new(settings.dir());
         let review_items = ReviewItemStore::new(settings.dir());
         let team = Arc::new(crate::team::TeamDesk::in_memory(settings.dir()));
-        let emit: Emit = Arc::new(emit);
+        let badge: Arc<Mutex<Option<Badge>>> = Arc::default();
+        let raw: Emit = Arc::new(emit);
+        // 팀 변경 받기 상태는 어느 길로 나가든(명령·살펴보기·받기 진행) 여기를 지난다 — 배지가 화면 수와 같다
+        let emit: Emit = {
+            let badge = Arc::clone(&badge);
+            Arc::new(move |event: &str, payload: serde_json::Value| {
+                if event == crate::events::SYNC_CHANGED
+                    && let Some(behind) = payload.get("behind").and_then(serde_json::Value::as_u64)
+                    && let Some(show) = lock(&badge).clone()
+                {
+                    show(crate::diag::dock_badge(behind));
+                }
+                raw(event, payload);
+            })
+        };
+        let diag = crate::diag::DiagDesk::new(settings.dir(), None, false);
         let chat_emit = Arc::clone(&emit);
         let chat = ChatService::new(
             ChatStore::new(settings.dir()),
@@ -319,6 +353,13 @@ impl AppState {
             mcp_server: None,
             team,
             lint: crate::lint::LintDesk::default(),
+            diag,
+            pick_save: Box::new(|_| None),
+            confirm: Box::new(|_| false),
+            open_path: Box::new(crate::diag::open_in_file_manager),
+            devtools: Box::new(|| Err("developer tools are not available".into())),
+            badge,
+            quitting: AtomicBool::new(false),
         }
         .with_base_env(std::env::vars().collect())
     }
@@ -335,8 +376,83 @@ impl AppState {
             })
             .collect();
         self.usage = UsageReader::new(Arc::new(claude_credentials(&env)));
+        // 기록의 홈 경로는 ~ 로 줄인다 — 테스트는 정해 둔 HOME
+        let home = env
+            .get("HOME")
+            .or_else(|| env.get("USERPROFILE"))
+            .map(|h| h.to_string());
+        let developer = self.settings.load().developer_mode();
+        self.diag = crate::diag::DiagDesk::new(self.settings.dir(), home, developer);
         self.base_env = env;
         self
+    }
+
+    pub fn diag(&self) -> &crate::diag::DiagDesk {
+        &self.diag
+    }
+
+    pub fn with_save_picker(
+        mut self,
+        pick: impl Fn(&crate::diag::SaveText) -> Option<PathBuf> + Send + Sync + 'static,
+    ) -> Self {
+        self.pick_save = Box::new(pick);
+        self
+    }
+
+    pub fn pick_save(&self, text: &crate::diag::SaveText) -> Option<PathBuf> {
+        (self.pick_save)(text)
+    }
+
+    pub fn with_confirm(
+        mut self,
+        confirm: impl Fn(&crate::diag::ConfirmText) -> bool + Send + Sync + 'static,
+    ) -> Self {
+        self.confirm = Box::new(confirm);
+        self
+    }
+
+    pub fn confirm(&self, text: &crate::diag::ConfirmText) -> bool {
+        (self.confirm)(text)
+    }
+
+    pub fn with_open_path(
+        mut self,
+        open: impl Fn(&Path) -> Result<(), String> + Send + Sync + 'static,
+    ) -> Self {
+        self.open_path = Box::new(open);
+        self
+    }
+
+    pub fn open_path(&self, path: &Path) -> Result<(), String> {
+        (self.open_path)(path)
+    }
+
+    pub fn with_devtools(
+        mut self,
+        open: impl Fn() -> Result<(), String> + Send + Sync + 'static,
+    ) -> Self {
+        self.devtools = Box::new(open);
+        self
+    }
+
+    pub fn open_devtools(&self) -> Result<(), String> {
+        (self.devtools)()
+    }
+
+    /// Dock 배지를 그리는 손잡이 — 앱은 main 창, 테스트는 기록
+    pub fn with_badge(self, show: impl Fn(Option<u32>) + Send + Sync + 'static) -> Self {
+        *lock(&self.badge) = Some(Arc::new(show));
+        self
+    }
+
+    /// 종료가 시작됐다 — 그 뒤 창 닫기는 숨기지 않고 닫는다
+    pub fn quit_started(&self) {
+        self.quitting.store(true, Ordering::SeqCst);
+    }
+
+    /// 창 닫기를 숨기기로 바꿀까 — macOS 이고 종료 중이 아닐 때
+    pub fn hides_on_close(&self) -> bool {
+        crate::diag::hides_on_close(self.info.platform, self.quitting.load(Ordering::SeqCst))
     }
 
     pub fn with_usage_source(mut self, source: Arc<dyn UsageSource>) -> Self {
@@ -495,9 +611,9 @@ impl AppState {
             return;
         };
         match doki_mcp::register::refresh_launcher(bundled, self.data_dir()) {
-            Ok(true) => eprintln!("[doki] updated the vault MCP server for Claude"),
+            Ok(true) => crate::doki_warn!("updated the vault MCP server for Claude"),
             Ok(false) => {}
-            Err(err) => eprintln!("[doki] could not update the vault MCP server: {err:?}"),
+            Err(err) => crate::doki_warn!("could not update the vault MCP server: {err:?}"),
         }
     }
 
@@ -614,7 +730,7 @@ impl AppState {
             }
             Ok(false) => false,
             Err(err) => {
-                eprintln!("[doki] could not save a change card: {err}");
+                crate::doki_warn!("could not save a change card: {err}");
                 false
             }
         }
@@ -687,7 +803,7 @@ impl AppState {
         {
             self.cancel_ingest(&old);
             if let Err(err) = self.ingest_queue.clear(&old) {
-                eprintln!("[doki] could not clear the ingest record: {err}");
+                crate::doki_warn!("could not clear the ingest record: {err}");
             }
             // 옛 보관함의 채팅은 끝내고 그 세션을 끈다 — 실행은 시작 시점 보관함에 묶인다(옛 판 cancelChatsForVaultSwitch)
             self.chat.leave_vault(&old);
@@ -738,7 +854,7 @@ impl AppState {
     pub fn emit(&self, event: &str, payload: impl Serialize) {
         match serde_json::to_value(payload) {
             Ok(value) => (self.emit)(event, value),
-            Err(err) => eprintln!("[doki] event {event} payload: {err}"),
+            Err(err) => crate::doki_warn!("event {event} payload: {err}"),
         }
     }
 
