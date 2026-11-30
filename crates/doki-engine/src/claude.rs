@@ -20,9 +20,22 @@ use tokio::task::JoinHandle;
 use crate::process::kill_tree;
 use crate::protocol::{
     ControlResponseBody, Incoming, IncomingRequest, Outgoing, OutgoingRequest, PermissionResult,
-    STREAM_ARGS, UserMessage, tool_target,
+    STREAM_ARGS, UserMessage, suggested_rule, tool_target,
 };
+use crate::stream::StreamParser;
 use crate::{EngineError, EngineEvent};
+
+/// 도구를 쓰기 전에 부르는 앱 훅 — 도구 이름을 받아 거절 사유(Some)나 통과(None)를 돌려준다.
+/// 허용 규칙(사용자·보관함 settings)보다 먼저 돈다: can_use_tool 은 허용 규칙에 걸린 도구에는 오지 않는다
+pub type PreToolUse = Arc<dyn Fn(&str) -> Option<String> + Send + Sync>;
+
+/// initialize 에 실어 보내는 PreToolUse 훅 id — CLI 는 hook_callback 에 이 id 를 실어 부른다
+pub const PRE_TOOL_USE_HOOK: &str = "doki-pre-tool-use";
+
+/// [`ClaudeControl::initialize`] 에 넘길 훅 묶음 — [`ClaudeOptions::pre_tool_use`] 를 쓸 때
+pub fn pre_tool_use_hooks() -> Value {
+    serde_json::json!({ "PreToolUse": [{ "hookCallbackIds": [PRE_TOOL_USE_HOOK] }] })
+}
 
 /// 입력을 닫은 뒤 CLI 가 스스로 끝나길 기다리는 시간
 const SHUTDOWN_GRACE: Duration = Duration::from_secs(2);
@@ -41,6 +54,8 @@ pub struct ClaudeOptions {
     pub permission_timeout: Duration,
     /// initialize·interrupt 같은 control 요청의 답을 기다리는 시간
     pub control_timeout: Duration,
+    /// PreToolUse 훅 — initialize 에 [`pre_tool_use_hooks`] 를 실어야 CLI 가 부른다
+    pub pre_tool_use: Option<PreToolUse>,
 }
 
 impl ClaudeOptions {
@@ -52,6 +67,7 @@ impl ClaudeOptions {
             env: Vec::new(),
             permission_timeout: Duration::from_secs(10 * 60),
             control_timeout: Duration::from_secs(30),
+            pre_tool_use: None,
         }
     }
 }
@@ -76,6 +92,7 @@ struct Shared {
     /// CLI 가 물은 승인 — request_id 그대로 키로 둔다(답에 같은 id 를 실어야 CLI 가 짝을 찾는다)
     permissions: Mutex<HashMap<String, Permission>>,
     permission_timeout: Duration,
+    pre_tool_use: Option<PreToolUse>,
     turn_open: AtomicBool,
     canceled: AtomicBool,
     closed: AtomicBool,
@@ -165,6 +182,7 @@ impl ClaudeControl {
             pending: Mutex::new(HashMap::new()),
             permissions: Mutex::new(HashMap::new()),
             permission_timeout: options.permission_timeout,
+            pre_tool_use: options.pre_tool_use,
             turn_open: AtomicBool::new(false),
             canceled: AtomicBool::new(false),
             closed: AtomicBool::new(false),
@@ -196,8 +214,48 @@ impl ClaudeControl {
             .await
     }
 
+    /// CLI stderr 의 끝 몇 줄 — 시작 실패·멈춤의 원문
+    pub fn stderr_tail(&self) -> String {
+        self.shared.stderr_text()
+    }
+
+    /// 읽기가 끝났다(CLI 가 stdout 을 닫았다) — 다음 턴을 받을 수 없다
+    pub fn is_closed(&self) -> bool {
+        self.shared.closed.load(Ordering::SeqCst)
+    }
+
+    /// 권한 모드를 바꾼다 — default·acceptEdits·bypassPermissions
+    pub async fn set_permission_mode(&self, mode: &str) -> Result<(), EngineError> {
+        self.request(
+            "set_permission_mode",
+            OutgoingRequest::SetPermissionMode {
+                mode: mode.to_string(),
+            },
+        )
+        .await
+        .map(|_| ())
+    }
+
+    /// 모델을 바꾼다 — None 은 CLI 기본 모델
+    pub async fn set_model(&self, model: Option<&str>) -> Result<(), EngineError> {
+        self.request(
+            "set_model",
+            OutgoingRequest::SetModel {
+                model: model.map(str::to_string),
+            },
+        )
+        .await
+        .map(|_| ())
+    }
+
     /// 사용자 질문 한 턴을 보낸다 — 진행은 이벤트로, 끝은 [`EngineEvent::Done`]
     pub async fn send_user(&self, text: &str) -> Result<(), EngineError> {
+        self.send_user_content(Value::String(text.to_string()))
+            .await
+    }
+
+    /// 글 대신 블록 배열(그림 + 글)을 보낸다 — 모양은 Anthropic 메시지 content 그대로
+    pub async fn send_user_content(&self, content: Value) -> Result<(), EngineError> {
         self.shared.canceled.store(false, Ordering::SeqCst);
         self.shared.turn_open.store(true, Ordering::SeqCst);
         // 읽기가 이미 끝났으면 Done 을 낼 쪽이 없다 — 보내지 않는다(읽기는 closed 를 세운 뒤 turn_open 을 본다)
@@ -210,7 +268,7 @@ impl ClaudeControl {
             .write(&Outgoing::User {
                 message: UserMessage {
                     role: "user",
-                    content: text.to_string(),
+                    content,
                 },
                 parent_tool_use_id: None,
                 session_id: String::new(),
@@ -352,6 +410,7 @@ async fn keep_stderr(shared: Arc<Shared>, stderr: impl AsyncRead + Unpin) {
 
 async fn read_loop(shared: Arc<Shared>, stdout: impl AsyncRead + Unpin) {
     let mut reader = BufReader::new(stdout);
+    let mut parser = StreamParser::new();
     let mut buf = Vec::new();
     let mut read_error = None;
     loop {
@@ -367,7 +426,7 @@ async fn read_loop(shared: Arc<Shared>, stdout: impl AsyncRead + Unpin) {
         let line = String::from_utf8_lossy(&buf);
         let line = line.trim();
         match serde_json::from_str::<Incoming>(line) {
-            Ok(message) => handle(&shared, message).await,
+            Ok(message) => handle(&shared, &mut parser, line, message).await,
             Err(e) => malformed(&shared, line, &e).await,
         }
     }
@@ -440,7 +499,17 @@ async fn reply_error(shared: &Shared, request_id: &str, error: String) {
         .await;
 }
 
-async fn handle(shared: &Arc<Shared>, message: Incoming) {
+/// 진행 줄(세션·모델·생각·도구·파일·압축·사용량)은 원샷과 같은 해석기로 읽는다
+fn emit_parsed(shared: &Shared, parser: &mut StreamParser, line: &str) {
+    let Ok(value) = serde_json::from_str::<Value>(line) else {
+        return;
+    };
+    for event in parser.parse_message(&value).events {
+        shared.emit(event);
+    }
+}
+
+async fn handle(shared: &Arc<Shared>, parser: &mut StreamParser, line: &str, message: Incoming) {
     match message {
         Incoming::ControlResponse { response } => {
             let waiter = lock(&shared.pending).remove(response.request_id());
@@ -458,54 +527,26 @@ async fn handle(shared: &Arc<Shared>, message: Incoming) {
                 p.timer.abort();
             }
         }
-        Incoming::System {
-            subtype,
-            session_id,
-        } => {
-            if subtype.as_deref() == Some("init")
-                && let Some(id) = session_id
-            {
-                shared.emit(EngineEvent::Session { id });
-            }
-        }
-        Incoming::Assistant { message } => {
-            for block in message.content {
-                match block.get("type").and_then(Value::as_str) {
-                    Some("text") => {
-                        let text = block.get("text").and_then(Value::as_str).unwrap_or("");
-                        if !text.is_empty() {
-                            shared.emit(EngineEvent::Text {
-                                text: text.to_string(),
-                            });
-                        }
-                    }
-                    Some("tool_use") => shared.emit(EngineEvent::Tool {
-                        name: block
-                            .get("name")
-                            .and_then(Value::as_str)
-                            .unwrap_or("")
-                            .to_string(),
-                        target: block.get("input").map(tool_target).unwrap_or_default(),
-                    }),
-                    _ => {}
-                }
-            }
-        }
+        Incoming::System { .. } | Incoming::Assistant { .. } => emit_parsed(shared, parser, line),
         Incoming::Result {
             is_error,
             result,
             errors,
-        } => finish_turn(shared, is_error, || {
-            let detail: Vec<String> = errors
-                .iter()
-                .map(|e| e.as_str().map_or_else(|| e.to_string(), str::to_string))
-                .collect();
-            if detail.is_empty() {
-                result.unwrap_or_else(|| "the AI program reported a failed turn".into())
-            } else {
-                detail.join("\n")
-            }
-        }),
+        } => {
+            // 사용량은 끝 알림보다 먼저
+            emit_parsed(shared, parser, line);
+            finish_turn(shared, is_error, || {
+                let detail: Vec<String> = errors
+                    .iter()
+                    .map(|e| e.as_str().map_or_else(|| e.to_string(), str::to_string))
+                    .collect();
+                if detail.is_empty() {
+                    result.unwrap_or_else(|| "the AI program reported a failed turn".into())
+                } else {
+                    detail.join("\n")
+                }
+            });
+        }
         Incoming::Other => {}
     }
 }
@@ -521,8 +562,10 @@ async fn on_request(shared: &Arc<Shared>, request_id: String, request: Value) {
             tool_name,
             input,
             tool_use_id,
+            permission_suggestions,
         }) => {
             let target = tool_target(&input);
+            let rule = suggested_rule(permission_suggestions.as_ref(), &tool_name);
             let timer = tokio::spawn(permission_timeout(Arc::clone(shared), request_id.clone()));
             let replaced = lock(&shared.permissions).insert(
                 request_id.clone(),
@@ -540,17 +583,56 @@ async fn on_request(shared: &Arc<Shared>, request_id: String, request: Value) {
                 id: request_id,
                 tool: tool_name,
                 target,
+                rule,
             });
+        }
+        Ok(IncomingRequest::HookCallback { callback_id, input }) => {
+            let hook = shared
+                .pre_tool_use
+                .as_ref()
+                .filter(|_| callback_id == PRE_TOOL_USE_HOOK);
+            let Some(hook) = hook else {
+                let error = format!("No hook callback found for ID: {callback_id}");
+                return reply_error(shared, &request_id, error).await;
+            };
+            let response = pre_tool_use_answer(hook, &input);
+            // 쓰기 실패는 CLI 쪽 파이프가 끊긴 것 — 곧 읽기가 끝나며 턴을 닫는다
+            let _ = shared
+                .write(&Outgoing::ControlResponse {
+                    response: ControlResponseBody::Success {
+                        request_id,
+                        response,
+                    },
+                })
+                .await;
         }
         // 모르는 요청 — SDK 처럼 같은 id 로 오류를 돌려줘 CLI 가 기다리지 않게 한다. 아는 요청인데 모양이 틀린 것도 오류로
         Err(e) => {
-            let error = if subtype == "can_use_tool" {
+            let error = if subtype == "can_use_tool" || subtype == "hook_callback" {
                 format!("Malformed control request {subtype}: {e}")
             } else {
                 format!("Unsupported control request subtype: {subtype}")
             };
             reply_error(shared, &request_id, error).await;
         }
+    }
+}
+
+/// PreToolUse 훅의 답 — 거절이면 sdk HookJSONOutput 의 hookSpecificOutput, 아니면 `{}`(그대로 진행)
+fn pre_tool_use_answer(hook: &PreToolUse, input: &Value) -> Value {
+    if input.get("hook_event_name").and_then(Value::as_str) != Some("PreToolUse") {
+        return serde_json::json!({});
+    }
+    let tool = input.get("tool_name").and_then(Value::as_str).unwrap_or("");
+    match hook(tool) {
+        None => serde_json::json!({}),
+        Some(reason) => serde_json::json!({
+            "hookSpecificOutput": {
+                "hookEventName": "PreToolUse",
+                "permissionDecision": "deny",
+                "permissionDecisionReason": reason,
+            }
+        }),
     }
 }
 

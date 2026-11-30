@@ -28,6 +28,8 @@ pub mod events {
     pub const INGEST_EVENT: &str = "ingest:event";
     /// 위키화·확정이 도는지(bool) — 보관함을 쓰는 일이 시작·끝날 때
     pub const ACTIVITY_CHANGED: &str = "activity:changed";
+    /// 채팅 스트리밍 — `{conversationId, event}`
+    pub const CHAT_EVENT: &str = "chat:event";
 }
 
 /// 번들 git 폴더를 바꾸는 환경 변수 — 개발·시험용
@@ -117,12 +119,24 @@ pub fn specta_builder<R: Runtime>() -> Builder<R> {
             commands::review::review_items_dismiss,
             commands::review::review_items_list_dismissed,
             commands::review::review_items_restore,
+            commands::chat::chat_ask,
+            commands::chat::chat_stop,
+            commands::chat::chat_skills,
+            commands::chat::chat_compact,
+            commands::chat::chat_regenerate,
+            commands::chat::chat_answer_permission,
+            commands::chat::chat_list,
+            commands::chat::chat_load,
+            commands::chat::chat_rename,
+            commands::chat::chat_remove,
         ])
         // 명령 오류는 reject 로 온다(Throw) — 렌더러가 code 를 읽게 모양만 내보낸다
         .typ::<CommandError>()
         .typ::<state::BootState>()
         // 원샷·채팅 진행 이벤트 — 어댑터가 실패 종류를 사전 문구로 바꾼다(엔진을 쓰는 슬라이스가 채널로 싣는다)
         .typ::<doki_engine::EngineEvent>()
+        // 채팅 진행 이벤트(`chat:event` 의 event) — 어댑터가 알림·실패 종류를 사전 문구로 바꾼다
+        .typ::<doki_chat::ChatEvent>()
 }
 
 /// 커밋된 바인딩 파일 자리
@@ -328,6 +342,9 @@ pub fn run() {
                 state.installer().cancel_all();
                 // 초안 엔진의 프로세스 그룹이 앱 종료 뒤에 남지 않게 — 어느 보관함 일인지 묻지 않고 끊는다
                 state.cancel_all_ingests();
+                // 켜 둔 채팅 AI 프로그램(과 그 MCP 손주)이 앱 뒤에 남지 않게
+                state.chat().cancel_all();
+                state.chat_sessions().close_all();
             }
         });
 }

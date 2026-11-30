@@ -93,6 +93,23 @@ export const commands = {
 	reviewItemsListDismissed: (options?: InvokeOptions) => __TAURI_INVOKE<ReviewItem_Serialize[]>("review_items_list_dismissed", undefined, options),
 	/**  무시를 취소한다 */
 	reviewItemsRestore: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<boolean>("review_items_restore", { id }, options),
+	/**  채팅 질문 — 새 대화이거나 기존 대화 id. 붙인 문서의 본문은 여기서 읽어 싣는다 */
+	chatAsk: (question: string, conversationId: string | null, context: ChatAskContext_Deserialize | null, options?: InvokeOptions) => __TAURI_INVOKE<AskOutcome>("chat_ask", { question, conversationId, context }, options),
+	chatStop: (conversationId: string, options?: InvokeOptions) => __TAURI_INVOKE<void>("chat_stop", { conversationId }, options),
+	/**  `/` 목록 — 그 보관함의 켜 둔 세션에 묻는다. 없으면 새 대화가 이어받을 세션을 하나 연다. Codex 는 스킬이 없다 */
+	chatSkills: (options?: InvokeOptions) => __TAURI_INVOKE<SkillsOutcome_Serialize>("chat_skills", undefined, options),
+	/**  대화 압축 — 질문과 같은 엔진을 쓰지만 대화에는 아무 말도 남기지 않는다. 끝은 이벤트로 알린다 */
+	chatCompact: (conversationId: string, options?: InvokeOptions) => __TAURI_INVOKE<ChatOutcome>("chat_compact", { conversationId }, options),
+	/**  다시 답하기 — 마지막 답을 지우고 같은 질문에 새 답. `context` 는 그 질문에 붙였던 문서 */
+	chatRegenerate: (conversationId: string, context: ChatAskContext_Deserialize | null, options?: InvokeOptions) => __TAURI_INVOKE<ChatOutcome>("chat_regenerate", { conversationId, context }, options),
+	/**  승인 카드의 답 — 보낸 창이 연 보관함의 대화에만, 기다리는 요청에만 답한다 */
+	chatAnswerPermission: (conversationId: string, requestId: string, answer: ChatPermissionAnswer, options?: InvokeOptions) => __TAURI_INVOKE<void>("chat_answer_permission", { conversationId, requestId, answer }, options),
+	/**  보관함별 대화 목록 — 최근순 */
+	chatList: (options?: InvokeOptions) => __TAURI_INVOKE<ChatSummary[]>("chat_list", undefined, options),
+	chatLoad: (conversationId: string, options?: InvokeOptions) => __TAURI_INVOKE<LoadedChat_Serialize | null>("chat_load", { conversationId }, options),
+	chatRename: (conversationId: string, title: string, options?: InvokeOptions) => __TAURI_INVOKE<boolean>("chat_rename", { conversationId, title }, options),
+	/**  대화를 지운다 — 도는 답을 끊고 그 대화의 세션을 끈다 */
+	chatRemove: (conversationId: string, options?: InvokeOptions) => __TAURI_INVOKE<boolean>("chat_remove", { conversationId }, options),
 };
 
 /* Types */
@@ -139,6 +156,8 @@ export type AppInfo = {
 	electronVersion: string,
 };
 
+export type AskOutcome = { status: "started"; conversationId: string } | { status: "failed"; reason: ChatFailure };
+
 /**
  *  로그인 상태. `unknown` 은 "물어봤지만 대답을 못 알아들었다" — 미로그인과 구별해야 한다
  *  (합치면 통하지 않는 로그인 버튼만 보이는 막다른 길이 된다)
@@ -176,6 +195,190 @@ export type BootState = {
 	 *  렌더러는 이 값으로만 주소를 만든다(`shared/vault-file-types.ts` `vaultUrl`)
 	 */
 	vaultOrigin: string,
+};
+
+/**  채팅 한 번이 남긴 파일 하나 */
+export type ChangeFile = ChangeFile_Serialize | ChangeFile_Deserialize;
+
+/**  채팅 한 번이 남긴 파일 하나 */
+export type ChangeFile_Deserialize = {
+	rel: string,
+	kind: ChangeKind,
+	tracked: boolean,
+	afterHash: string,
+	state?: ChangeState | null,
+};
+
+/**  채팅 한 번이 남긴 파일 하나 */
+export type ChangeFile_Serialize = {
+	rel: string,
+	kind: ChangeKind,
+	tracked: boolean,
+	afterHash: string,
+	state?: ChangeState,
+};
+
+export type ChangeKind = "created" | "edited";
+
+/**  채팅 쓰기 한 번의 결과(변경 카드) */
+export type ChangeSet = ChangeSet_Serialize | ChangeSet_Deserialize;
+
+/**  채팅 쓰기 한 번의 결과(변경 카드) */
+export type ChangeSet_Deserialize = {
+	id: string,
+	files: ChangeFile_Deserialize[],
+	blocked?: string[],
+	interrupted?: boolean | null,
+	undone?: boolean | null,
+	pruned?: boolean | null,
+};
+
+/**  채팅 쓰기 한 번의 결과(변경 카드) */
+export type ChangeSet_Serialize = {
+	id: string,
+	files: ChangeFile_Serialize[],
+	blocked: string[],
+	interrupted?: boolean,
+	undone?: boolean,
+	pruned?: boolean,
+};
+
+export type ChangeState = "undone" | "kept";
+
+/**  질문에 붙인 것 — 그림·`@` 문서·권한 모드 */
+export type ChatAskContext = ChatAskContext_Serialize | ChatAskContext_Deserialize;
+
+/**  질문에 붙인 것 — 그림·`@` 문서·권한 모드 */
+export type ChatAskContext_Deserialize = {
+	images?: ChatImage[] | null,
+	mentions?: string[] | null,
+	permissionMode?: ChatPermissionMode | null,
+};
+
+/**  질문에 붙인 것 — 그림·`@` 문서·권한 모드 */
+export type ChatAskContext_Serialize = {
+	images: ChatImage[] | null,
+	mentions: string[] | null,
+	permissionMode: ChatPermissionMode | null,
+};
+
+/**  채팅 스트리밍 이벤트 — Electron 판 `ChatEvent` 와 같은 태그. `engine-fail`·`fail`·`notice` 는 어댑터가 문장으로 */
+export type ChatEvent = ChatEvent_Serialize | ChatEvent_Deserialize;
+
+/**  채팅 스트리밍 이벤트 — Electron 판 `ChatEvent` 와 같은 태그. `engine-fail`·`fail`·`notice` 는 어댑터가 문장으로 */
+export type ChatEvent_Deserialize = { type: "text"; text: string } | { type: "notice"; notices: ChatNotice[] } | { type: "thinking"; text: string } | { type: "refs"; rels: string[] } | { type: "usage"; usage: EngineUsage_Deserialize } | { type: "tool"; name: string; target: string } | 
+/**  엔진이 이 도구를 써도 되는지 묻는다 — 승인 카드로 답할 때까지 실행이 기다린다 */
+{ type: "permission"; id: string; tool: string; target: string } | { type: "compacted" } | { type: "changes"; changes: ChangeSet_Deserialize } | 
+/**  엔진이 실패한 턴의 원문 — 화면은 옛 판처럼 사용자 문장 + 접은 원문(layeredFailure) */
+{ type: "error"; message: string } | 
+/**  세션·실행부가 낸 실패 종류 — 엔진 이벤트와 같은 사전 문장 */
+{ type: "engine-fail"; reason: FailReason; detail: string } | { type: "fail"; reason: ChatFailReason } | { type: "done"; ok: boolean; canceled: boolean };
+
+/**  채팅 스트리밍 이벤트 — Electron 판 `ChatEvent` 와 같은 태그. `engine-fail`·`fail`·`notice` 는 어댑터가 문장으로 */
+export type ChatEvent_Serialize = { type: "text"; text: string } | { type: "notice"; notices: ChatNotice[] } | { type: "thinking"; text: string } | { type: "refs"; rels: string[] } | { type: "usage"; usage: EngineUsage_Serialize } | { type: "tool"; name: string; target: string } | 
+/**  엔진이 이 도구를 써도 되는지 묻는다 — 승인 카드로 답할 때까지 실행이 기다린다 */
+{ type: "permission"; id: string; tool: string; target: string } | { type: "compacted" } | { type: "changes"; changes: ChangeSet_Serialize } | 
+/**  엔진이 실패한 턴의 원문 — 화면은 옛 판처럼 사용자 문장 + 접은 원문(layeredFailure) */
+{ type: "error"; message: string } | 
+/**  세션·실행부가 낸 실패 종류 — 엔진 이벤트와 같은 사전 문장 */
+{ type: "engine-fail"; reason: FailReason; detail: string } | { type: "fail"; reason: ChatFailReason } | { type: "done"; ok: boolean; canceled: boolean };
+
+/**  앱이 낸 실패 — 엔진 원문이 없는 것 */
+export type ChatFailReason = 
+/**  답을 받지 못했다 */
+"run-failed" | 
+/**  압축을 못 했다 — 다시 누르면 된다 */
+"run-failed-retry" | 
+/**  답을 저장하지 못했다 */
+"save-failed";
+
+/**  명령이 거절한 사유 — 문장은 렌더러 사전(`chatService.*`·`common.noVault`) */
+export type ChatFailure = { kind: "no-vault" } | { kind: "no-conversation" } | { kind: "busy" } | { kind: "nothing-to-regenerate" } | { kind: "files-remain" } | { kind: "nothing-to-compact" } | 
+/**  대화 기록을 쓰지 못했다 */
+{ kind: "save-failed" } | 
+/**  AI 프로그램을 못 쓴다 — 명령 오류 code 그대로(`cli-not-installed`·`login-needed` …) */
+{ kind: "cli"; code: string; detail: string };
+
+/**  질문에 붙인 그림 — 엔진이 받는 네 형식, base64 본문(`data:` 머리 없이) */
+export type ChatImage = {
+	mediaType: string,
+	data: string,
+};
+
+/**  대화의 말 하나 */
+export type ChatMessage = ChatMessage_Serialize | ChatMessage_Deserialize;
+
+/**  대화의 말 하나 */
+export type ChatMessage_Deserialize = {
+	role: Role,
+	text: string,
+	refs?: string[],
+	/**  답에 딸린 생각 블록 */
+	thinking?: string | null,
+	/**  이 답이 보관함에 만들고 고친 파일(노트 쓰기 — s17) */
+	changes?: ChangeSet_Deserialize | null,
+	/**  질문에 붙인 그림 수 — 그림 자체는 저장하지 않는다 */
+	images?: number | null,
+};
+
+/**  대화의 말 하나 */
+export type ChatMessage_Serialize = {
+	role: Role,
+	text: string,
+	refs: string[],
+	/**  답에 딸린 생각 블록 */
+	thinking?: string,
+	/**  이 답이 보관함에 만들고 고친 파일(노트 쓰기 — s17) */
+	changes?: ChangeSet_Serialize,
+	/**  질문에 붙인 그림 수 — 그림 자체는 저장하지 않는다 */
+	images?: number,
+};
+
+/**  답 앞에 앱이 알리는 것 — 화면은 사전 문장을 ` · ` 로 잇는다 */
+export type ChatNotice = 
+/**  이어가던 세션이 사라져 새 세션으로 다시 물었다 */
+"resume-failed" | 
+/**  다시 답하기의 새 답이 비어 앞 답을 남겼다 */
+"kept-previous" | 
+/**  압축이 일어나지 않았다 */
+"compact-failed";
+
+export type ChatOutcome = { status: "ok" } | { status: "failed"; reason: ChatFailure };
+
+/**  승인 카드의 답 — session 은 이 대화가 끝날 때까지 같은 도구를 다시 묻지 않는다 */
+export type ChatPermissionAnswer = "allow" | "session" | "deny";
+
+/**  입력칸의 권한 모드 — ask = 허용 규칙 밖 도구마다 묻는다 · edits = 파일 고치기는 묻지 않는다 · all = 아무것도 묻지 않는다 */
+export type ChatPermissionMode = "ask" | "edits" | "all";
+
+/**  화면의 답을 기다리는 승인 요청 — 승인 카드 하나 */
+export type ChatPermissionRequest = {
+	id: string,
+	tool: string,
+	target: string,
+};
+
+/**  채팅 `/` 목록의 한 줄 — 사용자의 Claude 스킬 */
+export type ChatSkill = ChatSkill_Serialize | ChatSkill_Deserialize;
+
+/**  채팅 `/` 목록의 한 줄 — 사용자의 Claude 스킬 */
+export type ChatSkill_Deserialize = {
+	name: string,
+	description?: string | null,
+};
+
+/**  채팅 `/` 목록의 한 줄 — 사용자의 Claude 스킬 */
+export type ChatSkill_Serialize = {
+	name: string,
+	description?: string,
+};
+
+/**  대화 목록 한 줄 */
+export type ChatSummary = {
+	id: string,
+	title: string,
+	/**  epoch ms */
+	updatedAt: number | null,
 };
 
 /**  찾은 CLI, 또는 못 찾은 사유 */
@@ -228,7 +431,9 @@ export type EngineEvent_Deserialize = { type: "session"; id: string } | { type: 
 /**  엔진이 파일을 쓰거나 고쳤다 */
 { type: "file-change"; path: string } | { type: "tool"; name: string; target: string } | 
 /**  엔진이 도구를 써도 되는지 묻는다 — `ClaudeControl::respond(id, …)` 로 답할 때까지 CLI 가 기다린다 */
-{ type: "permission"; id: string; tool: string; target: string } | { type: "error"; message: string } | { type: "fail"; reason: FailReason; detail: string } | 
+{ type: "permission"; id: string; tool: string; target: string; 
+/**  CLI 가 제안한 허용 규칙(셸이면 `git status *` 꼴) — "이 대화에서 계속 허용" 이 명령 단위로 기억한다 */
+rule?: string | null } | { type: "error"; message: string } | { type: "fail"; reason: FailReason; detail: string } | 
 /**  앱이 알리는 단계 전환 — 초안 단계는 진행 수를 싣는다 */
 { type: "phase"; phase: Phase; progress?: PhaseProgress | null } | { type: "done"; ok: boolean; canceled: boolean };
 
@@ -239,7 +444,9 @@ export type EngineEvent_Serialize = { type: "session"; id: string } | { type: "u
 /**  엔진이 파일을 쓰거나 고쳤다 */
 { type: "file-change"; path: string } | { type: "tool"; name: string; target: string } | 
 /**  엔진이 도구를 써도 되는지 묻는다 — `ClaudeControl::respond(id, …)` 로 답할 때까지 CLI 가 기다린다 */
-{ type: "permission"; id: string; tool: string; target: string } | { type: "error"; message: string } | { type: "fail"; reason: FailReason; detail: string } | 
+{ type: "permission"; id: string; tool: string; target: string; 
+/**  CLI 가 제안한 허용 규칙(셸이면 `git status *` 꼴) — "이 대화에서 계속 허용" 이 명령 단위로 기억한다 */
+rule: string | null } | { type: "error"; message: string } | { type: "fail"; reason: FailReason; detail: string } | 
 /**  앱이 알리는 단계 전환 — 초안 단계는 진행 수를 싣는다 */
 { type: "phase"; phase: Phase; progress: PhaseProgress | null } | { type: "done"; ok: boolean; canceled: boolean };
 
@@ -360,7 +567,13 @@ export type FailReason =
 /**  읽을 수 없는 줄을 건너뛰었다 — `detail` 은 그 줄 앞부분 */
 "line-skipped" | 
 /**  codex 가 JSON 이 아닌 줄을 냈다 — `detail` 은 영어 원문과 그 줄 앞부분(화면은 한 문장 + 접은 원문) */
-"unreadable";
+"unreadable" | 
+/**  켜 둔 채팅 세션의 AI 프로그램이 턴 도중 끝났다 — `detail` 은 stderr 끝·원문 */
+"session-died" | 
+/**  켜 둔 채팅 세션에 도는 턴이 있는데 또 물었다 */
+"session-busy" | 
+/**  채팅 세션을 열지 못했다(구버전·초기화 실패) — `detail` 은 원문 */
+"session-start-failed";
 
 /**  확정 결과 — 팀에 보내기(PR·올리기)는 동기화 슬라이스가 얹는다 */
 export type FinalizeOutcome = 
@@ -476,6 +689,21 @@ export type ListOutcome = ListOutcome_Serialize | ListOutcome_Deserialize;
 export type ListOutcome_Deserialize = { status: "ready"; listing: ReviewListing_Deserialize } | { status: "failed"; reason: ReviewFailure };
 
 export type ListOutcome_Serialize = { status: "ready"; listing: ReviewListing_Serialize } | { status: "failed"; reason: ReviewFailure };
+
+/**  다시 연 대화 — 화면이 다시 읽어 카드를 잃었어도 실행은 답을 기다린다(카드를 되살린다) */
+export type LoadedChat = LoadedChat_Serialize | LoadedChat_Deserialize;
+
+/**  다시 연 대화 — 화면이 다시 읽어 카드를 잃었어도 실행은 답을 기다린다(카드를 되살린다) */
+export type LoadedChat_Deserialize = {
+	messages: ChatMessage_Deserialize[],
+	permission?: ChatPermissionRequest | null,
+};
+
+/**  다시 연 대화 — 화면이 다시 읽어 카드를 잃었어도 실행은 답을 기다린다(카드를 되살린다) */
+export type LoadedChat_Serialize = {
+	messages: ChatMessage_Serialize[],
+	permission: ChatPermissionRequest | null,
+};
 
 export type Mention = {
 	rel: string,
@@ -634,6 +862,8 @@ export type ReviewPage = {
 	status: PageStatus,
 };
 
+export type Role = "user" | "assistant";
+
 export type SavedDoc = {
 	/**  저장한 글의 sha256 — 편집기의 다음 저장 기준 */
 	hash: string,
@@ -671,6 +901,12 @@ export type SetupFailure =
 { kind: "already-vault" } | 
 /**  보관함으로 쓰다 실패했다 — 더한 것은 지웠다 */
 { kind: "adopt-failed" };
+
+export type SkillsOutcome = SkillsOutcome_Serialize | SkillsOutcome_Deserialize;
+
+export type SkillsOutcome_Deserialize = { status: "ready"; skills: ChatSkill_Deserialize[] } | { status: "failed"; reason: ChatFailure };
+
+export type SkillsOutcome_Serialize = { status: "ready"; skills: ChatSkill_Serialize[] } | { status: "failed"; reason: ChatFailure };
 
 export type Starter = {
 	via: StarterVia,

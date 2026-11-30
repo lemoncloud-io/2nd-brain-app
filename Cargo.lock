@@ -967,6 +967,7 @@ dependencies = [
 name = "doki"
 version = "0.1.0"
 dependencies = [
+ "doki-chat",
  "doki-cli",
  "doki-engine",
  "doki-git",
@@ -976,6 +977,7 @@ dependencies = [
  "doki-vault",
  "doki-verify",
  "doki-wiki",
+ "nix 0.30.1",
  "rfd",
  "serde",
  "serde_json",
@@ -986,6 +988,25 @@ dependencies = [
  "tauri-specta",
  "tempfile",
  "tokio",
+]
+
+[[package]]
+name = "doki-chat"
+version = "0.1.0"
+dependencies = [
+ "doki-engine",
+ "doki-ingest",
+ "doki-vault",
+ "doki-wiki",
+ "nix 0.30.1",
+ "regex",
+ "serde",
+ "serde_json",
+ "specta",
+ "tempfile",
+ "tokio",
+ "unicode-normalization",
+ "uuid",
 ]
 
 [[package]]

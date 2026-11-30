@@ -35,10 +35,11 @@ pub enum Outgoing {
     },
 }
 
+/// content 는 글 하나(문자열) 또는 블록 배열(그림 + 글) — sdk 의 SDKUserMessage.message.content 그대로
 #[derive(Debug, Serialize)]
 pub struct UserMessage {
     pub role: &'static str,
-    pub content: String,
+    pub content: Value,
 }
 
 /// 앱이 CLI 에 거는 control 요청
@@ -54,6 +55,10 @@ pub enum OutgoingRequest {
     Interrupt,
     SetModel {
         model: Option<String>,
+    },
+    /// sdk.mjs `setPermissionMode(e)` → `{subtype:"set_permission_mode",mode:e}` — default·acceptEdits·bypassPermissions·plan
+    SetPermissionMode {
+        mode: String,
     },
 }
 
@@ -138,7 +143,32 @@ pub enum IncomingRequest {
         input: Value,
         #[serde(default)]
         tool_use_id: Option<String>,
+        /// CLI 가 제안한 허용 규칙(`[{type:"addRules",behavior:"allow",rules:[{toolName,ruleContent}]}]`)
+        #[serde(default)]
+        permission_suggestions: Option<Value>,
     },
+    /// sdk.mjs `hook_callback` — initialize 에 실어 보낸 훅 id 로 앱 훅을 부른다. 답은 훅 결과(`{}` = 그대로 진행)
+    HookCallback {
+        callback_id: String,
+        #[serde(default)]
+        input: Value,
+    },
+}
+
+/// 승인 요청에 실려 온 허용 규칙 중 그 도구의 첫 규칙 내용 — 없거나 꼴이 다르면 None (Electron 판 `suggestedRule`)
+pub fn suggested_rule(suggestions: Option<&Value>, tool: &str) -> Option<String> {
+    suggestions?
+        .as_array()?
+        .iter()
+        .filter(|s| {
+            s.get("type").and_then(Value::as_str) == Some("addRules")
+                && s.get("behavior").and_then(Value::as_str) == Some("allow")
+        })
+        .filter_map(|s| s.get("rules").and_then(Value::as_array))
+        .flatten()
+        .find(|r| r.get("toolName").and_then(Value::as_str) == Some(tool))
+        .and_then(|r| r.get("ruleContent").and_then(Value::as_str))
+        .map(str::to_string)
 }
 
 /// can_use_tool 의 답 — sdk.mjs 159:2378 `return{...r,toolUseID:e.request.tool_use_id}`.

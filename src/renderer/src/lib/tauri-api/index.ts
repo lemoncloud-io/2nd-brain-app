@@ -2,6 +2,7 @@
 // 도메인이 옮겨질 때마다 그 어댑터를 PORTED 에 더한다(플랜 s06~s23)
 import type { AppApi } from '../../../../shared/ipc-contract'
 import { appApi, settingsApi } from './app'
+import { chatApi } from './chat'
 import { engineApi } from './engine'
 import { ingestApi } from './ingest'
 import { reviewApi } from './review'
@@ -13,6 +14,7 @@ export { isTauri } from './core'
 const PORTED: Partial<AppApi> = {
   ...appApi,
   ...settingsApi,
+  ...chatApi,
   ...engineApi,
   ...ingestApi,
   ...reviewApi,

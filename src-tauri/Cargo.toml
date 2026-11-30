@@ -18,6 +18,7 @@ path = "src/main.rs"
 tauri-build = { version = "2.6", features = [] }
 
 [dependencies]
+doki-chat = { path = "../crates/doki-chat" }
 doki-cli = { path = "../crates/doki-cli" }
 doki-engine = { path = "../crates/doki-engine" }
 doki-git = { path = "../crates/doki-git" }
@@ -34,9 +35,13 @@ specta-typescript = "=0.0.15"
 tauri = { version = "2.13", features = [] }
 rfd = "0.18"
 tauri-specta = { version = "=2.0.0-rc.29", features = ["derive", "typescript"] }
+tokio = { version = "1", features = ["time"] }
 
 [dev-dependencies]
 tauri = { version = "2.13", features = ["test"] }
+
+[target.'cfg(unix)'.dev-dependencies]
+nix = { version = "0.30", default-features = false, features = ["signal"] }
 tempfile = "3"
 tokio = { version = "1", features = ["rt", "time"] }
 

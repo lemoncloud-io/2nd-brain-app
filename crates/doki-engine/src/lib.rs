@@ -65,6 +65,12 @@ pub enum FailReason {
     LineSkipped,
     /// codex 가 JSON 이 아닌 줄을 냈다 — `detail` 은 영어 원문과 그 줄 앞부분(화면은 한 문장 + 접은 원문)
     Unreadable,
+    /// 켜 둔 채팅 세션의 AI 프로그램이 턴 도중 끝났다 — `detail` 은 stderr 끝·원문
+    SessionDied,
+    /// 켜 둔 채팅 세션에 도는 턴이 있는데 또 물었다
+    SessionBusy,
+    /// 채팅 세션을 열지 못했다(구버전·초기화 실패) — `detail` 은 원문
+    SessionStartFailed,
 }
 
 /// 엔진 진행 이벤트 — Electron 판 `EngineEvent` 와 같은 태그. 실패는 문구 대신 [`FailReason`] 으로 낸다(`fail`)
@@ -98,6 +104,8 @@ pub enum EngineEvent {
         id: String,
         tool: String,
         target: String,
+        /// CLI 가 제안한 허용 규칙(셸이면 `git status *` 꼴) — "이 대화에서 계속 허용" 이 명령 단위로 기억한다
+        rule: Option<String>,
     },
     Error {
         message: String,

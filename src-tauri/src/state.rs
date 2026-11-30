@@ -7,6 +7,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
+use doki_chat::claude::{ClaudeSessionOptions, open_claude_session};
+use doki_chat::{ChatService, ChatSessions, ChatStore};
 use doki_cli::EngineKind;
 use doki_cli::install::Installer;
 use doki_cli::resolve::Env;
@@ -183,6 +185,10 @@ pub struct AppState {
     ingest_queue: QueueStore,
     /// 승인 탭 검토 항목(`<앱 데이터>/review-items`)
     review_items: ReviewItemStore,
+    /// 채팅 — 대화 저장(`<앱 데이터>/chats`)·실행 중 상태
+    chat: Arc<ChatService>,
+    /// 대화마다 켜 둔 AI 프로그램(최대 3개·10분 쉬면 끔)
+    chat_sessions: ChatSessions,
 }
 
 /// e2e 가 설치 명령을 가짜 설치기로 바꾸는 환경 변수 접두(환경을 쥔 쪽은 이미 무엇이든 실행한다)
@@ -207,11 +213,26 @@ impl AppState {
     ) -> Self {
         let ingest_queue = QueueStore::new(settings.dir());
         let review_items = ReviewItemStore::new(settings.dir());
+        let emit: Emit = Arc::new(emit);
+        let chat_emit = Arc::clone(&emit);
+        let chat = ChatService::new(
+            ChatStore::new(settings.dir()),
+            Arc::new(move |id: &str, event| {
+                chat_emit(
+                    crate::events::CHAT_EVENT,
+                    serde_json::json!({ "conversationId": id, "event": event }),
+                );
+            }),
+        );
+        // 엔진 고르기는 명령이 한다(Codex 세션은 s16) — 풀은 여는 법만 안다
+        let chat_sessions = ChatSessions::new(Arc::new(|spec| {
+            open_claude_session(spec, ClaudeSessionOptions::default())
+        }));
         Self {
             settings,
             settings_lock: Mutex::new(()),
             info,
-            emit: Arc::new(emit),
+            emit,
             git: None,
             vault: Mutex::new(None),
             vault_git_lock: Mutex::new(()),
@@ -227,6 +248,8 @@ impl AppState {
             ingest_runs: Mutex::default(),
             ingest_queue,
             review_items,
+            chat,
+            chat_sessions,
         }
         .with_base_env(std::env::vars().collect())
     }
@@ -290,6 +313,14 @@ impl AppState {
 
     pub fn ingest_queue(&self) -> &QueueStore {
         &self.ingest_queue
+    }
+
+    pub fn chat(&self) -> &Arc<ChatService> {
+        &self.chat
+    }
+
+    pub fn chat_sessions(&self) -> &ChatSessions {
+        &self.chat_sessions
     }
 
     pub fn review_items(&self) -> &ReviewItemStore {
@@ -477,6 +508,9 @@ impl AppState {
             if let Err(err) = self.ingest_queue.clear(&old) {
                 eprintln!("[doki] could not clear the ingest record: {err}");
             }
+            // 옛 보관함의 채팅은 끝내고 그 세션을 끈다 — 실행은 시작 시점 보관함에 묶인다(옛 판 cancelChatsForVaultSwitch)
+            self.chat.leave_vault(&old);
+            self.chat_sessions.close_vault(&old);
         }
         let emit = self.emit.clone();
         let on_error = self.emit.clone();

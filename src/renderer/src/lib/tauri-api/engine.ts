@@ -83,6 +83,10 @@ const phaseLabel = (phase: Phase): string => {
   }
 }
 
+/** 원문이 있으면 칸막이 뒤에 접어 둔다 */
+const withDetail = (text: string, detail: string): string =>
+  detail.trim() === '' ? text : `${text}${DETAIL_MARK}${detail.trim()}`
+
 /**
  * 원샷·채팅 진행 이벤트 → AppApi 모양. 실패 종류는 사전 문장으로 — engine 은 옛 판처럼
  * "사용자 문장 + 칸막이 + 원문"(layeredFailure), 결과 없이 끝남은 문장 + 접은 원문
@@ -111,6 +115,16 @@ export const toEngineEvent = (e: RustEngineEvent): EngineEvent => {
       return { type: 'error', message: t.lineSkipped(e.detail) }
     case 'unreadable':
       return { type: 'error', message: `${t.unreadable}${DETAIL_MARK}${e.detail}` }
+    // 켜 둔 채팅 세션(s15) — 옛 판 chat/session 이 내던 문장 + 접은 원문
+    case 'session-died':
+      return { type: 'error', message: withDetail(getT().chatSession.died, e.detail) }
+    case 'session-busy':
+      return { type: 'error', message: getT().chatSession.busy }
+    case 'session-start-failed':
+      return {
+        type: 'error',
+        message: withDetail(getT().chatSession.claudeStartFailed, e.detail)
+      }
   }
 }
 
