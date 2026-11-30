@@ -1,0 +1,28 @@
+//! GitHub 로그인·팀 저장소 — device flow 로그인(토큰은 OS 키체인), REST(PR·공개 여부), 팀 변경 받기·충돌 고르기,
+//! 내 수정을 팀 확인 요청으로 보내기(Electron 판 `main/github/`·`vault/sync-service.ts`·`vault/remote-service.ts`·
+//! `review/edit-share.ts`). 토큰은 github.com 으로 가는 git(`doki-git` 의 extraHeader)과 REST 에만 싣는다.
+//! 실패는 종류(kind)로 돌려주고 문장은 렌더러 사전(`githubMain`·`syncMain`)이 만든다.
+//! ui-hangul-ignore: 개발자 주석
+
+pub mod api;
+pub mod auth;
+pub mod endpoints;
+pub mod pulls;
+pub mod remote;
+pub mod share;
+pub mod sync;
+pub mod user;
+
+pub use api::{Reply, Unreached};
+#[cfg(any(target_os = "macos", windows))]
+pub use auth::KeychainStore;
+pub use auth::{AuthFailure, AuthStart, DeviceAuth, MemoryStore, TokenStore};
+pub use endpoints::Endpoints;
+pub use pulls::{GithubFailure, PullRequest, Repo, repo_from_url};
+pub use remote::{PushFailure, RemoteStatus, Visibility, github_clone_url};
+pub use share::{EditShare, LiveShareDeps, ShareDeps, ShareFailure, Shared, SharedReview};
+pub use sync::{
+    ConflictPick, ConflictSides, Counts, ReceiveOpts, Received, SyncFailure, SyncSkip, SyncState,
+    Via,
+};
+pub use user::parse_github_user;

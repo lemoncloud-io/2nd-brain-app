@@ -8,6 +8,7 @@ pub mod engine;
 pub mod error;
 pub mod nav;
 pub mod state;
+pub mod team;
 
 use std::path::{Path, PathBuf};
 
@@ -30,6 +31,8 @@ pub mod events {
     pub const ACTIVITY_CHANGED: &str = "activity:changed";
     /// 채팅 스트리밍 — `{conversationId, event}`
     pub const CHAT_EVENT: &str = "chat:event";
+    /// 팀 변경 받기 상태 — doki-github `SyncState`
+    pub const SYNC_CHANGED: &str = "vault:sync-changed";
 }
 
 /// 번들 git 폴더를 바꾸는 환경 변수 — 개발·시험용
@@ -132,6 +135,19 @@ pub fn specta_builder<R: Runtime>() -> Builder<R> {
             commands::clip::clip_file,
             commands::clip::clip_url,
             commands::mcp::mcp_connect,
+            commands::team::github_auth_state,
+            commands::team::github_auth_start,
+            commands::team::github_auth_finish,
+            commands::team::github_sign_out,
+            commands::team::sync_vault,
+            commands::team::get_sync_state,
+            commands::team::share_edits,
+            commands::team::read_conflict,
+            commands::team::resolve_conflict,
+            commands::team::get_remote,
+            commands::team::connect_remote,
+            commands::team::push_remote,
+            commands::team::disconnect_remote,
             commands::note::chat_undo_changes,
             commands::note::chat_review_change,
             commands::note::chat_reject_hunk,
@@ -332,6 +348,10 @@ pub fn app_builder() -> tauri::Builder<tauri::Wry> {
                     .map(PathBuf::from)
                     .or_else(|| app.path().document_dir().ok()),
             );
+            // GitHub 토큰은 OS 키체인 — 평문 파일로는 두지 않는다
+            #[cfg(any(target_os = "macos", windows))]
+            let state = state
+                .with_token_store(std::sync::Arc::new(doki_github::KeychainStore::new("doki")));
             commands::vault::resume(&state);
             state.refresh_mcp_launcher();
             // 첫 페인트 전에 테마·언어를 안다 — Electron 판 부팅 인자(--theme=·--second-brain-lang=) 자리
@@ -366,8 +386,62 @@ pub fn app_builder() -> tauri::Builder<tauri::Wry> {
                     tauri::webview::NewWindowResponse::Deny
                 })
                 .build()?;
+            watch_team(app.handle());
             Ok(())
         })
+}
+
+/// 앱이 열려 있는 동안 팀을 살펴보는 간격
+const LOOK_EVERY: std::time::Duration = std::time::Duration::from_secs(10 * 60);
+
+/// 팀 살펴보기 한 번 — 받지 않고 가져와 수만 센다(창이 앞에 올 때·10분마다)
+fn look_for_team<R: Runtime>(handle: &tauri::AppHandle<R>) {
+    let state = handle.state::<AppState>();
+    let Some(vault) = state.vault_dir() else {
+        return;
+    };
+    let Some(ctx) = state.sync_ctx(&vault) else {
+        return;
+    };
+    let handle = handle.clone();
+    std::thread::spawn(move || {
+        if let Some(sync) = ctx.look() {
+            let state = handle.state::<AppState>();
+            if state.vault_dir().as_ref() == Some(&vault) {
+                state.emit(events::SYNC_CHANGED, &sync);
+            }
+        }
+    });
+}
+
+/// 앱 시작 때 한 번 받고, 그 뒤엔 살펴보기만 한다 — 창이 앞에 오면 바로, 아니면 10분마다
+fn watch_team<R: Runtime>(handle: &tauri::AppHandle<R>) {
+    let start = handle.clone();
+    std::thread::spawn(move || {
+        let state = start.state::<AppState>();
+        // 키체인 읽기는 승인 창을 띄울 수 있다 — 창 띄우기를 막지 않게 여기서, 첫 받기 전에
+        state.restore_github_user();
+        if let Some(vault) = state.vault_dir()
+            && let Some(ctx) = state.sync_ctx(&vault)
+        {
+            let sync = ctx.sync(None, &|running| state.emit(events::SYNC_CHANGED, running));
+            if state.vault_dir().as_ref() == Some(&vault) {
+                state.emit(events::SYNC_CHANGED, &sync);
+            }
+        }
+        loop {
+            std::thread::sleep(LOOK_EVERY);
+            look_for_team(&start);
+        }
+    });
+    if let Some(window) = handle.get_webview_window("main") {
+        let focus = handle.clone();
+        window.on_window_event(move |event| {
+            if let tauri::WindowEvent::Focused(true) = event {
+                look_for_team(&focus);
+            }
+        });
+    }
 }
 
 pub fn run() {

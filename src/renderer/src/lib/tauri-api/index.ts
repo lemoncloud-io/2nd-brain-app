@@ -9,6 +9,7 @@ import { ingestApi } from './ingest'
 import { noteApi } from './note'
 import { reviewApi } from './review'
 import { vaultApi, wikiApi } from './vault'
+import { syncApi } from './sync'
 import { searchApi } from './wiki'
 
 export { isTauri } from './core'
@@ -24,7 +25,8 @@ const PORTED: Partial<AppApi> = {
   ...reviewApi,
   ...vaultApi,
   ...wikiApi,
-  ...searchApi
+  ...searchApi,
+  ...syncApi
 }
 
 const reported = new Set<string>()

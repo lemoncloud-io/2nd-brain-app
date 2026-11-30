@@ -113,6 +113,31 @@ export const commands = {
 	clipFile: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<ClipOutcome>("clip_file", { path }, options),
 	clipUrl: (url: string, options?: InvokeOptions) => __TAURI_INVOKE<ClipOutcome>("clip_url", { url }, options),
 	mcpConnect: (target: McpTarget, options?: InvokeOptions) => __TAURI_INVOKE<McpConnectOutcome>("mcp_connect", { target }, options),
+	/**  로그인 상태 — 토큰 자체는 화면에 오지 않는다 */
+	githubAuthState: (options?: InvokeOptions) => __TAURI_INVOKE<GithubAuthState_Serialize>("github_auth_state", undefined, options),
+	/**  로그인 시작 — 화면에 보여 줄 여덟 글자와 주소 */
+	githubAuthStart: (options?: InvokeOptions) => __TAURI_INVOKE<GithubAuthStartOutcome>("github_auth_start", undefined, options),
+	/**  사람이 브라우저에서 승인할 때까지 기다린다 — 끝나면 GitHub 아이디를 물어 커밋 작성자로 적어 둔다 */
+	githubAuthFinish: (options?: InvokeOptions) => __TAURI_INVOKE<GithubAuthFinishOutcome_Serialize>("github_auth_finish", undefined, options),
+	githubSignOut: (options?: InvokeOptions) => __TAURI_INVOKE<void>("github_sign_out", undefined, options),
+	/**  팀 변경 받기 — 버튼이 부른다. 앱도 시작·보관함 전환·올리기 직전에 부른다 */
+	syncVault: (options?: InvokeOptions) => __TAURI_INVOKE<SyncState_Serialize>("sync_vault", undefined, options),
+	/**  지금 상태 — 수는 보관함에서 다시 센다. 보관함이 없으면 빈 상태 */
+	getSyncState: (options?: InvokeOptions) => __TAURI_INVOKE<SyncState_Serialize>("get_sync_state", undefined, options),
+	/**  안 올린 내 수정을 팀 확인 요청으로 — 열어 둔 요청이 있으면 거기에 더한다. include = 함께 보낼 새 문서 */
+	shareEdits: (include: string[], options?: InvokeOptions) => __TAURI_INVOKE<ShareOutcome_Serialize>("share_edits", { include }, options),
+	/**  고르기를 기다리는 문서의 두 내용 — 경로는 고르기를 기다리는 목록 안에 있어야 한다 */
+	readConflict: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<ConflictRead_Serialize>("read_conflict", { path }, options),
+	/**  한 문서의 고르기를 끝낸다 — 고르지 않은 쪽은 옆에 남는다. 받기·저장과 같은 줄에 선다 */
+	resolveConflict: (path: string, pick: ConflictPick, options?: InvokeOptions) => __TAURI_INVOKE<ConflictResolve>("resolve_conflict", { path, pick }, options),
+	/**  연결한 팀 저장소 — 기억해 둔 공개 여부를 붙인다(여기서는 묻지 않는다) */
+	getRemote: (options?: InvokeOptions) => __TAURI_INVOKE<RemoteStatus_Serialize | null>("get_remote", undefined, options),
+	/**  GitHub 저장소 주소를 보관함에 연결하고 바로 올린다 — 공개 저장소·빈 저장소가 아닌 곳은 연결하지 않는다 */
+	connectRemote: (url: string, options?: InvokeOptions) => __TAURI_INVOKE<PushOutcome>("connect_remote", { url }, options),
+	/**  승인해 병합된 기본 브랜치를 GitHub 로 올린다 — 먼저 받고, 공개 저장소면 올리지 않는다 */
+	pushRemote: (options?: InvokeOptions) => __TAURI_INVOKE<PushOutcome>("push_remote", undefined, options),
+	/**  이 컴퓨터의 연결만 지운다 — 이미 GitHub 에 올라간 것은 그대로 남는다 */
+	disconnectRemote: (options?: InvokeOptions) => __TAURI_INVOKE<RemoteStatus_Serialize | null>("disconnect_remote", undefined, options),
 	/**  카드를 통째로 되돌린다 — 기록이 지워졌으면 카드를 "기록 없음" 으로 바꾼다(잠시 막힌 것은 다시 누를 수 있게 그대로) */
 	chatUndoChanges: (conversationId: string, changeId: string, options?: InvokeOptions) => __TAURI_INVOKE<NoteUndoOutcome_Serialize>("chat_undo_changes", { conversationId, changeId }, options),
 	/**  파일 하나의 고친 곳 — 답이 쓴 그대로일 때만 나눈다 */
@@ -173,6 +198,9 @@ export type AppInfo = {
 };
 
 export type AskOutcome = { status: "started"; conversationId: string } | { status: "failed"; reason: ChatFailure };
+
+/**  로그인하지 못한 이유 — 문장은 렌더러 사전 `githubMain.*` */
+export type AuthFailure = { kind: "denied" } | { kind: "expired" } | { kind: "org-blocked" } | { kind: "slow-down" } | { kind: "unfinished"; code: string } | { kind: "no-code" } | { kind: "unreachable" } | { kind: "start-first" };
 
 /**
  *  로그인 상태. `unknown` 은 "물어봤지만 대답을 못 알아들었다" — 미로그인과 구별해야 한다
@@ -476,6 +504,39 @@ export type CommandError = {
 	detail: string,
 };
 
+/**  지금 앱이 커밋하면 안 되는 상태 — 고르기를 기다리는 충돌·멈춘 병합 */
+export type CommitBlocked = "conflict-pending" | "mid-merge";
+
+/**  고를 수 없는 이유 */
+export type ConflictFailure = "pick-unavailable" | "both-unreadable";
+
+export type ConflictPick = "team" | "mine";
+
+export type ConflictRead = ConflictRead_Serialize | ConflictRead_Deserialize;
+
+export type ConflictRead_Deserialize = { status: "sides"; sides: ConflictSides_Deserialize } | { status: "failed"; reason: ConflictFailure };
+
+export type ConflictRead_Serialize = { status: "sides"; sides: ConflictSides_Serialize } | { status: "failed"; reason: ConflictFailure };
+
+export type ConflictResolve = { status: "done"; remaining: string[] } | { status: "failed"; reason: ConflictFailure };
+
+/**  나란히 보여 줄 두 내용 — 한쪽이 지웠으면 그쪽은 None */
+export type ConflictSides = ConflictSides_Serialize | ConflictSides_Deserialize;
+
+/**  나란히 보여 줄 두 내용 — 한쪽이 지웠으면 그쪽은 None */
+export type ConflictSides_Deserialize = {
+	path: string,
+	team?: string | null,
+	mine?: string | null,
+};
+
+/**  나란히 보여 줄 두 내용 — 한쪽이 지웠으면 그쪽은 None */
+export type ConflictSides_Serialize = {
+	path: string,
+	team: string | null,
+	mine: string | null,
+};
+
 /**  기준 이후 바뀐 곳 — 줄 번호는 지금 문서 기준(1부터), `hash` 는 견준 내용의 sha256(읽기 결과와 같은 값) */
 export type DocChanges = { status: "ready"; added: AddedLines[]; removed: RemovedText[]; hash: string } | { status: "unavailable"; reason: ChangesUnavailable };
 
@@ -679,6 +740,35 @@ export type FrontmatterError = { kind: "not-map" } | { kind: "invalid"; message:
 
 /**  어느 단계의 git 조작이 멈췄나 — 화면은 "위키에 넣지 못했어요"·"도로 빼지 못했어요" */
 export type GitStep = "apply" | "unapply";
+
+export type GithubAuthFinishOutcome = GithubAuthFinishOutcome_Serialize | GithubAuthFinishOutcome_Deserialize;
+
+export type GithubAuthFinishOutcome_Deserialize = { status: "signed-in"; login?: string | null } | { status: "failed"; reason: AuthFailure };
+
+export type GithubAuthFinishOutcome_Serialize = { status: "signed-in"; login: string | null } | { status: "failed"; reason: AuthFailure };
+
+export type GithubAuthStartOutcome = { status: "started"; userCode: string; verificationUri: string } | { status: "failed"; reason: AuthFailure };
+
+export type GithubAuthState = GithubAuthState_Serialize | GithubAuthState_Deserialize;
+
+export type GithubAuthState_Deserialize = {
+	loggedIn: boolean,
+	login?: string | null,
+};
+
+export type GithubAuthState_Serialize = {
+	loggedIn: boolean,
+	login: string | null,
+};
+
+/**  REST 실패 — 문장은 렌더러 사전 `githubMain.*` */
+export type GithubFailure = GithubFailure_Serialize | GithubFailure_Deserialize;
+
+/**  REST 실패 — 문장은 렌더러 사전 `githubMain.*` */
+export type GithubFailure_Deserialize = { kind: "need-login" } | { kind: "offline" } | { kind: "already-sent" } | { kind: "org-blocked" } | { kind: "no-push-right"; status: number } | { kind: "repo-not-found" } | { kind: "send-failed"; status: number; message?: string | null } | { kind: "not-github-repo" } | { kind: "no-result" };
+
+/**  REST 실패 — 문장은 렌더러 사전 `githubMain.*` */
+export type GithubFailure_Serialize = { kind: "need-login" } | { kind: "offline" } | { kind: "already-sent" } | { kind: "org-blocked" } | { kind: "no-push-right"; status: number } | { kind: "repo-not-found" } | { kind: "send-failed"; status: number; message: string | null } | { kind: "not-github-repo" } | { kind: "no-result" };
 
 /**  그래프 입력 한 줄 — 경로·이름·속성·링크 */
 export type GraphPageInput = GraphPageInput_Serialize | GraphPageInput_Deserialize;
@@ -896,6 +986,21 @@ export type PhaseProgress = {
 /**  Node 의 `process.platform` 값 — 렌더러 `AppInfo.platform` 과 같은 이름 */
 export type Platform = "darwin" | "win32" | "linux";
 
+/**  올리지 못한 이유 — 문장은 렌더러 사전 `syncMain.*` */
+export type PushFailure = { kind: "not-linked" } | 
+/**  읽기 중심 폴더 — 팀 저장소에 연결하지 않는다 */
+{ kind: "read-only-folder" } | { kind: "no-default-branch" } | { kind: "public-repo" } | 
+/**  빈 저장소가 아니라 연결해 올릴 수 없다 */
+{ kind: "repo-not-empty" } | { kind: "not-repo-url" } | { kind: "not-found" } | { kind: "login" } | { kind: "auth" } | { kind: "behind" } | { kind: "offline" } | { kind: "timeout"; minutes: number } | { kind: "failed"; detail: string } | 
+/**  올리기 직전 받기가 막았다 — 고르기 대기 */
+{ kind: "conflict" } | 
+/**  올리기 직전 받기가 막았다 — 앱이 스스로 풀지 않는 상태 */
+{ kind: "stuck" } | 
+/**  올리기 직전 받기가 실패했다 */
+{ kind: "sync"; reason: SyncFailure };
+
+export type PushOutcome = { status: "pushed" } | { status: "failed"; reason: PushFailure };
+
 export type QueueStatus = "pending" | "processing" | "done" | "skipped" | "empty" | "failed" | "canceled";
 
 export type QueuedIngestItem = {
@@ -906,6 +1011,23 @@ export type QueuedIngestItem = {
 	attempts: number,
 	/**  epoch ms */
 	updatedAt: number | null,
+};
+
+/**  연결한 팀 저장소 — `public` 은 로그인 없이 보이는지 확인한 결과(확인하지 못했으면 없다) */
+export type RemoteStatus = RemoteStatus_Serialize | RemoteStatus_Deserialize;
+
+/**  연결한 팀 저장소 — `public` 은 로그인 없이 보이는지 확인한 결과(확인하지 못했으면 없다) */
+export type RemoteStatus_Deserialize = {
+	url: string,
+	webUrl: string,
+	public?: boolean | null,
+};
+
+/**  연결한 팀 저장소 — `public` 은 로그인 없이 보이는지 확인한 결과(확인하지 못했으면 없다) */
+export type RemoteStatus_Serialize = {
+	url: string,
+	webUrl: string,
+	public?: boolean,
 };
 
 export type RemovedText = {
@@ -1059,6 +1181,44 @@ export type SetupFailure =
 /**  보관함으로 쓰다 실패했다 — 더한 것은 지웠다 */
 { kind: "adopt-failed" };
 
+/**  보내지 못한 이유 — 문장은 렌더러 사전 */
+export type ShareFailure = ShareFailure_Serialize | ShareFailure_Deserialize;
+
+/**  보내지 못한 이유 — 문장은 렌더러 사전 */
+export type ShareFailure_Deserialize = { kind: "not-linked" } | { kind: "public-repo" } | { kind: "no-default-branch" } | 
+/**  실어 갈 위키화 요청이 아직 열려 있는지 모른다 */
+{ kind: "draft-pr-unknown" } | 
+/**  열어 둔 수정 요청이 아직 열려 있는지 모른다 */
+{ kind: "edit-pr-unknown" } | { kind: "push"; reason: PushFailure } | { kind: "github"; reason: GithubFailure_Deserialize };
+
+/**  보내지 못한 이유 — 문장은 렌더러 사전 */
+export type ShareFailure_Serialize = { kind: "not-linked" } | { kind: "public-repo" } | { kind: "no-default-branch" } | 
+/**  실어 갈 위키화 요청이 아직 열려 있는지 모른다 */
+{ kind: "draft-pr-unknown" } | 
+/**  열어 둔 수정 요청이 아직 열려 있는지 모른다 */
+{ kind: "edit-pr-unknown" } | { kind: "push"; reason: PushFailure } | { kind: "github"; reason: GithubFailure_Serialize };
+
+export type ShareOutcome = ShareOutcome_Serialize | ShareOutcome_Deserialize;
+
+export type ShareOutcome_Deserialize = { status: "sent"; url: string; added: boolean } | { status: "failed"; reason: ShareRefusal_Deserialize };
+
+export type ShareOutcome_Serialize = { status: "sent"; url: string; added: boolean } | { status: "failed"; reason: ShareRefusal_Serialize };
+
+/**  내 수정을 보내지 못한 이유 — 문장은 렌더러 사전(`syncMain.*`·`reviewMain.*`) */
+export type ShareRefusal = ShareRefusal_Serialize | ShareRefusal_Deserialize;
+
+/**  내 수정을 보내지 못한 이유 — 문장은 렌더러 사전(`syncMain.*`·`reviewMain.*`) */
+export type ShareRefusal_Deserialize = { kind: "no-vault" } | { kind: "read-only-folder" } | { kind: "sending" } | { kind: "conflict" } | { kind: "draft-waiting" } | { kind: "ingest-running" } | { kind: "login-needed" } | { kind: "not-linked" } | { kind: "pull-before-send" } | { kind: "nothing-to-send" } | { kind: "blocked"; blocked: CommitBlocked } | { kind: "sync"; reason: SyncFailure } | { kind: "share"; reason: ShareFailure_Deserialize };
+
+/**  내 수정을 보내지 못한 이유 — 문장은 렌더러 사전(`syncMain.*`·`reviewMain.*`) */
+export type ShareRefusal_Serialize = { kind: "no-vault" } | { kind: "read-only-folder" } | { kind: "sending" } | { kind: "conflict" } | { kind: "draft-waiting" } | { kind: "ingest-running" } | { kind: "login-needed" } | { kind: "not-linked" } | { kind: "pull-before-send" } | { kind: "nothing-to-send" } | { kind: "blocked"; blocked: CommitBlocked } | { kind: "sync"; reason: SyncFailure } | { kind: "share"; reason: ShareFailure_Serialize };
+
+/**  화면에 보일 요청 상태 — `unsent` = 요청에 아직 안 실린 새 작업 수 */
+export type SharedReview = {
+	url: string,
+	unsent: number,
+};
+
 export type SkillsOutcome = SkillsOutcome_Serialize | SkillsOutcome_Deserialize;
 
 export type SkillsOutcome_Deserialize = { status: "ready"; skills: ChatSkill_Deserialize[] } | { status: "failed"; reason: ChatFailure };
@@ -1071,6 +1231,57 @@ export type Starter = {
 
 /**  첫 실행 보관함을 어디에 만들었나 — GitHub 템플릿 길(template·skeleton)은 s19 */
 export type StarterVia = "local";
+
+/**  받지 못한 이유 — 문장은 렌더러 사전 `syncMain.*` */
+export type SyncFailure = { kind: "fetch-login" } | { kind: "login-expired" } | { kind: "fetch-not-found" } | { kind: "fetch-offline" } | { kind: "fetch-timeout" } | { kind: "fetch-failed"; detail: string } | { kind: "merge-failed" } | { kind: "switch-failed" } | 
+/**  예상하지 못한 git 실패 — 원문 */
+{ kind: "failed"; detail: string };
+
+/**
+ *  받지 않고 지나간 사유 — signed-out = GitHub 저장소에 연결돼 있는데 앱 로그인이 없다 · review-pending = 승인 대기 중인 위키화 ·
+ *  busy = 위키화·확정이 보관함을 쓰는 중 · stuck = 브랜치 밖·되감기 중처럼 앱이 스스로 풀지 않는 상태 ·
+ *  switch-blocked = 팀 최신으로 옮기려는데 새 파일이 막는다
+ */
+export type SyncSkip = "no-remote" | "signed-out" | "review-pending" | "busy" | "stuck" | "switch-blocked";
+
+/**  화면 상태 — 마지막 받기 결과 + 매번 세는 수(Electron 판 `SyncState` 와 같은 모양, `error` 는 종류) */
+export type SyncState = SyncState_Serialize | SyncState_Deserialize;
+
+/**  화면 상태 — 마지막 받기 결과 + 매번 세는 수(Electron 판 `SyncState` 와 같은 모양, `error` 는 종류) */
+export type SyncState_Deserialize = {
+	received: number,
+	conflicts: string[],
+	/**  마지막으로 받은 시각(ms) */
+	at?: number | null,
+	error?: SyncFailure | null,
+	running: boolean,
+	ahead: number,
+	aheadFiles: string[],
+	newDocs: string[],
+	behind: number,
+	shared?: SharedReview | null,
+	skipped?: SyncSkip | null,
+	held?: string | null,
+	via?: Via | null,
+};
+
+/**  화면 상태 — 마지막 받기 결과 + 매번 세는 수(Electron 판 `SyncState` 와 같은 모양, `error` 는 종류) */
+export type SyncState_Serialize = {
+	received: number,
+	conflicts: string[],
+	/**  마지막으로 받은 시각(ms) */
+	at: number | null,
+	error: SyncFailure | null,
+	running: boolean,
+	ahead: number,
+	aheadFiles: string[],
+	newDocs: string[],
+	behind: number,
+	shared: SharedReview | null,
+	skipped: SyncSkip | null,
+	held: string | null,
+	via: Via | null,
+};
 
 export type TagEntry = {
 	tag: string,
@@ -1166,6 +1377,9 @@ export type VaultStatus_Serialize = {
 export type VerifyOutcome = { status: "pass" } | { status: "fail"; defects: string[] } | 
 /**  보관함 루트가 아니다 — 있어야 하는 폴더(문구는 화면이 사전으로) */
 { status: "unavailable"; expected: string[] };
+
+/**  받기가 팀 것에 맞춘 길 — 앞으로 감기·되감기·합치기 */
+export type Via = "forward" | "rewind" | "merge";
 
 export type WikiLink = WikiLink_Serialize | WikiLink_Deserialize;
 

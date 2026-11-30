@@ -7,5 +7,6 @@ pub mod mcp;
 pub mod note;
 pub mod review;
 pub mod settings;
+pub mod team;
 pub mod vault;
 pub mod wiki;

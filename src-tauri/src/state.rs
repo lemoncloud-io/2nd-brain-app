@@ -243,6 +243,8 @@ pub struct AppState {
     chat_sessions: ChatSessions,
     /// 앱에 실린 보관함 MCP 서버 실행 파일(`doki-mcp`) — 찾지 못했으면 None(Claude 연결이 "서버 없음" 으로 끝난다)
     mcp_server: Option<PathBuf>,
+    /// GitHub 로그인·팀 변경 받기·내 수정 보내기
+    team: Arc<crate::team::TeamDesk>,
 }
 
 /// e2e 가 설치 명령을 가짜 설치기로 바꾸는 환경 변수 접두(환경을 쥔 쪽은 이미 무엇이든 실행한다)
@@ -267,6 +269,7 @@ impl AppState {
     ) -> Self {
         let ingest_queue = QueueStore::new(settings.dir());
         let review_items = ReviewItemStore::new(settings.dir());
+        let team = Arc::new(crate::team::TeamDesk::in_memory(settings.dir()));
         let emit: Emit = Arc::new(emit);
         let chat_emit = Arc::clone(&emit);
         let chat = ChatService::new(
@@ -312,6 +315,7 @@ impl AppState {
             chat,
             chat_sessions,
             mcp_server: None,
+            team,
         }
         .with_base_env(std::env::vars().collect())
     }
@@ -515,6 +519,7 @@ impl AppState {
     /// git 을 정하고 노트 쓰기 창구(`<앱 데이터>/snapshots`)를 채팅에 붙인다 — git 이 없으면 채팅은 읽기 전용이다
     pub fn with_git(mut self, git: Option<Git>) -> Self {
         self.git = git.map(Arc::new);
+        self.wire_token();
         let desk = self.git.as_ref().map(|git| {
             Arc::new(NoteDesk::new(
                 NoteRuns::new(self.settings.dir().join("snapshots")),
@@ -525,6 +530,63 @@ impl AppState {
         });
         self.chat.set_notes(desk);
         self
+    }
+
+    /// 네트워크 git 이 읽는 토큰 — 로그인 창구의 것(github.com 으로 갈 때만 `doki-git` 이 싣는다)
+    fn wire_token(&self) {
+        if let Some(git) = &self.git {
+            let auth = Arc::clone(&self.team.auth);
+            git.set_token_source(Arc::new(move || auth.token()));
+        }
+    }
+
+    /// GitHub 주소·토큰 보관을 바꾼다 — 시험은 가짜 GitHub·메모리 보관
+    pub fn with_github(
+        mut self,
+        endpoints: doki_github::Endpoints,
+        store: Arc<dyn doki_github::TokenStore>,
+    ) -> Self {
+        self.team = Arc::new(crate::team::TeamDesk::new(
+            endpoints,
+            store,
+            self.settings.dir(),
+        ));
+        self.wire_token();
+        self
+    }
+
+    /// 토큰 보관 자리 — 앱은 OS 키체인
+    pub fn with_token_store(self, store: Arc<dyn doki_github::TokenStore>) -> Self {
+        self.team.auth.set_store(store);
+        self
+    }
+
+    pub fn team(&self) -> &Arc<crate::team::TeamDesk> {
+        &self.team
+    }
+
+    /// 로그인돼 있을 때만 적어 둔 아이디로 커밋한다 — 토큰을 못 읽으면(다른 컴퓨터로 옮긴 설정) 앱 이름
+    pub fn restore_github_user(&self) {
+        if let Some(git) = &self.git {
+            let user = self
+                .team
+                .signed_in()
+                .then(|| self.team.saved_user())
+                .flatten();
+            git.set_user(user);
+        }
+    }
+
+    /// 받기·보내기 한 번에 필요한 것 — blocking 스레드로 넘긴다. git 이 없으면 None
+    pub fn sync_ctx(&self, vault: &Path) -> Option<crate::team::SyncCtx> {
+        let board = self.board.clone();
+        Some(crate::team::SyncCtx {
+            git: Arc::clone(self.git.as_ref()?),
+            git_lock: Arc::clone(&self.vault_git_lock),
+            busy: Arc::new(move |dir: &Path| lock(&board.active).contains_key(dir)),
+            team: Arc::clone(&self.team),
+            vault: vault.to_path_buf(),
+        })
     }
 
     /// 노트 쓰기 창구 — git 이 없으면 None
