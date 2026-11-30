@@ -13,6 +13,8 @@ __pycache__/
 
 # electron-vite 빌드 산출물
 dist
+# 미니앱 예제는 빌드된 dist 째가 픽스처다(docs/mini-app-format.md)
+!test/fixtures/mini-app-hello/dist
 out
 .eslintcache
 *.log*
