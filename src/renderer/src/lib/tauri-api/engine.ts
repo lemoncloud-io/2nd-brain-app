@@ -74,7 +74,8 @@ export const toEngineEvent = (e: RustEngineEvent): EngineEvent => {
   const t = getT().engineMain
   switch (e.reason) {
     case 'engine':
-      return { type: 'error', message: layeredFailure(e.detail) }
+      // codex 는 사유 없는 턴 실패도 낸다 — 옛 판처럼 알 수 없는 오류를 원문 자리에
+      return { type: 'error', message: layeredFailure(e.detail || t.unknownError) }
     case 'ingest-running':
       return { type: 'error', message: t.ingestRunning }
     case 'timed-out':
@@ -83,6 +84,8 @@ export const toEngineEvent = (e: RustEngineEvent): EngineEvent => {
       return { type: 'error', message: `${t.notFinished}${DETAIL_MARK}${e.detail}` }
     case 'line-skipped':
       return { type: 'error', message: t.lineSkipped(e.detail) }
+    case 'unreadable':
+      return { type: 'error', message: `${t.unreadable}${DETAIL_MARK}${e.detail}` }
   }
 }
 

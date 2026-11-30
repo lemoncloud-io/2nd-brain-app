@@ -46,11 +46,19 @@ impl LineParser for StreamParser {
     }
 }
 
+pub type ArgsFn = Box<dyn Fn(&Path) -> Vec<String> + Send + Sync>;
+
+/// 보관함과 무관한 인자
+pub fn fixed_args(args: Vec<String>) -> ArgsFn {
+    Box::new(move |_| args.clone())
+}
+
 pub struct OneShotSpec {
     /// 오류 원문에 쓰는 CLI 이름
     pub name: String,
     pub cli: PathBuf,
-    pub args: Vec<String>,
+    /// 보관함 경로를 받아 인자를 만든다(codex 는 `-C <보관함>`·`--add-dir <보관함>/.git`)
+    pub args: ArgsFn,
     /// 자식 환경 전부 — None 이면 부모 환경을 물려받는다
     pub env: Option<Vec<(String, String)>>,
     /// 보관함 쓰기 실행(위키화)만 lock 을 잡는다
@@ -201,7 +209,7 @@ impl OneShot {
     async fn run_cli(&self, job: &Job, emit: &mut (dyn FnMut(EngineEvent) + Send)) {
         let spec = &self.spec;
         let mut cmd = Command::new(&spec.cli);
-        cmd.args(&spec.args)
+        cmd.args((spec.args)(&job.vault_dir))
             .current_dir(&job.vault_dir)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
@@ -395,7 +403,7 @@ pub fn claude_oneshot(
     OneShot::new(OneShotSpec {
         name: "claude".into(),
         cli,
-        args: claude_args(profile, model, mcp),
+        args: fixed_args(claude_args(profile, model, mcp)),
         env,
         lock: profile == Profile::Ingest,
         timeout: DEFAULT_TIMEOUT,

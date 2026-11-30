@@ -149,5 +149,15 @@ describe('엔진 이벤트 변환', () => {
       type: 'error',
       message: ko.engineMain.lineSkipped('{bad')
     })
+    expect(
+      toEngineEvent({ type: 'fail', reason: 'unreadable', detail: 'codex JSON parse failed: x' })
+    ).toEqual({
+      type: 'error',
+      message: `${ko.engineMain.unreadable}${DETAIL_MARK}codex JSON parse failed: x`
+    })
+    expect(toEngineEvent({ type: 'fail', reason: 'engine', detail: '' })).toEqual({
+      type: 'error',
+      message: layeredFailure(ko.engineMain.unknownError)
+    })
   })
 })

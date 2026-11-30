@@ -3,6 +3,7 @@
 //! ui-hangul-ignore: 개발자 주석
 
 pub mod claude;
+pub mod codex;
 pub mod mcp;
 pub mod oneshot;
 pub mod process;
@@ -38,6 +39,8 @@ pub enum FailReason {
     NotFinished,
     /// 읽을 수 없는 줄을 건너뛰었다 — `detail` 은 그 줄 앞부분
     LineSkipped,
+    /// codex 가 JSON 이 아닌 줄을 냈다 — `detail` 은 영어 원문과 그 줄 앞부분(화면은 한 문장 + 접은 원문)
+    Unreadable,
 }
 
 /// 엔진 진행 이벤트 — Electron 판 `EngineEvent` 와 같은 태그. 실패는 문구 대신 [`FailReason`] 으로 낸다(`fail`)

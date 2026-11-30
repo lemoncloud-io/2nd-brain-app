@@ -9,6 +9,7 @@ use doki_cli::claude::claude_auth_status;
 use doki_cli::codex::codex_auth_status;
 use doki_cli::resolve::{Env, resolve_cli};
 use doki_cli::{AuthState, CliInfo, EngineKind, EngineStatus, MissingKind};
+use doki_engine::codex::codex_oneshot;
 use doki_engine::mcp::normalize_mcp_servers;
 use doki_engine::oneshot::{OneShot, Profile, claude_oneshot};
 
@@ -118,8 +119,8 @@ pub async fn engine_status(state: &AppState) -> EngineStatus {
     EngineStatus { engine, cli, auth }
 }
 
-/// 용도에 맞는 원샷 엔진 — Codex 원샷은 s12 가 붙인다(그 전엔 None)
-pub fn create_engine(state: &AppState, run: EngineRun, cli: &EngineCli) -> Option<OneShot> {
+/// 용도에 맞는 원샷 엔진 — 어떤 엔진·프로필·모델로 돌지는 여기서 정한다. 설정은 만들 때마다 읽는다
+pub fn create_engine(state: &AppState, run: EngineRun, cli: &EngineCli) -> OneShot {
     let settings = state.load_settings();
     let engine = settings.engine_settings();
     // 위키 초안만 고급의 다른 모델로 돌 수 있다 — 없으면 모두 같은 모델이다
@@ -133,14 +134,15 @@ pub fn create_engine(state: &AppState, run: EngineRun, cli: &EngineCli) -> Optio
         Vec::new()
     };
     let env: Env = state.cli_env();
-    match cli.kind {
-        EngineKind::Claude => Some(claude_oneshot(
-            cli.path.clone(),
-            run.profile(),
-            model.as_deref(),
-            &mcp,
-            Some(env.into_iter().collect()),
-        )),
-        EngineKind::Codex => None,
-    }
+    let build = match cli.kind {
+        EngineKind::Claude => claude_oneshot,
+        EngineKind::Codex => codex_oneshot,
+    };
+    build(
+        cli.path.clone(),
+        run.profile(),
+        model.as_deref(),
+        &mcp,
+        Some(env.into_iter().collect()),
+    )
 }

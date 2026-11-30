@@ -309,11 +309,7 @@ fn args_of(h: &Harness, run: EngineRun) -> Vec<String> {
         kind: EngineKind::Claude,
         path: fake("args").into(),
     };
-    create_engine(&h.state(), run, &cli)
-        .unwrap()
-        .spec()
-        .args
-        .clone()
+    (create_engine(&h.state(), run, &cli).spec().args)(Path::new("/vault"))
 }
 
 fn value_of(args: &[String], flag: &str) -> Option<String> {
@@ -422,7 +418,7 @@ fn oneshot_runs_from_the_factory_emit_the_old_event_order_and_failure_kinds() {
             kind: EngineKind::Claude,
             path: fake(name).into(),
         };
-        let engine = create_engine(&h.state(), use_, &cli).unwrap();
+        let engine = create_engine(&h.state(), use_, &cli);
         let job = Job {
             vault_dir: vault.path().to_path_buf(),
             prompt: "draft".into(),
@@ -487,14 +483,4 @@ fn oneshot_runs_from_the_factory_emit_the_old_event_order_and_failure_kinds() {
         })
     );
     assert!(!vault.path().join(".locks/vault-ingest.lock").exists());
-}
-
-#[test]
-fn the_codex_oneshot_waits_for_slice_12() {
-    let h = Harness::new(json!({}), &[]);
-    let cli = EngineCli {
-        kind: EngineKind::Codex,
-        path: Path::new("/x/codex").into(),
-    };
-    assert!(create_engine(&h.state(), EngineRun::Ingest, &cli).is_none());
 }

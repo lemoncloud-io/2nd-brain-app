@@ -103,7 +103,7 @@ Git Credential Manager)은 `electron-builder.yml` `files` 한 목록과 `scripts
 ## 테스트 인프라
 
 - 엔진 CLI 는 가짜로 돈다: `test/fixtures/fake-claude/<시나리오>/claude`·`fake-codex/…` 를 `CLAUDE_CLI_PATH` 등
-  env 로 넘긴다. Rust 쪽(`crates/doki-engine`·`crates/doki-cli`·`src-tauri/tests/ipc_engine_claude.rs`)도 같은 가짜 스크립트를
+  env 로 넘긴다. Rust 쪽(`crates/doki-engine`·`crates/doki-cli`·`src-tauri/tests/ipc_engine_*.rs`)도 같은 가짜 스크립트를
   경로로 바로 부른다(unix 전용 — `#![cfg(unix)]`), 설치 스크립트는 `DOKI_INSTALL_CMD_<ENGINE>` env 로 갈아 끼운다.
   GitHub 은 `e2e/fake-github.ts` 가짜 서버(`SECOND_BRAIN_GITHUB_API`·`SECOND_BRAIN_GITHUB_WEB`).
 - e2e 에서 앱을 띄우는 spec 은 `@playwright/test` 가 아니라 `./fixtures` 에서 `test` 를 가져온다 — `launch` fixture 가

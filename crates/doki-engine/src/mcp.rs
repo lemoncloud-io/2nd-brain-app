@@ -150,6 +150,43 @@ pub fn claude_mcp_args(servers: &[McpServer], profile_args: &[String]) -> Vec<St
     args
 }
 
+/// TOML 문자열 — JSON 문자열 표기는 TOML 기본 문자열로도 읽힌다. DEL 만 JSON 이 그대로 두고 TOML 이 거절해 따로 이스케이프
+fn toml(value: &str) -> String {
+    Value::String(value.to_string())
+        .to_string()
+        .replace('\u{7f}', "\\u007f")
+}
+
+/// codex — `-c mcp_servers.<이름>.<키>=<TOML 값>` 로 config.toml 을 덮는다
+pub fn codex_mcp_args(servers: &[McpServer]) -> Vec<String> {
+    let mut args = Vec::new();
+    for s in servers.iter().filter(|s| s.enabled) {
+        let key = format!("mcp_servers.{}", s.name);
+        match s.kind {
+            McpKind::Http => args.extend(["-c".to_string(), format!("{key}.url={}", toml(&s.url))]),
+            McpKind::Stdio => {
+                let list = s.args.iter().map(|a| toml(a)).collect::<Vec<_>>().join(",");
+                args.extend([
+                    "-c".to_string(),
+                    format!("{key}.command={}", toml(&s.command)),
+                    "-c".to_string(),
+                    format!("{key}.args=[{list}]"),
+                ]);
+                if !s.env.is_empty() {
+                    let env = s
+                        .env
+                        .iter()
+                        .map(|(k, v)| format!("{}={}", toml(k), toml(v)))
+                        .collect::<Vec<_>>()
+                        .join(",");
+                    args.extend(["-c".to_string(), format!("{key}.env={{{env}}}")]);
+                }
+            }
+        }
+    }
+    args
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -178,6 +215,38 @@ mod tests {
             json!({"mcpServers": {"docs": {"type": "http", "url": "https://d.example/mcp"}}})
         );
         assert_eq!(claude_mcp_args(&servers[1..], &base), base);
+    }
+
+    #[test]
+    fn codex_gets_each_enabled_server_as_toml_overrides() {
+        let servers = normalize_mcp_servers(Some(&json!([
+            {"name": "docs", "kind": "http", "url": "https://d.example/mcp"},
+            {"name": "local", "kind": "stdio", "command": "node", "args": ["s.js", "a\"b"], "env": {"K": "v"}},
+            {"name": "bare", "kind": "stdio", "command": "x"},
+            {"name": "off", "enabled": false, "kind": "stdio", "command": "x"}
+        ])));
+        assert_eq!(
+            codex_mcp_args(&servers),
+            [
+                "-c",
+                r#"mcp_servers.docs.url="https://d.example/mcp""#,
+                "-c",
+                r#"mcp_servers.local.command="node""#,
+                "-c",
+                r#"mcp_servers.local.args=["s.js","a\"b"]"#,
+                "-c",
+                r#"mcp_servers.local.env={"K"="v"}"#,
+                "-c",
+                r#"mcp_servers.bare.command="x""#,
+                "-c",
+                "mcp_servers.bare.args=[]",
+            ]
+        );
+    }
+
+    #[test]
+    fn toml_strings_escape_quotes_newlines_backslashes_and_del() {
+        assert_eq!(toml("a\"b\nc\\d]e\u{7f}"), r#""a\"b\nc\\d]e\u007f""#);
     }
 
     #[test]

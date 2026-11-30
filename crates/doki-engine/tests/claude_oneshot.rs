@@ -8,7 +8,9 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use doki_engine::oneshot::{Job, OneShot, OneShotSpec, Profile, claude_oneshot, ingest_lock};
+use doki_engine::oneshot::{
+    Job, OneShot, OneShotSpec, Profile, claude_oneshot, fixed_args, ingest_lock,
+};
 use doki_engine::stream::StreamParser;
 use doki_engine::{EngineEvent, EngineUsage, FailReason};
 
@@ -411,7 +413,7 @@ async fn a_cli_that_never_ends_is_cut_at_the_time_limit() {
     let hang = OneShot::new(OneShotSpec {
         name: "test".into(),
         cli: "/bin/sh".into(),
-        args: vec!["-c".into(), "sleep 30".into()],
+        args: fixed_args(vec!["-c".into(), "sleep 30".into()]),
         env: None,
         lock: false,
         timeout: Duration::from_millis(300),

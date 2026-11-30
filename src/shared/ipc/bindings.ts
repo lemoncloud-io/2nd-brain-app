@@ -331,7 +331,9 @@ export type FailReason =
 /**  결과 줄 없이 끝났다 — `detail` 은 영어 원문 */
 "not-finished" | 
 /**  읽을 수 없는 줄을 건너뛰었다 — `detail` 은 그 줄 앞부분 */
-"line-skipped";
+"line-skipped" | 
+/**  codex 가 JSON 이 아닌 줄을 냈다 — `detail` 은 영어 원문과 그 줄 앞부분(화면은 한 문장 + 접은 원문) */
+"unreadable";
 
 /**  맨 위 속성 블록이 왜 안 읽혔나 — 문구는 화면이 사전으로(이름: 값 모양 아님) 또는 YAML 원문 오류 */
 export type FrontmatterError = { kind: "not-map" } | { kind: "invalid"; message: string };
