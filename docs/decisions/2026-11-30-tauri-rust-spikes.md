@@ -9,6 +9,9 @@ sources:
   - crates/doki-clip/src/lib.rs
   - crates/doki-clip/tests/corpus.rs
   - scripts/export-clip-corpus.test.ts
+  - crates/doki-engine/src/protocol.rs
+  - crates/doki-engine/src/claude.rs
+  - crates/doki-engine/tests/claude_control.rs
 ---
 
 <!-- ui-hangul-ignore: 결정 기록 문서 -->
@@ -63,3 +66,28 @@ sha256 을 대조하고 Git Credential Manager 를 뺀 뒤 `src-tauri/resources/
 - **실물 미판정**: `DOKI_CLIP_CORPUS`(실물 한글 HWP·PDF, 커밋하지 않는 로컬 폴더)가 이 PC 에 없어 합성 문서로만 판정했다.
   특히 HWP 의 표(칸 안 문단은 문서 순서대로 한 블록씩 나오지만 GFM 표로 묶지 않는다)·그림·글상자는 실물로 봐야 한다 —
   s18 에서 실물 샘플을 받아 표 묶기를 더하고 같은 코퍼스 테스트에 행을 늘린다.
+
+## C — Claude control protocol (판정: 통과)
+
+모양은 `@anthropic-ai/claude-agent-sdk` 0.3.309 `sdk.mjs`(Electron 판이 쓰는 SDK)에서 옮겼고, 출처 위치(줄:열)는
+`crates/doki-engine/src/protocol.rs` 주석에 있다. 실 CLI 는 이 PC 의 `claude` 2.1.332 로 한 번 돌렸다(2026-11-30).
+
+| 항목 | 모양 | 확인 |
+|---|---|---|
+| CLI 인자 | `--output-format stream-json --verbose --input-format stream-json --permission-prompt-tool=stdio` | 실 CLI |
+| 앱 → CLI 요청 | `{type:"control_request", request_id, request:{subtype:"initialize"\|"interrupt"\|"set_model", …}}` | 실 CLI(initialize) · 가짜(interrupt) |
+| CLI → 앱 승인 질문 | `{type:"control_request", request_id, request:{subtype:"can_use_tool", tool_name, input, tool_use_id, permission_suggestions}}` | 실 CLI(request_id 는 UUID) |
+| 승인 답 | `{type:"control_response", response:{subtype:"success", request_id, response:{behavior:"allow", updatedInput, toolUseID}}}` · 거절은 `{behavior:"deny", message, interrupt?, toolUseID}` | 실 CLI — 거절 문구가 모델에 그대로 가고, 허용은 파일이 실제로 써진다 |
+| 모르는 요청의 답 | `{subtype:"error", request_id, error:"Unsupported control request subtype: …"}` (SDK 와 같은 문구) | 가짜 |
+| 요청 거둠 | `{type:"control_cancel_request", request_id}` — 앱은 그 승인 질문을 버린다 | 가짜 |
+
+- initialize 답의 키(2.1.332): `account, agents, analytics_disabled, available_output_styles, capabilities, claude_code_version,
+  commands, current_permission_mode, …, models, output_style, pid, sandbox_enabled, session_state` — 앱은 `commands` 만 의존한다.
+- 통합 테스트는 가짜 CLI(`test/fixtures/fake-claude/control/claude`)로 한다: 짝짓기를 request_id 로만 하고, 모양이 틀린 답
+  (`toolUseID`·`updatedInput`·`message` 빠짐)은 오류 result 로 끝낸다 — `cargo test -p doki-engine --test claude_control`.
+  실 CLI 기록은 `DOKI_REAL_CLAUDE=1 cargo test -p doki-engine --test claude_control -- --ignored --nocapture`(haiku 두 턴, 비용이 든다).
+- 틀린 id 로 답하면 CLI 는 짝을 못 찾아 그 답을 버리고 턴이 멈춘다 — 엔진은 묻지 않은 id 의 답을 쓰지 않고 `UnknownRequest` 로 돌려준다.
+  승인 답이 `permission_timeout`(기본 10분) 안에 없으면 `interrupt:true` 거절을 보내고 턴을 실패로 끝낸다(플랜 Failure Modes).
+- 끄기는 입력을 닫고 2초 기다린 뒤 프로세스 그룹째 SIGKILL — 도구가 띄운 손주 프로세스까지 남지 않는다(unix).
+  Windows 는 CLI 자신만 죽인다: 손주 정리(Job Object)와 `claude.cmd`(npm 설치본) 띄우기는 s15 채팅 세션에서 한다.
+- GOTCHA: CLI 가 바뀌면 모양이 바뀔 수 있다. 실 CLI 기록 테스트를 CLI 큰 버전이 바뀔 때 다시 돌린다.
