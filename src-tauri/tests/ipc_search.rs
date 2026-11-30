@@ -85,6 +85,19 @@ fn parity_vault(root: &Path) -> PathBuf {
     dir
 }
 
+fn parity_hits(query: &str) -> usize {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../crates/doki-wiki/tests/fixtures/search-parity.json");
+    let table: Value = serde_json::from_str(&fs::read_to_string(path).unwrap()).unwrap();
+    table["searches"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|s| s["query"] == query)
+        .map(|s| s["hits"].as_array().unwrap().len())
+        .unwrap()
+}
+
 #[test]
 fn every_wiki_command_needs_an_open_vault() {
     let tmp = tempfile::tempdir().unwrap();
@@ -110,10 +123,14 @@ fn search_ranks_like_the_old_app_and_filters_by_tag() {
     // 한글 부분 일치 — 띄어 쓴 질의가 붙여 쓴 제목·본문 문서를 맨 위로
     let hits = app.rels("지식 관리", Value::Null);
     assert_eq!(hits[0], "wiki/지식관리.md");
-    assert_eq!(hits.len(), 12);
+    // 대조표(TS 가 쓴 기대값)와 같은 수 — 픽스처가 늘면 같이 는다
+    assert_eq!(hits.len(), parity_hits("지식 관리"));
     assert_eq!(app.rels("지식 관리", json!(2)).len(), 2);
     // 0 은 기본(20)
-    assert_eq!(app.rels("지식 관리", json!(0)).len(), 12);
+    assert_eq!(
+        app.rels("지식 관리", json!(0)).len(),
+        parity_hits("지식 관리")
+    );
     assert_eq!(
         app.rels("#회의", Value::Null),
         ["outputs/2026-11-보고서.md", "wiki/topics/회의록-2026.md"]

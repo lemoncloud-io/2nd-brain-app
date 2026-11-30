@@ -98,4 +98,48 @@ describe('Tauri 위키 목록·검색 어댑터', () => {
     }
     expect(await api.searchWiki('x')).toEqual({ error: ko.common.noVault })
   })
+  it('점검 — 구조 문구와 검증 불가 사유는 사전에서, 그래프 입력·언급은 그대로', async () => {
+    replies['wiki_lint'] = () => ({
+      structure: [
+        { kind: 'broken-link', rel: 'wiki/a.md', line: 3, target: 'x' },
+        { kind: 'orphan', rel: 'wiki/b.md' },
+        { kind: 'no-outlinks', rel: 'wiki/b.md' }
+      ],
+      verify: { status: 'unavailable', expected: ['wiki', 'raw'] }
+    })
+    expect(await createTauriApi().lintWiki()).toEqual({
+      structure: [
+        { kind: 'broken-link', rel: 'wiki/a.md', line: 3, target: 'x' },
+        { kind: 'orphan', rel: 'wiki/b.md', message: ko.wiki.orphan },
+        { kind: 'no-outlinks', rel: 'wiki/b.md', message: ko.wiki.noOutlinks }
+      ],
+      verify: { status: 'unavailable', reason: ko.engineMain.notVaultFolder('wiki, raw') }
+    })
+    replies['wiki_lint'] = () => ({ structure: [], verify: { status: 'fail', defects: ['d'] } })
+    expect(await createTauriApi().lintWiki()).toEqual({
+      structure: [],
+      verify: { status: 'fail', defects: ['d'] }
+    })
+    const graphPage = { rel: 'wiki/a.md', slug: 'a', frontmatter: null, links: [] }
+    replies['wiki_list_graph_pages'] = () => [graphPage]
+    expect(await createTauriApi().listGraphPages()).toEqual([graphPage])
+    const mention = { rel: 'wiki/b.md', title: 'b', line: 0, term: '가', snippet: '가' }
+    replies['wiki_unlinked_mentions'] = (args) => {
+      expect(args).toEqual({ rel: 'wiki/a.md' })
+      return [mention]
+    }
+    expect(await createTauriApi().unlinkedMentions('wiki/a.md')).toEqual([mention])
+    replies['wiki_list_graph_pages'] = () => {
+      throw { code: 'graph-failed', detail: 'EACCES' }
+    }
+    expect(await createTauriApi().listGraphPages()).toEqual({
+      error: `${ko.wikiMain.graphFailed}${DETAIL_MARK}EACCES`
+    })
+    replies['wiki_unlinked_mentions'] = () => {
+      throw { code: 'mentions-failed', detail: 'EACCES' }
+    }
+    expect(await createTauriApi().unlinkedMentions('wiki/a.md')).toEqual({
+      error: `${ko.wikiMain.mentionsFailed}${DETAIL_MARK}EACCES`
+    })
+  })
 })

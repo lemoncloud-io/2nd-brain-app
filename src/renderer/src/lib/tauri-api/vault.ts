@@ -80,6 +80,10 @@ export const vaultErrorText = (error: unknown): string => {
       return `${t.wikiMain.tagsFailed}${DETAIL_MARK}${error.detail}`
     case 'search-failed':
       return `${t.wikiMain.searchFailed}${DETAIL_MARK}${error.detail}`
+    case 'graph-failed':
+      return `${t.wikiMain.graphFailed}${DETAIL_MARK}${error.detail}`
+    case 'mentions-failed':
+      return `${t.wikiMain.mentionsFailed}${DETAIL_MARK}${error.detail}`
   }
 }
 

@@ -942,6 +942,7 @@ dependencies = [
  "doki-git",
  "doki-settings",
  "doki-vault",
+ "doki-verify",
  "doki-wiki",
  "rfd",
  "serde",
@@ -1017,6 +1018,20 @@ dependencies = [
  "sha2 0.10.9",
  "specta",
  "tempfile",
+]
+
+[[package]]
+name = "doki-verify"
+version = "0.1.0"
+dependencies = [
+ "doki-git",
+ "doki-vault",
+ "doki-wiki",
+ "regex",
+ "serde",
+ "specta",
+ "tempfile",
+ "yaml-rust2",
 ]
 
 [[package]]

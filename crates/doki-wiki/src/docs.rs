@@ -70,11 +70,13 @@ pub fn vault_doc_paths(vault: &Path) -> io::Result<Vec<(PathBuf, String)>> {
     Ok(out)
 }
 
-/// `wiki/` 하위 모든 md — wiki/ 가 없으면(아무 폴더) 빈 목록
+/// `wiki/` 하위 모든 md — wiki/ 가 없으면(아무 폴더) 빈 목록. 폴더마다 이름순(바이트)으로 깊이 먼저 —
+/// 옛 판 readdirSync(libuv 가 이름순으로 준다)와 같은 순서라 구조 점검 결과 순서가 같다
 fn wiki_paths(vault: &Path) -> Vec<(PathBuf, String)> {
     fn walk(dir: &Path, prefix: &str, out: &mut Vec<(PathBuf, String)>) -> io::Result<()> {
-        for entry in fs::read_dir(dir)? {
-            let entry = entry?;
+        let mut entries = fs::read_dir(dir)?.collect::<io::Result<Vec<_>>>()?;
+        entries.sort_by_key(fs::DirEntry::file_name);
+        for entry in entries {
             let name = entry.file_name().to_string_lossy().into_owned();
             let rel = format!("{prefix}/{name}");
             let kind = entry.file_type()?;
@@ -208,19 +210,43 @@ pub struct WikiListEntry {
     pub size: f64,
 }
 
-/// 위키 페이지로 풀리지 않는 링크 중 보관함에 실제 파일이 있는 것에 `vault_file` 을 단다
-fn mark_vault_file_links(vault: &Path, pages: &mut [WikiListEntry]) {
-    let index: Vec<PageRef> = pages
-        .iter()
-        .map(|p| PageRef {
-            rel: p.rel.clone(),
-            slug: p.slug.clone(),
-        })
-        .collect();
+/// 링크를 가진 목록 한 줄 — 보관함 파일 링크 표시가 위키 목록·그래프 입력 둘에 같이 붙는다
+pub trait LinkedPage {
+    fn page_ref(&self) -> PageRef;
+    fn links_mut(&mut self) -> &mut Vec<WikiLink>;
+}
+
+impl LinkedPage for WikiListEntry {
+    fn page_ref(&self) -> PageRef {
+        PageRef {
+            rel: self.rel.clone(),
+            slug: self.slug.clone(),
+        }
+    }
+    fn links_mut(&mut self) -> &mut Vec<WikiLink> {
+        &mut self.links
+    }
+}
+
+impl LinkedPage for GraphPageInput {
+    fn page_ref(&self) -> PageRef {
+        PageRef {
+            rel: self.rel.clone(),
+            slug: self.slug.clone(),
+        }
+    }
+    fn links_mut(&mut self) -> &mut Vec<WikiLink> {
+        &mut self.links
+    }
+}
+
+/// 목록의 페이지로 풀리지 않는 링크 중 보관함에 실제 파일이 있는 것에 `vault_file` 을 단다
+pub fn mark_vault_file_links<T: LinkedPage>(vault: &Path, pages: &mut [T]) {
+    let index: Vec<PageRef> = pages.iter().map(LinkedPage::page_ref).collect();
     let resolver = LinkResolver::new(&index);
     let mut known: HashMap<String, bool> = HashMap::new();
     for page in pages.iter_mut() {
-        for link in &mut page.links {
+        for link in page.links_mut() {
             if resolver.resolve(&link.target).is_some() {
                 continue;
             }
@@ -260,4 +286,128 @@ pub fn list_wiki(cache: &PageCache, vault: &Path) -> io::Result<Vec<WikiListEntr
     pages.sort_by(|a, b| collator.cmp(&a.rel, &b.rel));
     mark_vault_file_links(vault, &mut pages);
     Ok(pages)
+}
+/// 그래프에서 빼는 폴더 — 위키화 전 원본·빈 양식. 어느 깊이든 이름이 같으면 뺀다(검색 범위보다 일부러 더 뺀다)
+const NOT_GRAPH: &[&str] = &["raw", "Clippings", "templates"];
+
+/// 그래프가 보는 보관함 전체 마크다운 — 경로순. 문서 루트 밖·맨 위 md 도 점이 된다(Obsidian 처럼)
+pub fn graph_paths(vault: &Path) -> io::Result<Vec<(PathBuf, String)>> {
+    fn walk(dir: &Path, prefix: &str, out: &mut Vec<(PathBuf, String)>) -> io::Result<()> {
+        for entry in fs::read_dir(dir)? {
+            let entry = entry?;
+            let name = entry.file_name().to_string_lossy().into_owned();
+            if skip(&name) || NOT_GRAPH.contains(&name.as_str()) {
+                continue;
+            }
+            let rel = if prefix.is_empty() {
+                name.clone()
+            } else {
+                format!("{prefix}/{name}")
+            };
+            let kind = entry.file_type()?;
+            // 심링크 폴더는 따라가지 않는다
+            if kind.is_dir() {
+                walk(&entry.path(), &rel, out)?;
+            } else if kind.is_file() && name.to_lowercase().ends_with(".md") {
+                out.push((entry.path(), rel));
+            }
+        }
+        Ok(())
+    }
+    let mut out = Vec::new();
+    if vault.is_dir() {
+        walk(vault, "", &mut out)?;
+    }
+    out.sort_by(|a, b| a.0.cmp(&b.0));
+    Ok(out)
+}
+
+/// 그래프 입력 한 줄 — 경로·이름·속성·링크
+#[derive(Debug, Clone, PartialEq, Serialize, Type)]
+pub struct GraphPageInput {
+    pub rel: String,
+    pub slug: String,
+    /// 맨 위 속성 — YAML 값 그대로(JSON). specta 가 serde_json::Value 의 i64 를 거부해 TS 쪽은 unknown 으로 적는다
+    #[specta(type = Option<std::collections::HashMap<String, specta_typescript::Unknown>>)]
+    pub frontmatter: Option<Map<String, Value>>,
+    pub links: Vec<WikiLink>,
+}
+
+/// 그래프 입력 — 보관함 전체 md, 경로순, 보관함 파일 링크 표시까지
+pub fn list_graph_pages(cache: &PageCache, vault: &Path) -> io::Result<Vec<GraphPageInput>> {
+    let mut pages = Vec::new();
+    for (full, rel) in graph_paths(vault)? {
+        let cached = cache.read(vault, &full, &rel)?;
+        let page = &cached.page;
+        pages.push(GraphPageInput {
+            rel: page.rel.clone(),
+            slug: page.slug.clone(),
+            frontmatter: page.frontmatter.clone(),
+            links: page.links.clone(),
+        });
+    }
+    let collator = Collator::new();
+    pages.sort_by(|a, b| collator.cmp(&a.rel, &b.rel));
+    mark_vault_file_links(vault, &mut pages);
+    Ok(pages)
+}
+
+/// `wiki/` 하위 모든 md 의 파싱 결과(본문 포함) — 구조 점검 입력. 보관함 파일 링크 표시까지
+pub fn wiki_pages(cache: &PageCache, vault: &Path) -> io::Result<Vec<WikiPage>> {
+    let mut pages = Vec::new();
+    for (full, rel) in wiki_paths(vault) {
+        pages.push((*cache.read(vault, &full, &rel)?.page).clone());
+    }
+    struct Marked(WikiPage);
+    impl LinkedPage for Marked {
+        fn page_ref(&self) -> PageRef {
+            PageRef {
+                rel: self.0.rel.clone(),
+                slug: self.0.slug.clone(),
+            }
+        }
+        fn links_mut(&mut self) -> &mut Vec<WikiLink> {
+            &mut self.0.links
+        }
+    }
+    let mut marked: Vec<Marked> = pages.into_iter().map(Marked).collect();
+    mark_vault_file_links(vault, &mut marked);
+    Ok(marked.into_iter().map(|m| m.0).collect())
+}
+
+/// 문서 하나 파싱(캐시) — 언급 찾기의 대상
+pub fn read_page(cache: &PageCache, vault: &Path, rel: &str) -> io::Result<WikiPage> {
+    let full = doki_vault::resolve_in_vault(vault, rel)
+        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "outside the vault"))?;
+    Ok((*cache.read(vault, &full, rel)?.page).clone())
+}
+/// 보관함 문서 하나의 링크 없는 언급 — 숨김 폴더 밖 md 만, 그 문서를 못 읽으면 빈 목록(옛 판 WikiService.unlinkedMentions)
+pub fn vault_mentions(
+    cache: &PageCache,
+    vault: &Path,
+    rel: &str,
+    limit: usize,
+) -> io::Result<Vec<crate::mentions::Mention>> {
+    if !doki_vault::is_vault_file(rel) || !rel.to_lowercase().ends_with(".md") {
+        return Ok(Vec::new());
+    }
+    let Ok(page) = read_page(cache, vault, rel) else {
+        return Ok(Vec::new());
+    };
+    let docs = list_docs(cache, vault)?;
+    let docs: Vec<crate::mentions::MentionDoc<'_>> = docs
+        .iter()
+        .map(|d| crate::mentions::MentionDoc {
+            rel: &d.page.rel,
+            title: &d.page.title,
+            body: &d.page.body,
+        })
+        .collect();
+    Ok(crate::mentions::unlinked_mentions(
+        &page.rel,
+        &page.title,
+        &page.slug,
+        &docs,
+        limit,
+    ))
 }

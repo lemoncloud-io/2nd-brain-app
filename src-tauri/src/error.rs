@@ -41,6 +41,8 @@ pub enum ErrorCode {
     DocsFailed,
     TagsFailed,
     SearchFailed,
+    GraphFailed,
+    MentionsFailed,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]

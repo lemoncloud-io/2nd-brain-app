@@ -135,7 +135,7 @@ fn has_branch(git: &Git, vault: &Path, name: &str) -> Result<bool, GitError> {
     }
 }
 
-pub(crate) fn default_branch_of(git: &Git, vault: &Path) -> Result<Option<&'static str>, GitError> {
+pub fn default_branch_of(git: &Git, vault: &Path) -> Result<Option<&'static str>, GitError> {
     for name in DEFAULT_BRANCHES {
         if has_branch(git, vault, name)? {
             return Ok(Some(name));

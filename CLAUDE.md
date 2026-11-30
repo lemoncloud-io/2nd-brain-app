@@ -43,6 +43,10 @@ pnpm build && pnpm playwright test e2e/sync.spec.ts   # e2e 는 out/ 빌드 산�
 - `src/main/wiki/search-parity.test.ts` 는 TS 의 파싱·태그·검색 답을 Rust doki-wiki 가 대조하는 기대값
   (`crates/doki-wiki/tests/fixtures/search-parity.json`)과 비교한다 — 그 동작을 바꾸면 `DOKI_PARITY_WRITE=1` 로 다시 쓰고
   `cargo test -p doki-wiki --test search_parity` 를 같이 돌린다.
+- `src/main/wiki/graph-lint-parity.test.ts` 는 같은 픽스처 볼트의 그래프 노드·간선·구조 린트·링크 없는 언급 답을
+  `crates/doki-wiki/tests/fixtures/graph-lint-parity.json` 에 적어 `cargo test -p doki-wiki --test graph_lint_parity` 가 대조한다
+  (재생성은 위와 같은 `DOKI_PARITY_WRITE=1`). 병합 전 검증 `crates/doki-verify` 는 `tests/vault_kit_parity.rs` 가 같은 볼트에
+  vault-kit 원본 `vault_verify.py` 를 `python3` 로 나란히 돌려 판정·결함 문구를 대조한다.
 - 코드 스타일: prettier (작은따옴표, 세미콜론 없음, 폭 100, trailing comma 없음). 함수 반환 타입 명시(eslint).
 
 ## 외부 입력

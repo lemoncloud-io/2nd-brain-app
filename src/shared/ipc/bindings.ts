@@ -52,6 +52,11 @@ export const commands = {
 	wikiListTags: (options?: InvokeOptions) => __TAURI_INVOKE<TagEntry[]>("wiki_list_tags", undefined, options),
 	/**  보관함 검색 — 키워드(BM25, 한글 부분 일치), `#태그` 는 거르개. limit 이 없거나 0 이면 20 */
 	searchWiki: (query: string, limit: number | null, options?: InvokeOptions) => __TAURI_INVOKE<SearchHit[]>("search_wiki", { query, limit }, options),
+	/**  그래프 입력 — 보관함 전체 md(`raw/`·`Clippings/`·`templates/`·숨김 밖). 점·선·묶음은 화면이 만든다 */
+	wikiListGraphPages: (options?: InvokeOptions) => __TAURI_INVOKE<GraphPageInput_Serialize[]>("wiki_list_graph_pages", undefined, options),
+	/**  다른 문서가 이 문서 이름을 링크 없이 적은 줄 — 문서를 못 읽으면 빈 목록 */
+	wikiUnlinkedMentions: (rel: string, options?: InvokeOptions) => __TAURI_INVOKE<Mention[]>("wiki_unlinked_mentions", { rel }, options),
+	wikiLint: (options?: InvokeOptions) => __TAURI_INVOKE<LintReport>("wiki_lint", undefined, options),
 };
 
 /* Types */
@@ -142,12 +147,50 @@ export type ErrorCode =
 /**  그 문서의 기록에 없는 버전 */
 "version-missing" | "version-failed" | 
 /**  위키 목록·문서 목록·태그·검색이 보관함 파일을 읽지 못했다(권한) — detail 에 원문 */
-"list-failed" | "docs-failed" | "tags-failed" | "search-failed";
+"list-failed" | "docs-failed" | "tags-failed" | "search-failed" | "graph-failed" | "mentions-failed";
 
 /**  맨 위 속성 블록이 왜 안 읽혔나 — 문구는 화면이 사전으로(이름: 값 모양 아님) 또는 YAML 원문 오류 */
 export type FrontmatterError = { kind: "not-map" } | { kind: "invalid"; message: string };
 
+/**  그래프 입력 한 줄 — 경로·이름·속성·링크 */
+export type GraphPageInput = GraphPageInput_Serialize | GraphPageInput_Deserialize;
+
+/**  그래프 입력 한 줄 — 경로·이름·속성·링크 */
+export type GraphPageInput_Deserialize = {
+	rel: string,
+	slug: string,
+	/**  맨 위 속성 — YAML 값 그대로(JSON). specta 가 serde_json::Value 의 i64 를 거부해 TS 쪽은 unknown 으로 적는다 */
+	frontmatter?: { [key in string]: unknown } | null,
+	links: WikiLink_Deserialize[],
+};
+
+/**  그래프 입력 한 줄 — 경로·이름·속성·링크 */
+export type GraphPageInput_Serialize = {
+	rel: string,
+	slug: string,
+	/**  맨 위 속성 — YAML 값 그대로(JSON). specta 가 serde_json::Value 의 i64 를 거부해 TS 쪽은 unknown 으로 적는다 */
+	frontmatter: { [key in string]: unknown } | null,
+	links: WikiLink_Serialize[],
+};
+
 export type Language = "ko" | "en";
+
+export type LintFinding = { kind: "orphan"; rel: string } | { kind: "broken-link"; rel: string; line: number; target: string } | { kind: "no-outlinks"; rel: string };
+
+/**  점검 탭 — 구조 점검(끊긴 링크·들어오는 링크 없음·나가는 링크 없음) + 병합 전 검증(레인 없음) */
+export type LintReport = {
+	structure: LintFinding[],
+	verify: VerifyOutcome,
+};
+
+export type Mention = {
+	rel: string,
+	title: string,
+	/**  본문(속성 블록 뒤) 0-based 줄 번호 */
+	line: number,
+	term: string,
+	snippet: string,
+};
 
 /**  Node 의 `process.platform` 값 — 렌더러 `AppInfo.platform` 과 같은 이름 */
 export type Platform = "darwin" | "win32" | "linux";
@@ -279,6 +322,10 @@ export type VaultStatus_Serialize = {
 	/**  방금 첫 실행 보관함을 만들었다 */
 	starter: Starter | null,
 };
+
+export type VerifyOutcome = { status: "pass" } | { status: "fail"; defects: string[] } | 
+/**  보관함 루트가 아니다 — 있어야 하는 폴더(문구는 화면이 사전으로) */
+{ status: "unavailable"; expected: string[] };
 
 export type WikiLink = WikiLink_Serialize | WikiLink_Deserialize;
 

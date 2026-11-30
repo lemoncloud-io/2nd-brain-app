@@ -37,10 +37,10 @@ export const splitLines = (text: string): string[] => {
 const isFile = (path: string): boolean => existsSync(path) && statSync(path).isFile()
 const isDir = (path: string): boolean => existsSync(path) && statSync(path).isDirectory()
 
-// glob("*.md") — 점으로 시작하는 이름은 glob 이 건너뛴다. 이름순 정렬
+// pathlib glob("*.md") — 셸과 달리 점으로 시작하는 이름도 잡는다. 이름순 정렬
 const mdEntries = (dir: string): string[] =>
   readdirSync(dir)
-    .filter((name) => name.endsWith('.md') && !name.startsWith('.'))
+    .filter((name) => name.endsWith('.md'))
     .sort()
 
 // 원본은 text.split("---", 2)[1] — 첫 `---` 뒤부터 다음 `---` 앞까지

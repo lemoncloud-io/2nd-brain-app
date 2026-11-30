@@ -4,17 +4,24 @@
 
 mod collate;
 mod docs;
+mod graph;
+mod lint;
+mod mentions;
 mod parse;
 mod search;
 mod tags;
 
 pub use collate::Collator;
 pub use docs::{
-    DOC_ROOTS, PageCache, VaultDoc, WikiListEntry, is_vault_doc, list_docs, list_wiki,
-    vault_doc_paths,
+    DOC_ROOTS, GraphPageInput, LinkedPage, PageCache, VaultDoc, WikiListEntry, graph_paths,
+    is_vault_doc, list_docs, list_graph_pages, list_wiki, mark_vault_file_links, read_page,
+    vault_doc_paths, vault_mentions, wiki_pages,
 };
+pub use graph::{GraphEdge, GraphNode, WikiGraph, build_graph};
+pub use lint::{LINT_EXEMPT, LintFinding, lint_structure};
+pub use mentions::{Mention, MentionDoc, mention_terms, unlinked_mentions};
 pub use parse::{
-    FrontmatterError, LinkResolver, PageRef, WikiLink, WikiPage, frontmatter_length,
+    FrontmatterError, LinkResolver, PageRef, WikiLink, WikiPage, frontmatter_length, load_yaml,
     parse_wiki_page,
 };
 pub use search::{

@@ -16,7 +16,7 @@ static FRONTMATTER_RE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"^---\r?\n((?s:.*?))\r?\n---(?:\r?\n|$)").expect("frontmatter pattern")
 });
 /// `[[target(#heading)?(|alias)?]]` — 표 안의 `\|` 도 별칭 구분으로 인정한다
-static WIKILINK_RE: LazyLock<Regex> = LazyLock::new(|| {
+pub(crate) static WIKILINK_RE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"\[\[([^\[|#]+)(?:#([^\[|]*))?(?:\\?\|([^\[\]]*))?\]\]").expect("wikilink pattern")
 });
 static FENCE_RE: LazyLock<Regex> =
@@ -219,21 +219,21 @@ fn alias_bomb(src: &str) -> bool {
     budget.aliases > MAX_ALIASES || budget.nodes > MAX_EXPANDED_NODES
 }
 
-fn parse_frontmatter(src: &str) -> Result<Map<String, Value>, FrontmatterError> {
+/// YAML 한 문서 — 별칭 폭증·여러 문서는 오류(문구), 빈 글은 None. 속성 블록과 병합 전 검증이 같이 쓴다
+pub fn load_yaml(src: &str) -> Result<Option<Yaml>, String> {
     if alias_bomb(src) {
-        return Err(FrontmatterError::Invalid {
-            message: "Excessive alias count indicates a resource exhaustion attack".into(),
-        });
+        return Err("Excessive alias count indicates a resource exhaustion attack".into());
     }
-    let docs = YamlLoader::load_from_str(src).map_err(|err| FrontmatterError::Invalid {
-        message: err.to_string(),
-    })?;
+    let docs = YamlLoader::load_from_str(src).map_err(|err| err.to_string())?;
     if docs.len() > 1 {
-        return Err(FrontmatterError::Invalid {
-            message: "Source contains multiple documents".into(),
-        });
+        return Err("Source contains multiple documents".into());
     }
-    match docs.into_iter().next().map(|doc| to_json(&doc)) {
+    Ok(docs.into_iter().next())
+}
+
+fn parse_frontmatter(src: &str) -> Result<Map<String, Value>, FrontmatterError> {
+    let doc = load_yaml(src).map_err(|message| FrontmatterError::Invalid { message })?;
+    match doc.map(|doc| to_json(&doc)) {
         Some(Value::Object(map)) => Ok(map),
         _ => Err(FrontmatterError::NotMap),
     }

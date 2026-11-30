@@ -18,8 +18,8 @@ pub use create::{
     write_purpose,
 };
 pub use doc::{
-    DocKind, DocText, EditLock, INGEST_LOCK, WriteError, WriteOk, WriteRefusal, is_work_branch,
-    read_doc, sha256_hex, write_doc,
+    DocKind, DocText, EditLock, INGEST_LOCK, WriteError, WriteOk, WriteRefusal, default_branch_of,
+    is_work_branch, read_doc, sha256_hex, write_doc,
 };
 pub use file_types::{FileKind, ext_of, file_kind, is_streamed, is_text_file, mime_of};
 pub use history::{
