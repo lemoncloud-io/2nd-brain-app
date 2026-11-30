@@ -971,6 +971,7 @@ dependencies = [
  "doki-engine",
  "doki-git",
  "doki-ingest",
+ "doki-review",
  "doki-settings",
  "doki-vault",
  "doki-verify",
@@ -1063,6 +1064,24 @@ dependencies = [
  "tokio",
  "unicode-normalization",
  "yaml-rust2",
+]
+
+[[package]]
+name = "doki-review"
+version = "0.1.0"
+dependencies = [
+ "doki-git",
+ "doki-ingest",
+ "doki-vault",
+ "doki-verify",
+ "doki-wiki",
+ "regex",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "specta",
+ "tempfile",
+ "unicode-normalization",
 ]
 
 [[package]]

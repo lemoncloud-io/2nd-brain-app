@@ -14,6 +14,7 @@ use doki_cli::usage::{ClaudeCredentials, UsageReader, UsageSource};
 use doki_engine::oneshot::OneShot;
 use doki_git::Git;
 use doki_ingest::queue::QueueStore;
+use doki_review::items::ReviewItemStore;
 use doki_settings::{Language, Settings, SettingsStore, Theme};
 use doki_vault::{EditLock, VaultWatcher, WatchOpts};
 use doki_wiki::PageCache;
@@ -180,6 +181,8 @@ pub struct AppState {
     ingest_runs: Mutex<HashMap<PathBuf, Arc<IngestRun>>>,
     /// 마지막 위키화의 항목별 상태(`<앱 데이터>/ingest-queue`)
     ingest_queue: QueueStore,
+    /// 승인 탭 검토 항목(`<앱 데이터>/review-items`)
+    review_items: ReviewItemStore,
 }
 
 /// e2e 가 설치 명령을 가짜 설치기로 바꾸는 환경 변수 접두(환경을 쥔 쪽은 이미 무엇이든 실행한다)
@@ -203,6 +206,7 @@ impl AppState {
         emit: impl Fn(&str, serde_json::Value) + Send + Sync + 'static,
     ) -> Self {
         let ingest_queue = QueueStore::new(settings.dir());
+        let review_items = ReviewItemStore::new(settings.dir());
         Self {
             settings,
             settings_lock: Mutex::new(()),
@@ -222,6 +226,7 @@ impl AppState {
             activity: Activity::default(),
             ingest_runs: Mutex::default(),
             ingest_queue,
+            review_items,
         }
         .with_base_env(std::env::vars().collect())
     }
@@ -285,6 +290,10 @@ impl AppState {
 
     pub fn ingest_queue(&self) -> &QueueStore {
         &self.ingest_queue
+    }
+
+    pub fn review_items(&self) -> &ReviewItemStore {
+        &self.review_items
     }
 
     /// 보관함을 쓰는 일을 시작한다 — 같은 보관함에서 다른 일이 돌면 그 일

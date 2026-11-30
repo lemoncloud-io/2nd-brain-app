@@ -76,6 +76,23 @@ export const commands = {
 	ingestCancel: (options?: InvokeOptions) => __TAURI_INVOKE<void>("ingest_cancel", undefined, options),
 	/**  마지막 위키화의 항목별 상태 — 진행 중 죽으면 pending/processing 이 남는다 */
 	ingestQueue: (options?: InvokeOptions) => __TAURI_INVOKE<QueuedIngestItem[]>("ingest_queue", undefined, options),
+	/**  승인 목록 — 작업 브랜치가 아니면 `idle`(빈 상태) */
+	reviewList: (options?: InvokeOptions) => __TAURI_INVOKE<ListOutcome_Serialize>("review_list", undefined, options),
+	/**
+	 *  거절할 페이지 경로를 받는다. 나머지는 승인이다. 확정은 git 을 여러 번 바꾼다 — 보관함 활동 칸을 잡아
+	 *  위키화·편집 저장·노트 쓰기와 겹치지 않게 한다
+	 */
+	reviewFinalize: (rejected: string[], options?: InvokeOptions) => __TAURI_INVOKE<FinalizeOutcome>("review_finalize", { rejected }, options),
+	/**  방금 병합한 작업 브랜치를 승인 대기로 되돌린다 — 병합 뒤 기본 브랜치에 커밋이 쌓였으면 거절 */
+	reviewUndoMerge: (branch: string, options?: InvokeOptions) => __TAURI_INVOKE<UndoOutcome>("review_undo_merge", { branch }, options),
+	/**  검토 항목 — 무시하지 않은 것, 들어온 순. 보관함이 없으면 빈 목록 */
+	reviewItemsList: (options?: InvokeOptions) => __TAURI_INVOKE<ReviewItem_Serialize[]>("review_items_list", undefined, options),
+	/**  무시 — 보관함별로 저장돼 다시 켜도, 같은 발견이 다시 들어와도 유지된다 */
+	reviewItemsDismiss: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<boolean>("review_items_dismiss", { id }, options),
+	/**  무시한 검토 항목 — 되돌리기 목록에 쓴다 */
+	reviewItemsListDismissed: (options?: InvokeOptions) => __TAURI_INVOKE<ReviewItem_Serialize[]>("review_items_list_dismissed", undefined, options),
+	/**  무시를 취소한다 */
+	reviewItemsRestore: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<boolean>("review_items_restore", { id }, options),
 };
 
 /* Types */
@@ -345,8 +362,18 @@ export type FailReason =
 /**  codex 가 JSON 이 아닌 줄을 냈다 — `detail` 은 영어 원문과 그 줄 앞부분(화면은 한 문장 + 접은 원문) */
 "unreadable";
 
+/**  확정 결과 — 팀에 보내기(PR·올리기)는 동기화 슬라이스가 얹는다 */
+export type FinalizeOutcome = 
+/**  rejected = 거절한 페이지의 slug */
+{ status: "merged"; branch: string; rejected: string[] } | 
+/**  병합 전 검증이 막았다 — 결함 원문(영어) */
+{ status: "verify-failed"; defects: string[] } | { status: "failed"; reason: ReviewFailure };
+
 /**  맨 위 속성 블록이 왜 안 읽혔나 — 문구는 화면이 사전으로(이름: 값 모양 아님) 또는 YAML 원문 오류 */
 export type FrontmatterError = { kind: "not-map" } | { kind: "invalid"; message: string };
+
+/**  어느 단계의 git 조작이 멈췄나 — 화면은 "위키에 넣지 못했어요"·"도로 빼지 못했어요" */
+export type GitStep = "apply" | "unapply";
 
 /**  그래프 입력 한 줄 — 경로·이름·속성·링크 */
 export type GraphPageInput = GraphPageInput_Serialize | GraphPageInput_Deserialize;
@@ -444,6 +471,12 @@ export type LintReport = {
 	verify: VerifyOutcome,
 };
 
+export type ListOutcome = ListOutcome_Serialize | ListOutcome_Deserialize;
+
+export type ListOutcome_Deserialize = { status: "ready"; listing: ReviewListing_Deserialize } | { status: "failed"; reason: ReviewFailure };
+
+export type ListOutcome_Serialize = { status: "ready"; listing: ReviewListing_Serialize } | { status: "failed"; reason: ReviewFailure };
+
 export type Mention = {
 	rel: string,
 	title: string,
@@ -457,6 +490,8 @@ export type Mention = {
 export type MissingKind = "not-installed" | 
 /**  파일은 있는데 띄우지 못했다(권한 등) — 미설치로 뭉개면 다시 설치해도 안 풀린다 */
 "spawn-failed";
+
+export type PageStatus = "added" | "modified";
 
 /**  앱이 알리는 단계(엔진이 아니라 앱이 낸다) — 이름은 렌더러 사전이 만든다 */
 export type Phase = 
@@ -491,6 +526,112 @@ export type QueuedIngestItem = {
 	attempts: number,
 	/**  epoch ms */
 	updatedAt: number | null,
+};
+
+/**  페이지가 아닌 변경(INDEX·topics·raw·run-log 등). status 는 git name-status 머리글자, from 은 R/C 의 원래 경로 */
+export type ReviewChange = ReviewChange_Serialize | ReviewChange_Deserialize;
+
+/**  페이지가 아닌 변경(INDEX·topics·raw·run-log 등). status 는 git name-status 머리글자, from 은 R/C 의 원래 경로 */
+export type ReviewChange_Deserialize = {
+	path: string,
+	status: string,
+	from?: string | null,
+};
+
+/**  페이지가 아닌 변경(INDEX·topics·raw·run-log 등). status 는 git name-status 머리글자, from 은 R/C 의 원래 경로 */
+export type ReviewChange_Serialize = {
+	path: string,
+	status: string,
+	from?: string,
+};
+
+/**  승인·되돌리기가 안 된 이유 — 문장은 렌더러 사전이 만든다 */
+export type ReviewFailure = 
+/**  열린 보관함이 없다 */
+{ kind: "no-vault" } | 
+/**  자료 보관함으로 쓰는 일반 폴더 — 읽기만 한다 */
+{ kind: "read-only-folder" } | 
+/**  번들 git 이 없다(설치본이 깨졌다) */
+{ kind: "git-missing" } | 
+/**  같은 보관함에서 다른 일이 돈다 */
+{ kind: "busy"; holder: EditLock } | 
+/**  main/master 가 없다 */
+{ kind: "no-default-branch" } | 
+/**  위키화 결과가 없다(작업 브랜치가 아니다) — 오류가 아니라 빈 상태 */
+{ kind: "idle" } | 
+/**  raw/·archive/ 를 고치거나 지웠다 — `<머리글자> [<원래 경로> → ]<경로>` */
+{ kind: "raw-changed"; changes: string[] } | 
+/**  승인 목록에 없는 경로를 거절하려 했다 */
+{ kind: "unknown-reject"; paths: string[] } | 
+/**  검증을 돌릴 수 없다(보관함 루트가 아니다) — 있어야 하는 폴더 */
+{ kind: "verify-unavailable"; expected: string[] } | 
+/**  git 조작이 예외로 멈췄다 — detail 은 원문 */
+{ kind: "git"; step: GitStep; detail: string } | 
+/**  위키화 작업 브랜치 이름이 아니다 */
+{ kind: "not-draft" } | 
+/**  기본 브랜치 위에 있지 않다 — 이미 되돌렸거나 다른 위키화가 시작됐다 */
+{ kind: "no-draft-to-undo" } | 
+/**  병합 뒤 기본 브랜치가 또 바뀌었다 */
+{ kind: "undo-moved" } | 
+/**  커밋 안 한 변경이 있다 */
+{ kind: "unsaved-vault" } | 
+/**  팀 저장소가 이미 그 병합을 담고 있다 */
+{ kind: "undo-pushed" };
+
+/**  승인 탭 검토 항목 — AI 점검 발견·확정 검증 결함 */
+export type ReviewItem = ReviewItem_Serialize | ReviewItem_Deserialize;
+
+export type ReviewItemSource = "ai-lint" | "verify";
+
+/**  승인 탭 검토 항목 — AI 점검 발견·확정 검증 결함 */
+export type ReviewItem_Deserialize = {
+	/**  source·kind·rel·title 해시 — 같은 발견은 같은 id 라 무시 상태가 유지된다 */
+	id: string,
+	source: ReviewItemSource,
+	kind: string,
+	title: string,
+	detail: string,
+	rel?: string | null,
+	/**  들어온 시각(ms) */
+	createdAt: number | null,
+	dismissed: boolean,
+};
+
+/**  승인 탭 검토 항목 — AI 점검 발견·확정 검증 결함 */
+export type ReviewItem_Serialize = {
+	/**  source·kind·rel·title 해시 — 같은 발견은 같은 id 라 무시 상태가 유지된다 */
+	id: string,
+	source: ReviewItemSource,
+	kind: string,
+	title: string,
+	detail: string,
+	rel: string | null,
+	/**  들어온 시각(ms) */
+	createdAt: number | null,
+	dismissed: boolean,
+};
+
+export type ReviewListing = ReviewListing_Serialize | ReviewListing_Deserialize;
+
+export type ReviewListing_Deserialize = {
+	branch: string,
+	defaultBranch: string,
+	pages: ReviewPage[],
+	others: ReviewChange_Deserialize[],
+};
+
+export type ReviewListing_Serialize = {
+	branch: string,
+	defaultBranch: string,
+	pages: ReviewPage[],
+	others: ReviewChange_Serialize[],
+};
+
+/**  승인 목록의 페이지 — 이번 실행이 더했거나 고친 위키 문서 */
+export type ReviewPage = {
+	path: string,
+	slug: string,
+	status: PageStatus,
 };
 
 export type SavedDoc = {
@@ -571,6 +712,8 @@ export type UiPrefs_Serialize = {
 	showFileExtensions: boolean,
 	showChatMeters: boolean,
 };
+
+export type UndoOutcome = { status: "undone"; branch: string } | { status: "failed"; reason: ReviewFailure };
 
 /**  문서 목록 한 줄 — 본문은 빼고 목록에 필요한 것만(IPC 로 보관함 전체 본문이 건너가지 않게) */
 export type VaultDocEntry = {

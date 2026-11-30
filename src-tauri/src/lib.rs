@@ -110,6 +110,13 @@ pub fn specta_builder<R: Runtime>() -> Builder<R> {
             commands::ingest::ingest_start,
             commands::ingest::ingest_cancel,
             commands::ingest::ingest_queue,
+            commands::review::review_list,
+            commands::review::review_finalize,
+            commands::review::review_undo_merge,
+            commands::review::review_items_list,
+            commands::review::review_items_dismiss,
+            commands::review::review_items_list_dismissed,
+            commands::review::review_items_restore,
         ])
         // 명령 오류는 reject 로 온다(Throw) — 렌더러가 code 를 읽게 모양만 내보낸다
         .typ::<CommandError>()

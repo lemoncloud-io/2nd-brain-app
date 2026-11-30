@@ -14,7 +14,7 @@ import { subscribe } from './core'
 import { toEngineEvent } from './engine'
 import { vaultErrorText } from './vault'
 
-const busyText = (holder: EditLock): string => {
+export const busyText = (holder: EditLock): string => {
   const t = getT().vaultMain
   if (holder === 'ingest') return t.busyIngest
   if (holder === 'finalize') return t.busyFinalize
