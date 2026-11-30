@@ -84,6 +84,22 @@ export const vaultErrorText = (error: unknown): string => {
       return `${t.wikiMain.graphFailed}${DETAIL_MARK}${error.detail}`
     case 'mentions-failed':
       return `${t.wikiMain.mentionsFailed}${DETAIL_MARK}${error.detail}`
+    case 'cli-not-installed':
+      return t.engineMain.cli.notInstalled(error.detail)
+    case 'cli-spawn-failed': {
+      // 첫 줄은 엔진 이름, 나머지는 원문(후보 경로: 오류)
+      const at = error.detail.indexOf('\n')
+      return at < 0
+        ? t.engineMain.cli.spawnFailed(error.detail, '')
+        : t.engineMain.cli.spawnFailed(error.detail.slice(0, at), error.detail.slice(at + 1))
+    }
+    case 'login-needed':
+      return t.engineMain.loginNeeded(error.detail)
+    case 'login-failed':
+      return `${t.engineMain.unknownError}${DETAIL_MARK}${error.detail}`
+    // 옛 판처럼 CLI 원문 그대로 — 무엇이 막혔는지는 CLI 가 가장 잘 안다
+    case 'logout-failed':
+      return error.detail
   }
 }
 

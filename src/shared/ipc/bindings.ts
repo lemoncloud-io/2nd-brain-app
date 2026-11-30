@@ -57,9 +57,44 @@ export const commands = {
 	/**  다른 문서가 이 문서 이름을 링크 없이 적은 줄 — 문서를 못 읽으면 빈 목록 */
 	wikiUnlinkedMentions: (rel: string, options?: InvokeOptions) => __TAURI_INVOKE<Mention[]>("wiki_unlinked_mentions", { rel }, options),
 	wikiLint: (options?: InvokeOptions) => __TAURI_INVOKE<LintReport>("wiki_lint", undefined, options),
+	/**  설정에서 고른 엔진 CLI 의 설치·로그인 상태 — 탭 게이트가 쓴다 */
+	engineGetStatus: (options?: InvokeOptions) => __TAURI_INVOKE<EngineStatus_Serialize>("engine_get_status", undefined, options),
+	engineGetSettings: (options?: InvokeOptions) => __TAURI_INVOKE<EngineSettings_Serialize>("engine_get_settings", undefined, options),
+	/**  정규화해 저장하고 저장된 값을 돌려준다 — 쓸 수 없는 모델 이름은 빠진다 */
+	engineSetSettings: (settings: EngineSettingsInput_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<EngineSettings_Serialize>("engine_set_settings", { settings }, options),
+	/**  고른 엔진의 브라우저 로그인을 띄운다 — 끝났는지는 화면이 상태를 다시 물어 안다 */
+	engineStartLogin: (options?: InvokeOptions) => __TAURI_INVOKE<null>("engine_start_login", undefined, options),
+	/**  고른 엔진의 CLI 를 설치한다 — 끝날 때까지 기다린다. 진행 줄은 `engine:install-event` */
+	engineInstall: (options?: InvokeOptions) => __TAURI_INVOKE<InstallResult_Serialize>("engine_install", undefined, options),
+	/**  이 컴퓨터에서 로그인만 끊는다 — 보관함·위키는 건드리지 않는다. 끝난 상태를 그대로 돌려준다 */
+	engineLogout: (options?: InvokeOptions) => __TAURI_INVOKE<EngineStatus_Serialize>("engine_logout", undefined, options),
+	/**  계정의 남은 여유 — 나가는 것은 비율과 리셋 시각뿐이다(토큰은 이 선을 넘지 않는다) */
+	usageGetAccount: (fresh: boolean | null, options?: InvokeOptions) => __TAURI_INVOKE<AccountUsage_Serialize>("usage_get_account", { fresh }, options),
 };
 
 /* Types */
+export type AccountUsage = AccountUsage_Serialize | AccountUsage_Deserialize;
+
+export type AccountUsage_Deserialize = {
+	/**  5시간 창에서 쓴 비율(0~100) */
+	fiveHour?: number | null,
+	/**  7일 창에서 쓴 비율(0~100) */
+	sevenDay?: number | null,
+	fiveHourResetsAt?: string | null,
+	sevenDayResetsAt?: string | null,
+	scoped: ScopedUsage[],
+};
+
+export type AccountUsage_Serialize = {
+	/**  5시간 창에서 쓴 비율(0~100) */
+	fiveHour: number | null,
+	/**  7일 창에서 쓴 비율(0~100) */
+	sevenDay: number | null,
+	fiveHourResetsAt: string | null,
+	sevenDayResetsAt: string | null,
+	scoped: ScopedUsage[],
+};
+
 /**  보관함으로 쓰기 전 미리보기 — 뼈대 중 더할 이름·그 사람 것이라 둘 이름·대기함에 들어갈 노트 수 */
 export type AdoptPreview = {
 	add: string[],
@@ -81,6 +116,34 @@ export type AppInfo = {
 	electronVersion: string,
 };
 
+/**
+ *  로그인 상태. `unknown` 은 "물어봤지만 대답을 못 알아들었다" — 미로그인과 구별해야 한다
+ *  (합치면 통하지 않는 로그인 버튼만 보이는 막다른 길이 된다)
+ */
+export type AuthState = AuthState_Serialize | AuthState_Deserialize;
+
+/**
+ *  로그인 상태. `unknown` 은 "물어봤지만 대답을 못 알아들었다" — 미로그인과 구별해야 한다
+ *  (합치면 통하지 않는 로그인 버튼만 보이는 막다른 길이 된다)
+ */
+export type AuthState_Deserialize = {
+	loggedIn: boolean,
+	email?: string | null,
+	authMethod?: string | null,
+	unknown: boolean,
+};
+
+/**
+ *  로그인 상태. `unknown` 은 "물어봤지만 대답을 못 알아들었다" — 미로그인과 구별해야 한다
+ *  (합치면 통하지 않는 로그인 버튼만 보이는 막다른 길이 된다)
+ */
+export type AuthState_Serialize = {
+	loggedIn: boolean,
+	email: string | null,
+	authMethod: string | null,
+	unknown: boolean,
+};
+
 /**  첫 페인트 전에 렌더러가 읽는 값 — `window.__DOKI_BOOT__` */
 export type BootState = {
 	theme: Theme,
@@ -91,6 +154,11 @@ export type BootState = {
 	 */
 	vaultOrigin: string,
 };
+
+/**  찾은 CLI, 또는 못 찾은 사유 */
+export type CliInfo = ({ path: string; version: string }) & { detail?: never; kind?: never; label?: never; missing?: never } | ({ missing: boolean; kind: MissingKind; label: string; 
+/**  SpawnFailed 의 원문(후보 경로: 오류) */
+detail: string }) & { path?: never; version?: never };
 
 export type CommandError = {
 	code: ErrorCode,
@@ -127,6 +195,99 @@ export type DocVersionKind = "ai" | "me" | "person" | "app";
 /**  보관함을 쓰는 활동 — 그동안 편집 저장을 받지 않는다(`vaultActivity.editLock`) */
 export type EditLock = "ingest" | "finalize" | "note";
 
+/**  엔진 진행 이벤트 — Electron 판 `EngineEvent` 와 같은 태그. 실패는 문구 대신 [`FailReason`] 으로 낸다(`fail`) */
+export type EngineEvent = EngineEvent_Serialize | EngineEvent_Deserialize;
+
+/**  엔진 진행 이벤트 — Electron 판 `EngineEvent` 와 같은 태그. 실패는 문구 대신 [`FailReason`] 으로 낸다(`fail`) */
+export type EngineEvent_Deserialize = { type: "session"; id: string } | { type: "usage"; usage: EngineUsage_Deserialize } | 
+/**  앞부분이 요약으로 바뀌었다 */
+{ type: "compacted" } | { type: "text"; text: string } | { type: "thinking"; text: string } | 
+/**  엔진이 파일을 쓰거나 고쳤다 */
+{ type: "file-change"; path: string } | { type: "tool"; name: string; target: string } | 
+/**  엔진이 도구를 써도 되는지 묻는다 — `ClaudeControl::respond(id, …)` 로 답할 때까지 CLI 가 기다린다 */
+{ type: "permission"; id: string; tool: string; target: string } | { type: "error"; message: string } | { type: "fail"; reason: FailReason; detail: string } | { type: "done"; ok: boolean; canceled: boolean };
+
+/**  엔진 진행 이벤트 — Electron 판 `EngineEvent` 와 같은 태그. 실패는 문구 대신 [`FailReason`] 으로 낸다(`fail`) */
+export type EngineEvent_Serialize = { type: "session"; id: string } | { type: "usage"; usage: EngineUsage_Serialize } | 
+/**  앞부분이 요약으로 바뀌었다 */
+{ type: "compacted" } | { type: "text"; text: string } | { type: "thinking"; text: string } | 
+/**  엔진이 파일을 쓰거나 고쳤다 */
+{ type: "file-change"; path: string } | { type: "tool"; name: string; target: string } | 
+/**  엔진이 도구를 써도 되는지 묻는다 — `ClaudeControl::respond(id, …)` 로 답할 때까지 CLI 가 기다린다 */
+{ type: "permission"; id: string; tool: string; target: string } | { type: "error"; message: string } | { type: "fail"; reason: FailReason; detail: string } | { type: "done"; ok: boolean; canceled: boolean };
+
+export type EngineKind = "claude" | "codex";
+
+/**  엔진 설정 — 어떤 CLI 로 돌고 어떤 모델 하나를 쓸지. 모델이 없으면 CLI 기본, 초안 모델이 없으면 위 모델과 같다 */
+export type EngineSettings = EngineSettings_Serialize | EngineSettings_Deserialize;
+
+/**  렌더러가 보낸 엔진 설정 — 믿지 않고 [`normalize_engine_settings`] 로 정리한다 */
+export type EngineSettingsInput = EngineSettingsInput_Serialize | EngineSettingsInput_Deserialize;
+
+/**  렌더러가 보낸 엔진 설정 — 믿지 않고 [`normalize_engine_settings`] 로 정리한다 */
+export type EngineSettingsInput_Deserialize = {
+	engine?: string | null,
+	model?: string | null,
+	draftModel?: string | null,
+};
+
+/**  렌더러가 보낸 엔진 설정 — 믿지 않고 [`normalize_engine_settings`] 로 정리한다 */
+export type EngineSettingsInput_Serialize = {
+	engine: string | null,
+	model: string | null,
+	draftModel: string | null,
+};
+
+/**  엔진 설정 — 어떤 CLI 로 돌고 어떤 모델 하나를 쓸지. 모델이 없으면 CLI 기본, 초안 모델이 없으면 위 모델과 같다 */
+export type EngineSettings_Deserialize = {
+	engine: EngineKind,
+	model?: string | null,
+	draftModel?: string | null,
+};
+
+/**  엔진 설정 — 어떤 CLI 로 돌고 어떤 모델 하나를 쓸지. 모델이 없으면 CLI 기본, 초안 모델이 없으면 위 모델과 같다 */
+export type EngineSettings_Serialize = {
+	engine: EngineKind,
+	model: string | null,
+	draftModel: string | null,
+};
+
+/**  설정에서 고른 엔진 CLI 의 설치·로그인 상태 */
+export type EngineStatus = EngineStatus_Serialize | EngineStatus_Deserialize;
+
+/**  설정에서 고른 엔진 CLI 의 설치·로그인 상태 */
+export type EngineStatus_Deserialize = {
+	engine: EngineKind,
+	cli: CliInfo,
+	auth: AuthState_Deserialize,
+};
+
+/**  설정에서 고른 엔진 CLI 의 설치·로그인 상태 */
+export type EngineStatus_Serialize = {
+	engine: EngineKind,
+	cli: CliInfo,
+	auth: AuthState_Serialize,
+};
+
+/**  엔진이 스스로 알리는 형편 — 어떤 모델로 돌고 대화가 얼마나 찼나. 모르는 값은 꾸며내지 않고 None */
+export type EngineUsage = EngineUsage_Serialize | EngineUsage_Deserialize;
+
+/**  엔진이 스스로 알리는 형편 — 어떤 모델로 돌고 대화가 얼마나 찼나. 모르는 값은 꾸며내지 않고 None */
+export type EngineUsage_Deserialize = {
+	/**  실제로 돈 모델 이름 — 설정에서 고른 별명이 아니라 CLI 가 해석한 값 */
+	model?: string | null,
+	/**  이번 턴이 쓴 컨텍스트 비율(0~100). 창 크기를 모르면 None */
+	contextPercent?: number | null,
+};
+
+/**  엔진이 스스로 알리는 형편 — 어떤 모델로 돌고 대화가 얼마나 찼나. 모르는 값은 꾸며내지 않고 None */
+export type EngineUsage_Serialize = {
+	/**  실제로 돈 모델 이름 — 설정에서 고른 별명이 아니라 CLI 가 해석한 값 */
+	model: string | null,
+	/**  이번 턴이 쓴 컨텍스트 비율(0~100). 창 크기를 모르면 None */
+	contextPercent: number | null,
+};
+
 export type ErrorCode = 
 /**  settings.json 을 쓰지 못했다(디스크 가득·권한) — 읽지 못해 덮어쓰기를 멈춘 경우도 여기다 */
 "settings-write" | 
@@ -147,7 +308,30 @@ export type ErrorCode =
 /**  그 문서의 기록에 없는 버전 */
 "version-missing" | "version-failed" | 
 /**  위키 목록·문서 목록·태그·검색이 보관함 파일을 읽지 못했다(권한) — detail 에 원문 */
-"list-failed" | "docs-failed" | "tags-failed" | "search-failed" | "graph-failed" | "mentions-failed";
+"list-failed" | "docs-failed" | "tags-failed" | "search-failed" | "graph-failed" | "mentions-failed" | 
+/**  엔진 CLI 가 이 컴퓨터에 없다 — detail 은 엔진 이름(Claude·Codex) */
+"cli-not-installed" | 
+/**  엔진 CLI 파일은 있는데 띄우지 못했다 — detail 첫 줄은 엔진 이름, 다음 줄은 원문 */
+"cli-spawn-failed" | 
+/**  엔진에 로그인돼 있지 않다 — detail 은 엔진 이름 */
+"login-needed" | 
+/**  로그인 창을 띄우지 못했다 — detail 에 원문 */
+"login-failed" | 
+/**  로그아웃이 실패했다 — detail 에 원문 */
+"logout-failed";
+
+/**  앱(엔진 실행부)이 내는 실패 — 문구는 렌더러 사전이 만든다(Rust 는 화면 말을 갖지 않는다) */
+export type FailReason = 
+/**  CLI 가 실패했다 — `detail` 은 CLI 원문(화면은 종류를 가려 한 문장 + 접은 원문) */
+"engine" | 
+/**  같은 보관함에서 위키화가 이미 돈다 */
+"ingest-running" | 
+/**  끝나지 않아 잘랐다 */
+"timed-out" | 
+/**  결과 줄 없이 끝났다 — `detail` 은 영어 원문 */
+"not-finished" | 
+/**  읽을 수 없는 줄을 건너뛰었다 — `detail` 은 그 줄 앞부분 */
+"line-skipped";
 
 /**  맨 위 속성 블록이 왜 안 읽혔나 — 문구는 화면이 사전으로(이름: 값 모양 아님) 또는 YAML 원문 오류 */
 export type FrontmatterError = { kind: "not-map" } | { kind: "invalid"; message: string };
@@ -173,6 +357,30 @@ export type GraphPageInput_Serialize = {
 	links: WikiLink_Serialize[],
 };
 
+export type InstallFailure = 
+/**  설치기가 실패로 끝났거나 설치 기록을 남길 수 없어 돌리지 않음 */
+"exit" | "timeout" | 
+/**  설치기는 성공했는데 앱이 CLI 를 못 찾음 */
+"not-found" | 
+/**  앱이 꺼지며 끊김 */
+"cancelled";
+
+export type InstallResult = InstallResult_Serialize | InstallResult_Deserialize;
+
+export type InstallResult_Deserialize = {
+	ok: boolean,
+	version?: string | null,
+	reason?: InstallFailure | null,
+	detail: string,
+};
+
+export type InstallResult_Serialize = {
+	ok: boolean,
+	version: string | null,
+	reason: InstallFailure | null,
+	detail: string,
+};
+
 export type Language = "ko" | "en";
 
 export type LintFinding = { kind: "orphan"; rel: string } | { kind: "broken-link"; rel: string; line: number; target: string } | { kind: "no-outlinks"; rel: string };
@@ -192,12 +400,23 @@ export type Mention = {
 	snippet: string,
 };
 
+/**  왜 CLI 를 못 쓰나 — 문구는 렌더러 사전(`engineMain.cli.notInstalled`·`spawnFailed`) */
+export type MissingKind = "not-installed" | 
+/**  파일은 있는데 띄우지 못했다(권한 등) — 미설치로 뭉개면 다시 설치해도 안 풀린다 */
+"spawn-failed";
+
 /**  Node 의 `process.platform` 값 — 렌더러 `AppInfo.platform` 과 같은 이름 */
 export type Platform = "darwin" | "win32" | "linux";
 
 export type SavedDoc = {
 	/**  저장한 글의 sha256 — 편집기의 다음 저장 기준 */
 	hash: string,
+};
+
+/**  모델별 주간 한도 — 이름은 응답이 주는 표시 이름 그대로 */
+export type ScopedUsage = {
+	name: string,
+	percent: number,
 };
 
 export type SearchHit = {

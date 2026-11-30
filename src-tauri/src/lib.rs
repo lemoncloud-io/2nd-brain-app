@@ -4,6 +4,7 @@
 //! ui-hangul-ignore: 주석
 
 pub mod commands;
+pub mod engine;
 pub mod error;
 pub mod nav;
 pub mod state;
@@ -21,6 +22,8 @@ pub mod events {
     pub const LANGUAGE_CHANGED: &str = "app:language-changed";
     /// 보관함 파일 변경(볼트 상대경로 묶음, 빈 묶음은 "전부 다시 보라")
     pub const WIKI_CHANGED: &str = "wiki:changed";
+    /// 엔진 CLI 설치기가 내는 최근 출력 한 줄
+    pub const INSTALL_EVENT: &str = "engine:install-event";
 }
 
 /// 번들 git 폴더를 바꾸는 환경 변수 — 개발·시험용
@@ -93,10 +96,19 @@ pub fn specta_builder<R: Runtime>() -> Builder<R> {
             commands::wiki::wiki_list_graph_pages,
             commands::wiki::wiki_unlinked_mentions,
             commands::wiki::wiki_lint,
+            commands::engine::engine_get_status,
+            commands::engine::engine_get_settings,
+            commands::engine::engine_set_settings,
+            commands::engine::engine_start_login,
+            commands::engine::engine_install,
+            commands::engine::engine_logout,
+            commands::engine::usage_get_account,
         ])
         // 명령 오류는 reject 로 온다(Throw) — 렌더러가 code 를 읽게 모양만 내보낸다
         .typ::<CommandError>()
         .typ::<state::BootState>()
+        // 원샷·채팅 진행 이벤트 — 어댑터가 실패 종류를 사전 문구로 바꾼다(엔진을 쓰는 슬라이스가 채널로 싣는다)
+        .typ::<doki_engine::EngineEvent>()
 }
 
 /// 커밋된 바인딩 파일 자리
@@ -293,6 +305,12 @@ pub fn app_builder() -> tauri::Builder<tauri::Wry> {
 
 pub fn run() {
     app_builder()
-        .run(tauri::generate_context!())
-        .expect("failed to run the Doki app");
+        .build(tauri::generate_context!())
+        .expect("failed to build the Doki app")
+        .run(|app, event| {
+            // 설치기를 남겨 두면 주인 없는 curl·powershell 이 계속 돈다
+            if let tauri::RunEvent::Exit = event {
+                app.state::<AppState>().installer().cancel_all();
+            }
+        });
 }

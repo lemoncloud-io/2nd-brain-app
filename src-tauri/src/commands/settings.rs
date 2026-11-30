@@ -4,24 +4,16 @@
 use doki_settings::{Language, Settings, Theme, UiPrefs};
 use tauri::State;
 
-use crate::error::{CommandError, ErrorCode};
+use crate::error::CommandError;
 use crate::events;
 use crate::state::AppState;
 
-/// 읽기도 같은 잠금 아래 — 저장의 바꿔 넣기(rename)와 겹쳐 Windows 에서 공유 위반을 받지 않게
 fn read(state: &AppState) -> Settings {
-    let _guard = state.settings_lock();
-    state.settings().load()
+    state.load_settings()
 }
 
 fn update<T>(state: &AppState, change: impl FnOnce(&mut Settings) -> T) -> Result<T, CommandError> {
-    let _guard = state.settings_lock();
-    state.settings().update(change).map_err(|err| {
-        CommandError::new(
-            ErrorCode::SettingsWrite,
-            format!("{}: {err}", state.settings().file().display()),
-        )
-    })
+    state.update_settings(change)
 }
 
 #[tauri::command]

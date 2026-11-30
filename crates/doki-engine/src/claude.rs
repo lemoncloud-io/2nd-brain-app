@@ -17,6 +17,7 @@ use tokio::process::{Child, ChildStdin, Command};
 use tokio::sync::{mpsc, oneshot};
 use tokio::task::JoinHandle;
 
+use crate::process::kill_tree;
 use crate::protocol::{
     ControlResponseBody, Incoming, IncomingRequest, Outgoing, OutgoingRequest, PermissionResult,
     STREAM_ARGS, UserMessage, tool_target,
@@ -336,22 +337,6 @@ impl Drop for ClaudeControl {
             });
         }
     }
-}
-
-#[cfg(unix)]
-fn kill_tree(pid: Option<u32>) {
-    use nix::sys::signal::{Signal, killpg};
-    use nix::unistd::Pid;
-    let Some(pid) = pid.and_then(|p| i32::try_from(p).ok()) else {
-        return;
-    };
-    // 이미 다 끝난 그룹이면 ESRCH — 할 일이 없다
-    let _ = killpg(Pid::from_raw(pid), Signal::SIGKILL);
-}
-
-#[cfg(not(unix))]
-fn kill_tree(_pid: Option<u32>) {
-    // Windows 손주 정리(Job Object)는 s15 채팅 세션에서 — 여기선 kill_on_drop·start_kill 이 CLI 자신을 죽인다
 }
 
 async fn keep_stderr(shared: Arc<Shared>, stderr: impl AsyncRead + Unpin) {

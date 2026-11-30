@@ -5,14 +5,18 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
+use doki_cli::EngineKind;
+use doki_cli::install::Installer;
+use doki_cli::resolve::Env;
+use doki_cli::usage::{ClaudeCredentials, UsageReader, UsageSource};
 use doki_git::Git;
-use doki_settings::{Language, SettingsStore, Theme};
+use doki_settings::{Language, Settings, SettingsStore, Theme};
 use doki_vault::{VaultWatcher, WatchOpts};
 use doki_wiki::PageCache;
 use serde::Serialize;
 use specta::Type;
 
-type Emit = Arc<dyn Fn(&str, serde_json::Value) + Send + Sync>;
+pub type Emit = Arc<dyn Fn(&str, serde_json::Value) + Send + Sync>;
 type PickFolder = Box<dyn Fn() -> Option<PathBuf> + Send + Sync>;
 
 /// Node 의 `process.platform` 값 — 렌더러 `AppInfo.platform` 과 같은 이름
@@ -103,6 +107,28 @@ pub struct AppState {
     vault_parent: Option<PathBuf>,
     /// 문서 파싱 캐시 — 위키 목록·문서 목록·태그·검색이 같이 쓴다(바뀌지 않은 파일은 다시 읽지 않는다)
     pages: PageCache,
+    /// 엔진 CLI 가 받는 환경의 바탕 — 앱은 띄울 때의 환경, 테스트는 정해 둔 PATH·HOME
+    base_env: Env,
+    /// 엔진 CLI 설치 — 엔진마다 하나, 앱이 꺼질 때 끊는다
+    installer: Installer,
+    /// 테스트·e2e 주입구(`DOKI_INSTALL_CMD_<ENGINE>`) — 없으면 정본 표의 설치 명령
+    install_commands: Vec<(EngineKind, String)>,
+    /// 계정 사용량 — 캐시와 겹친 요청 합치기가 이 안에 있다
+    usage: UsageReader,
+}
+
+/// e2e 가 설치 명령을 가짜 설치기로 바꾸는 환경 변수 접두(환경을 쥔 쪽은 이미 무엇이든 실행한다)
+pub const INSTALL_CMD_ENV: &str = "DOKI_INSTALL_CMD_";
+
+/// 사용자 PC 의 Claude Code 자격증명 자리 — `CLAUDE_CONFIG_DIR` 또는 홈의 `.claude`
+fn claude_credentials(env: &Env) -> ClaudeCredentials {
+    let home = env.get("HOME").or_else(|| env.get("USERPROFILE"));
+    ClaudeCredentials {
+        config_dir: env
+            .get("CLAUDE_CONFIG_DIR")
+            .map(PathBuf::from)
+            .or_else(|| home.map(|h| PathBuf::from(h).join(".claude"))),
+    }
 }
 
 impl AppState {
@@ -123,7 +149,104 @@ impl AppState {
             skeleton: None,
             vault_parent: None,
             pages: PageCache::default(),
+            base_env: Env::new(),
+            installer: Installer::new(),
+            install_commands: Vec::new(),
+            usage: UsageReader::new(Arc::new(claude_credentials(&Env::new()))),
         }
+        .with_base_env(std::env::vars().collect())
+    }
+
+    /// 엔진 CLI 환경의 바탕과 그 안의 설치 명령 주입구·자격증명 자리를 함께 정한다
+    pub fn with_base_env(mut self, env: Env) -> Self {
+        self.install_commands = [EngineKind::Claude, EngineKind::Codex]
+            .into_iter()
+            .filter_map(|engine| {
+                let key = format!("{INSTALL_CMD_ENV}{}", engine.name().to_uppercase());
+                env.get(&key)
+                    .filter(|v| !v.is_empty())
+                    .map(|v| (engine, v.clone()))
+            })
+            .collect();
+        self.usage = UsageReader::new(Arc::new(claude_credentials(&env)));
+        self.base_env = env;
+        self
+    }
+
+    pub fn with_usage_source(mut self, source: Arc<dyn UsageSource>) -> Self {
+        self.usage = UsageReader::new(source);
+        self
+    }
+
+    pub fn installer(&self) -> &Installer {
+        &self.installer
+    }
+
+    pub fn usage(&self) -> &UsageReader {
+        &self.usage
+    }
+
+    pub fn install_command(&self, engine: EngineKind) -> Option<(String, Vec<String>)> {
+        self.install_commands
+            .iter()
+            .find(|(e, _)| *e == engine)
+            .map(|(_, file)| (file.clone(), Vec::new()))
+    }
+
+    pub fn emitter(&self) -> Emit {
+        Arc::clone(&self.emit)
+    }
+
+    /// 엔진 CLI 가 받는 환경 — 앱 번들 git 을 PATH 앞에 둔다(에이전트의 `git` 호출). Windows 의 Claude Code 는
+    /// Git Bash 를 요구하므로 번들 git 에 bash 가 있으면 `CLAUDE_CODE_GIT_BASH_PATH` 로 알려 준다
+    pub fn cli_env(&self) -> Env {
+        let base: Vec<(String, String)> = self.base_env.clone().into_iter().collect();
+        let Some(git) = &self.git else {
+            return self.base_env.clone();
+        };
+        let mut env = git
+            .runtime()
+            .env(&base)
+            .unwrap_or_else(|_| self.base_env.clone());
+        if cfg!(windows) && !env.contains_key("CLAUDE_CODE_GIT_BASH_PATH") {
+            let binary = git.runtime().binary();
+            let root = binary.parent().and_then(Path::parent);
+            let bash = root.and_then(|r| {
+                [
+                    r.join("usr").join("bin").join("bash.exe"),
+                    r.join("bin").join("bash.exe"),
+                ]
+                .into_iter()
+                .find(|p| p.is_file())
+            });
+            if let Some(bash) = bash {
+                env.insert(
+                    "CLAUDE_CODE_GIT_BASH_PATH".into(),
+                    bash.to_string_lossy().into_owned(),
+                );
+            }
+        }
+        env
+    }
+
+    /// 읽기도 같은 잠금 아래 — 저장의 바꿔 넣기(rename)와 겹쳐 Windows 에서 공유 위반을 받지 않게
+    pub fn load_settings(&self) -> Settings {
+        let _guard = self.settings_lock();
+        self.settings.load()
+    }
+
+    /// 읽고-고치고-쓰기를 한 줄로. 쓰지 못하면 `settings-write`
+    pub fn update_settings<T>(
+        &self,
+        change: impl FnOnce(&mut Settings) -> T,
+    ) -> Result<T, crate::error::CommandError> {
+        let _guard = self.settings_lock();
+        self.settings.update(change).map_err(|err| {
+            crate::error::CommandError::new(
+                crate::error::ErrorCode::SettingsWrite,
+                format!("{}: {err}", self.settings.file().display()),
+            )
+        })
     }
 
     pub fn with_skeleton(mut self, skeleton: Option<PathBuf>) -> Self {

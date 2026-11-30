@@ -43,6 +43,16 @@ pub enum ErrorCode {
     SearchFailed,
     GraphFailed,
     MentionsFailed,
+    /// 엔진 CLI 가 이 컴퓨터에 없다 — detail 은 엔진 이름(Claude·Codex)
+    CliNotInstalled,
+    /// 엔진 CLI 파일은 있는데 띄우지 못했다 — detail 첫 줄은 엔진 이름, 다음 줄은 원문
+    CliSpawnFailed,
+    /// 엔진에 로그인돼 있지 않다 — detail 은 엔진 이름
+    LoginNeeded,
+    /// 로그인 창을 띄우지 못했다 — detail 에 원문
+    LoginFailed,
+    /// 로그아웃이 실패했다 — detail 에 원문
+    LogoutFailed,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]

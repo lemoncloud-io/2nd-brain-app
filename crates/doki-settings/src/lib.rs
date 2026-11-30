@@ -43,6 +43,91 @@ pub struct UiPrefs {
     pub show_chat_meters: bool,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Type)]
+#[serde(rename_all = "lowercase")]
+pub enum EngineKind {
+    Claude,
+    Codex,
+}
+
+impl EngineKind {
+    /// 실행 파일 이름
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Claude => "claude",
+            Self::Codex => "codex",
+        }
+    }
+
+    /// 사람이 읽는 이름(문구 인자)
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Claude => "Claude",
+            Self::Codex => "Codex",
+        }
+    }
+
+    /// 사용자가 실행 파일을 직접 가리키는 환경 변수
+    pub fn override_env(self) -> &'static str {
+        match self {
+            Self::Claude => "CLAUDE_CLI_PATH",
+            Self::Codex => "CODEX_CLI_PATH",
+        }
+    }
+}
+
+/// 엔진 설정 — 어떤 CLI 로 돌고 어떤 모델 하나를 쓸지. 모델이 없으면 CLI 기본, 초안 모델이 없으면 위 모델과 같다
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct EngineSettings {
+    pub engine: EngineKind,
+    pub model: Option<String>,
+    pub draft_model: Option<String>,
+}
+
+/// 렌더러가 보낸 엔진 설정 — 믿지 않고 [`normalize_engine_settings`] 로 정리한다
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct EngineSettingsInput {
+    pub engine: Option<String>,
+    pub model: Option<String>,
+    pub draft_model: Option<String>,
+}
+
+/// 모델 이름은 CLI 인자로 간다 — `-` 로 시작하면 플래그로 읽힐 수 있어 받지 않는다. 공백도 받지 않는다.
+/// 영문·숫자로 시작, 이후 영문·숫자·`.`·`_`·`:`·`-`·`[`·`]` (예: sonnet, claude-opus-5[1m], gpt-5.1-codex)
+pub fn is_valid_model_name(value: &str) -> bool {
+    let mut chars = value.chars();
+    chars.next().is_some_and(|c| c.is_ascii_alphanumeric())
+        && chars
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | ':' | '-' | '[' | ']'))
+}
+
+fn model_of(value: Option<&Value>) -> Option<String> {
+    let trimmed = value?.as_str()?.trim();
+    is_valid_model_name(trimmed).then(|| trimmed.to_string())
+}
+
+/// settings.json·렌더러 입력을 정리한다 — 모르는 엔진은 claude, 쓸 수 없는 모델은 지정 없음.
+/// 옛 설정(용도별 `models`)만 있으면 채팅 모델을 이어받는다. 초안 모델이 위 모델과 같으면 지운다(`shared/engine-settings.ts`)
+pub fn normalize_engine_settings(raw: &Value) -> EngineSettings {
+    let engine = match raw.get("engine").and_then(Value::as_str) {
+        Some("codex") => EngineKind::Codex,
+        _ => EngineKind::Claude,
+    };
+    let legacy = raw
+        .get("models")
+        .filter(|m| m.is_object())
+        .and_then(|m| m.get("chat"));
+    let model = model_of(raw.get("model")).or_else(|| model_of(legacy));
+    let draft_model = model_of(raw.get("draftModel")).filter(|d| Some(d) != model.as_ref());
+    EngineSettings {
+        engine,
+        model,
+        draft_model,
+    }
+}
+
 /// settings.json 의 내용 — 모르는 키도 그대로 둔다
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Settings(Map<String, Value>);
@@ -50,6 +135,51 @@ pub struct Settings(Map<String, Value>);
 impl Settings {
     pub fn as_map(&self) -> &Map<String, Value> {
         &self.0
+    }
+
+    pub fn engine_settings(&self) -> EngineSettings {
+        normalize_engine_settings(&Value::Object(self.0.clone()))
+    }
+
+    /// 정리해 저장하고 저장된 값을 돌려준다. 옛 용도별 `models` 는 걷어 낸다 — 남겨 두면 model 을 비웠을 때 옛 채팅 모델이 되살아난다
+    pub fn set_engine_settings(&mut self, input: &EngineSettingsInput) -> EngineSettings {
+        let raw = serde_json::to_value(input).unwrap_or(Value::Null);
+        let next = normalize_engine_settings(&raw);
+        self.0.remove("models");
+        self.0.insert(
+            "engine".into(),
+            Value::String(next.engine.name().to_string()),
+        );
+        for (key, value) in [("model", &next.model), ("draftModel", &next.draft_model)] {
+            match value {
+                Some(v) => {
+                    self.0.insert(key.into(), Value::String(v.clone()));
+                }
+                None => {
+                    self.0.remove(key);
+                }
+            }
+        }
+        next
+    }
+
+    /// 로그인을 띄운 Claude CLI 경로 — 다음에 찾을 때 맨 먼저 본다
+    pub fn claude_path(&self) -> Option<String> {
+        self.0
+            .get("claudePath")
+            .and_then(Value::as_str)
+            .filter(|p| !p.is_empty())
+            .map(str::to_string)
+    }
+
+    pub fn set_claude_path(&mut self, path: &str) {
+        self.0
+            .insert("claudePath".into(), Value::String(path.into()));
+    }
+
+    /// 채팅·선택 영역 고치기가 쓰는 MCP 서버(정리는 doki-engine `normalize_mcp_servers`)
+    pub fn mcp_servers_raw(&self) -> Option<&Value> {
+        self.0.get("mcpServers")
     }
 
     /// 다크가 아니면 라이트 — Electron 판 `setTheme` 핸들러와 같은 판정
@@ -347,5 +477,60 @@ mod tests {
             }
         );
         assert_eq!(normalize_ui_prefs(None), UiPrefs::default());
+    }
+}
+#[cfg(test)]
+mod engine_settings_tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn unknown_engines_become_claude_and_bad_models_are_dropped() {
+        let s = normalize_engine_settings(
+            &json!({"engine": "gpt", "model": "-rm", "draftModel": "a b"}),
+        );
+        assert_eq!(
+            s,
+            EngineSettings {
+                engine: EngineKind::Claude,
+                model: None,
+                draft_model: None
+            }
+        );
+        let s = normalize_engine_settings(
+            &json!({"engine": "codex", "model": " gpt-5.1-codex ", "draftModel": "claude-opus-5[1m]"}),
+        );
+        assert_eq!(s.engine, EngineKind::Codex);
+        assert_eq!(s.model.as_deref(), Some("gpt-5.1-codex"));
+        assert_eq!(s.draft_model.as_deref(), Some("claude-opus-5[1m]"));
+    }
+
+    #[test]
+    fn the_old_per_use_models_give_the_chat_model_and_a_same_draft_model_is_dropped() {
+        let s = normalize_engine_settings(&json!({"models": {"chat": "opus", "ingest": "haiku"}}));
+        assert_eq!(s.model.as_deref(), Some("opus"));
+        let s = normalize_engine_settings(&json!({"model": "sonnet", "draftModel": "sonnet"}));
+        assert_eq!(s.draft_model, None);
+    }
+
+    #[test]
+    fn saving_drops_the_old_models_and_empty_values() {
+        let mut settings = Settings(
+            json!({"models": {"chat": "opus"}, "draftModel": "haiku", "other": 1})
+                .as_object()
+                .unwrap()
+                .clone(),
+        );
+        let saved = settings.set_engine_settings(&EngineSettingsInput {
+            engine: Some("codex".into()),
+            model: Some("gpt-5".into()),
+            draft_model: None,
+        });
+        assert_eq!(saved.engine, EngineKind::Codex);
+        assert_eq!(
+            Value::Object(settings.as_map().clone()),
+            json!({"engine": "codex", "model": "gpt-5", "other": 1})
+        );
+        assert_eq!(settings.engine_settings(), saved);
     }
 }

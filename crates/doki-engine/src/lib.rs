@@ -3,21 +3,64 @@
 //! ui-hangul-ignore: 개발자 주석
 
 pub mod claude;
+pub mod mcp;
+pub mod oneshot;
+pub mod process;
 pub mod protocol;
+pub mod stream;
 
 use std::time::Duration;
 
 use serde::Serialize;
+use specta::Type;
 
-/// 엔진 진행 이벤트 — 스파이크 C 는 한 턴에 필요한 것만. 사용량·생각·압축 등은 s15 에서 붙인다
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+/// 엔진이 스스로 알리는 형편 — 어떤 모델로 돌고 대화가 얼마나 찼나. 모르는 값은 꾸며내지 않고 None
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct EngineUsage {
+    /// 실제로 돈 모델 이름 — 설정에서 고른 별명이 아니라 CLI 가 해석한 값
+    pub model: Option<String>,
+    /// 이번 턴이 쓴 컨텍스트 비율(0~100). 창 크기를 모르면 None
+    pub context_percent: Option<u32>,
+}
+
+/// 앱(엔진 실행부)이 내는 실패 — 문구는 렌더러 사전이 만든다(Rust 는 화면 말을 갖지 않는다)
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "kebab-case")]
+pub enum FailReason {
+    /// CLI 가 실패했다 — `detail` 은 CLI 원문(화면은 종류를 가려 한 문장 + 접은 원문)
+    Engine,
+    /// 같은 보관함에서 위키화가 이미 돈다
+    IngestRunning,
+    /// 끝나지 않아 잘랐다
+    TimedOut,
+    /// 결과 줄 없이 끝났다 — `detail` 은 영어 원문
+    NotFinished,
+    /// 읽을 수 없는 줄을 건너뛰었다 — `detail` 은 그 줄 앞부분
+    LineSkipped,
+}
+
+/// 엔진 진행 이벤트 — Electron 판 `EngineEvent` 와 같은 태그. 실패는 문구 대신 [`FailReason`] 으로 낸다(`fail`)
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
 #[serde(tag = "type", rename_all = "kebab-case")]
 pub enum EngineEvent {
     Session {
         id: String,
     },
+    Usage {
+        usage: EngineUsage,
+    },
+    /// 앞부분이 요약으로 바뀌었다
+    Compacted,
     Text {
         text: String,
+    },
+    Thinking {
+        text: String,
+    },
+    /// 엔진이 파일을 쓰거나 고쳤다
+    FileChange {
+        path: String,
     },
     Tool {
         name: String,
@@ -31,6 +74,10 @@ pub enum EngineEvent {
     },
     Error {
         message: String,
+    },
+    Fail {
+        reason: FailReason,
+        detail: String,
     },
     Done {
         ok: bool,
