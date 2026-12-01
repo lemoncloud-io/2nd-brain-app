@@ -17,6 +17,7 @@ export const shell = {
   openTabs: '열린 문서',
   closeTab: (label: string): string => `${label} 탭 닫기`,
   newTab: '새 탭',
+  docOpened: (folder: string): string => `${folder} 문서를 열었어요`,
   checking: '확인 중…',
   loading: '불러오는 중…',
   reading: '읽는 중…',

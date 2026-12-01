@@ -2,14 +2,12 @@
 // 설명 대신 여기서 바로 할 수 있는 일을 단축키와 함께 세로로 세운다.
 // 문서를 휴지통에 보낸 뒤에도 이 화면이다 — 그때도 다음 할 일은 같다.
 import { useState } from 'react'
-import { CalendarDays, CalendarPlus, FilePlus2, Globe, ListChecks, Search, X } from 'lucide-react'
+import { FilePlus2, Globe, ListChecks, Search, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { ErrorNote } from '../components/error-note'
 import { useWorkbench } from '../store/workbench'
-import { useTodayNotes } from '../hooks/use-today'
-import { createTodayPrompt } from '../lib/chat-actions'
-import { fillDraft, fillNote } from '../lib/chat-fill'
-import { useChat } from './chat/chat-context'
+import { useSetup } from '../hooks/use-setup'
+import { firstRunOf } from '../lib/first-run'
 import { useT } from '../lib/i18n'
 
 const isMac = navigator.userAgent.includes('Mac')
@@ -19,56 +17,29 @@ type Action = { icon: LucideIcon; label: string; keys: string; testId: string; r
 
 export const BlankTab = (): React.JSX.Element => {
   const t = useT()
-  const openToday = useWorkbench((s) => s.openToday)
   const openPalette = useWorkbench((s) => s.openPalette)
   const newNote = useWorkbench((s) => s.newNote)
   const openWeb = useWorkbench((s) => s.openWeb)
   const closeTab = useWorkbench((s) => s.closeTab)
   const tabs = useWorkbench((s) => s.tabs)
   const tabAt = useWorkbench((s) => s.tabAt)
-  const askChat = useWorkbench((s) => s.askChat)
-  const chat = useChat()
-  const { today } = useTodayNotes()
+  const { journey } = useSetup()
   const [error, setError] = useState<string | null>(null)
-  const [filled, setFilled] = useState<string | null>(null)
+  // 처음 2걸음이 남았을 때만 — 시작하기로 돌려보내는 줄을 세운다(지식 관리의 돌아가기 단추와 같은 판정)
+  const first = firstRunOf(journey)
+  const firstStepsLeft = !first.checking && !first.complete
 
-  // 오늘 노트가 아직 없으면 열기 대신 만들기 — 만드는 일은 채팅이 한다. 문장을 입력칸에 채우고 초점을 줄 뿐
-  // 보내지 않는다(오늘 띠의 오늘 정리하기와 같은 길). 첫날의 시작점이 회색 링크 하나뿐이면 길을 잃는다
   const actions: Action[] = [
-    ...(today === null
-      ? [
-          {
-            icon: CalendarPlus,
-            label: t.today.blank.createToday,
-            keys: '',
-            testId: 'blank-today-create',
-            run: () => {
-              const { next, appended } = fillDraft(chat.draft, createTodayPrompt())
-              chat.setDraft(next)
-              askChat()
-              setFilled(t.today.blank.createFilled(fillNote(appended)))
-            }
-          }
-        ]
-      : [
-          {
-            icon: CalendarDays,
-            label: t.today.blank.openToday,
-            keys: `${mod}T`,
-            testId: 'blank-today',
-            run: () => openToday(today.rel)
-          }
-        ]),
     {
       icon: Search,
-      label: t.today.blank.find,
+      label: t.blank.find,
       keys: `${mod}K`,
       testId: 'blank-open',
       run: () => openPalette('')
     },
     {
       icon: FilePlus2,
-      label: t.today.blank.newNote,
+      label: t.blank.newNote,
       keys: '',
       testId: 'blank-new-note',
       run: () => {
@@ -88,17 +59,17 @@ export const BlankTab = (): React.JSX.Element => {
     },
     {
       icon: X,
-      label: t.today.blank.close,
+      label: t.blank.close,
       keys: `${mod}W`,
       testId: 'blank-close',
       run: () => closeTab(tabs[tabAt].id)
     },
-    // 처음이면 3걸음으로 돌려보낸다 — 다른 줄과 같은 크기로(작은 회색 링크는 안 보였다)
-    ...(today === null
+    // 처음이면 2걸음으로 돌려보낸다 — 다른 줄과 같은 크기로(작은 회색 링크는 안 보였다)
+    ...(firstStepsLeft
       ? [
           {
             icon: ListChecks,
-            label: t.today.blank.firstTime,
+            label: t.blank.firstTime,
             keys: '',
             testId: 'blank-start',
             run: () => useWorkbench.getState().setView('start')
@@ -140,13 +111,6 @@ export const BlankTab = (): React.JSX.Element => {
           className="mt-3 w-full max-w-xs"
         />
       )}
-      <p
-        role="status"
-        data-testid="blank-filled"
-        className="mt-2 w-full max-w-xs px-3 text-caption text-primary-ink"
-      >
-        {filled}
-      </p>
     </div>
   )
 }

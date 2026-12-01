@@ -1,6 +1,7 @@
 // 한국어 사전 — 정본. 영역마다 파일 하나, 영어 사전(`../en`)이 같은 모양을 따른다.
 // `as const` 를 붙이지 않는다 — 문자열 리터럴 타입이 되면 영어 사전이 같은 한국어를 요구한다.
 import { appearance } from './appearance'
+import { blank } from './blank'
 import { chat } from './chat'
 import { chatActions } from './chat-actions'
 import { chatService } from './chat-service'
@@ -43,7 +44,6 @@ import { start } from './start'
 import { sync } from './sync'
 import { syncMain } from './sync-main'
 import { teamRepo } from './team-repo'
-import { today } from './today'
 import { tools } from './tools'
 import { update } from './update'
 import { vaultMain } from './vault-main'
@@ -60,6 +60,7 @@ import { wikiPanes } from './wiki-panes'
 
 export const ko = {
   appearance,
+  blank,
   chat,
   chatActions,
   chatService,
@@ -102,7 +103,6 @@ export const ko = {
   sync,
   syncMain,
   teamRepo,
-  today,
   tools,
   update,
   vaultMain,

@@ -52,11 +52,6 @@ pub fn session_expired(raw: &str) -> bool {
     !EARLIER_KINDS.iter().any(|p| p.is_match(raw)) && SESSION_EXPIRED.is_match(raw)
 }
 
-/// 앱 규칙 — 보관함에 일일 노트 틀이 있을 때만 그 안내가 붙는다
-pub fn system_for(vault: &Path) -> String {
-    chat_system_prompt(vault.join("templates").join("daily-note.md").exists())
-}
-
 struct Conversation {
     title: String,
     messages: Vec<ChatMessage>,
@@ -390,7 +385,7 @@ impl ChatService {
                 .get(&id)
                 .and_then(|c| c.session_id.clone())
         };
-        let system = system_for(&vault);
+        let system = chat_system_prompt();
         let mut assistant = ChatMessage::assistant();
         let mut done: Option<(bool, bool)> = None;
         let mut run = RunCtx {
@@ -614,7 +609,7 @@ impl ChatService {
                 vault_dir: vault.clone(),
                 prompt: "/compact".into(),
                 // 질문과 같은 규칙이어야 켜 둔 세션이 그대로 받는다
-                system: system_for(&vault),
+                system: chat_system_prompt(),
                 resume: Some(session_id),
                 ..Job::default()
             });

@@ -30,22 +30,10 @@ esac
 answer() {
       # 받은 질문을 그대로 남긴다 — e2e 가 질문이 지시문·검색 문서 없이 그대로 가는지 본다
       if [ -n "$FAKE_CLAUDE_PROMPT_LOG" ]; then printf '%s' "$prompt" > "$FAKE_CLAUDE_PROMPT_LOG"; fi
-      # 노트 쓰기(슬라이스 04) — 오늘 노트를 만들고, 범위 밖 위키도 몰래 고친다(앱이 되돌려야 한다)
+      # 노트 쓰기(슬라이스 04)
       case "$ARGS" in
         *"--permission-prompt-tool"*)
           case "$prompt" in
-            *"오늘 노트 만들어"*)
-              today="$(date +%Y-%m-%d)"
-              mkdir -p private
-              printf '# %s\n\n## 오늘 할 일\n\n- [ ] 계획 세우기\n' "$today" > "private/$today.md"
-              printf '\n엔진이 몰래 고친 줄\n' >> wiki/INDEX.md
-              echo '{"type":"system","subtype":"init","session_id":"sess-e2e-note"}'
-              echo '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Write","input":{"file_path":"'$PWD'/private/'$today'.md"}}]}}'
-              echo '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Edit","input":{"file_path":"'$PWD'/wiki/INDEX.md"}}]}}'
-              echo '{"type":"assistant","message":{"content":[{"type":"text","text":"오늘 노트를 만들었다"}]}}'
-              echo '{"type":"result","subtype":"success","is_error":false}'
-              return 0
-              ;;
             # 고친 곳 검토 — 떨어진 두 줄을 고친다
             *"계획 두 곳 고쳐"*)
               printf '# 계획\n\n- 하나 고침\n- 둘\n- 셋\n- 넷 고침\n' > outputs/plan.md

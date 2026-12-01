@@ -119,8 +119,7 @@ export const chatView: typeof ko = {
     assistCount: (n: number): string =>
       `${n} ${n === 1 ? 'option' : 'options'} — choose with the up and down arrows`,
     placeholderRunning: 'Answering… press Enter to stop',
-    placeholder:
-      "Today's note, sources, questions — write freely (@ attach a document, / commands)",
+    placeholder: 'Sources, questions — write freely (@ attach a document, / commands)',
     input: 'Question input',
     attach: 'Add sources',
     attachHint:

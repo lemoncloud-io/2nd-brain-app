@@ -38,6 +38,3 @@ export const suggestActions = (question: string): ChatAction[] =>
   RULES.filter((rule) => rule.pattern.test(question))
     .slice(0, 2)
     .map(({ id }) => ({ id, label: getT().chatActions[id] }))
-
-/** 빈 탭·시작 화면의 "오늘 노트 만들기" 가 채팅 입력칸에 채우는 문장 */
-export const createTodayPrompt = (): string => getT().chatActions.createToday

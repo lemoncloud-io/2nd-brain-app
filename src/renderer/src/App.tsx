@@ -78,7 +78,7 @@ const rememberSidebarShown = (shown: boolean): void => {
 }
 
 /**
- * 연결과 보관함이 끝난 순간을 한 번 기록한다 — 다음 실행부터 오늘 노트로 연다.
+ * 연결과 보관함이 끝난 순간을 한 번 기록한다 — 다음 실행부터 문서 자리로 연다.
  * 어느 뷰로 여는지는 store 가 이 기록만 보고 정하므로(lib/start-done.ts) 여기서 뷰를 바꾸지 않는다.
  */
 const StartLanding = (): null => {

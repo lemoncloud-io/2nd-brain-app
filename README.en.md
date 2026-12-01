@@ -46,7 +46,7 @@ and the AI writes linked wiki pages that you check one by one.
 </p>
 
 File tree, document, chat. Documents are a live-preview editor, so you read and edit in one place, and hovering a `[[link]]` previews that page.
-In the chat on the right you ask for things in plain words ("Create today's note"); answers land as files with an undo card.
+In the chat on the right you ask for things in plain words ("Process my clippings"); answers land as files with an undo card.
 
 ### Find and graph
 
@@ -80,7 +80,6 @@ bigger and brighter; click one to open it beside the graph.
 - Live-preview editor — `[[` autocomplete, templates, image paste, AI rewrite of a selection
 - Link previews, backlinks and broken links under each page
 - Tabs, split view, web tabs, tags, ⌘K and ⌘P
-- Today note — open items from earlier notes and today's to-dos in one line
 - Previews for images, PDF, audio, video, Word and PowerPoint
 
 **Find and graph**

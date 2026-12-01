@@ -108,7 +108,7 @@ export const ChatThread = (): React.JSX.Element => {
     inputRef.current?.focus()
   }
 
-  // ⌘J·오늘 띠·다른 화면의 "묻기" 가 부르면 입력칸이 초점을 가져간다. 보이는 쪽만 반응한다
+  // ⌘J·다른 화면의 "묻기" 가 부르면 입력칸이 초점을 가져간다. 보이는 쪽만 반응한다
   useEffect(() => {
     if (chatFocusAt === 0) return
     const el = inputRef.current

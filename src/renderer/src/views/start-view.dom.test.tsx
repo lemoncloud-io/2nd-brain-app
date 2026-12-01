@@ -6,13 +6,12 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { SetupContext } from '../hooks/use-setup'
 import type { SetupState } from '../hooks/use-setup-state'
-import type { Journey, VaultTreeEntry } from '../../../shared/ipc-contract'
+import type { Journey } from '../../../shared/ipc-contract'
 import { ChatContext } from './chat/chat-context'
 import type { ChatSession } from './chat/use-chat-session'
 import { ViewContext } from '../components/layout/view-id'
 import { useWorkbench } from '../store/workbench'
 import { StartView } from './start-view'
-import { dateKey } from '../lib/today-note'
 import { applyLanguage } from '../lib/i18n'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -38,9 +37,6 @@ const setup = (journey: Journey | null): SetupState =>
     receiveTeamChanges: vi.fn(),
     refreshGithub: vi.fn()
   }) as SetupState
-
-const TODAY_REL = `private/${dateKey(new Date())}.md`
-const noteEntry: VaultTreeEntry = { rel: TODAY_REL, kind: 'file', ext: '.md', mtimeMs: 1, size: 10 }
 
 beforeEach(() => {
   ;(window as unknown as { api: unknown }).api = {
@@ -88,7 +84,7 @@ const mountStart = (journey: Journey | null): HTMLElement => {
 const headingLevels = (container: HTMLElement): string[] =>
   [...container.querySelectorAll('h1, h2, h3, h4')].map((el) => el.tagName)
 
-/** 완료 배너 + 처음 3걸음 안에서 채움 단추가 몇 개인가 — 화면의 Saffron 채움은 하나다 */
+/** 완료 배너 + 처음 2걸음 안에서 채움 단추가 몇 개인가 — 화면의 Saffron 채움은 하나다 */
 const filledCount = (container: HTMLElement): number =>
   [
     ...container.querySelectorAll(
@@ -98,7 +94,6 @@ const filledCount = (container: HTMLElement): number =>
 
 describe('시작하기', () => {
   it('제목은 h1 text-title에서 h2로 이어지고 건너뜀이 없다', () => {
-    useWorkbench.setState({ tree: [noteEntry] })
     const container = mountStart({ clippings: 0, ingested: false, merged: false })
     const h1 = container.querySelector('h1')!
     expect(h1.textContent).toBe('시작하기')
@@ -114,34 +109,19 @@ describe('시작하기', () => {
     }
   })
 
-  it('걸음이 남았으면 채움은 지금 걸음 하나 — 완료 배너는 테두리다', () => {
-    useWorkbench.setState({ tree: [noteEntry] })
+  it('걸음이 남았으면 채움은 지금 걸음 하나다', () => {
     const container = mountStart({ clippings: 0, ingested: false, merged: false })
-    // today done + clip current: 채움은 자료 넣기 하나
     expect(container.querySelector('[data-testid="first-sources"]')!.className).toContain(
       'bg-primary'
     )
-    const banner = container.querySelector('[data-testid="start-complete"] button')!
-    expect(banner.className).not.toContain('bg-primary')
     expect(filledCount(container)).toBe(1)
   })
 
-  it('오늘 노트가 없으면 채팅 만들기가 채움 — 배너는 테두리다', () => {
-    const container = mountStart({ clippings: 0, ingested: false, merged: false })
-    expect(container.querySelector('[data-testid="first-today-chat"]')!.className).toContain(
-      'bg-primary'
-    )
-    const banner = container.querySelector('[data-testid="start-complete"] button')!
-    expect(banner.className).not.toContain('bg-primary')
-    expect(filledCount(container)).toBe(1)
-  })
-
-  it('다 끝났으면 완료 배너가 채움이다', () => {
-    useWorkbench.setState({ tree: [noteEntry] })
+  it('다 끝났으면 걸음 목록 없이 완료 문장만 남고 채움 단추가 없다', () => {
     const container = mountStart({ clippings: 0, ingested: true, merged: true })
-    const banner = container.querySelector('[data-testid="start-complete"] button')!
-    expect(banner.className).toContain('bg-primary')
-    expect(filledCount(container)).toBe(1)
+    expect(container.querySelector('[data-testid="start-first-list"]')).toBeNull()
+    expect(container.textContent).toContain('첫 위키를 마쳤어요')
+    expect(filledCount(container)).toBe(0)
   })
 
   it('설정에서 왔으면 설정으로 돌아가는 단추가 있고, 누르면 돌아간다', () => {

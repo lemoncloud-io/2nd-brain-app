@@ -96,7 +96,7 @@ describe('명령 표 경유 — test: commands.ts', () => {
     expect(useWorkbench.getState().tabs.length).toBe(before + 1)
   })
 
-  it('양보 조건 — 편집기·contentEditable 에선 ⌘T·⌘J·⌘\\ 가, 채팅 입력칸에선 ⌘[ ⌘] 도 글자 편집에 양보한다', () => {
+  it('양보 조건 — 편집기·contentEditable 에선 ⌘J·⌘\\ 가, 채팅 입력칸에선 ⌘[ ⌘] 도 글자 편집에 양보한다', () => {
     useWorkbench.setState({ view: 'doc', selectedPage: 'wiki/a.md' })
     const editor = document.createElement('div')
     editor.className = 'cm-editor'
@@ -109,7 +109,7 @@ describe('명령 표 경유 — test: commands.ts', () => {
     const input = document.createElement('input')
     document.body.append(editor, editable, textarea, input)
     for (const target of [inside, editable]) {
-      for (const code of ['KeyT', 'KeyJ', 'Backslash', 'BracketLeft']) {
+      for (const code of ['KeyJ', 'Backslash', 'BracketLeft']) {
         expect(press(code, target).defaultPrevented, `${code} in editor`).toBe(false)
       }
     }

@@ -33,9 +33,7 @@ import {
   withoutTitleHeading
 } from './use-wiki-read'
 import { ChangedToggle } from './changed-toggle'
-import { TodayStrip } from '../today-strip'
 import { BlankTab } from '../blank-tab'
-import { useTodayNotes } from '../../hooks/use-today'
 import { useDocChanges } from './use-doc-changes'
 import { marksFor, nothingMarked } from '../../lib/doc-marks'
 import { OutlineMenu, OutlinePane } from './outline-pane'
@@ -91,10 +89,6 @@ export const WikiView = (): React.JSX.Element => {
     () => (findOpen && findQuery !== '' ? { query: findQuery } : undefined),
     [findOpen, findQuery]
   )
-  // 실행 시 첫 화면 — 오늘 노트가 있으면 그것이 열린다
-  const { today } = useTodayNotes()
-  const tree = useWorkbench((s) => s.tree)
-  const treeError = useWorkbench((s) => s.treeError)
   const { read, error: readError, reload } = useWikiRead(selectedPage)
   const editing = read !== null && editingRel === read.page.rel
   // 고른 버전은 그 문서를 보는 동안만이다 — 다른 문서로 가거나 편집을 열면 내려놓는다.
@@ -182,25 +176,16 @@ export const WikiView = (): React.JSX.Element => {
           ? t.wikiDoc.changes.outside
           : t.wikiDoc.changes.none)
 
-  // 처음 들어오면 오늘 노트를 연다 — 없으면 위키 입구(INDEX). 기록에는 쌓지 않는다.
-  // 트리를 읽기 전에 INDEX 로 정해 버리면 오늘 노트가 있는 사람도 위키로 열린다 — 트리를 기다린다
-  // (못 읽었으면 기다려도 오지 않는다: treeError 면 그냥 옛 규칙으로 연다)
-  // 첫 화면을 스스로 채운다 — 오늘 노트가 있으면 그것, 없으면 위키 입구.
-  // 한 번만이다(`autoOpened`): 사용자가 연 빈 탭까지 채우면 새 탭이 오늘 노트의 복사본이 된다
+  // 처음 들어오면 위키 입구(INDEX)를 연다. 기록에는 쌓지 않는다.
+  // 한 번만이다(`autoOpened`): 사용자가 연 빈 탭까지 채우면 새 탭이 위키 입구의 복사본이 된다
   const autoOpened = useWorkbench((s) => s.autoOpened)
   useEffect(() => {
     if (selectedPage !== null || autoOpened) return
-    if (today !== null) {
-      selectPage(today.rel)
-      useWorkbench.setState({ autoOpened: true })
-      return
-    }
-    if (tree === null && treeError === null) return
     if (pages?.some((p) => p.rel === ENTRY_PAGE)) {
       selectPage(ENTRY_PAGE)
       useWorkbench.setState({ autoOpened: true })
     }
-  }, [today, tree, treeError, pages, selectedPage, selectPage, autoOpened])
+  }, [pages, selectedPage, selectPage, autoOpened])
 
   // 뒤로·앞으로 복원과 점검 줄 이동 — 보이는 리더에서만 소비한다(숨긴 뷰는 스크롤이 먹지 않는다)
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -252,7 +237,6 @@ export const WikiView = (): React.JSX.Element => {
     return (
       <>
         <ViewHeader title={t.shell.newTab} />
-        <TodayStrip />
         {pagesError ? (
           <EmptyState icon={BookOpen} title={t.wikiDoc.readFailed} description={pagesError} />
         ) : (
@@ -375,8 +359,6 @@ export const WikiView = (): React.JSX.Element => {
           </>
         )}
       </ViewHeader>
-
-      <TodayStrip />
 
       {read && !editing && findOpen && (
         <FindBar

@@ -9,7 +9,7 @@ use std::time::Duration;
 
 use doki_chat::attach::{PER_DOC, TOTAL, read_attached};
 use doki_chat::images::chat_images_of;
-use doki_chat::service::system_for;
+use doki_chat::prompts::chat_system_prompt;
 use doki_chat::{
     Answered, AskInput, ChatFailure, ChatImage, ChatMessage, ChatPermissionAnswer,
     ChatPermissionMode, ChatPermissionRequest, ChatSkill, ChatSummary, EngineMaker, SessionBase,
@@ -171,7 +171,7 @@ pub async fn chat_skills(state: State<'_, AppState>) -> Result<SkillsOutcome, Co
     let listed =
         state
             .chat_sessions()
-            .commands(session_base(&state, &cli), &vault, &system_for(&vault));
+            .commands(session_base(&state, &cli), &vault, &chat_system_prompt());
     // 늦으면 메뉴만 비운다 — 세션은 그대로 두어 첫 질문이 이어받는다
     let skills = tokio::time::timeout(SKILLS_TIMEOUT, listed)
         .await

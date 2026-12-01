@@ -2,7 +2,6 @@
 // 구역을 옮겨도 언마운트하지 않는다: 그래프 배치·검색 결과·승인 목록을 되짚어 오면 그대로여야 한다.
 import { cn } from '../lib/utils'
 import { useSetup } from '../hooks/use-setup'
-import { useTodayNotes } from '../hooks/use-today'
 import { firstRunOf } from '../lib/first-run'
 import { useKnowledgeCounts, type KnowledgeCounts } from '../lib/knowledge-badge'
 import { useWorkbench, type KnowledgeSection } from '../store/workbench'
@@ -30,18 +29,16 @@ const SECTIONS: {
   { id: 'apps', Content: MiniAppSection }
 ]
 
-// 처음 3걸음을 따라오다 넘어온 사람은 돌아갈 길이 있어야 한다 — 걸음이 남았을 때만 보인다.
-// 준비 완료 여부(start-steps)가 아니라 첫걸음 진행(first-run)을 본다: 3걸음은 준비가 끝난 뒤에 뜨므로
+// 처음 2걸음을 따라오다 넘어온 사람은 돌아갈 길이 있어야 한다 — 걸음이 남았을 때만 보인다.
+// 준비 완료 여부(start-steps)가 아니라 첫걸음 진행(first-run)을 본다: 2걸음은 준비가 끝난 뒤에 뜨므로
 // 준비 기준으로는 점프한 화면에서 단추가 절대 안 보였다.
 // 구독을 이 자식에 가둬 부모(5구역+탭줄)가 setup 틱마다 다시 그려지지 않게 한다
 const KnowledgeBackButton = (): React.JSX.Element | null => {
   const t = useT()
   const setView = useWorkbench((s) => s.setView)
-  const tree = useWorkbench((s) => s.tree)
   const setup = useSetup()
-  const { today } = useTodayNotes()
-  // start-view.tsx 의 FirstSteps 와 같은 식 — 오늘 노트·위키화·승인을 다 마쳤으면 돌아갈 3걸음이 없다
-  const first = firstRunOf(tree, today?.rel ?? null, setup.journey)
+  // start-view.tsx 의 FirstSteps 와 같은 식 — 위키화·승인을 다 마쳤으면 돌아갈 2걸음이 없다
+  const first = firstRunOf(setup.journey)
   if (first.checking || first.complete) return null
   return (
     <button

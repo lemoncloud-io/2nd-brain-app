@@ -45,9 +45,9 @@ export interface DocumentSlice {
   /** 기록 없이 고르기 — 위키 입구 자동 열기 같은 첫 선택에만 쓴다 */
   selectPage: (page: string | null) => void
   /**
-   * 빈 문서 자리를 한 번 채웠나 — 앱을 열면 리더가 오늘 노트(없으면 위키 입구)를 스스로 연다.
+   * 빈 문서 자리를 한 번 채웠나 — 앱을 열면 리더가 위키 입구를 스스로 연다.
    * 그 자동 열기는 **첫 화면에만** 걸린다: 빗장이 없으면 사용자가 일부러 연 빈 탭까지
-   * 오늘 노트로 채워져 `+` 가 같은 문서를 복사하는 단추가 된다. 보관함을 바꾸면 다시 풀린다
+   * 위키 입구로 채워져 `+` 가 같은 문서를 복사하는 단추가 된다. 보관함을 바꾸면 다시 풀린다
    */
   autoOpened: boolean
   /** 리더가 이 줄로 스크롤 (1-based, 소비 후 null) */
@@ -77,11 +77,6 @@ export interface DocumentSlice {
    * 실패하면 이유를 돌려준다(부르는 쪽이 자기 자리에 보인다)
    */
   newNote: (folder?: string, name?: string) => Promise<{ rel: string } | { error: string }>
-  /**
-   * ⌘T "오늘" — 노트가 있으면 그 노트를 연다. 없으면 리더 자리를 비워 빈 탭이 할 일을 세운다.
-   * 미리보기(그림·PDF)를 보던 중에도 돌아온다 — 그러지 않으면 누른 것이 아무 일도 안 한 것처럼 보인다
-   */
-  openToday: (rel: string | null) => void
   /** 지금 중앙에 열린 문서 — 채팅 질문에 싣는다. 중앙이 문서가 아니면 없다 */
   openDocument: () => string | null
   /**
@@ -272,7 +267,7 @@ export const createDocumentSlice: StateCreator<WorkbenchState, [], [], DocumentS
         )
       }),
     // 첫 실행은 시작하기로 연다 — 준비 확인을 기다렸다 끌어오면 그 사이 사용자가 누른 곳을 빼앗는다
-    // 준비가 끝난 사용자는 문서 자리로 연다(07 이 여기에 오늘 노트를 앉힌다)
+    // 준비가 끝난 사용자는 문서 자리로 연다
     view: firstPlace.view,
     // 메뉴 전환도 기록에 쌓는다 — 검색·그래프에서 뒤로 갔을 때 와 본 적 없는 위키가 뜨면
     // 뒤로는 되돌아가기가 아니라 순간이동이다.
@@ -364,15 +359,6 @@ export const createDocumentSlice: StateCreator<WorkbenchState, [], [], DocumentS
           ...next,
           tabs: tabs.map((tab, index) => (index === at ? { ...tab, web: place(tab.web) } : tab))
         })
-    },
-    openToday: (rel) => {
-      if (rel !== null) {
-        get().navigate(rel)
-        return
-      }
-      // 기록에 쌓이는 이동은 setView 가 한다 — docMode 를 먼저 되돌려 그 칸도 리더로 남긴다
-      set({ docMode: 'page' })
-      get().setView('doc')
     },
     openDocument: () => {
       const { view, docMode, selectedPage, selectedSource } = get()

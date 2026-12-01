@@ -11,7 +11,7 @@ export const knowledge = {
     requests: { label: '확인 요청', describe: '팀이 보낸 수정을 줄 단위로 보는 곳', countWord: '' }
   },
   tabCount: (label: string, word: string, n: number): string => `${label} — ${word} ${n}개`,
-  backToStart: '처음 3걸음으로',
+  backToStart: '처음 2걸음으로',
   search: {
     title: '검색',
     description:

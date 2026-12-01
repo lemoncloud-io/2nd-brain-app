@@ -19,7 +19,7 @@ export const DocView = (): React.JSX.Element => {
   const name = rel === null ? t.views.doc : fileTitle(rel)
   const announce = (
     <p role="status" className="sr-only" data-testid="doc-announce">
-      {rel === null ? '' : t.today.docOpened(folderLabel(rel))}
+      {rel === null ? '' : t.shell.docOpened(folderLabel(rel))}
     </p>
   )
   const center =

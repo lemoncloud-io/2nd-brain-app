@@ -183,9 +183,9 @@ describe('Palette 문서 모드 — test: palette.tsx', () => {
 describe('Palette 명령 모드 — test: palette.tsx', () => {
   it('> 로 열면 명령 목록이 단축키와 함께 뜨고 본문 검색은 돌지 않는다', () => {
     mount('>')
-    expect(document.querySelector('[data-testid="palette-option:today"] kbd')?.textContent).toMatch(
-      /T$/
-    )
+    expect(
+      document.querySelector('[data-testid="palette-option:tab-new"] kbd')?.textContent
+    ).toMatch(/T$/)
     expect(options()).not.toContain('palette-option:search')
     expect(input().getAttribute('aria-label')).toBe('명령 이름')
     type('>오른쪽')

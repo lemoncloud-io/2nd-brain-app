@@ -27,7 +27,7 @@ export const knowledge: typeof ko = {
     }
   },
   tabCount: (label: string, word: string, n: number): string => `${label} — ${n} ${word}`,
-  backToStart: 'Back to the first 3 steps',
+  backToStart: 'Back to the first 2 steps',
   search: {
     title: 'Search',
     description:

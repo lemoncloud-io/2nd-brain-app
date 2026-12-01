@@ -116,7 +116,7 @@ export const chatView = {
     retry: '다시 묻기',
     assistCount: (n: number): string => `고를 수 있는 것 ${n}개 — 위아래 화살표로 골라요`,
     placeholderRunning: '답하는 중… Enter를 누르면 멈춰요',
-    placeholder: '오늘 노트·자료·질문 — 편하게 적어 주세요 (@ 문서 붙이기, / 명령)',
+    placeholder: '자료·질문 — 편하게 적어 주세요 (@ 문서 붙이기, / 명령)',
     input: '질문 입력',
     attach: '자료 넣기',
     attachHint: '글·문서·메모를 자료로 넣어요 — 파일을 입력칸에 끌어다 놓아도 돼요',

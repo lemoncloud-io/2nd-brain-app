@@ -16,6 +16,7 @@ export const shell: typeof ko = {
   openTabs: 'Open pages',
   closeTab: (label: string): string => `Close ${label} tab`,
   newTab: 'New tab',
+  docOpened: (folder: string): string => `Opened a document in ${folder}`,
   checking: 'Checking…',
   loading: 'Loading…',
   reading: 'Reading…',

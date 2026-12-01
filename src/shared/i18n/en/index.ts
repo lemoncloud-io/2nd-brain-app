@@ -1,6 +1,7 @@
 // 영어 사전 — 영역 파일마다 한국어 영역의 타입을 따른다(빠진 키·인자 차이는 typecheck 오류).
 import type { ko } from '../ko'
 import { appearance } from './appearance'
+import { blank } from './blank'
 import { chat } from './chat'
 import { chatActions } from './chat-actions'
 import { chatService } from './chat-service'
@@ -43,7 +44,6 @@ import { start } from './start'
 import { sync } from './sync'
 import { syncMain } from './sync-main'
 import { teamRepo } from './team-repo'
-import { today } from './today'
 import { tools } from './tools'
 import { update } from './update'
 import { vaultMain } from './vault-main'
@@ -60,6 +60,7 @@ import { wikiPanes } from './wiki-panes'
 
 export const en: typeof ko = {
   appearance,
+  blank,
   chat,
   chatActions,
   chatService,
@@ -102,7 +103,6 @@ export const en: typeof ko = {
   sync,
   syncMain,
   teamRepo,
-  today,
   tools,
   update,
   vaultMain,
