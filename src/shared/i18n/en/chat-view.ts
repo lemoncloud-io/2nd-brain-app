@@ -81,9 +81,6 @@ export const chatView: typeof ko = {
   messages: {
     scroll: 'Conversation scroll',
     log: 'Conversation',
-    welcome: 'What shall we do today?',
-    welcomeBody:
-      'Ask in words for notes and plans and they get written to files — undo is on the card under the answer. The documents the AI read are shown under each answer. To ask about a specific document, attach it with @.',
     edit: 'Edit and ask again',
     editHint: 'Puts it in the input box so you can edit and ask again',
     copy: 'Copy',

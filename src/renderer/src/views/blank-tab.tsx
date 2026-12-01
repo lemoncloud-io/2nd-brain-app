@@ -15,8 +15,6 @@ import { useT } from '../lib/i18n'
 const isMac = navigator.userAgent.includes('Mac')
 const mod = isMac ? '⌘' : 'Ctrl+'
 
-/** 오늘 노트를 만들어 달라는 말 — 채팅 빈 대화의 첫 예시 칩과 같은 문장(하루 루프의 첫 수가 맨 앞이다) */
-
 type Action = { icon: LucideIcon; label: string; keys: string; testId: string; run: () => void }
 
 export const BlankTab = (): React.JSX.Element => {

@@ -5,10 +5,5 @@ export const chatActions: typeof ko = {
   review: 'See pages to approve',
   lint: 'Run a check',
   clip: 'Add sources',
-  examples: [
-    "Create today's note",
-    "Gather only yesterday's open items",
-    'Turn this plan into a checklist',
-    'Organize the sources I added into the wiki'
-  ]
+  createToday: "Create today's note"
 }

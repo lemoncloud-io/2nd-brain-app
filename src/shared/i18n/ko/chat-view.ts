@@ -81,9 +81,6 @@ export const chatView = {
   messages: {
     scroll: '대화 스크롤',
     log: '대화',
-    welcome: '오늘 무엇을 할까요?',
-    welcomeBody:
-      '노트와 계획은 말로 부탁하면 파일로 써 드려요 — 되돌리기는 답 아래 카드에 있어요. 답 아래에는 AI가 읽은 문서를 함께 보여 드려요. 문서를 콕 집어 묻고 싶으면 @ 로 붙여 주세요.',
     edit: '고쳐서 다시 묻기',
     editHint: '입력칸에 올려 고쳐서 다시 물어요',
     copy: '복사',

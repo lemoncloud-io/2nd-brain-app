@@ -42,8 +42,8 @@ export const TodayStrip = (): React.JSX.Element | null => {
   }, [filled])
 
   // 띠는 오늘 노트의 것이다 — 오늘 노트와, 띠에서 건너가는 지난 노트에서만 뜬다. 다른 문서 위에 남의 수를
-  // 얹지 않고, 노트가 아직 없으면 아예 뜨지 않는다: 만드는 일은 채팅이 한다(빈 대화의 "오늘 노트 만들어줘" 칩·
-  // 빈 탭의 오늘 노트 만들기). 없는 것을 알리려고 자리를 차지하던 줄이라 뺐다(2026-09-20 사람 확인)
+  // 얹지 않고, 노트가 아직 없으면 아예 뜨지 않는다: 만드는 일은 채팅이 한다(빈 탭·시작 화면의
+  // 오늘 노트 만들기). 없는 것을 알리려고 자리를 차지하던 줄이라 뺐다(2026-09-20 사람 확인)
   if (today === null) return null
   const onPrevious = previous !== null && selectedPage === previous.rel
   if (selectedPage !== today.rel && !onPrevious) return null
@@ -74,7 +74,7 @@ export const TodayStrip = (): React.JSX.Element | null => {
   /**
    * 하루를 닫는 문장을 입력칸에 채우고 초점을 준다 — 보내지는 않는다.
    * 누르자마자 보내면 사용자는 자기 구독으로 나간 문장을 읽지도 고치지도 못한다.
-   * 채워 두면 보이고, 고칠 수 있고, Enter 한 번이면 간다(채팅의 예시 칩과 같은 길이다).
+   * 채워 두면 보이고, 고칠 수 있고, Enter 한 번이면 간다(빈 탭의 오늘 노트 만들기와 같은 길이다).
    * 쓰던 글이 있으면 지우지 않고 뒤에 덧붙인다
    */
   const prefill = (text: string): void => {

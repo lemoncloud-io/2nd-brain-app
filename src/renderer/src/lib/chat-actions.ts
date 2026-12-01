@@ -39,11 +39,5 @@ export const suggestActions = (question: string): ChatAction[] =>
     .slice(0, 2)
     .map(({ id }) => ({ id, label: getT().chatActions[id] }))
 
-/**
- * 빈 대화에서 보여 줄 예시 — 무엇을 시켜도 되는지 아는 유일한 단서다.
- * 묻는 말이 아니라 시키는 말이다: 하루 루프의 첫 수(오늘 노트·어제 미결·계획 손질)가 앞에 선다.
- */
-export const examplePrompts = (): string[] => getT().chatActions.examples
-
-/** 빈 탭의 "오늘 노트 만들기" 가 채우는 문장 — 예시의 첫 줄 */
-export const createTodayPrompt = (): string => examplePrompts()[0]!
+/** 빈 탭·시작 화면의 "오늘 노트 만들기" 가 채팅 입력칸에 채우는 문장 */
+export const createTodayPrompt = (): string => getT().chatActions.createToday
