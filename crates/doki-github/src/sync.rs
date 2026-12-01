@@ -16,6 +16,10 @@ use doki_vault::{INGEST_LOCK, default_branch_of, is_work_branch};
 use regex::Regex;
 use serde::{Deserialize, Serialize};
 
+mod restore;
+
+pub use restore::{RestoreOutcome, RestoreRefusal, restore_vault};
+
 use crate::remote::{REMOTE, read_remote};
 use crate::share::SharedReview;
 

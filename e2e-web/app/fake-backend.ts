@@ -285,6 +285,21 @@ export const installFakeBackend = (params: URLSearchParams): void => {
       return vaultStatus(true)
     },
     vaultListTree: () => tree(),
+    // 시작 체크리스트·트리 배지·되돌리기·새 창 — 보관함 기록이 없는 가짜라 진행 없음·배지 없음·할 일 없음
+    vaultGetJourney: () =>
+      w.vaultDir === null
+        ? null
+        : {
+            clippings: [...w.files.keys()].filter((rel) => rel.startsWith(INBOX)).length,
+            ingested: false,
+            merged: false
+          },
+    vaultGetChanges: () => ({}),
+    vaultRestore: () =>
+      w.vaultDir === null
+        ? { status: 'refused', reason: { kind: 'no-vault' } }
+        : { status: 'done', carried: [], awaiting: [] },
+    vaultOpenInNewWindow: () => ({ status: 'cancelled' }),
     vaultListDocs: () =>
       [...w.files]
         .filter(([rel]) => rel.endsWith('.md'))

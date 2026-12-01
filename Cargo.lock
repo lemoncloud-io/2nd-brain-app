@@ -1250,6 +1250,7 @@ name = "doki-vault"
 version = "0.1.0"
 dependencies = [
  "doki-git",
+ "doki-github",
  "notify",
  "percent-encoding",
  "regex",

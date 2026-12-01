@@ -28,6 +28,20 @@ export const commands = {
 	/**  최근 보관함으로 — 경로는 목록 안의 것만 받는다 */
 	vaultOpenRecent: (dir: string, options?: InvokeOptions) => __TAURI_INVOKE<VaultStatus_Serialize>("vault_open_recent", { dir }, options),
 	vaultListTree: (options?: InvokeOptions) => __TAURI_INVOKE<TreeEntry[]>("vault_list_tree", undefined, options),
+	/**  첫 실행 체크리스트의 보관함 쪽 진행 — 읽기 중심 폴더에는 체크리스트가 없다(null) */
+	vaultGetJourney: (options?: InvokeOptions) => __TAURI_INVOKE<Journey | null>("vault_get_journey", undefined, options),
+	/**  트리 배지 — 화면이 `wikiChanged` 를 받을 때 같이 묻는다. 받기·저장 커밋과 같은 줄에 선다(병합 도중에 읽으면 반쯤 얹힌 것을 본다) */
+	vaultGetChanges: (options?: InvokeOptions) => __TAURI_INVOKE<{ [key in string]: VaultFileChange }>("vault_get_changes", undefined, options),
+	/**
+	 *  보관함 상태 되돌리기 — `confirmed` 가 아니면 무엇이 옮겨 가고 안 보이게 되는지 말만 하고 아무것도 바꾸지 않는다.
+	 *  되돌린 뒤에는 문서 목록이 새 줄기를 읽게 알리고 팀 최신도 받는다(기다리지 않는다)
+	 */
+	vaultRestore: (confirmed: boolean, options?: InvokeOptions) => __TAURI_INVOKE<RestoreOutcome>("vault_restore", { confirmed }, options),
+	/**
+	 *  새 창으로 열기 — 고른 보관함을 새 창(새 프로세스)에 연다. 지금 창의 보관함·마지막 보관함은 그대로 둔다.
+	 *  보관함이 아닌 폴더는 현재 창 열기와 같은 사유로 거절한다(보관함으로 쓰기는 현재 창에서)
+	 */
+	vaultOpenInNewWindow: (options?: InvokeOptions) => __TAURI_INVOKE<NewWindowOutcome>("vault_open_in_new_window", undefined, options),
 	/**  새 노트 — `name` 이 없으면 기본 이름(`untitled`, 사전 값)에 번호를 붙인다. 돌려주는 것은 보관함 상대경로 */
 	vaultCreateNote: (folder: string, name: string | null, untitled: string, options?: InvokeOptions) => __TAURI_INVOKE<string>("vault_create_note", { folder, name, untitled }, options),
 	vaultCreateFolder: (parent: string, name: string | null, newFolder: string, options?: InvokeOptions) => __TAURI_INVOKE<string>("vault_create_folder", { parent, name, newFolder }, options),
@@ -1151,6 +1165,13 @@ export type InstallResult_Serialize = {
 	detail: string,
 };
 
+/**  Clippings 에 쌓인 자료 수 · 위키화한 적 있음 · 승인해 병합한 적 있음 */
+export type Journey = {
+	clippings: number,
+	ingested: boolean,
+	merged: boolean,
+};
+
 export type Language = "ko" | "en";
 
 export type LineKind = "add" | "del" | "context" | 
@@ -1320,6 +1341,15 @@ export type MiniAppEntry = { kind: "ready"; id: string; title: string; entry: st
 export type MissingKind = "not-installed" | 
 /**  파일은 있는데 띄우지 못했다(권한 등) — 미설치로 뭉개면 다시 설치해도 안 풀린다 */
 "spawn-failed";
+
+/**  새 창 열기 결과 — 취소와 성공 말고는 이유를 종류로 준다 */
+export type NewWindowOutcome = 
+/**  폴더 고르기를 취소했다 */
+{ status: "cancelled" } | { status: "opened" } | 
+/**  폴더가 아니거나 없다 — 현재 창 열기와 같은 사유(빠진 항목과 고른 폴더) */
+{ status: "not-vault"; dir: string; missing: string[] } | 
+/**  새 프로세스를 띄우지 못했다 */
+{ status: "spawn-failed"; detail: string };
 
 /**  되돌리기·고친 곳 검토가 안 되는 이유 */
 export type NoteRefusal = 
@@ -1554,6 +1584,31 @@ export type RendererReport_Serialize = {
 	message: string | null,
 	stack: string | null,
 };
+
+/**
+ *  되돌리기 결과 — carried = 앱에서 고쳐 두었다가 기본 줄기로 챙겨 온 문서 · awaiting = 팀이 받아들일 때까지 안 보이는 문서.
+ *  `confirm` 은 아직 떠나지 않았다 — 사람이 보고 다시 눌러야 떠난다
+ */
+export type RestoreOutcome = { status: "done"; carried: string[]; awaiting: string[] } | { status: "confirm"; carried: string[]; awaiting: string[] } | { status: "refused"; reason: RestoreRefusal };
+
+/**  되돌리기를 하지 않은 이유 — `no-vault`·`read-only-folder`·`git-missing` 은 명령이, 나머지는 여기서 */
+export type RestoreRefusal = { kind: "no-vault" } | { kind: "read-only-folder" } | { kind: "git-missing" } | 
+/**  기본 줄기를 알 수 없다 — 기록이 없거나 온전하지 않다 */
+{ kind: "no-default-branch" } | 
+/**  승인을 기다리는 위키 초안이 있다 */
+{ kind: "draft" } | 
+/**  고르기를 기다리는 충돌이 있다 */
+{ kind: "pick" } | 
+/**  다른 도구가 되감기·병합을 하다 멈췄다 */
+{ kind: "foreign" } | 
+/**  위키화·확정이 보관함을 쓰는 중이다 */
+{ kind: "busy" } | 
+/**  이 컴퓨터에만 있는 남의 작업이 있다 — 되돌리면 앱에서 안 보인다 */
+{ kind: "local"; files: string[] } | 
+/**  새로 만든 파일이 팀 문서와 이름이 같아 옮길 수 없다 */
+{ kind: "switch" } | 
+/**  앱에서 고친 문서가 팀이 확인 중인 문서에 걸려 챙겨 올 수 없다 */
+{ kind: "carry" } | { kind: "failed"; detail: string };
 
 /**  페이지가 아닌 변경(INDEX·topics·raw·run-log 등). status 는 git name-status 머리글자, from 은 R/C 의 원래 경로 */
 export type ReviewChange = ReviewChange_Serialize | ReviewChange_Deserialize;
@@ -1998,6 +2053,9 @@ export type VaultDocEntry = {
 	rel: string,
 	title: string,
 };
+
+/**  지운 파일은 없다 — 트리에 행이 없어 배지를 달 자리가 없다 */
+export type VaultFileChange = "changed" | "new";
 
 /**  full = 뼈대 보관함, generic = Obsidian 같은 아무 폴더(읽기 중심 — 앱이 사용자 파일을 쓰지 않는다) */
 export type VaultKind = "full" | "generic";

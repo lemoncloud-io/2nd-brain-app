@@ -18,6 +18,7 @@ pub mod diag;
 pub mod engine;
 pub mod error;
 pub mod inline;
+pub mod launch;
 pub mod lint;
 pub mod miniapp;
 pub mod nav;
@@ -111,6 +112,10 @@ pub fn specta_builder<R: Runtime>() -> Builder<R> {
             commands::vault::vault_open,
             commands::vault::vault_open_recent,
             commands::vault::vault_list_tree,
+            commands::vault_extras::vault_get_journey,
+            commands::vault_extras::vault_get_changes,
+            commands::vault_extras::vault_restore,
+            commands::vault_extras::vault_open_in_new_window,
             commands::tree::vault_create_note,
             commands::tree::vault_create_folder,
             commands::tree::vault_rename_entry,
@@ -615,7 +620,7 @@ pub fn app_builder() -> tauri::Builder<tauri::Wry> {
             let state = state
                 .with_token_store(std::sync::Arc::new(doki_github::KeychainStore::new("doki")));
             install_logger(&state);
-            commands::vault::resume(&state);
+            commands::vault::resume_launched(&state, launch::vault_arg(std::env::args_os()));
             state.refresh_mcp_launcher();
             // 첫 페인트 전에 테마·언어를 안다 — Electron 판 부팅 인자(--theme=·--second-brain-lang=) 자리
             let boot = state.boot_script();

@@ -18,6 +18,7 @@ import { openApi, watchDrops } from './open'
 import { prReviewApi } from './pr-review'
 import { reviewApi } from './review'
 import { vaultApi, wikiApi } from './vault'
+import { vaultExtrasApi } from './vault-extras'
 import { syncApi } from './sync'
 import { treeApi } from './tree'
 import { updateApi } from './update'
@@ -43,6 +44,7 @@ const PORTED: Partial<AppApi> = {
   ...prReviewApi,
   ...reviewApi,
   ...vaultApi,
+  ...vaultExtrasApi,
   ...wikiApi,
   ...searchApi,
   ...syncApi,

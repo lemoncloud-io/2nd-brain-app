@@ -135,10 +135,26 @@ fn switch_to(state: &AppState, dir: &Path) -> Result<VaultStatus, CommandError> 
 
 /// 앱을 켤 때 — 마지막 보관함이 아직 폴더면 감시를 건다(설정은 그대로)
 pub fn resume(state: &AppState) {
-    let dir = {
+    resume_launched(state, None);
+}
+
+/// `launched` = 새 창으로 열기가 넘긴 보관함 — 있으면 그것을 열고 설정의 마지막 보관함은 덮지 않는다.
+/// 실행 인자는 다른 프로그램도 줄 수 있다 — 표기를 하나로 맞추고 폴더 열기와 같은 판정(open_vault: 폴더면 뼈대·아무
+/// 폴더 모두 연다)을 통과할 때만 쓰고, 아니면 설정의 마지막 보관함으로 돌아간다
+pub fn resume_launched(state: &AppState, launched: Option<PathBuf>) {
+    let launched = launched
+        .map(|dir| doki_settings::normalize_dir(&dir))
+        .filter(|dir| {
+            let ok = doki_vault::open_vault(dir).is_ok();
+            if !ok {
+                crate::doki_warn!("ignored a launch folder that is not a vault");
+            }
+            ok
+        });
+    let dir = launched.or_else(|| {
         let _guard = state.settings_lock();
         state.settings().load().vault_dir()
-    };
+    });
     if let Some(dir) = dir.filter(|d| d.is_dir()) {
         state.attach_vault(&dir);
         state.recover_notes(&dir);

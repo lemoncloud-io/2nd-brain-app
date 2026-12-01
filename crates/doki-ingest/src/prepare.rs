@@ -217,7 +217,7 @@ fn zero_split(out: &str) -> Vec<String> {
         .collect()
 }
 
-fn committable(vault: &Path, rel: &str) -> bool {
+pub fn committable(vault: &Path, rel: &str) -> bool {
     fs::symlink_metadata(vault.join(rel)).map_or(true, |m| m.is_file())
 }
 

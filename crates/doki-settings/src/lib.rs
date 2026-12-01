@@ -330,11 +330,16 @@ impl Settings {
 
     /// 이 보관함을 연 것으로 남긴다 — 마지막 보관함 + 최근 목록 맨 앞
     pub fn open_vault_dir(&mut self, dir: &Path) {
-        let recents = record_recent_vault(&self.recent_vault_dirs(), dir);
         self.0.insert(
             "vaultDir".into(),
             Value::String(normalize_dir(dir).to_string_lossy().into_owned()),
         );
+        self.record_recent_vault_dir(dir);
+    }
+
+    /// 최근 목록 맨 앞에만 둔다 — 마지막 보관함(vaultDir)은 그대로(새 창으로 연 보관함)
+    pub fn record_recent_vault_dir(&mut self, dir: &Path) {
+        let recents = record_recent_vault(&self.recent_vault_dirs(), dir);
         self.0.insert(
             "recentVaultDirs".into(),
             Value::Array(recents.into_iter().map(Value::String).collect()),

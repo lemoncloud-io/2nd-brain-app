@@ -18,4 +18,5 @@ pub mod team;
 pub mod tree;
 pub mod update;
 pub mod vault;
+pub mod vault_extras;
 pub mod wiki;

@@ -33,6 +33,8 @@ type PickSave = Box<dyn Fn(&crate::diag::SaveText) -> Option<PathBuf> + Send + S
 type Confirm = Box<dyn Fn(&crate::diag::ConfirmText) -> bool + Send + Sync>;
 type OpenPath = Box<dyn Fn(&Path) -> Result<(), String> + Send + Sync>;
 type Opener = Box<dyn Fn(crate::opener::OpenRequest) -> Result<(), String> + Send + Sync>;
+/// 보관함을 새 창(새 프로세스)에 띄우기 — 앱은 실행 파일을 다시 띄우고, 테스트는 받은 폴더를 기록한다. 실패는 원문 문자열
+type SpawnWindow = Box<dyn Fn(&Path) -> Result<(), String> + Send + Sync>;
 type WindowCloser = Box<dyn Fn(crate::commands::open::CloseAction) + Send + Sync>;
 type DevTools = Box<dyn Fn() -> Result<(), String> + Send + Sync>;
 type Badge = Arc<dyn Fn(Option<u32>) + Send + Sync>;
@@ -273,6 +275,8 @@ pub struct AppState {
     opener: Opener,
     /// 앱 창 닫기·앱 끝내기 — 앱은 창 핸들, 테스트는 아무것도 안 한다
     window_closer: WindowCloser,
+    /// 새 창 열기 — 보관함 폴더를 받아 새 앱 프로세스를 띄운다
+    spawn_window: SpawnWindow,
     /// 앱 창의 개발자 도구
     devtools: DevTools,
     /// Dock 배지 — 팀 변경 받기 상태가 나갈 때마다 받을 수를 싣는다
@@ -381,6 +385,7 @@ impl AppState {
             open_path: Box::new(crate::diag::open_in_file_manager),
             opener: Box::new(|req| crate::opener::open_in_os(&req)),
             window_closer: Box::new(|_| {}),
+            spawn_window: Box::new(crate::launch::spawn_window_process),
             devtools: Box::new(|| Err("developer tools are not available".into())),
             badge,
             quitting: Arc::clone(&quitting),
@@ -472,6 +477,18 @@ impl AppState {
     ) -> Self {
         self.window_closer = Box::new(close);
         self
+    }
+
+    pub fn with_spawn_window(
+        mut self,
+        spawn: impl Fn(&Path) -> Result<(), String> + Send + Sync + 'static,
+    ) -> Self {
+        self.spawn_window = Box::new(spawn);
+        self
+    }
+
+    pub fn spawn_window(&self, dir: &Path) -> Result<(), String> {
+        (self.spawn_window)(dir)
     }
 
     pub fn close_app_window(&self, action: crate::commands::open::CloseAction) {
