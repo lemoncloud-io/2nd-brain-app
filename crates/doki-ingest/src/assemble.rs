@@ -528,6 +528,14 @@ pub fn assemble_pipeline(git: &Git, input: &AssembleInput<'_>) -> Fallible<Assem
                 slugs.push(s);
             }
         }
+        // 템플릿 보관함은 실행 기록이 INDEX 에서 닿아야 검증을 넘는다 — outputs 허브에 한 줄
+        let run_name = run_log_rel.trim_start_matches("outputs/");
+        doki_vault::link_from_hub(
+            vault,
+            doki_vault::OUTPUTS_HUB,
+            &format!("Ingest {date}"),
+            run_name,
+        )?;
         git.run(vault, &["add", "-A", "--", "wiki", "outputs"])?;
         let message = format!(
             "feat: ingest {processed} clippings into wiki ({})",

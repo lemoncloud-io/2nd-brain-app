@@ -231,6 +231,30 @@ const SUCCEEDED: fn(&str) -> IngestOutcome = |branch| IngestOutcome::Succeeded {
     branch: branch.into(),
 };
 
+/// doki 템플릿 보관함 — 실행 기록이 `outputs/README.md` 의 Document Map 에 걸려야 템플릿 검증(도달성)을 넘는다
+#[tokio::test]
+async fn a_template_vault_links_the_run_log_from_the_outputs_hub() {
+    let v = Vault::new(&[
+        (
+            "outputs/README.md",
+            "# outputs/\n\n## Document Map\n\n- [Ingest 2026-10-19](runs/2026-10-19-ingest-steve-lemon.md)\n",
+        ),
+        (
+            "Clippings/memo.md",
+            &clipping("메모", "memo.hwp", "회의 메모."),
+        ),
+    ]);
+    let runner = Fake::new(&v.path, vec![Reply::Text(page("memo", "메모", "notes"))]);
+    let (outcome, _, _) = v.run(&runner).await;
+    assert_eq!(outcome, SUCCEEDED("app/ingest-2026-11-30"));
+    assert_eq!(
+        v.read("outputs/README.md"),
+        "# outputs/\n\n## Document Map\n\n- [Ingest 2026-10-19](runs/2026-10-19-ingest-steve-lemon.md)\n- [Ingest 2026-11-30](runs/2026-11-30-ingest-test-user.md)\n"
+    );
+    // 허브 줄도 위키화 커밋에 든다 — 승인 전 기본 줄기를 건드리지 않는다
+    assert_eq!(v.git(&["status", "--porcelain"]), "");
+}
+
 #[tokio::test]
 async fn one_clipping_becomes_a_page_on_a_work_branch_and_main_is_untouched() {
     let v = Vault::new(&[(

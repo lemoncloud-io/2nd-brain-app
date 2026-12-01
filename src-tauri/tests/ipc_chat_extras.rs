@@ -414,10 +414,66 @@ fn a_chat_answer_is_saved_under_outputs_and_a_chat_under_clippings() {
         text,
         "first file overwritten"
     );
-    // 저장은 파일만 쓴다 — 커밋은 하지 않는다(옛 판과 같다)
+    // 남긴 답은 note 커밋 하나, 입력함 글은 파일만 쓴다(위키화가 커밋한다)
     assert_eq!(
-        run_git(&git, &dir, &["log", "--oneline"]).lines().count(),
-        1
+        run_git(&git, &dir, &["log", "--format=%s"]),
+        format!(
+            "note: {}\nchore: create vault",
+            name.trim_end_matches(".md")
+        )
+    );
+    assert_eq!(
+        run_git(&git, &dir, &["status", "--porcelain", "--", "outputs"]),
+        ""
+    );
+    assert!(run_git(&git, &dir, &["status", "--porcelain", "--", "Clippings"]).starts_with("?? "));
+}
+
+/// doki 템플릿 보관함 — 남긴 답이 `outputs/README.md` Document Map 에 걸려 INDEX 에서 닿는다(템플릿 도달성 검사)
+#[test]
+fn a_saved_answer_is_linked_from_the_template_outputs_hub() {
+    let git = git();
+    let (_tmp, dir) = vault(&git);
+    fs::write(
+        dir.join("outputs/README.md"),
+        "# outputs/\n\n## Document Map\n\n- [Lint](2026-08-28-vault-lint.md)\n",
+    )
+    .unwrap();
+    let h = Harness::new(Some(dir.clone()));
+    h.open();
+    let path = h
+        .call(
+            "chat_save_answer",
+            json!({ "payload": {
+                "vaultDir": dir,
+                "question": "소유권이 뭐야?",
+                "answer": "값마다 주인이 하나다.\n",
+                "refs": []
+            }}),
+        )
+        .unwrap();
+    let name = PathBuf::from(path.as_str().unwrap())
+        .file_name()
+        .unwrap()
+        .to_string_lossy()
+        .into_owned();
+    assert_eq!(
+        fs::read_to_string(dir.join("outputs/README.md")).unwrap(),
+        format!(
+            "# outputs/\n\n## Document Map\n\n- [Lint](2026-08-28-vault-lint.md)\n- [소유권이 뭐야?]({name})\n"
+        )
+    );
+    // 답과 허브 줄이 한 커밋 — 다음 위키화 커밋에 쓸려 들어가지 않는다
+    assert_eq!(
+        run_git(&git, &dir, &["status", "--porcelain", "--", "outputs"]),
+        ""
+    );
+    assert_eq!(
+        run_git(&git, &dir, &["show", "--name-only", "--format=%s", "HEAD"]),
+        format!(
+            "note: {} 외 1\n\noutputs/{name}\noutputs/README.md",
+            name.trim_end_matches(".md")
+        )
     );
 }
 

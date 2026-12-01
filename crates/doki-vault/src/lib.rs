@@ -6,6 +6,7 @@ mod doc;
 mod doc_extras;
 mod file_types;
 mod history;
+mod hub;
 mod journey;
 mod open;
 mod path;
@@ -32,6 +33,7 @@ pub use file_types::{FileKind, ext_of, file_kind, is_streamed, is_text_file, mim
 pub use history::{
     DOC_HISTORY_LIMIT, DocHistory, DocVersion, DocVersionKind, doc_at, doc_history, is_history_file,
 };
+pub use hub::{OUTPUTS_HUB, link_from_hub};
 pub use journey::{Journey, VaultFileChange, parse_porcelain, read_journey, vault_changes};
 pub use open::{
     DEFAULT_PURPOSE, PURPOSE_REL, REQUIRED_ENTRIES, VaultKind, ensure_purpose, open_vault,

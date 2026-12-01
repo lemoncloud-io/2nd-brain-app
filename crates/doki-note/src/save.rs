@@ -1,6 +1,6 @@
 //! 채팅 글 저장 — 첫 실행 샘플 같은 바깥 글을 위키화 입력함(`Clippings/`)에 담고(`add_text`), 채팅 답을 질의 답 노트
-//! (`outputs/`)로 남긴다(`add_answer`). Electron 판 `clip-service.ts` 의 addText·addAnswer 다. 파일만 쓰고 커밋은 하지
-//! 않는다(옛 판과 같다). 거절은 문장 대신 종류 — 화면 사전(`clipMain.*`·`mainErrors.*`)이 옛 판과 같은 문장으로 바꾼다.
+//! (`outputs/`)로 남긴다(`add_answer`). Electron 판 `clip-service.ts` 의 addText·addAnswer 다. 입력함 글은 파일만 쓰고(위키화가
+//! 커밋한다), 남긴 답은 `note:` 커밋으로 남긴다. 거절은 문장 대신 종류 — 화면 사전(`clipMain.*`·`mainErrors.*`)이 옛 판과 같은 문장으로 바꾼다.
 //! ui-hangul-ignore: 개발자 주석·보관함에 남는 노트 본문
 
 use std::fs;
@@ -9,9 +9,11 @@ use std::path::{Path, PathBuf};
 
 use doki_clip::service::{claim_unique_path, slug_of, yaml_scalar};
 use doki_git::Git;
-use doki_vault::{INGEST_LOCK, default_branch_of, is_work_branch, resolve_in_vault};
+use doki_vault::{INGEST_LOCK, OUTPUTS_HUB, default_branch_of, is_work_branch, resolve_in_vault};
 use serde::Serialize;
 use specta::Type;
+
+use crate::run::commit_paths;
 
 /// 저장이 안 된 이유
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
@@ -184,5 +186,23 @@ pub fn add_answer(
         listed.join(", "),
         answer.trim()
     );
-    write_new(&vault.join("outputs"), &name, &text)
+    let saved = write_new(&vault.join("outputs"), &name, &text)?;
+    let Some(file) = saved.file_name().and_then(|n| n.to_str()) else {
+        return Ok(saved);
+    };
+    let mut paths = vec![format!("outputs/{file}")];
+    // 템플릿 보관함은 INDEX 에서 닿지 않는 문서를 고아로 본다 — outputs 허브에 한 줄. 못 달아도 답은 남았다
+    if doki_vault::link_from_hub(vault, OUTPUTS_HUB, title, file).unwrap_or(false) {
+        paths.push(OUTPUTS_HUB.to_string());
+    }
+    // 허브와 한 커밋 — 커밋 안 된 outputs 는 다음 위키화 커밋에 쓸려 들어가 거절 때 함께 빠진다. 커밋을 못 해도 답 파일은 남았다
+    if let Err(err) = commit_paths(
+        git,
+        vault,
+        &paths,
+        &format!("note: {}", crate::pure::slug_of(&paths)),
+    ) {
+        eprintln!("[doki] answer commit failed: {err}");
+    }
+    Ok(saved)
 }

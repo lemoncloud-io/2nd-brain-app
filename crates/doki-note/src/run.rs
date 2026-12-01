@@ -109,7 +109,12 @@ fn vault_status(git: &Git, vault: &Path) -> Result<BTreeMap<String, String>, Git
 }
 
 /// 경로 지정 커밋 — 파일명의 `*`·`[` 를 패턴으로 읽지 않는다. 바뀐 게 없으면 커밋하지 않는다
-fn commit_paths(git: &Git, vault: &Path, paths: &[String], subject: &str) -> Result<(), GitError> {
+pub(crate) fn commit_paths(
+    git: &Git,
+    vault: &Path,
+    paths: &[String],
+    subject: &str,
+) -> Result<(), GitError> {
     if paths.is_empty() {
         return Ok(());
     }
