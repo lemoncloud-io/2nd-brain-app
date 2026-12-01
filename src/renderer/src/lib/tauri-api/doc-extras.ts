@@ -1,4 +1,4 @@
-// 문서 곁기능 어댑터(플랜 s32) — 북마크·첨부·템플릿 목록·체크박스 수·Base(.base) 보기.
+// 문서 곁기능 어댑터(플랜 s32) — 첨부·템플릿 목록·체크박스 수·Base(.base) 보기.
 // 실패는 종류로 오고 문장은 여기서 사전으로(옛 판 main 이 내던 문장과 같은 키).
 // 첨부 바이트는 base64 로 보낸다(JSON 숫자 배열은 20MB 에서 느리다). Base 의 식·필터·뷰 계산은 화면 쪽
 // `shared/bases` 가 하고(문장이 사전과 한 몸이다) Rust 는 `.base` 원문과 보관함 노트의 속성만 모아 준다
@@ -18,10 +18,6 @@ const isFailure = (e: unknown): e is DocExtraFailure =>
 const ruleText = (why: DocExtraError, failedText: string): string => {
   const t = getT()
   switch (why.kind) {
-    case 'bookmark-only-vault':
-      return t.wikiMain.bookmarkOnlyVault
-    case 'bookmarks-unreadable':
-      return t.vaultMain.bookmarksUnreadable
     case 'attach-empty':
       return t.vaultMain.emptyFile
     case 'attach-too-big':
@@ -64,14 +60,6 @@ const toBase64 = (bytes: Uint8Array): string => {
 }
 
 export const docExtrasApi = {
-  listBookmarks: () => commands.vaultListBookmarks(),
-  toggleBookmark: async (rel) => {
-    try {
-      return { bookmarks: await commands.vaultToggleBookmark(rel) }
-    } catch (e) {
-      return { error: failureText(e, getT().wikiMain.bookmarkFailed) }
-    }
-  },
   saveAttachment: async (name, bytes) => {
     try {
       return { rel: await commands.wikiSaveAttachment(name, toBase64(bytes)) }
@@ -90,12 +78,4 @@ export const docExtrasApi = {
       return { views: [], error: failureText(e, getT().vaultMain.baseMissing) }
     }
   }
-} satisfies Pick<
-  AppApi,
-  | 'listBookmarks'
-  | 'toggleBookmark'
-  | 'saveAttachment'
-  | 'listTemplates'
-  | 'checkboxCounts'
-  | 'readBase'
->
+} satisfies Pick<AppApi, 'saveAttachment' | 'listTemplates' | 'checkboxCounts' | 'readBase'>

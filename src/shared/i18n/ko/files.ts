@@ -1,8 +1,8 @@
 import { josa } from '../../josa'
 
-// 사이드바 파일·태그·북마크 칸과 파일 다루기(renderer components/tree·layout/sidebar-panes·store)
+// 사이드바 파일·태그 칸과 파일 다루기(renderer components/tree·layout/sidebar-panes·store)
 export const files = {
-  panes: { files: '파일', tags: '태그', bookmarks: '북마크' },
+  panes: { files: '파일', tags: '태그' },
   sort: {
     name: {
       short: '이름순',
@@ -50,9 +50,6 @@ export const files = {
   tagsEmpty: '아직 태그가 없어요. 문서에 #태그를 쓰거나 속성의 태그 칸에 적어 주세요',
   tagsNoMatch: '맞는 태그가 없어요',
   tagFind: (tag: string): string => `${josa(`#${tag}`, '으로/로')} 찾기`,
-  bookmarksEmpty: '북마크한 문서가 없어요. 문서 위의 ☆를 누르면 여기에 모여요',
-  unbookmark: (label: string): string => `${label} 북마크 떼기`,
-  bookmarkFailed: '북마크를 바꾸지 못했어요',
   treeFailed: '보관함 파일 목록을 읽지 못했어요',
   docsFailed: '보관함 문서 목록을 읽지 못했어요',
   pagesFailed: '위키 페이지 목록을 읽지 못했어요',

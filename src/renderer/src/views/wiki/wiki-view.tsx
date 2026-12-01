@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { DropdownMenu } from 'radix-ui'
 import {
   ArrowLeft,
-  Bookmark,
   BookOpen,
   Columns2,
   FolderSearch,
@@ -72,8 +71,6 @@ export const WikiView = (): React.JSX.Element => {
   const back = useWorkbench((s) => s.back)
   const previous = useWorkbench((s) => s.history.entries[s.history.cursor - 1] ?? null)
   const index = usePageIndex()
-  const bookmarks = useWorkbench((s) => s.bookmarks)
-  const toggleBookmark = useWorkbench((s) => s.toggleBookmark)
   const openSplit = useWorkbench((s) => s.openSplit)
   const toggleHistory = useWorkbench((s) => s.toggleHistory)
   const historyShown = useWorkbench((s) => s.chatOpen && s.chatTab === 'history')
@@ -344,23 +341,6 @@ export const WikiView = (): React.JSX.Element => {
                     <Columns2 aria-hidden className="size-4 shrink-0 text-muted-foreground" />
                     {t.wikiDoc.openSplit}
                   </DropdownMenu.Item>
-                  <DropdownMenu.CheckboxItem
-                    data-testid="wiki-bookmark"
-                    checked={bookmarks.includes(read.page.rel)}
-                    onCheckedChange={() =>
-                      void toggleBookmark(read.page.rel).then((failed) =>
-                        setPropError(
-                          failed === null
-                            ? null
-                            : toUserError(failed, getT().wikiDoc.bookmarkFailed)
-                        )
-                      )
-                    }
-                    className="flex h-8 cursor-default items-center gap-2 rounded-sm px-2 text-callout text-foreground outline-none select-none data-[highlighted]:bg-accent"
-                  >
-                    <Bookmark aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-                    {bookmarks.includes(read.page.rel) ? t.wikiDoc.unbookmark : t.wikiDoc.bookmark}
-                  </DropdownMenu.CheckboxItem>
                   <DropdownMenu.CheckboxItem
                     data-testid="wiki-history"
                     checked={historyShown}

@@ -67,7 +67,6 @@ export const vaultMain = {
   attachTooBig: '20MB보다 큰 파일은 붙일 수 없어요',
   baseInvalid: '이 파일은 열 수 없어요',
   baseMissing: '이 파일을 찾지 못했어요',
-  bookmarksUnreadable: '북마크 파일(.obsidian/bookmarks.json)을 읽지 못해서 고치지 않았어요',
   noFolder: '폴더가 없어요',
   alreadyVault: '이미 자료 보관함이에요. 그대로 열어 주세요',
   adoptFailed:

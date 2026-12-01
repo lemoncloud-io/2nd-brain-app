@@ -101,7 +101,6 @@ function App(): React.JSX.Element {
   const refreshDocs = useWorkbench((s) => s.refreshDocs)
   const refreshTree = useWorkbench((s) => s.refreshTree)
   const refreshChanges = useWorkbench((s) => s.refreshChanges)
-  const refreshBookmarks = useWorkbench((s) => s.refreshBookmarks)
   const [ingestRunning, setIngestRunning] = useState(false)
   useWorkbenchShortcuts()
   useCloseTabKey()
@@ -202,7 +201,6 @@ function App(): React.JSX.Element {
       void refreshTree()
       // 배지는 트리와 같은 신호를 탄다 — 새 푸시 채널도, 감시자 수정도 없다
       void refreshChanges()
-      void refreshBookmarks()
     }
     const refresh = (): void => {
       if (timer !== undefined) clearTimeout(timer)
@@ -214,7 +212,7 @@ function App(): React.JSX.Element {
       if (timer !== undefined) clearTimeout(timer)
       off()
     }
-  }, [refreshPages, refreshDocs, refreshTree, refreshChanges, refreshBookmarks])
+  }, [refreshPages, refreshDocs, refreshTree, refreshChanges])
 
   return (
     <SetupProvider>

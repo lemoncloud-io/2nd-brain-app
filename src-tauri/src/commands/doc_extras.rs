@@ -1,5 +1,4 @@
-//! 문서 곁기능 명령 — 북마크·첨부·템플릿 목록·체크박스 수·`.base` 입력(Electron 판 `wiki-handlers.ts` 의 listBookmarks·
-//! toggleBookmark·saveAttachment·listTemplates·checkboxCounts·readBase). 규칙은 doki-vault `doc_extras`·doki-wiki,
+//! 문서 곁기능 명령 — 첨부·템플릿 목록·체크박스 수·`.base` 입력(Electron 판 `wiki-handlers.ts` 의 saveAttachment·listTemplates·checkboxCounts·readBase). 규칙은 doki-vault `doc_extras`·doki-wiki,
 //! 여기는 열린 보관함과 입력 검사만. 문장은 화면이 사전으로 만든다. ui-hangul-ignore: 주석
 
 use std::collections::HashMap;
@@ -40,30 +39,6 @@ fn refused(err: DocExtraError) -> DocExtraFailure {
         DocExtraError::Io { detail } => DocExtraFailure::Failed { detail },
         why => DocExtraFailure::Refused { why },
     }
-}
-
-/// 북마크한 문서 경로 — 열린 보관함이 없으면 빈 목록
-#[tauri::command(async)]
-#[specta::specta]
-pub fn vault_list_bookmarks(state: State<'_, AppState>) -> Vec<String> {
-    state
-        .vault_dir()
-        .map_or_else(Vec::new, |dir| doki_vault::list_bookmarks(&dir))
-}
-
-/// 북마크를 달거나 뗀다 — 바뀐 목록을 돌려준다
-#[tauri::command(async)]
-#[specta::specta]
-pub fn vault_toggle_bookmark(
-    state: State<'_, AppState>,
-    rel: String,
-) -> Result<Vec<String>, DocExtraFailure> {
-    if rel.is_empty() {
-        return Err(DocExtraFailure::BadPath);
-    }
-    let dir = open_dir(&state)?;
-    doki_vault::toggle_bookmark(&dir, &rel, jiff::Timestamp::now().as_millisecond())
-        .map_err(refused)
 }
 
 /// 붙여넣거나 끌어 놓은 파일을 `attachments/` 에 둔다 — 바이트는 base64 로 온다(JSON 숫자 배열은 20MB 에서 느리다).

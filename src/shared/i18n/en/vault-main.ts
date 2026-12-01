@@ -70,8 +70,6 @@ export const vaultMain: typeof ko = {
   attachTooBig: "Files bigger than 20MB can't be attached",
   baseInvalid: "This file can't be opened",
   baseMissing: "Couldn't find this file",
-  bookmarksUnreadable:
-    "Couldn't read the bookmarks file (.obsidian/bookmarks.json), so it wasn't changed",
   noFolder: "The folder doesn't exist",
   alreadyVault: "It's already a library. Just open it",
   adoptFailed:

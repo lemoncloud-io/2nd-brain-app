@@ -1,4 +1,4 @@
-// main 위키 문서 일 — 목록·만들기·저장·기록·첨부·북마크·합치기(main ipc/wiki-handlers · wiki/)
+// main 위키 문서 일 — 목록·만들기·저장·기록·첨부·합치기(main ipc/wiki-handlers · wiki/)
 export const wikiMain = {
   listFailed: '위키 목록을 읽지 못했어요',
   graphFailed: '그래프 목록을 읽지 못했어요',
@@ -14,8 +14,6 @@ export const wikiMain = {
   attachFailed: '첨부 파일을 넣지 못했어요',
   mentionsFailed: '언급 목록을 읽지 못했어요',
   tagsFailed: '태그를 읽지 못했어요',
-  bookmarkOnlyVault: '보관함 문서만 북마크할 수 있어요',
-  bookmarkFailed: '북마크를 바꾸지 못했어요',
   badPages: '페이지 형식이 잘못됐어요',
   proposeBusy: '다른 보관함에서 합치기 제안을 만들고 있어요. 끝난 뒤 다시 눌러 주세요',
   proposeStopped: '합치기 제안을 멈췄어요',

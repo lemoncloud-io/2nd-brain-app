@@ -71,10 +71,6 @@ export const commands = {
 	updateCheck: (options?: InvokeOptions) => __TAURI_INVOKE<void>("update_check", undefined, options),
 	/**  받아 둔 새 버전을 설치하고 다시 시작한다 — 시작했으면 true, 받아 둔 게 없거나 이미 시작했으면 false */
 	updateInstall: (options?: InvokeOptions) => __TAURI_INVOKE<boolean>("update_install", undefined, options),
-	/**  북마크한 문서 경로 — 열린 보관함이 없으면 빈 목록 */
-	vaultListBookmarks: (options?: InvokeOptions) => __TAURI_INVOKE<string[]>("vault_list_bookmarks", undefined, options),
-	/**  북마크를 달거나 뗀다 — 바뀐 목록을 돌려준다 */
-	vaultToggleBookmark: (rel: string, options?: InvokeOptions) => __TAURI_INVOKE<string[]>("vault_toggle_bookmark", { rel }, options),
 	/**
 	 *  붙여넣거나 끌어 놓은 파일을 `attachments/` 에 둔다 — 바이트는 base64 로 온다(JSON 숫자 배열은 20MB 에서 느리다).
 	 *  돌려주는 것은 보관함 상대경로
@@ -869,11 +865,7 @@ export type DiffLine_Serialize = {
 export type DocChanges = { status: "ready"; added: AddedLines[]; removed: RemovedText[]; hash: string } | { status: "unavailable"; reason: ChangesUnavailable };
 
 /**  문서 곁기능이 안 된 이유 — 문구는 화면이 사전으로 만든다 */
-export type DocExtraError = 
-/**  보관함 밖·숨김 경로는 북마크하지 않는다 */
-{ kind: "bookmark-only-vault" } | 
-/**  북마크 파일이 깨져 있어 덮어쓰지 않았다 */
-{ kind: "bookmarks-unreadable" } | { kind: "attach-empty" } | { kind: "attach-too-big" } | 
+export type DocExtraError = { kind: "attach-empty" } | { kind: "attach-too-big" } | 
 /**  `.base` 가 아니거나 보관함 밖 경로 */
 { kind: "base-invalid" } | { kind: "base-missing" } | 
 /**  파일 시스템 오류 — 원문은 "자세히" 에 접는다 */

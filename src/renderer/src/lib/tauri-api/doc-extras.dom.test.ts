@@ -28,39 +28,6 @@ describe('Tauri 문서 곁기능 어댑터', () => {
     }
   }
 
-  it('북마크 — 목록은 그대로, 토글은 { bookmarks } 로', async () => {
-    replies['vault_list_bookmarks'] = () => ['a.md']
-    replies['vault_toggle_bookmark'] = (args) => {
-      expect(args).toEqual({ rel: 'b.md' })
-      return ['a.md', 'b.md']
-    }
-    const api = createTauriApi()
-    expect(await api.listBookmarks()).toEqual(['a.md'])
-    expect(await api.toggleBookmark('b.md')).toEqual({ bookmarks: ['a.md', 'b.md'] })
-  })
-
-  it('북마크 거절 — 보관함 밖·깨진 파일·빈 경로·원문 접기', async () => {
-    const api = createTauriApi()
-    replies['vault_toggle_bookmark'] = fail({
-      kind: 'refused',
-      why: { kind: 'bookmark-only-vault' }
-    })
-    expect(await api.toggleBookmark('../x.md')).toEqual({ error: ko.wikiMain.bookmarkOnlyVault })
-    replies['vault_toggle_bookmark'] = fail({
-      kind: 'refused',
-      why: { kind: 'bookmarks-unreadable' }
-    })
-    expect(await api.toggleBookmark('a.md')).toEqual({ error: ko.vaultMain.bookmarksUnreadable })
-    replies['vault_toggle_bookmark'] = fail({ kind: 'bad-path' })
-    expect(await api.toggleBookmark('')).toEqual({ error: ko.mainErrors.badPath })
-    replies['vault_toggle_bookmark'] = fail({ kind: 'no-vault' })
-    expect(await api.toggleBookmark('a.md')).toEqual({ error: ko.common.noVault })
-    replies['vault_toggle_bookmark'] = fail({ kind: 'failed', detail: 'EACCES' })
-    expect(await api.toggleBookmark('a.md')).toEqual({
-      error: `${ko.wikiMain.bookmarkFailed}${DETAIL_MARK}EACCES`
-    })
-  })
-
   it('첨부 — 바이트를 base64 로 싣고 { rel } 로 돌려준다(큰 파일도 조각내 만든다)', async () => {
     const bytes = new Uint8Array(70000).map((_, i) => i % 251)
     replies['wiki_save_attachment'] = (args) => {

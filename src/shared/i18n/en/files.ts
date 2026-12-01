@@ -1,7 +1,7 @@
 import type { files as ko } from '../ko/files'
 
 export const files: typeof ko = {
-  panes: { files: 'Files', tags: 'Tags', bookmarks: 'Bookmarks' },
+  panes: { files: 'Files', tags: 'Tags' },
   sort: {
     name: {
       short: 'A–Z',
@@ -47,9 +47,6 @@ export const files: typeof ko = {
   tagsEmpty: 'No tags yet. Write #tag in a page or add it to the tags property',
   tagsNoMatch: 'No matching tags',
   tagFind: (tag: string): string => `Find #${tag}`,
-  bookmarksEmpty: 'No bookmarked pages. Click ☆ above a page to collect it here',
-  unbookmark: (label: string): string => `Remove bookmark ${label}`,
-  bookmarkFailed: "Couldn't change the bookmark",
   treeFailed: "Couldn't read the library files",
   docsFailed: "Couldn't read the library pages",
   pagesFailed: "Couldn't read the wiki pages",

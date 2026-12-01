@@ -100,8 +100,6 @@ export const APP_API_NAMES: Record<keyof AppApi, true> = {
   listTemplates: true,
   listTags: true,
   unlinkedMentions: true,
-  listBookmarks: true,
-  toggleBookmark: true,
   getEditLock: true,
   openExternal: true,
   searchWiki: true,

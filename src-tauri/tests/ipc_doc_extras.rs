@@ -1,4 +1,4 @@
-//! 문서 곁기능 명령을 이름·인자로 불러 본다 — 북마크·첨부·템플릿·체크박스 수·`.base` 입력(AC-44).
+//! 문서 곁기능 명령을 이름·인자로 불러 본다 — 첨부·템플릿·체크박스 수·`.base` 입력(AC-44).
 //! 보관함이 없을 때의 빈 답·거절 종류·바이트(base64) 전달을 본다. ui-hangul-ignore: 테스트 주석
 
 use std::collections::BTreeMap;
@@ -126,14 +126,12 @@ fn kind(err: &Value) -> &str {
 fn without_a_vault_lists_are_empty_and_the_rest_says_no_vault() {
     let data = tempfile::tempdir().unwrap();
     let h = harness(data.path(), data.path().to_path_buf());
-    assert_eq!(h.call("vault_list_bookmarks", json!({})), Ok(json!([])));
     assert_eq!(h.call("wiki_list_templates", json!({})), Ok(json!([])));
     assert_eq!(
         h.call("wiki_checkbox_counts", json!({ "rels": ["a.md"] })),
         Ok(json!({}))
     );
     for (cmd, args) in [
-        ("vault_toggle_bookmark", json!({ "rel": "a.md" })),
         (
             "wiki_save_attachment",
             json!({ "name": "a.png", "data": "AAAA" }),
@@ -142,57 +140,6 @@ fn without_a_vault_lists_are_empty_and_the_rest_says_no_vault() {
     ] {
         assert_eq!(kind(&h.call(cmd, args).unwrap_err()), "no-vault", "{cmd}");
     }
-}
-
-#[test]
-fn bookmarks_toggle_through_the_obsidian_file_and_keep_the_rest() {
-    let o = opened();
-    fs::create_dir_all(o.dir.join(".obsidian")).unwrap();
-    fs::write(
-        o.dir.join(".obsidian/bookmarks.json"),
-        r#"{"items":[{"type":"search","query":"x"}]}"#,
-    )
-    .unwrap();
-    assert_eq!(
-        o.h.call("vault_toggle_bookmark", json!({ "rel": "wiki/INDEX.md" })),
-        Ok(json!(["wiki/INDEX.md"]))
-    );
-    assert_eq!(
-        o.h.call("vault_list_bookmarks", json!({})),
-        Ok(json!(["wiki/INDEX.md"]))
-    );
-    let saved: Value =
-        serde_json::from_str(&fs::read_to_string(o.dir.join(".obsidian/bookmarks.json")).unwrap())
-            .unwrap();
-    assert_eq!(saved["items"][0], json!({ "type": "search", "query": "x" }));
-    assert_eq!(saved["items"][1]["path"], "wiki/INDEX.md");
-    assert!(saved["items"][1]["ctime"].as_i64().unwrap() > 1_700_000_000_000);
-    assert_eq!(
-        o.h.call("vault_toggle_bookmark", json!({ "rel": "wiki/INDEX.md" })),
-        Ok(json!([]))
-    );
-}
-
-#[test]
-fn bookmark_refusals_come_as_kinds() {
-    let o = opened();
-    assert_eq!(
-        o.h.call("vault_toggle_bookmark", json!({ "rel": "" }))
-            .unwrap_err(),
-        json!({ "kind": "bad-path" })
-    );
-    assert_eq!(
-        o.h.call("vault_toggle_bookmark", json!({ "rel": "../x.md" }))
-            .unwrap_err(),
-        json!({ "kind": "refused", "why": { "kind": "bookmark-only-vault" } })
-    );
-    fs::create_dir_all(o.dir.join(".obsidian")).unwrap();
-    fs::write(o.dir.join(".obsidian/bookmarks.json"), "{ 깨짐").unwrap();
-    assert_eq!(
-        o.h.call("vault_toggle_bookmark", json!({ "rel": "wiki/INDEX.md" }))
-            .unwrap_err(),
-        json!({ "kind": "refused", "why": { "kind": "bookmarks-unreadable" } })
-    );
 }
 
 #[test]

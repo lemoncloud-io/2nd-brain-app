@@ -137,8 +137,6 @@ pub fn specta_builder<R: Runtime>() -> Builder<R> {
             commands::update::update_get_state,
             commands::update::update_check,
             commands::update::update_install,
-            commands::doc_extras::vault_list_bookmarks,
-            commands::doc_extras::vault_toggle_bookmark,
             commands::doc_extras::wiki_save_attachment,
             commands::doc_extras::wiki_list_templates,
             commands::doc_extras::wiki_checkbox_counts,
