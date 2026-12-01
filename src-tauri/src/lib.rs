@@ -24,6 +24,7 @@ pub mod nav;
 pub mod opener;
 pub mod state;
 pub mod team;
+pub mod update;
 pub mod window;
 
 use std::path::{Path, PathBuf};
@@ -51,6 +52,8 @@ pub mod events {
     pub const SYNC_CHANGED: &str = "vault:sync-changed";
     /// AI 점검 진행 — doki-engine `EngineEvent`
     pub const LINT_AI_EVENT: &str = "lint:ai-event";
+    /// 앱 업데이트 상태 — `update::UpdateState`
+    pub const UPDATE_CHANGED: &str = "app:update-changed";
 }
 
 /// 번들 git 폴더를 바꾸는 환경 변수 — 개발·시험용
@@ -118,6 +121,9 @@ pub fn specta_builder<R: Runtime>() -> Builder<R> {
             commands::open::reveal_in_finder,
             commands::open::open_in_obsidian,
             commands::open::close_window,
+            commands::update::update_get_state,
+            commands::update::update_check,
+            commands::update::update_install,
             commands::doc_extras::vault_list_bookmarks,
             commands::doc_extras::vault_toggle_bookmark,
             commands::doc_extras::wiki_save_attachment,
@@ -521,6 +527,8 @@ pub fn vault_response(
 pub fn app_builder() -> tauri::Builder<tauri::Wry> {
     tauri::Builder::default()
         .invoke_handler(app_invoke_handler::<tauri::Wry>())
+        // 업데이트는 명령으로만 쓴다 — 플러그인의 JS 명령 권한은 capabilities 에 주지 않는다
+        .plugin(tauri_plugin_updater::Builder::new().build())
         // 미니앱 dist — 묻는 창의 앱 파일만. 읽기는 다른 스레드에서
         .register_asynchronous_uri_scheme_protocol(miniapp::SCHEME, |ctx, request, responder| {
             let handle = ctx.app_handle().clone();
@@ -594,6 +602,7 @@ pub fn app_builder() -> tauri::Builder<tauri::Wry> {
                     crate::doki_warn!("dock badge: {err}");
                 }
             })
+            .with_updater(updater_port(app))
             .with_skeleton(bundled_skeleton(app))
             .with_mcp_server(bundled_mcp_server())
             .with_vault_parent(
@@ -667,8 +676,54 @@ pub fn app_builder() -> tauri::Builder<tauri::Wry> {
                 }
             });
             watch_team(app.handle());
+            watch_updates(app.handle());
             Ok(())
         })
+}
+
+/// 켜진 앱이면 tauri-plugin-updater 포트 — 설치본은 `AUTO_UPDATE` 상수만, 개발 실행은 주소 환경 변수가 있을 때만
+fn updater_port<R: Runtime>(
+    app: &tauri::App<R>,
+) -> Option<std::sync::Arc<dyn update::UpdaterPort>> {
+    let feed = update::feed_from_env(|key| std::env::var(key).ok());
+    match update::update_mode(update::AUTO_UPDATE, !cfg!(debug_assertions), feed) {
+        update::UpdateMode::Off => None,
+        update::UpdateMode::On { feed } => {
+            let port = update::TauriUpdater::new(app.handle().clone());
+            let port = match feed {
+                Some(feed) => match port.with_feed(&feed) {
+                    Ok(port) => port,
+                    Err(err) => {
+                        crate::doki_warn!("update feed address is not valid: {err}");
+                        return None;
+                    }
+                },
+                None => port,
+            };
+            Some(std::sync::Arc::new(port))
+        }
+    }
+}
+
+/// 켜진 앱이면 시작 조금 뒤 한 번, 그 뒤 주기마다 새 버전을 확인한다 — 주소를 덮은 개발 실행은 바로 본다
+fn watch_updates<R: Runtime>(handle: &tauri::AppHandle<R>) {
+    let state = handle.state::<AppState>();
+    if !state.update().is_on() {
+        return;
+    }
+    let first = if update::feed_from_env(|key| std::env::var(key).ok()).is_some() {
+        std::time::Duration::ZERO
+    } else {
+        update::FIRST_CHECK
+    };
+    let desk = state.update().clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(first);
+        loop {
+            desk.check();
+            std::thread::sleep(update::CHECK_EVERY);
+        }
+    });
 }
 
 /// 앱이 열려 있는 동안 팀을 살펴보는 간격

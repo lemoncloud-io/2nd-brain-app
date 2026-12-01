@@ -244,6 +244,10 @@ export const installFakeBackend = (params: URLSearchParams): void => {
     revealInFinder: () => undefined,
     openInObsidian: () => ({ via: 'obsidian' as const }),
     closeWindow: () => undefined,
+    // 웹 e2e 는 업데이트를 받지 않는 빌드다 — 화면이 업데이트 칸을 감춘다
+    updateGetState: () => ({ kind: 'off' as const }),
+    updateCheck: () => undefined,
+    updateInstall: () => false,
     diagnosticsGetState: () => ({ developerMode: false, traceStartedAt: null }),
     diagnosticsReportError: (a) => {
       control.reported.push(JSON.stringify(arg(a, 'report')))

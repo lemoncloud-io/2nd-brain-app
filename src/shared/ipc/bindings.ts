@@ -45,10 +45,16 @@ export const commands = {
 	/**  보관함(또는 그 안 한 쪽)을 Obsidian 으로 — 열리지 않으면 같은 경로를 기본 앱(폴더)으로 */
 	openInObsidian: (rel: string | null, options?: InvokeOptions) => __TAURI_INVOKE<ObsidianOpened>("open_in_obsidian", { rel }, options),
 	/**
-	 *  창을 닫는다. 업데이트를 이어 설치하는 길(`resume === 'update'`)은 업데이트 슬라이스(s36)가 붙인다.
+	 *  창을 닫는다. 옛 판의 "저장 안 한 글에 막혔던 업데이트 설치를 버리기 뒤에 잇기"는 없다 — Tauri 에는 종료가 막혔다는
+	 *  신호(will-prevent-unload)가 없고, 설치는 렌더러가 저장 안 한 글을 먼저 정리한 뒤에만 부른다.
 	 *  실제 창 다루기는 앱이 쥔 손잡이(`with_window_closer`)가 한다 — 명령은 런타임에 묶이지 않는다
 	 */
 	closeWindow: (options?: InvokeOptions) => __TAURI_INVOKE<void>("close_window", undefined, options),
+	updateGetState: (options?: InvokeOptions) => __TAURI_INVOKE<UpdateState>("update_get_state", undefined, options),
+	/**  새 버전을 확인하고 있으면 받아 둔다 — 끝나면 돌아온다(이미 확인 중이거나 받아 뒀으면 바로) */
+	updateCheck: (options?: InvokeOptions) => __TAURI_INVOKE<void>("update_check", undefined, options),
+	/**  받아 둔 새 버전을 설치하고 다시 시작한다 — 시작했으면 true, 받아 둔 게 없거나 이미 시작했으면 false */
+	updateInstall: (options?: InvokeOptions) => __TAURI_INVOKE<boolean>("update_install", undefined, options),
 	/**  북마크한 문서 경로 — 열린 보관함이 없으면 빈 목록 */
 	vaultListBookmarks: (options?: InvokeOptions) => __TAURI_INVOKE<string[]>("vault_list_bookmarks", undefined, options),
 	/**  북마크를 달거나 뗀다 — 바뀐 목록을 돌려준다 */
@@ -1973,6 +1979,19 @@ export type UiPrefs_Serialize = {
 };
 
 export type UndoOutcome = { status: "undone"; branch: string } | { status: "failed"; reason: ReviewFailure };
+
+export type UpdateStage = "check" | "install";
+
+/**  화면이 보는 업데이트 상태 — `kind` 값은 Electron 판 `UpdateState` 와 같다 */
+export type UpdateState = 
+/**  이 빌드는 업데이트를 받지 않는다 */
+{ kind: "off" } | 
+/**  켜졌고 아직 확인 전 */
+{ kind: "idle" } | { kind: "checking" } | { kind: "latest" } | { kind: "downloading"; version: string; percent: number } | 
+/**  받아 두었다 — 다시 시작하면 설치된다 */
+{ kind: "ready"; version: string } | 
+/**  확인·받기에서 났나, 받아 둔 새 버전으로 바꾸다 났나 — 할 일이 다르다 */
+{ kind: "failed"; during: UpdateStage; detail: string };
 
 /**  문서 목록 한 줄 — 본문은 빼고 목록에 필요한 것만(IPC 로 보관함 전체 본문이 건너가지 않게) */
 export type VaultDocEntry = {

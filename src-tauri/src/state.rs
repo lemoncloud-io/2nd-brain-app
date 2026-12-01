@@ -278,7 +278,9 @@ pub struct AppState {
     /// Dock 배지 — 팀 변경 받기 상태가 나갈 때마다 받을 수를 싣는다
     badge: Arc<Mutex<Option<Badge>>>,
     /// 종료(⌘Q)가 시작됐다 — 그 뒤의 창 닫기는 숨기지 않는다
-    quitting: AtomicBool,
+    quitting: Arc<AtomicBool>,
+    /// 앱 업데이트 — 확인·받기·설치와 상태(꺼진 앱은 `Off`)
+    update: crate::update::UpdateDesk,
     /// 미니앱 창 띄우기 — 앱은 새 창(이미 있으면 앞으로), 테스트는 기록
     miniapp_opener: MiniAppOpener,
     /// MCP 서버 연결 시험의 시간 제한 — 앱은 옛 판과 같은 10초, 테스트는 짧게
@@ -305,6 +307,7 @@ impl AppState {
         info: AppInfo,
         emit: impl Fn(&str, serde_json::Value) + Send + Sync + 'static,
     ) -> Self {
+        let quitting = Arc::new(AtomicBool::new(false));
         let ingest_queue = QueueStore::new(settings.dir());
         let review_items = ReviewItemStore::new(settings.dir());
         let team = Arc::new(crate::team::TeamDesk::in_memory(settings.dir()));
@@ -380,7 +383,8 @@ impl AppState {
             window_closer: Box::new(|_| {}),
             devtools: Box::new(|| Err("developer tools are not available".into())),
             badge,
-            quitting: AtomicBool::new(false),
+            quitting: Arc::clone(&quitting),
+            update: crate::update::UpdateDesk::new(None, Arc::new(|_| {}), Arc::new(|_| {})),
             miniapp_opener: Box::new(|_| Err("no window".into())),
             mcp_probe_timeout: doki_engine::mcp_probe::DEFAULT_TIMEOUT,
         }
@@ -510,6 +514,31 @@ impl AppState {
     /// 종료가 시작됐다 — 그 뒤 창 닫기는 숨기지 않고 닫는다
     pub fn quit_started(&self) {
         self.quitting.store(true, Ordering::SeqCst);
+    }
+
+    /// 종료가 멈췄다 — 설치가 실패했다
+    pub fn quit_canceled(&self) {
+        self.quitting.store(false, Ordering::SeqCst);
+    }
+
+    /// 업데이트를 켠다 — `port` 가 None 이면 꺼진 앱이다. 상태 변화는 `app:update-changed` 로 알린다
+    pub fn with_updater(mut self, port: Option<Arc<dyn crate::update::UpdaterPort>>) -> Self {
+        let emit = Arc::clone(&self.emit);
+        let quitting = Arc::clone(&self.quitting);
+        self.update = crate::update::UpdateDesk::new(
+            port,
+            Arc::new(move |state| match serde_json::to_value(state) {
+                Ok(value) => emit(crate::events::UPDATE_CHANGED, value),
+                Err(err) => crate::doki_warn!("update state payload: {err}"),
+            }),
+            // 설치가 시작되면 종료 중이다(창 닫기가 숨기지 않는다) — 실패하면 거둔다
+            Arc::new(move |on| quitting.store(on, Ordering::SeqCst)),
+        );
+        self
+    }
+
+    pub fn update(&self) -> &crate::update::UpdateDesk {
+        &self.update
     }
 
     /// 앱이 끝나는 중인가 — ⌘Q·업데이트 설치가 시작된 뒤

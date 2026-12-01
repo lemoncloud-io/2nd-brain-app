@@ -16,5 +16,6 @@ pub mod review;
 pub mod settings;
 pub mod team;
 pub mod tree;
+pub mod update;
 pub mod vault;
 pub mod wiki;

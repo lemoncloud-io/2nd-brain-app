@@ -137,7 +137,8 @@ pub fn close_action(quitting: bool) -> CloseAction {
     }
 }
 
-/// 창을 닫는다. 업데이트를 이어 설치하는 길(`resume === 'update'`)은 업데이트 슬라이스(s36)가 붙인다.
+/// 창을 닫는다. 옛 판의 "저장 안 한 글에 막혔던 업데이트 설치를 버리기 뒤에 잇기"는 없다 — Tauri 에는 종료가 막혔다는
+/// 신호(will-prevent-unload)가 없고, 설치는 렌더러가 저장 안 한 글을 먼저 정리한 뒤에만 부른다.
 /// 실제 창 다루기는 앱이 쥔 손잡이(`with_window_closer`)가 한다 — 명령은 런타임에 묶이지 않는다
 #[tauri::command(async)]
 #[specta::specta]
