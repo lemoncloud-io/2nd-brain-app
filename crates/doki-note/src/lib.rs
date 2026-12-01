@@ -8,6 +8,7 @@ pub mod desk;
 pub mod line_diff;
 pub mod pure;
 pub mod run;
+pub mod save;
 pub mod scope;
 pub mod store;
 pub mod types;

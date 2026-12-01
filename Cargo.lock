@@ -1200,6 +1200,7 @@ dependencies = [
 name = "doki-note"
 version = "0.1.0"
 dependencies = [
+ "doki-clip",
  "doki-engine",
  "doki-git",
  "doki-ingest",

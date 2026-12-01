@@ -20,14 +20,22 @@ impl Drop for HeavyGuard {
     }
 }
 
-/// 도는 합치기 제안 하나 — 엔진을 만들기 전에 온 멈추기도 기억해 두었다가 만들자마자 멈춘다
-pub struct MergeRun {
+/// 도는 원샷 일 하나(합치기 제안·선택 영역 고치기) — 엔진을 만들기 전에 온 멈추기도 기억해 두었다가 만들자마자 멈춘다
+pub struct CancelableRun {
     pub vault: PathBuf,
     canceled: AtomicBool,
     engine: Mutex<Option<Arc<OneShot>>>,
 }
 
-impl MergeRun {
+impl CancelableRun {
+    pub fn new(vault: &Path) -> Self {
+        Self {
+            vault: vault.to_path_buf(),
+            canceled: AtomicBool::new(false),
+            engine: Mutex::new(None),
+        }
+    }
+
     pub fn cancel(&self) {
         self.canceled.store(true, Ordering::SeqCst);
         if let Some(engine) = lock(&self.engine).as_ref() {
@@ -52,7 +60,7 @@ impl MergeRun {
 pub struct LintDesk {
     heavy: Arc<Mutex<bool>>,
     ai: Mutex<Option<(PathBuf, Arc<OneShot>)>>,
-    merging: Mutex<Option<Arc<MergeRun>>>,
+    merging: Mutex<Option<Arc<CancelableRun>>>,
 }
 
 impl LintDesk {
@@ -87,7 +95,7 @@ impl LintDesk {
     }
 
     /// 제안 하나만 — 같은 보관함의 앞 요청은 멈추고 자리를 넘겨받는다. 다른 보관함이 만들고 있으면 None
-    pub fn begin_merge(&self, vault: &Path) -> Option<Arc<MergeRun>> {
+    pub fn begin_merge(&self, vault: &Path) -> Option<Arc<CancelableRun>> {
         let mut merging = lock(&self.merging);
         if let Some(run) = merging.as_ref() {
             if run.vault != vault {
@@ -95,16 +103,12 @@ impl LintDesk {
             }
             run.cancel();
         }
-        let run = Arc::new(MergeRun {
-            vault: vault.to_path_buf(),
-            canceled: AtomicBool::new(false),
-            engine: Mutex::new(None),
-        });
+        let run = Arc::new(CancelableRun::new(vault));
         *merging = Some(Arc::clone(&run));
         Some(run)
     }
 
-    pub fn end_merge(&self, run: &Arc<MergeRun>) {
+    pub fn end_merge(&self, run: &Arc<CancelableRun>) {
         let mut merging = lock(&self.merging);
         if merging.as_ref().is_some_and(|r| Arc::ptr_eq(r, run)) {
             *merging = None;

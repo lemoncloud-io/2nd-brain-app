@@ -257,6 +257,8 @@ pub struct AppState {
     team: Arc<crate::team::TeamDesk>,
     /// AI 점검·합치기 제안 — 무거운 작업 칸과 도는 엔진
     lint: crate::lint::LintDesk,
+    /// 선택 영역 고치기 — 한 번에 하나, 도는 엔진
+    inline: crate::inline::InlineDesk,
     /// 진단 기록·렌더러 오류·개발자 모드(`<앱 데이터>/logs`)
     diag: crate::diag::DiagDesk,
     /// 진단 정보 저장 창 — 앱은 OS 창, 테스트는 정해 둔 파일
@@ -361,6 +363,7 @@ impl AppState {
             mcp_server: None,
             team,
             lint: crate::lint::LintDesk::default(),
+            inline: crate::inline::InlineDesk::default(),
             diag,
             pick_save: Box::new(|_| None),
             confirm: Box::new(|_| false),
@@ -531,6 +534,10 @@ impl AppState {
 
     pub fn lint(&self) -> &crate::lint::LintDesk {
         &self.lint
+    }
+
+    pub fn inline(&self) -> &crate::inline::InlineDesk {
+        &self.inline
     }
 
     pub fn review_items(&self) -> &ReviewItemStore {
@@ -848,6 +855,8 @@ impl AppState {
             self.chat_sessions.close_vault(&old);
             // 옛 보관함의 AI 점검·합치기 제안을 끊는다 — 옛 보관함 진행이 새 보관함 화면에 뜨지 않게
             self.lint.leave_vault(&old);
+            // 고치던 선택 영역도 묶인 보관함 일이다
+            self.inline.cancel(&old);
         }
         let emit = self.emit.clone();
         let on_error = self.emit.clone();

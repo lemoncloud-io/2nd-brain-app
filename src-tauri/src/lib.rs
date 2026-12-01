@@ -17,6 +17,7 @@ pub mod commands;
 pub mod diag;
 pub mod engine;
 pub mod error;
+pub mod inline;
 pub mod lint;
 pub mod miniapp;
 pub mod nav;
@@ -100,6 +101,8 @@ pub fn specta_builder<R: Runtime>() -> Builder<R> {
             commands::settings::settings_set_ui_prefs,
             commands::settings::settings_get_onboarding_purpose,
             commands::settings::settings_set_onboarding_purpose,
+            commands::settings::settings_get_chat_defaults,
+            commands::settings::settings_set_chat_defaults,
             commands::vault::vault_get_status,
             commands::vault::vault_open,
             commands::vault::vault_open_recent,
@@ -158,6 +161,10 @@ pub fn specta_builder<R: Runtime>() -> Builder<R> {
             commands::chat::chat_list,
             commands::chat::chat_load,
             commands::chat::chat_rename,
+            commands::chat_extras::chat_inline_edit,
+            commands::chat_extras::chat_inline_edit_cancel,
+            commands::chat_extras::chat_save_to_wiki,
+            commands::chat_extras::chat_save_answer,
             commands::chat::chat_remove,
             commands::clip::clip_file,
             commands::clip::clip_url,

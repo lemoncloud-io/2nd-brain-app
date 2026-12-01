@@ -233,6 +233,7 @@ export const installFakeBackend = (params: URLSearchParams): void => {
         showChatMeters: p.showChatMeters ?? false
       }
     },
+    settingsGetChatDefaults: () => ({ permissionMode: 'ask', userSettings: true }),
     settingsGetOnboardingPurpose: () => w.purpose,
     settingsSetOnboardingPurpose: (a) => {
       w.purpose = String(arg(a, 'text') ?? '') || null

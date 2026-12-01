@@ -16,6 +16,9 @@ export const commands = {
 	settingsGetOnboardingPurpose: (options?: InvokeOptions) => __TAURI_INVOKE<string | null>("settings_get_onboarding_purpose", undefined, options),
 	/**  정규화해 저장하고 저장된 값을 돌려준다 — 빈 답은 지운다 */
 	settingsSetOnboardingPurpose: (text: string, options?: InvokeOptions) => __TAURI_INVOKE<string | null>("settings_set_onboarding_purpose", { text }, options),
+	settingsGetChatDefaults: (options?: InvokeOptions) => __TAURI_INVOKE<ChatDefaults>("settings_get_chat_defaults", undefined, options),
+	/**  보낸 칸만 저장된 값 위에 얹어 정규화해 저장하고 저장된 값을 돌려준다 — 모르는 모드는 물어보기다 */
+	settingsSetChatDefaults: (patch: ChatDefaultsPatch_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<ChatDefaults>("settings_set_chat_defaults", { patch }, options),
 	vaultGetStatus: (options?: InvokeOptions) => __TAURI_INVOKE<VaultStatus_Serialize>("vault_get_status", undefined, options),
 	/**
 	 *  폴더를 골라 연다 — 뼈대 보관함이든 아무 폴더든 존재하는 폴더면 연다(아무 폴더는 읽기 중심).
@@ -131,6 +134,14 @@ export const commands = {
 	chatList: (options?: InvokeOptions) => __TAURI_INVOKE<ChatSummary[]>("chat_list", undefined, options),
 	chatLoad: (conversationId: string, options?: InvokeOptions) => __TAURI_INVOKE<LoadedChat_Serialize | null>("chat_load", { conversationId }, options),
 	chatRename: (conversationId: string, title: string, options?: InvokeOptions) => __TAURI_INVOKE<boolean>("chat_rename", { conversationId, title }, options),
+	/**  고른 글을 지시대로 고친 제안 하나 — 파일은 쓰지 않는다. 한 번에 하나만 돈다 */
+	chatInlineEdit: (request: InlineEditRequest, options?: InvokeOptions) => __TAURI_INVOKE<string>("chat_inline_edit", { request }, options),
+	/**  고치던 보관함 일만 끊는다 */
+	chatInlineEditCancel: (options?: InvokeOptions) => __TAURI_INVOKE<void>("chat_inline_edit_cancel", undefined, options),
+	/**  바깥에서 온 글을 위키화 입력함(`Clippings/`)에 담는다 — 돌려주는 것은 만든 파일의 절대경로 */
+	chatSaveToWiki: (payload: SaveChatInput_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<string>("chat_save_to_wiki", { payload }, options),
+	/**  채팅 답을 `outputs/` 의 질의 답 노트로 남긴다 — 위키화 입력함이 아니다(보관함 규칙) */
+	chatSaveAnswer: (payload: SaveAnswerInput_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<string>("chat_save_answer", { payload }, options),
 	/**  대화를 지운다 — 도는 답을 끊고 그 대화의 세션을 끈다 */
 	chatRemove: (conversationId: string, options?: InvokeOptions) => __TAURI_INVOKE<boolean>("chat_remove", { conversationId }, options),
 	clipFile: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<ClipOutcome>("clip_file", { path }, options),
@@ -442,6 +453,31 @@ export type ChatAskContext_Serialize = {
 	images: ChatImage[] | null,
 	mentions: string[] | null,
 	permissionMode: ChatPermissionMode | null,
+};
+
+/**  채팅 기본값 — 권한 모드와 내 Claude 설정 같이 쓰기(`chatDefaults`) */
+export type ChatDefaults = {
+	permissionMode: ChatDefaultsMode,
+	/**  이 PC 의 Claude 설정도 채팅이 읽는다 — false 일 때만 끈다 */
+	userSettings: boolean,
+};
+
+/**  채팅 권한 모드 — 질문마다 따라가는 기본값(ask = 물어보기 · edits = 파일 고치기는 바로 · all = 전부 바로) */
+export type ChatDefaultsMode = "ask" | "edits" | "all";
+
+/**  화면이 보낸 일부 값 — 칸마다 자기 값만 보내 다른 칸이 고친 값을 덮지 않는다 */
+export type ChatDefaultsPatch = ChatDefaultsPatch_Serialize | ChatDefaultsPatch_Deserialize;
+
+/**  화면이 보낸 일부 값 — 칸마다 자기 값만 보내 다른 칸이 고친 값을 덮지 않는다 */
+export type ChatDefaultsPatch_Deserialize = {
+	permissionMode?: string | null,
+	userSettings?: boolean | null,
+};
+
+/**  화면이 보낸 일부 값 — 칸마다 자기 값만 보내 다른 칸이 고친 값을 덮지 않는다 */
+export type ChatDefaultsPatch_Serialize = {
+	permissionMode: string | null,
+	userSettings: boolean | null,
 };
 
 /**  채팅 스트리밍 이벤트 — Electron 판 `ChatEvent` 와 같은 태그. `engine-fail`·`fail`·`notice` 는 어댑터가 문장으로 */
@@ -1034,6 +1070,34 @@ export type IngestOutcome = { status: "succeeded"; branch: string } | { status: 
 /**  rewound = 자료가 대기함으로 돌아갔다(아니면 작업 브랜치가 남아 승인에서 정리) */
 { status: "canceled"; rewound: boolean };
 
+/**  고치기가 안 된 이유 */
+export type InlineEditFailure = { kind: "no-vault" } | 
+/**  요청 모양이 틀렸거나 보관함 밖 경로다 */
+{ kind: "bad-request" } | 
+/**  다른 보관함이 고치는 중이다 */
+{ kind: "other-vault-editing" } | 
+/**  다른 글을 고치는 중이다 */
+{ kind: "other-editing" } | { kind: "no-selection" } | { kind: "too-long" } | { kind: "no-instruction" } | 
+/**  멈췄다 */
+{ kind: "canceled" } | 
+/**  답에 고친 글 표식이 없다 */
+{ kind: "unreadable" } | 
+/**  AI 프로그램을 못 쓴다 — 명령 오류 code 그대로 */
+{ kind: "cli"; code: string; detail: string } | 
+/**  엔진 실패 — 문장은 위키화 진행과 같다 */
+{ kind: "engine"; reason: FailReason; detail: string } | 
+/**  엔진이 낸 오류 원문 */
+{ kind: "error"; message: string };
+
+/**  편집기에서 고른 글을 AI 로 고치기 — 앞뒤 글은 맥락으로만 싣는다 */
+export type InlineEditRequest = {
+	rel: string,
+	before: string,
+	selection: string,
+	after: string,
+	instruction: string,
+};
+
 export type InstallFailure = 
 /**  설치기가 실패로 끝났거나 설치 기록을 남길 수 없어 돌리지 않음 */
 "exit" | "timeout" | 
@@ -1520,6 +1584,69 @@ export type ReviewPage = {
 };
 
 export type Role = "user" | "assistant";
+
+/**  채팅 답을 질의 답 노트로 남긴다 */
+export type SaveAnswerInput = SaveAnswerInput_Serialize | SaveAnswerInput_Deserialize;
+
+/**  채팅 답을 질의 답 노트로 남긴다 */
+export type SaveAnswerInput_Deserialize = {
+	vaultDir?: string | null,
+	question: string,
+	answer: string,
+	/**  답이 근거로 쓴 보관함 문서 */
+	refs: string[],
+};
+
+/**  채팅 답을 질의 답 노트로 남긴다 */
+export type SaveAnswerInput_Serialize = {
+	vaultDir: string | null,
+	question: string,
+	answer: string,
+	/**  답이 근거로 쓴 보관함 문서 */
+	refs: string[],
+};
+
+/**  바깥에서 온 글(첫 실행 샘플)을 위키화 입력함에 담는다 */
+export type SaveChatInput = SaveChatInput_Serialize | SaveChatInput_Deserialize;
+
+/**  바깥에서 온 글(첫 실행 샘플)을 위키화 입력함에 담는다 */
+export type SaveChatInput_Deserialize = {
+	vaultDir?: string | null,
+	conversationId: string,
+	question: string,
+	answer: string,
+	/**  저장 출처 — 기본 `chat:<conversationId>` */
+	source?: string | null,
+};
+
+/**  바깥에서 온 글(첫 실행 샘플)을 위키화 입력함에 담는다 */
+export type SaveChatInput_Serialize = {
+	vaultDir: string | null,
+	conversationId: string,
+	question: string,
+	answer: string,
+	/**  저장 출처 — 기본 `chat:<conversationId>` */
+	source: string | null,
+};
+
+/**  저장이 안 된 이유 */
+export type SaveFailure = 
+/**  열린 보관함이 없다 */
+{ kind: "no-vault" } | 
+/**  앱에 실린 git 을 못 찾았다 */
+{ kind: "git-missing" } | 
+/**  다른 보관함에서 나온 글 */
+{ kind: "other-vault" } | 
+/**  위키 초안 만들기가 진행 중이다 */
+{ kind: "ingest-running" } | { kind: "no-default-branch" } | 
+/**  기본 브랜치 밖 — 앱 작업 브랜치면 승인 대기, 아니면 팀이 확인 중인 작업 위다 */
+{ kind: "not-on-default"; workBranch: boolean } | 
+/**  입력함 파일 이름을 쓸 수 없다 */
+{ kind: "bad-title" } | 
+/**  `outputs/` 파일 이름을 쓸 수 없다 */
+{ kind: "bad-question" } | 
+/**  파일 시스템·git 오류 — 원문은 "자세히" 에 접는다 */
+{ kind: "failed"; detail: string };
 
 /**  저장 대화상자 문구 — 화면 사전의 말을 어댑터가 넘긴다(Rust 에 화면 문구를 두지 않는다) */
 export type SaveText = {

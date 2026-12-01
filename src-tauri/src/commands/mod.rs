@@ -1,5 +1,6 @@
 pub mod app;
 pub mod chat;
+pub mod chat_extras;
 pub mod clip;
 pub mod diagnostics;
 pub mod doc_extras;

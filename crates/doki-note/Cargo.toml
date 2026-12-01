@@ -6,6 +6,7 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+doki-clip = { path = "../doki-clip" }
 doki-engine = { path = "../doki-engine" }
 doki-git = { path = "../doki-git" }
 doki-ingest = { path = "../doki-ingest" }

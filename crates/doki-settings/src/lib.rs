@@ -128,6 +128,64 @@ pub fn normalize_engine_settings(raw: &Value) -> EngineSettings {
     }
 }
 
+/// 채팅 권한 모드 — 질문마다 따라가는 기본값(ask = 물어보기 · edits = 파일 고치기는 바로 · all = 전부 바로)
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, Type)]
+#[serde(rename_all = "lowercase")]
+pub enum ChatDefaultsMode {
+    #[default]
+    Ask,
+    Edits,
+    All,
+}
+
+impl ChatDefaultsMode {
+    /// 모르는 값은 물어보기다(`chatPermissionModeOf`)
+    fn of(raw: Option<&str>) -> Self {
+        match raw {
+            Some("edits") => Self::Edits,
+            Some("all") => Self::All,
+            _ => Self::Ask,
+        }
+    }
+}
+
+/// 채팅 기본값 — 권한 모드와 내 Claude 설정 같이 쓰기(`chatDefaults`)
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ChatDefaults {
+    pub permission_mode: ChatDefaultsMode,
+    /// 이 PC 의 Claude 설정도 채팅이 읽는다 — false 일 때만 끈다
+    pub user_settings: bool,
+}
+
+impl Default for ChatDefaults {
+    fn default() -> Self {
+        Self {
+            permission_mode: ChatDefaultsMode::Ask,
+            user_settings: true,
+        }
+    }
+}
+
+/// 화면이 보낸 일부 값 — 칸마다 자기 값만 보내 다른 칸이 고친 값을 덮지 않는다
+#[derive(Debug, Clone, Default, Deserialize, Type)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ChatDefaultsPatch {
+    pub permission_mode: Option<String>,
+    pub user_settings: Option<bool>,
+}
+
+/// 저장된 값을 거른다 — 모르는 모드는 물어보기로, 내 설정은 false 일 때만 끈다(`normalizeChatDefaults`)
+pub fn normalize_chat_defaults(raw: Option<&Value>) -> ChatDefaults {
+    ChatDefaults {
+        permission_mode: ChatDefaultsMode::of(
+            raw.and_then(|v| v.get("permissionMode"))
+                .and_then(Value::as_str),
+        ),
+        user_settings: raw.and_then(|v| v.get("userSettings")) != Some(&Value::Bool(false)),
+    }
+}
+
 /// settings.json 의 내용 — 모르는 키도 그대로 둔다
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Settings(Map<String, Value>);
@@ -222,6 +280,24 @@ impl Settings {
 
     pub fn set_ui_prefs(&mut self, prefs: UiPrefs) {
         self.0.insert("uiPrefs".into(), to_value(prefs));
+    }
+
+    pub fn chat_defaults(&self) -> ChatDefaults {
+        normalize_chat_defaults(self.0.get("chatDefaults"))
+    }
+
+    /// 저장된 값 위에 보낸 칸만 얹어 정리해 저장하고 저장된 값을 돌려준다(`updateChatDefaults`)
+    pub fn update_chat_defaults(&mut self, patch: &ChatDefaultsPatch) -> ChatDefaults {
+        let saved = self.chat_defaults();
+        let next = ChatDefaults {
+            permission_mode: match &patch.permission_mode {
+                Some(mode) => ChatDefaultsMode::of(Some(mode)),
+                None => saved.permission_mode,
+            },
+            user_settings: patch.user_settings.unwrap_or(saved.user_settings),
+        };
+        self.0.insert("chatDefaults".into(), to_value(next));
+        next
     }
 
     /// 마지막으로 연 보관함 — 문자열이 아니거나 비었으면 없다
