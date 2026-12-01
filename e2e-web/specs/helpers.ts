@@ -21,7 +21,6 @@ export const EMAIL = 'e2e@example.com'
  */
 const KNOWN_NOT_PORTED = new Set([
   'getJourney',
-  'getMcpServers',
   'getUpdateState',
   'getVaultChanges',
   'onUpdateChanged',

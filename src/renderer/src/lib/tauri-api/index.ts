@@ -10,6 +10,7 @@ import { docExtrasApi } from './doc-extras'
 import { engineApi } from './engine'
 import { ingestApi } from './ingest'
 import { lintApi } from './lint'
+import { mcpSettingsApi } from './mcp'
 import { miniAppApi } from './miniapp'
 import { noteApi } from './note'
 import { prReviewApi } from './pr-review'
@@ -32,6 +33,7 @@ const PORTED: Partial<AppApi> = {
   ...engineApi,
   ...ingestApi,
   ...lintApi,
+  ...mcpSettingsApi,
   ...miniAppApi,
   ...noteApi,
   ...prReviewApi,

@@ -9,6 +9,10 @@ export const mcp = {
   empty: '서버가 하나도 없어요',
   // Claude 에 이 보관함 읽기 연결(tauri-api/mcp.ts)
   connect: {
+    intro: 'Claude Code나 Claude 앱이 이 보관함의 글을 읽을 수 있게 연결해요.',
+    codeButton: 'Claude Code에 연결',
+    desktopButton: 'Claude 앱에 연결',
+    connecting: '연결하는 중…',
     connectedCode: 'Claude Code가 이제 이 보관함을 읽을 수 있어요 — Claude Code를 새로 열면 보여요',
     connectedDesktop: 'Claude 앱이 이제 이 보관함을 읽을 수 있어요 — Claude 앱을 다시 켜면 보여요',
     already: '이미 이 보관함으로 연결돼 있어요',

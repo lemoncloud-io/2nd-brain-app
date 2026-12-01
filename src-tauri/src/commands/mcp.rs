@@ -1,14 +1,18 @@
-//! 보관함 MCP 서버를 Claude 에 연결하는 명령(플랜 s30) — Claude Code(`claude mcp add --scope user`)·Claude 데스크톱 설정.
+//! MCP 서버 설정(플랜 s34: 읽기·저장·연결 시험)과 보관함 MCP 서버를 Claude 에 연결하는 명령(플랜 s30) —
+//! Claude Code(`claude mcp add --scope user`)·Claude 데스크톱 설정.
 //! 실패는 종류로 내고 화면 문장은 렌더러 사전(`mcp.*`)이 만든다. 원문은 `detail`.
 //! ui-hangul-ignore: 주석
 
 use doki_cli::EngineKind;
 use doki_cli::resolve::resolve_cli;
+use doki_engine::mcp::{McpServer, normalize_mcp_servers};
+use doki_engine::mcp_probe::{ProbeFailure, probe_mcp};
 use doki_mcp::register::{
     self, DesktopChange, RegisterError, install_launcher, register_code, register_desktop,
     server_entry,
 };
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use specta::Type;
 use tauri::State;
 
@@ -137,4 +141,66 @@ pub async fn mcp_connect(
             }
         }
     }
+}
+
+/// 저장된 목록 — 못 쓰는 항목은 읽을 때도 버린다
+#[tauri::command]
+#[specta::specta]
+pub fn mcp_get_servers(state: State<'_, AppState>) -> Vec<McpServer> {
+    normalize_mcp_servers(state.load_settings().mcp_servers_raw())
+}
+
+/// 화면 입력 — JSON 글로 받는다(모양을 믿지 않는 raw 입력이라 `serde_json::Value` 를 쓰고 싶지만 바인딩이 못 만든다).
+/// 읽지 못하는 글은 저장하지 않고 지금 목록을 돌려준다(있던 서버를 지우지 않는다).
+/// 정리해 저장하고 실제로 저장된 값을 돌려준다. 비밀 값은 진단 기록에서 가린다
+#[tauri::command]
+#[specta::specta]
+pub fn mcp_set_servers(
+    state: State<'_, AppState>,
+    servers_json: String,
+) -> Result<Vec<McpServer>, CommandError> {
+    let Ok(raw) = serde_json::from_str::<Value>(&servers_json) else {
+        return Ok(normalize_mcp_servers(
+            state.load_settings().mcp_servers_raw(),
+        ));
+    };
+    let kept = normalize_mcp_servers(Some(&raw));
+    let stored = serde_json::to_value(&kept).unwrap_or(Value::Array(Vec::new()));
+    state.update_settings(|s| s.set_mcp_servers_raw(stored.clone()))?;
+    doki_diagnostics::remember_secrets(doki_diagnostics::mcp_secret_values(Some(&stored)));
+    Ok(kept)
+}
+
+/// 연결 시험 결과 — 문장은 화면이 사전으로 만든다
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+#[serde(tag = "status", rename_all = "kebab-case")]
+pub enum McpProbeOutcome {
+    Ok,
+    /// 서버 이름이 비었다
+    NoName,
+    /// 저장된 서버가 아니다
+    NotSaved,
+    Failed {
+        reason: ProbeFailure,
+    },
+}
+
+/// 저장된 서버 하나가 닿는지 직접 확인한다 — 시간 제한 안에 끝나고 띄운 프로세스는 남지 않는다
+#[tauri::command]
+#[specta::specta]
+pub async fn mcp_probe_server(
+    state: State<'_, AppState>,
+    name: String,
+) -> Result<McpProbeOutcome, CommandError> {
+    if name.is_empty() {
+        return Ok(McpProbeOutcome::NoName);
+    }
+    let saved = normalize_mcp_servers(state.load_settings().mcp_servers_raw());
+    let Some(server) = saved.into_iter().find(|s| s.name == name) else {
+        return Ok(McpProbeOutcome::NotSaved);
+    };
+    Ok(match probe_mcp(&server, state.mcp_probe_timeout()).await {
+        Ok(()) => McpProbeOutcome::Ok,
+        Err(reason) => McpProbeOutcome::Failed { reason },
+    })
 }

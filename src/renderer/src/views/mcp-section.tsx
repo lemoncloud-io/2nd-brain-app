@@ -7,6 +7,7 @@ import {
   splitCommandLine,
   type McpServer
 } from '../../../shared/mcp-servers'
+import { McpConnect } from '../components/layout/mcp-connect'
 import { SettingsSection } from '../components/layout/settings-section'
 import {
   AlertDialog,
@@ -22,6 +23,7 @@ import { Checkbox } from '../components/ui/checkbox'
 import { Input } from '../components/ui/input'
 import { toUserError } from '../lib/user-error'
 import { getT, useT } from '../lib/i18n'
+import { isTauri } from '../lib/tauri-api'
 
 // 설정 → MCP 서버 — 채팅이 쓸 바깥 도구(Claude 데스크톱·Claudian 의 MCP 와 같은 것). 더하고, 끄고, 지운다.
 // 켠 서버만 다음 질문부터 엔진 CLI 에 넘어간다. 명령은 이 컴퓨터에서 돌므로 믿는 서버만 더하라고 적어 둔다.
@@ -144,6 +146,7 @@ const McpSection = (): React.JSX.Element => {
   return (
     <SettingsSection title={t.settings.mcp.title}>
       <p className="text-caption text-muted-foreground">{t.settings.mcp.intro}</p>
+      {isTauri() && <McpConnect />}
 
       {servers !== null && servers.length > 0 && (
         <ul className="mt-3 flex flex-col divide-y divide-hairline" data-testid="mcp-list">

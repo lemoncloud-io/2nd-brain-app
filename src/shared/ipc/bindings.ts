@@ -147,6 +147,15 @@ export const commands = {
 	clipFile: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<ClipOutcome>("clip_file", { path }, options),
 	clipUrl: (url: string, options?: InvokeOptions) => __TAURI_INVOKE<ClipOutcome>("clip_url", { url }, options),
 	mcpConnect: (target: McpTarget, options?: InvokeOptions) => __TAURI_INVOKE<McpConnectOutcome>("mcp_connect", { target }, options),
+	/**  저장된 목록 — 못 쓰는 항목은 읽을 때도 버린다 */
+	mcpGetServers: (options?: InvokeOptions) => __TAURI_INVOKE<McpServer[]>("mcp_get_servers", undefined, options),
+	/**
+	 *  화면 입력 — JSON 글로 받는다(모양을 믿지 않는 raw 입력이라 `serde_json::Value` 를 쓰고 싶지만 바인딩이 못 만든다).
+	 *  읽지 못하는 글은 빈 목록. 정리해 저장하고 실제로 저장된 값을 돌려준다. 비밀 값은 진단 기록에서 가린다
+	 */
+	mcpSetServers: (serversJson: string, options?: InvokeOptions) => __TAURI_INVOKE<McpServer[]>("mcp_set_servers", { serversJson }, options),
+	/**  저장된 서버 하나가 닿는지 직접 확인한다 — 시간 제한 안에 끝나고 띄운 프로세스는 남지 않는다 */
+	mcpProbeServer: (name: string, options?: InvokeOptions) => __TAURI_INVOKE<McpProbeOutcome>("mcp_probe_server", { name }, options),
 	/**  로그인 상태 — 토큰 자체는 화면에 오지 않는다 */
 	githubAuthState: (options?: InvokeOptions) => __TAURI_INVOKE<GithubAuthState_Serialize>("github_auth_state", undefined, options),
 	/**  로그인 시작 — 화면에 보여 줄 여덟 글자와 주소 */
@@ -1202,6 +1211,29 @@ export type McpFailure = { kind: "no-vault" } |
 /**  Claude 설정 파일을 읽지 못했다 — 건드리지 않았다 */
 { kind: "bad-config"; detail: string } | { kind: "write-failed"; detail: string } | { kind: "cli-failed"; detail: string };
 
+export type McpKind = 
+/**  이 컴퓨터에서 명령을 띄운다 */
+"stdio" | 
+/**  주소로 붙는다 */
+"http";
+
+/**  연결 시험 결과 — 문장은 화면이 사전으로 만든다 */
+export type McpProbeOutcome = { status: "ok" } | 
+/**  서버 이름이 비었다 */
+{ status: "no-name" } | 
+/**  저장된 서버가 아니다 */
+{ status: "not-saved" } | { status: "failed"; reason: ProbeFailure };
+
+export type McpServer = {
+	name: string,
+	enabled: boolean,
+	kind: McpKind,
+	command: string,
+	args: string[],
+	env: { [key in string]: string },
+	url: string,
+};
+
 /**  어느 Claude 에 연결할지 */
 export type McpTarget = "claude-code" | "claude-desktop";
 
@@ -1355,6 +1387,21 @@ export type PrRefusal_Deserialize = { kind: "no-vault" } |
 export type PrRefusal_Serialize = { kind: "no-vault" } | 
 /**  보관함이 GitHub 팀 저장소에 이어져 있지 않다 */
 { kind: "not-linked" } | { kind: "bad-number" } | { kind: "github"; failure: GithubFailure_Serialize };
+
+/**  닿지 않은 이유 */
+export type ProbeFailure = 
+/**  http — 시간 안에 답이 없다 */
+{ kind: "url-timeout" } | 
+/**  http — 네트워크·DNS 에서 막혔다(거절 응답은 닿은 것이다) */
+{ kind: "unreachable" } | 
+/**  stdio — 명령을 띄우지 못했다 */
+{ kind: "spawn-failed" } | 
+/**  stdio — 시간 안에 악수 답이 없다 */
+{ kind: "command-timeout" } | 
+/**  stdio — 줄바꿈 없는 소음만 쏟는다 */
+{ kind: "bad-reply" } | 
+/**  stdio — 답하기 전에 꺼졌다 */
+{ kind: "exited" };
 
 export type PullFile = PullFile_Serialize | PullFile_Deserialize;
 

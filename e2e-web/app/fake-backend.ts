@@ -245,6 +245,8 @@ export const installFakeBackend = (params: URLSearchParams): void => {
       return undefined
     },
 
+    mcpGetServers: () => [],
+
     engineGetStatus: () => engineStatus(),
     engineGetSettings: () => ({ engine: 'claude', model: null, draftModel: null }),
     engineInstall: async () => {

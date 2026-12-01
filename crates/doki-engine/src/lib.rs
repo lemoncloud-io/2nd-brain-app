@@ -5,6 +5,7 @@
 pub mod claude;
 pub mod codex;
 pub mod mcp;
+pub mod mcp_probe;
 pub mod oneshot;
 pub mod process;
 pub mod protocol;

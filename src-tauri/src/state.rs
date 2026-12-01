@@ -275,6 +275,8 @@ pub struct AppState {
     quitting: AtomicBool,
     /// 미니앱 창 띄우기 — 앱은 새 창(이미 있으면 앞으로), 테스트는 기록
     miniapp_opener: MiniAppOpener,
+    /// MCP 서버 연결 시험의 시간 제한 — 앱은 옛 판과 같은 10초, 테스트는 짧게
+    mcp_probe_timeout: Duration,
 }
 
 /// e2e 가 설치 명령을 가짜 설치기로 바꾸는 환경 변수 접두(환경을 쥔 쪽은 이미 무엇이든 실행한다)
@@ -372,6 +374,7 @@ impl AppState {
             badge,
             quitting: AtomicBool::new(false),
             miniapp_opener: Box::new(|_| Err("no window".into())),
+            mcp_probe_timeout: doki_engine::mcp_probe::DEFAULT_TIMEOUT,
         }
         .with_base_env(std::env::vars().collect())
     }
@@ -620,6 +623,15 @@ impl AppState {
     pub fn with_mcp_server(mut self, server: Option<PathBuf>) -> Self {
         self.mcp_server = server;
         self
+    }
+
+    pub fn with_mcp_probe_timeout(mut self, timeout: Duration) -> Self {
+        self.mcp_probe_timeout = timeout;
+        self
+    }
+
+    pub fn mcp_probe_timeout(&self) -> Duration {
+        self.mcp_probe_timeout
     }
 
     pub fn mcp_server(&self) -> Option<&Path> {

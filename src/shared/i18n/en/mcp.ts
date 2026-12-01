@@ -9,6 +9,10 @@ export const mcp: typeof ko = {
   noServersKey: 'Settings for each server name must be under "mcpServers"',
   empty: 'There are no servers',
   connect: {
+    intro: 'Let Claude Code or the Claude app read the notes in this vault.',
+    codeButton: 'Connect to Claude Code',
+    desktopButton: 'Connect to the Claude app',
+    connecting: 'Connecting…',
     connectedCode:
       'Claude Code can now read this vault — it shows up when you open Claude Code again',
     connectedDesktop:

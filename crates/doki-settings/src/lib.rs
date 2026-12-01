@@ -240,6 +240,11 @@ impl Settings {
         self.0.get("mcpServers")
     }
 
+    /// 정리를 마친 목록을 옛 키(`mcpServers`)로 저장한다
+    pub fn set_mcp_servers_raw(&mut self, servers: Value) {
+        self.0.insert("mcpServers".into(), servers);
+    }
+
     /// 다크가 아니면 라이트 — Electron 판 `setTheme` 핸들러와 같은 판정
     pub fn theme(&self) -> Theme {
         match self.0.get("theme").and_then(Value::as_str) {
