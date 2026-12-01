@@ -27,6 +27,8 @@ use specta::Type;
 
 pub type Emit = Arc<dyn Fn(&str, serde_json::Value) + Send + Sync>;
 type PickFolder = Box<dyn Fn() -> Option<PathBuf> + Send + Sync>;
+/// 휴지통으로 보내기 — 앱은 OS 휴지통, 테스트는 임시 폴더로(OS 휴지통을 더럽히지 않게). 실패는 원문 문자열
+type TrashItem = Box<dyn Fn(&Path) -> Result<(), String> + Send + Sync>;
 type PickSave = Box<dyn Fn(&crate::diag::SaveText) -> Option<PathBuf> + Send + Sync>;
 type Confirm = Box<dyn Fn(&crate::diag::ConfirmText) -> bool + Send + Sync>;
 type OpenPath = Box<dyn Fn(&Path) -> Result<(), String> + Send + Sync>;
@@ -223,6 +225,7 @@ pub struct AppState {
     vault_git_lock: Arc<Mutex<()>>,
     /// 폴더 고르기 창 — 앱은 OS 창, 테스트는 정해 둔 폴더
     pick_folder: PickFolder,
+    trash_item: TrashItem,
     /// 앱에 실린 보관함 뼈대(vault-kit) — 찾지 못했으면 None(만들기·보관함으로 쓰기가 "뼈대 없음" 으로 끝난다)
     skeleton: Option<PathBuf>,
     /// 첫 실행 보관함을 둘 곳(문서 폴더) — 테스트는 임시 폴더
@@ -338,6 +341,7 @@ impl AppState {
             vault: Mutex::new(None),
             vault_git_lock: Arc::new(Mutex::new(())),
             pick_folder: Box::new(|| None),
+            trash_item: Box::new(|path| trash::delete(path).map_err(|e| e.to_string())),
             skeleton: None,
             vault_parent: None,
             pages: PageCache::default(),
@@ -782,6 +786,20 @@ impl AppState {
     ) -> Self {
         self.pick_folder = Box::new(pick);
         self
+    }
+
+    /// 휴지통 보내기를 갈아 끼운다 — 테스트 전용 주입구(앱은 OS 휴지통)
+    pub fn with_trash(
+        mut self,
+        trash: impl Fn(&Path) -> Result<(), String> + Send + Sync + 'static,
+    ) -> Self {
+        self.trash_item = Box::new(trash);
+        self
+    }
+
+    /// 항목을 휴지통으로 — 영구 삭제하지 않는다
+    pub fn trash(&self, path: &Path) -> Result<(), String> {
+        (self.trash_item)(path)
     }
 
     pub fn git(&self) -> Option<&Git> {

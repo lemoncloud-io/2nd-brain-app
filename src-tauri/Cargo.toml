@@ -44,6 +44,7 @@ tauri = { version = "2.13", features = [] }
 rfd = "0.18"
 tauri-specta = { version = "=2.0.0-rc.29", features = ["derive", "typescript"] }
 tokio = { version = "1", features = ["time"] }
+trash = "5"
 
 [dev-dependencies]
 tauri = { version = "2.13", features = ["test"] }

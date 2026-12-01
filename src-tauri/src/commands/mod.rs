@@ -12,5 +12,6 @@ pub mod pr_review;
 pub mod review;
 pub mod settings;
 pub mod team;
+pub mod tree;
 pub mod vault;
 pub mod wiki;

@@ -25,6 +25,14 @@ export const commands = {
 	/**  최근 보관함으로 — 경로는 목록 안의 것만 받는다 */
 	vaultOpenRecent: (dir: string, options?: InvokeOptions) => __TAURI_INVOKE<VaultStatus_Serialize>("vault_open_recent", { dir }, options),
 	vaultListTree: (options?: InvokeOptions) => __TAURI_INVOKE<TreeEntry[]>("vault_list_tree", undefined, options),
+	/**  새 노트 — `name` 이 없으면 기본 이름(`untitled`, 사전 값)에 번호를 붙인다. 돌려주는 것은 보관함 상대경로 */
+	vaultCreateNote: (folder: string, name: string | null, untitled: string, options?: InvokeOptions) => __TAURI_INVOKE<string>("vault_create_note", { folder, name, untitled }, options),
+	vaultCreateFolder: (parent: string, name: string | null, newFolder: string, options?: InvokeOptions) => __TAURI_INVOKE<string>("vault_create_folder", { parent, name, newFolder }, options),
+	/**  `name_has_ext` = 트리가 확장자까지 보여 주고 받은 이름 */
+	vaultRenameEntry: (rel: string, name: string, nameHasExt: boolean, options?: InvokeOptions) => __TAURI_INVOKE<string>("vault_rename_entry", { rel, name, nameHasExt }, options),
+	vaultMoveEntry: (rel: string, toFolder: string, options?: InvokeOptions) => __TAURI_INVOKE<string>("vault_move_entry", { rel, toFolder }, options),
+	/**  OS 휴지통으로 — 영구 삭제하지 않는다 */
+	vaultTrashEntry: (rel: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("vault_trash_entry", { rel }, options),
 	wikiReadPage: (rel: string, options?: InvokeOptions) => __TAURI_INVOKE<DocText>("wiki_read_page", { rel }, options),
 	/**  편집 저장 — `edit: <slug>` 커밋. 잠금·충돌은 오류 코드로 거절 */
 	wikiWritePage: (rel: string, text: string, baseHash: string, options?: InvokeOptions) => __TAURI_INVOKE<SavedDoc>("wiki_write_page", { rel, text, baseHash }, options),
@@ -1617,6 +1625,40 @@ export type TagEntry = {
 };
 
 export type Theme = "light" | "dark";
+
+/**  트리 편집이 안 된 이유 — 문구는 화면이 사전(`vaultMain`)으로 만든다 */
+export type TreeEditError = 
+/**  경로 문자·맨 앞 점·빈 이름 */
+{ kind: "name-rule" } | 
+/**  같은 자리에 같은 이름이 이미 있다 */
+{ kind: "name-taken"; name: string } | 
+/**  그 폴더에는 노트를 만들 수 없다(보관함 밖·숨김·없는 폴더) */
+{ kind: "no-note-here" } | { kind: "no-folder-here" } | 
+/**  보관함 파일이 아니다(보관함 밖·숨김) */
+{ kind: "entry-invalid" } | { kind: "entry-missing" } | 
+/**  `raw/` 는 덧붙이기만 한다 */
+{ kind: "raw-locked" } | 
+/**  보관함 뼈대(맨 위 폴더) */
+{ kind: "top-locked" } | 
+/**  보관함 계약 파일 */
+{ kind: "rules-locked" } | { kind: "no-move-into-raw" } | { kind: "no-move-there" } | { kind: "no-move-into-self" } | 
+/**  옮길 폴더에 같은 이름이 이미 있다 */
+{ kind: "move-taken"; name: string } | 
+/**  파일 시스템 오류 — 원문은 "자세히" 에 접는다 */
+{ kind: "io"; detail: string };
+
+/**  트리 편집이 안 된 이유 — 종류로 주고 문장은 어댑터가 사전으로 만든다 */
+export type TreeEditFailure = 
+/**  열린 보관함이 없다 */
+{ kind: "no-vault" } | 
+/**  위키화·확정·노트 쓰기 등 AI 가 보관함을 쓰는 중 */
+{ kind: "ai-writing" } | 
+/**  위키 초안 만들기(잠금 파일)가 보관함을 쓰는 중 */
+{ kind: "ingest-writing" } | 
+/**  이름·자리 규칙에 걸렸다 */
+{ kind: "refused"; why: TreeEditError } | 
+/**  파일 시스템·휴지통 오류 — 원문은 "자세히" 에 접는다 */
+{ kind: "failed"; detail: string };
 
 /**  `ext` 는 점 포함 소문자(`.md`), 폴더는 빈 문자열. 폴더의 mtime·size 는 0 */
 export type TreeEntry = {

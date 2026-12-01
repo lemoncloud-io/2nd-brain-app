@@ -9,6 +9,7 @@ mod open;
 mod path;
 mod protocol;
 mod tree;
+mod tree_edit;
 mod watch;
 
 pub use create::{
@@ -32,4 +33,7 @@ pub use open::{
 pub use path::{is_vault_file, realpath_or_nearest, resolve_in_vault};
 pub use protocol::{HTML_PAGE_CSP, MAX_BYTES, STREAM_CHUNK, SVG_CSP, Served, serve, serve_first};
 pub use tree::{TreeEntry, TreeEntryKind, vault_tree};
+pub use tree_edit::{
+    TreeEditError, create_folder, create_note, movable_entry, move_entry, rename_entry,
+};
 pub use watch::{VaultWatcher, WatchOpts, watch_vault};
