@@ -35,7 +35,7 @@ pub use open::{
     DEFAULT_PURPOSE, PURPOSE_REL, REQUIRED_ENTRIES, VaultKind, ensure_purpose, open_vault,
     vault_kind_of,
 };
-pub use path::{is_vault_file, realpath_or_nearest, resolve_in_vault};
+pub use path::{is_vault_file, openable_in_vault, realpath_or_nearest, resolve_in_vault};
 pub use protocol::{HTML_PAGE_CSP, MAX_BYTES, STREAM_CHUNK, SVG_CSP, Served, serve, serve_first};
 pub use tree::{TreeEntry, TreeEntryKind, vault_tree};
 pub use tree_edit::{

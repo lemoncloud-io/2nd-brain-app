@@ -21,6 +21,7 @@ pub mod inline;
 pub mod lint;
 pub mod miniapp;
 pub mod nav;
+pub mod opener;
 pub mod state;
 pub mod team;
 pub mod window;
@@ -112,6 +113,11 @@ pub fn specta_builder<R: Runtime>() -> Builder<R> {
             commands::tree::vault_rename_entry,
             commands::tree::vault_move_entry,
             commands::tree::vault_trash_entry,
+            commands::open::open_external,
+            commands::open::open_in_browser,
+            commands::open::reveal_in_finder,
+            commands::open::open_in_obsidian,
+            commands::open::close_window,
             commands::doc_extras::vault_list_bookmarks,
             commands::doc_extras::vault_toggle_bookmark,
             commands::doc_extras::wiki_save_attachment,
@@ -360,6 +366,21 @@ fn confirm_on_main<R: Runtime>(app: &tauri::AppHandle<R>, text: &diag::ConfirmTe
     .unwrap_or(false)
 }
 
+/// 렌더러가 보낸 창 닫기 — 끝나는 중이면 앱을 끝내고, 아니면 앱 창에 닫기를 요청한다
+/// (macOS 는 닫기 요청을 위 CloseRequested 가 숨기기로 바꾼다)
+fn close_app_window<R: Runtime>(app: &tauri::AppHandle<R>, action: commands::open::CloseAction) {
+    match action {
+        commands::open::CloseAction::Quit => app.exit(0),
+        commands::open::CloseAction::Close => {
+            if let Some(window) = app.get_webview_window(nav::APP_WEBVIEW)
+                && let Err(err) = window.close()
+            {
+                crate::doki_warn!("close window: {err}");
+            }
+        }
+    }
+}
+
 /// 앱 창의 개발자 도구 — 개발 빌드에만 있다(배포본에 넣으면 누구나 오른쪽 클릭으로 연다)
 fn open_devtools<R: Runtime>(app: &tauri::AppHandle<R>) -> Result<(), String> {
     let window = app
@@ -548,6 +569,7 @@ pub fn app_builder() -> tauri::Builder<tauri::Wry> {
             );
             let git = bundled_git(app);
             let miniapps = app.handle().clone();
+            let closer = app.handle().clone();
             let state = AppState::new(
                 doki_settings::SettingsStore::new(dir),
                 AppInfo::current(&app.package_info().version.to_string()),
@@ -564,6 +586,7 @@ pub fn app_builder() -> tauri::Builder<tauri::Wry> {
             .with_confirm(move |text| confirm_on_main(&asker, text))
             .with_devtools(move || open_devtools(&tools))
             .with_miniapp_opener(move |window| open_miniapp(&miniapps, window))
+            .with_window_closer(move |action| close_app_window(&closer, action))
             .with_badge(move |count| {
                 if let Some(window) = badge.get_webview_window(nav::APP_WEBVIEW)
                     && let Err(err) = window.set_badge_count(count.map(i64::from))
@@ -611,10 +634,22 @@ pub fn app_builder() -> tauri::Builder<tauri::Wry> {
                     }
                     ok
                 })
-                // 새 창은 열지 않는다. 외부 링크를 기본 브라우저로 여는 길은 openExternal 이 옮겨질 때 붙는다
-                .on_new_window(|url, _features| {
-                    crate::doki_warn!("blocked new window for {url}");
-                    tauri::webview::NewWindowResponse::Deny
+                // 새 창은 열지 않는다. openExternal 과 같은 판정(http·https·mailto)을 통과한 주소는 기본 브라우저로 넘긴다
+                .on_new_window({
+                    let opener = app.handle().clone();
+                    move |url, _features| {
+                        if opener::is_openable_url(url.as_str()) {
+                            let state = opener.state::<AppState>();
+                            if let Err(err) =
+                                state.open_elsewhere(opener::OpenRequest::Url(url.to_string()))
+                            {
+                                crate::doki_warn!("open new-window link failed: {err}");
+                            }
+                        } else {
+                            crate::doki_warn!("blocked new window for {url}");
+                        }
+                        tauri::webview::NewWindowResponse::Deny
+                    }
                 })
                 .build()?;
             #[cfg(target_os = "macos")]

@@ -3,6 +3,8 @@
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 
+use crate::file_types::{FileKind, file_kind};
+
 const DENIED_SEGMENTS: &[&str] = &[".git", ".locks"];
 
 /// 대상의 realpath. 없으면 존재하는 가장 가까운 조상의 realpath + 남은 꼬리, 조상도 없으면 None
@@ -82,6 +84,19 @@ pub fn resolve_in_vault(vault: &Path, rel: &str) -> Option<PathBuf> {
         return None;
     }
     Some(candidate)
+}
+
+/// 기본 앱으로 열어도 되는 보관함 파일의 절대경로 — 종류는 링크가 아니라 실제 대상의 확장자로 본다.
+/// `x.docx` 라는 심볼릭 링크가 보관함 안 실행 파일(`run.command`)을 가리키면 이름만 보고 열었다가 그것이 돈다
+pub fn openable_in_vault(vault: &Path, rel: &str, kinds: &[FileKind]) -> Option<PathBuf> {
+    if !kinds.contains(&file_kind(rel)) {
+        return None;
+    }
+    let full = resolve_in_vault(vault, rel)?;
+    let real = fs::canonicalize(&full).ok()?;
+    kinds
+        .contains(&file_kind(&real.to_string_lossy()))
+        .then_some(full)
 }
 
 fn skip(segment: &str) -> bool {

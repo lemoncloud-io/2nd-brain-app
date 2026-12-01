@@ -10,6 +10,7 @@ pub mod lint;
 pub mod mcp;
 pub mod miniapp;
 pub mod note;
+pub mod open;
 pub mod pr_review;
 pub mod review;
 pub mod settings;

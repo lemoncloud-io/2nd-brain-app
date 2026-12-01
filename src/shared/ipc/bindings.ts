@@ -36,6 +36,19 @@ export const commands = {
 	vaultMoveEntry: (rel: string, toFolder: string, options?: InvokeOptions) => __TAURI_INVOKE<string>("vault_move_entry", { rel, toFolder }, options),
 	/**  OS 휴지통으로 — 영구 삭제하지 않는다 */
 	vaultTrashEntry: (rel: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("vault_trash_entry", { rel }, options),
+	/**  외부 링크 — http·https·mailto 가 아니면 조용히 버린다 */
+	openExternal: (url: string, options?: InvokeOptions) => __TAURI_INVOKE<void>("open_external", { url }, options),
+	/**  html·워드·파워포인트를 기본 앱으로 — 보관함 안, 실제 대상의 종류까지 맞아야 한다 */
+	openInBrowser: (rel: string, options?: InvokeOptions) => __TAURI_INVOKE<void>("open_in_browser", { rel }, options),
+	/**  Finder 에서 보기 — 보관함 안 경로만 */
+	revealInFinder: (rel: string, options?: InvokeOptions) => __TAURI_INVOKE<void>("reveal_in_finder", { rel }, options),
+	/**  보관함(또는 그 안 한 쪽)을 Obsidian 으로 — 열리지 않으면 같은 경로를 기본 앱(폴더)으로 */
+	openInObsidian: (rel: string | null, options?: InvokeOptions) => __TAURI_INVOKE<ObsidianOpened>("open_in_obsidian", { rel }, options),
+	/**
+	 *  창을 닫는다. 업데이트를 이어 설치하는 길(`resume === 'update'`)은 업데이트 슬라이스(s36)가 붙인다.
+	 *  실제 창 다루기는 앱이 쥔 손잡이(`with_window_closer`)가 한다 — 명령은 런타임에 묶이지 않는다
+	 */
+	closeWindow: (options?: InvokeOptions) => __TAURI_INVOKE<void>("close_window", undefined, options),
 	/**  북마크한 문서 경로 — 열린 보관함이 없으면 빈 목록 */
 	vaultListBookmarks: (options?: InvokeOptions) => __TAURI_INVOKE<string[]>("vault_list_bookmarks", undefined, options),
 	/**  북마크를 달거나 뗀다 — 바뀐 목록을 돌려준다 */
@@ -151,7 +164,8 @@ export const commands = {
 	mcpGetServers: (options?: InvokeOptions) => __TAURI_INVOKE<McpServer[]>("mcp_get_servers", undefined, options),
 	/**
 	 *  화면 입력 — JSON 글로 받는다(모양을 믿지 않는 raw 입력이라 `serde_json::Value` 를 쓰고 싶지만 바인딩이 못 만든다).
-	 *  읽지 못하는 글은 빈 목록. 정리해 저장하고 실제로 저장된 값을 돌려준다. 비밀 값은 진단 기록에서 가린다
+	 *  읽지 못하는 글은 저장하지 않고 지금 목록을 돌려준다(있던 서버를 지우지 않는다).
+	 *  정리해 저장하고 실제로 저장된 값을 돌려준다. 비밀 값은 진단 기록에서 가린다
 	 */
 	mcpSetServers: (serversJson: string, options?: InvokeOptions) => __TAURI_INVOKE<McpServer[]>("mcp_set_servers", { serversJson }, options),
 	/**  저장된 서버 하나가 닿는지 직접 확인한다 — 시간 제한 안에 끝나고 띄운 프로세스는 남지 않는다 */
@@ -1330,6 +1344,17 @@ export type NoteUndoOutcome_Deserialize = { status: "done"; changes: ChangeSet_D
 
 /**  통째 되돌리기 결과 */
 export type NoteUndoOutcome_Serialize = { status: "done"; changes: ChangeSet_Serialize } | { status: "failed"; reason: NoteRefusal };
+
+/**  Obsidian 열기가 안 된 이유 — 문장은 어댑터가 사전으로 */
+export type ObsidianFailure = { kind: "no-vault" } | { kind: "outside-vault" };
+
+/**  Obsidian 열기 결과 — 성공 */
+export type ObsidianOpened = {
+	via: ObsidianVia,
+};
+
+/**  Obsidian 으로 연 방법 — 앱이 안 열리면 폴더로 */
+export type ObsidianVia = "obsidian" | "folder";
 
 export type PageStatus = "added" | "modified";
 

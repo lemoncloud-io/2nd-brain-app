@@ -2,7 +2,7 @@
 // typecheck 가 여기서 깨진다(플랜 s24 Review Focus: 가짜 백엔드가 실제 바인딩 모양과 어긋남).
 // 모르는 명령은 기록하고 거절한다 — spec 이 window.__fake.unknown 으로 본다.
 // 상태는 메모리의 작은 세계(World) 하나다: 주소의 ?world= 로 첫 실행(fresh)·준비 끝(ready) 중에서 시작한다.
-import { mockIPC } from '@tauri-apps/api/mocks'
+import { mockIPC, mockWindows } from '@tauri-apps/api/mocks'
 import { emit } from '@tauri-apps/api/event'
 import type {
   ChatEvent_Serialize,
@@ -239,6 +239,11 @@ export const installFakeBackend = (params: URLSearchParams): void => {
       w.purpose = String(arg(a, 'text') ?? '') || null
       return w.purpose
     },
+    openExternal: () => undefined,
+    openInBrowser: () => undefined,
+    revealInFinder: () => undefined,
+    openInObsidian: () => ({ via: 'obsidian' as const }),
+    closeWindow: () => undefined,
     diagnosticsGetState: () => ({ developerMode: false, traceStartedAt: null }),
     diagnosticsReportError: (a) => {
       control.reported.push(JSON.stringify(arg(a, 'report')))
@@ -439,4 +444,6 @@ export const installFakeBackend = (params: URLSearchParams): void => {
     },
     { shouldMockEvents: true }
   )
+  // 창·웹뷰 정보 — 어댑터가 창에 놓인 파일을 듣는다(getCurrentWebview)
+  mockWindows('main')
 }

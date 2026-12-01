@@ -32,6 +32,8 @@ type TrashItem = Box<dyn Fn(&Path) -> Result<(), String> + Send + Sync>;
 type PickSave = Box<dyn Fn(&crate::diag::SaveText) -> Option<PathBuf> + Send + Sync>;
 type Confirm = Box<dyn Fn(&crate::diag::ConfirmText) -> bool + Send + Sync>;
 type OpenPath = Box<dyn Fn(&Path) -> Result<(), String> + Send + Sync>;
+type Opener = Box<dyn Fn(crate::opener::OpenRequest) -> Result<(), String> + Send + Sync>;
+type WindowCloser = Box<dyn Fn(crate::commands::open::CloseAction) + Send + Sync>;
 type DevTools = Box<dyn Fn() -> Result<(), String> + Send + Sync>;
 type Badge = Arc<dyn Fn(Option<u32>) + Send + Sync>;
 type MiniAppOpener =
@@ -267,6 +269,10 @@ pub struct AppState {
     confirm: Confirm,
     /// 폴더를 파일 관리자로 연다
     open_path: OpenPath,
+    /// 바깥 열기(주소·파일·Finder 에서 보기) — 앱은 OS, 테스트는 기록
+    opener: Opener,
+    /// 앱 창 닫기·앱 끝내기 — 앱은 창 핸들, 테스트는 아무것도 안 한다
+    window_closer: WindowCloser,
     /// 앱 창의 개발자 도구
     devtools: DevTools,
     /// Dock 배지 — 팀 변경 받기 상태가 나갈 때마다 받을 수를 싣는다
@@ -370,6 +376,8 @@ impl AppState {
             pick_save: Box::new(|_| None),
             confirm: Box::new(|_| false),
             open_path: Box::new(crate::diag::open_in_file_manager),
+            opener: Box::new(|req| crate::opener::open_in_os(&req)),
+            window_closer: Box::new(|_| {}),
             devtools: Box::new(|| Err("developer tools are not available".into())),
             badge,
             quitting: AtomicBool::new(false),
@@ -442,6 +450,30 @@ impl AppState {
         (self.open_path)(path)
     }
 
+    pub fn with_opener(
+        mut self,
+        open: impl Fn(crate::opener::OpenRequest) -> Result<(), String> + Send + Sync + 'static,
+    ) -> Self {
+        self.opener = Box::new(open);
+        self
+    }
+
+    pub fn open_elsewhere(&self, req: crate::opener::OpenRequest) -> Result<(), String> {
+        (self.opener)(req)
+    }
+
+    pub fn with_window_closer(
+        mut self,
+        close: impl Fn(crate::commands::open::CloseAction) + Send + Sync + 'static,
+    ) -> Self {
+        self.window_closer = Box::new(close);
+        self
+    }
+
+    pub fn close_app_window(&self, action: crate::commands::open::CloseAction) {
+        (self.window_closer)(action);
+    }
+
     pub fn with_devtools(
         mut self,
         open: impl Fn() -> Result<(), String> + Send + Sync + 'static,
@@ -478,6 +510,11 @@ impl AppState {
     /// 종료가 시작됐다 — 그 뒤 창 닫기는 숨기지 않고 닫는다
     pub fn quit_started(&self) {
         self.quitting.store(true, Ordering::SeqCst);
+    }
+
+    /// 앱이 끝나는 중인가 — ⌘Q·업데이트 설치가 시작된 뒤
+    pub fn is_quitting(&self) -> bool {
+        self.quitting.load(Ordering::SeqCst)
     }
 
     /// 창 닫기를 숨기기로 바꿀까 — macOS 이고 종료 중이 아닐 때

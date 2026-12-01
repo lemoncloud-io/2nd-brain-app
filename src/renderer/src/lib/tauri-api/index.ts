@@ -5,6 +5,7 @@ import { appApi, settingsApi } from './app'
 import { chatApi } from './chat'
 import { chatExtrasApi } from './chat-extras'
 import { clipApi } from './clip'
+import { isTauri } from './core'
 import { diagnosticsApi } from './diagnostics'
 import { docExtrasApi } from './doc-extras'
 import { engineApi } from './engine'
@@ -13,6 +14,7 @@ import { lintApi } from './lint'
 import { mcpSettingsApi } from './mcp'
 import { miniAppApi } from './miniapp'
 import { noteApi } from './note'
+import { openApi, watchDrops } from './open'
 import { prReviewApi } from './pr-review'
 import { reviewApi } from './review'
 import { vaultApi, wikiApi } from './vault'
@@ -36,6 +38,7 @@ const PORTED: Partial<AppApi> = {
   ...mcpSettingsApi,
   ...miniAppApi,
   ...noteApi,
+  ...openApi,
   ...prReviewApi,
   ...reviewApi,
   ...vaultApi,
@@ -68,7 +71,13 @@ const notPorted = (name: string): unknown => {
       }
 }
 
-export const createTauriApi = (): AppApi =>
+export const createTauriApi = (): AppApi => {
+  // 끌어다 놓은 파일의 경로는 놓는 순간에만 온다 — filePathForFile 이 쓰도록 창이 뜰 때부터 듣는다
+  if (isTauri()) watchDrops()
+  return proxied()
+}
+
+const proxied = (): AppApi =>
   // 옮긴 메서드의 모양은 도메인 파일의 satisfies 가 이미 확인했다 — 여기 단언은 아직 비어 있는 나머지 몫이다
   new Proxy(PORTED, {
     get: (target, key) => {
