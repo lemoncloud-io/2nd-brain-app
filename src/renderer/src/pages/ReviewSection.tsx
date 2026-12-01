@@ -9,7 +9,6 @@ import { runLabel } from '../lib/ingest-run'
 import { toUserError } from '../lib/user-error'
 import { cn } from '../lib/utils'
 import { ConflictPicker } from '../views/conflict-picker'
-import { ReviewItemsSection } from '../views/review-items-section'
 import { useWorkbench } from '../store/workbench'
 import { useNextStep } from '../hooks/use-next-step'
 import { useSetup } from '../hooks/use-setup'
@@ -88,8 +87,6 @@ export const ReviewSection = (): React.JSX.Element => {
     mergedRef.current = merged
   }, [merged])
   const mergeButton = useRef<HTMLButtonElement>(null)
-  // 확정이 검증 결함을 검토 항목에 더했을 수 있다 — 끝나면 목록을 다시 읽게 한다
-  const [itemsKey, setItemsKey] = useState(0)
 
   // 목록만 다시 읽는다. 사라진 페이지(이전 확정이 이미 정리한 것)는 거절 선택에서도 뺀다.
   const refresh = (): Promise<void> =>
@@ -200,7 +197,6 @@ export const ReviewSection = (): React.JSX.Element => {
       .finally(() => {
         finalizing.current = false
         setBusy(false)
-        setItemsKey((key) => key + 1)
       })
   }
 
@@ -257,10 +253,7 @@ export const ReviewSection = (): React.JSX.Element => {
         return refresh()
       })
       .catch((error: unknown) => setMessage(failed(error, getT().review.undoFailed)))
-      .finally(() => {
-        setBusy(false)
-        setItemsKey((key) => key + 1)
-      })
+      .finally(() => setBusy(false))
   }
 
   const pageCount = listing?.pages.length ?? 0
@@ -297,7 +290,6 @@ export const ReviewSection = (): React.JSX.Element => {
       <ViewBody>
         {/* 고르기를 기다리는 문서가 있으면 그것이 먼저다 — 승인보다 앞선다 */}
         <ConflictPicker />
-        <ReviewItemsSection refreshKey={itemsKey} />
         {listing && confirming && (
           <div
             role="alertdialog"
@@ -551,15 +543,26 @@ export const ReviewSection = (): React.JSX.Element => {
               >
                 {readCountText(readCount, pageCount)}
               </p>
-              <Button
-                variant="ghost"
-                size="sm"
-                data-testid="review-approve-all"
-                disabled={busy || rejected.size === 0}
-                onClick={() => setAll(false)}
-              >
-                {t.review.approveAll}
-              </Button>
+              {/* 처음엔 모두 넣기로 고른 상태다 — 꺼진 "전체 승인" 옆에 켜진 "전체 거절" 만 도드라져 거절이 기본처럼
+                  보였다(2026-12-01). 고를 것이 없으면 지금 상태를 글로 말한다 */}
+              {rejected.size === 0 ? (
+                <span
+                  data-testid="review-all-approved"
+                  className="text-caption text-muted-foreground"
+                >
+                  {t.review.allApproved}
+                </span>
+              ) : (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  data-testid="review-approve-all"
+                  disabled={busy}
+                  onClick={() => setAll(false)}
+                >
+                  {t.review.approveAll}
+                </Button>
+              )}
               <Button
                 variant="ghost"
                 size="sm"

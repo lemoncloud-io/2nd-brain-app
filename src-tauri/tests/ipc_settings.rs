@@ -199,6 +199,22 @@ fn values_outside_the_contract_are_rejected() {
     assert_eq!(h.call("settings_get_language", json!({})).unwrap(), "ko");
 }
 
+// 첫 탭을 고르는 값 — "시작하기를 끝냈다" 기록은 webview 에 남으니, 고른 보관함이 실제로 있는지는 Rust 가 알려 준다
+#[test]
+fn boot_says_whether_the_chosen_vault_folder_is_there() {
+    let dir = tempfile::tempdir().unwrap();
+    let vault = tempfile::tempdir().unwrap();
+    let store = SettingsStore::new(dir.path());
+    let boot = |store: SettingsStore| AppState::new(store, AppInfo::current("0"), |_, _| {}).boot();
+    assert!(!boot(SettingsStore::new(dir.path())).has_vault);
+    store.update(|s| s.open_vault_dir(vault.path())).unwrap();
+    assert!(boot(SettingsStore::new(dir.path())).has_vault);
+    let gone = vault.path().to_path_buf();
+    drop(vault);
+    assert!(!gone.exists());
+    assert!(!boot(store).has_vault);
+}
+
 #[test]
 fn boot_script_carries_saved_values_as_json() {
     let dir = tempfile::tempdir().unwrap();
@@ -206,7 +222,7 @@ fn boot_script_carries_saved_values_as_json() {
     store.update(|s| s.set_theme(Theme::Dark)).unwrap();
     let script = AppState::new(store, AppInfo::current("0"), |_, _| {}).boot_script();
     let expected = format!(
-        r#"{{"theme":"dark","language":"ko","vaultOrigin":"{}"}}"#,
+        r#"{{"theme":"dark","language":"ko","vaultOrigin":"{}","hasVault":false}}"#,
         doki_lib::state::vault_origin()
     );
     assert!(script.contains(&expected), "{script}");

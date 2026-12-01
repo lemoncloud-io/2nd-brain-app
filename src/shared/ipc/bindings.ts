@@ -244,7 +244,7 @@ export const commands = {
 	vaultJoinTeam: (url: string, invitationId: number | null, options?: InvokeOptions) => __TAURI_INVOKE<VaultStatus_Serialize>("vault_join_team", { url, invitationId }, options),
 	/**  화면이 "약 N페이지를 점검합니다" 로 쓰는 값 — 실제로 보내는 수와 같다 */
 	lintAiPages: (options?: InvokeOptions) => __TAURI_INVOKE<number>("lint_ai_pages", undefined, options),
-	/**  AI 점검 한 번 — 진행은 `lint:ai-event` 로, 발견은 승인 탭 검토 항목에도 쌓는다(기록이 실패해도 결과는 돌려준다) */
+	/**  AI 점검 한 번 — 진행은 `lint:ai-event` 로, 발견은 점검 탭 검토 항목에도 쌓는다(기록이 실패해도 결과는 돌려준다) */
 	lintAiRun: (options?: InvokeOptions) => __TAURI_INVOKE<SemanticLintResult_Serialize>("lint_ai_run", undefined, options),
 	/**  점검 중인 보관함 일만 끊는다 — 보관함 없는 창은 아무것도 끊지 않는다 */
 	lintAiCancel: (options?: InvokeOptions) => __TAURI_INVOKE<void>("lint_ai_cancel", undefined, options),
@@ -465,6 +465,12 @@ export type BootState = {
 	 *  렌더러는 이 값으로만 주소를 만든다(`shared/vault-file-types.ts` `vaultUrl`)
 	 */
 	vaultOrigin: string,
+	/**
+	 *  설정에 고른 보관함 폴더가 있고 지금 있다 — 없으면 첫 탭을 시작하기로 연다.
+	 *  "시작하기를 끝냈다" 기록(webview localStorage)은 사용자 데이터·보관함과 따로 남아서, 그것만 보면
+	 *  새 사용자 데이터나 지워진 보관함에서도 빈 문서 자리로 연다(2026-12-01)
+	 */
+	hasVault: boolean,
 };
 
 /**  채팅 한 번이 남긴 파일 하나 */
@@ -1858,12 +1864,12 @@ export type ReviewFailure =
 /**  팀 저장소가 이미 그 병합을 담고 있다 */
 { kind: "undo-pushed" };
 
-/**  승인 탭 검토 항목 — AI 점검 발견·확정 검증 결함 */
+/**  점검 탭 검토 항목 — AI 점검 발견·확정 검증 결함 */
 export type ReviewItem = ReviewItem_Serialize | ReviewItem_Deserialize;
 
 export type ReviewItemSource = "ai-lint" | "verify";
 
-/**  승인 탭 검토 항목 — AI 점검 발견·확정 검증 결함 */
+/**  점검 탭 검토 항목 — AI 점검 발견·확정 검증 결함 */
 export type ReviewItem_Deserialize = {
 	/**  source·kind·rel·title 해시 — 같은 발견은 같은 id 라 무시 상태가 유지된다 */
 	id: string,
@@ -1877,7 +1883,7 @@ export type ReviewItem_Deserialize = {
 	dismissed: boolean,
 };
 
-/**  승인 탭 검토 항목 — AI 점검 발견·확정 검증 결함 */
+/**  점검 탭 검토 항목 — AI 점검 발견·확정 검증 결함 */
 export type ReviewItem_Serialize = {
 	/**  source·kind·rel·title 해시 — 같은 발견은 같은 id 라 무시 상태가 유지된다 */
 	id: string,

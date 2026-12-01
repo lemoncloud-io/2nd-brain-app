@@ -112,6 +112,10 @@ pub struct BootState {
     /// 보관함 파일 주소의 앞부분 — mac 은 `vault://localhost`, Windows WebView2 는 `http://vault.localhost`.
     /// 렌더러는 이 값으로만 주소를 만든다(`shared/vault-file-types.ts` `vaultUrl`)
     pub vault_origin: String,
+    /// 설정에 고른 보관함 폴더가 있고 지금 있다 — 없으면 첫 탭을 시작하기로 연다.
+    /// "시작하기를 끝냈다" 기록(webview localStorage)은 사용자 데이터·보관함과 따로 남아서, 그것만 보면
+    /// 새 사용자 데이터나 지워진 보관함에서도 빈 문서 자리로 연다(2026-12-01)
+    pub has_vault: bool,
 }
 
 /// 이 OS 의 webview 가 커스텀 프로토콜을 서빙하는 주소 꼴
@@ -274,7 +278,7 @@ pub struct AppState {
     board: Board,
     /// 마지막 위키화의 항목별 상태(`<앱 데이터>/ingest-queue`)
     ingest_queue: QueueStore,
-    /// 승인 탭 검토 항목(`<앱 데이터>/review-items`)
+    /// 점검 탭 검토 항목(`<앱 데이터>/review-items`)
     review_items: ReviewItemStore,
     /// 채팅 — 대화 저장(`<앱 데이터>/chats`)·실행 중 상태
     chat: Arc<ChatService>,
@@ -1161,12 +1165,13 @@ impl AppState {
             theme: settings.theme(),
             language: settings.language(),
             vault_origin: vault_origin().to_string(),
+            has_vault: settings.vault_dir().is_some_and(|dir| dir.is_dir()),
         }
     }
 
     /// 창을 만들 때 심는 스크립트 — 값은 JSON 으로만 넣는다(문자열 조립 없음)
     pub fn boot_script(&self) -> String {
-        // enum 둘과 문자열 하나라 직렬화는 실패하지 않는다
+        // enum 둘·문자열·bool 이라 직렬화는 실패하지 않는다
         let json = serde_json::to_string(&self.boot()).expect("BootState serializes");
         format!(
             "Object.defineProperty(window, '__DOKI_BOOT__', {{ value: Object.freeze({json}) }});"

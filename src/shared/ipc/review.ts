@@ -2,7 +2,7 @@ import type { TeamReview } from './github'
 
 export type ReviewItemSource = 'ai-lint' | 'verify'
 
-/** 승인 탭 검토 항목(슬라이스 12) — AI 점검 발견·확정 검증 결함 */
+/** 점검 탭 검토 항목(슬라이스 12) — AI 점검 발견·확정 검증 결함 */
 export type ReviewItem = {
   /** source·kind·rel·title 해시 — 같은 발견은 같은 id 라 무시 상태가 유지된다 */
   id: string

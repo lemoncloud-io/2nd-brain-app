@@ -156,7 +156,8 @@ export const installFakeBackend = (params: URLSearchParams): void => {
       out.push({
         rel,
         kind: 'file',
-        ext: rel.split('.').at(-1) ?? '',
+        // Rust 와 같은 꼴 — 점 포함 소문자(".md"), 확장자 없으면 빈 문자열
+        ext: rel.includes('.') ? `.${rel.split('.').at(-1)!.toLowerCase()}` : '',
         mtimeMs: 0,
         size: text.length
       })
@@ -327,7 +328,7 @@ export const installFakeBackend = (params: URLSearchParams): void => {
     },
     wikiGetEditLock: () => null,
     wikiLint: () => ({ structure: [], verify: { status: 'pass' } }),
-    lintAiPages: () => 0,
+    lintAiPages: () => [...w.files.keys()].filter((rel) => rel.startsWith('wiki/')).length,
     wikiDocHistory: () => ({
       versions: [],
       recorded: true,

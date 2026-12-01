@@ -59,6 +59,8 @@ export const review = {
   rejectUndo: '거절 취소',
   rejectPage: '이 페이지 거절',
   approveAll: '전체 승인',
+  /** 거절한 것이 없을 때 "전체 승인" 단추 대신 — 지금 상태 */
+  allApproved: '모두 넣기로 골랐어요',
   rejectAll: '전체 거절',
   source: (source: string): string => `출처 ${source}`,
   decisionLabel: (title: string): string => `${title} 넣기 선택`,

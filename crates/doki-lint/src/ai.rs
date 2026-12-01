@@ -1,5 +1,5 @@
 //! AI 점검 — 최근에 고친 위키 페이지부터 요약을 모아 한 번 묻고, 블록 답을 발견으로 푼다(`ai-lint.ts`).
-//! 발견은 승인 탭 검토 항목에도 쌓는다. ui-hangul-ignore: 개발자 주석·AI 프롬프트·AI 답 표식
+//! 발견은 점검 탭 검토 항목에도 쌓는다. ui-hangul-ignore: 개발자 주석·AI 프롬프트·AI 답 표식
 
 use std::path::Path;
 use std::sync::LazyLock;

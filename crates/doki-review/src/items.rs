@@ -36,7 +36,7 @@ impl ReviewItemSource {
     }
 }
 
-/// 승인 탭 검토 항목 — AI 점검 발견·확정 검증 결함
+/// 점검 탭 검토 항목 — AI 점검 발견·확정 검증 결함
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct ReviewItem {

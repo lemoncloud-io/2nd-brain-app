@@ -7,6 +7,9 @@ import { tabLabel, tabLabels, type Tab } from '../../store/tabs'
 import { useT } from '../../lib/i18n'
 
 /** 탭에 마우스를 올렸을 때 보이는 원문 — 파일이면 보관함 안의 자리 */
+// 탭이 가리키는 패널 — 시작하기·지식 관리·설정에는 문서 패널이 없다(없는 id 를 가리키지 않게)
+const PANEL_ID: Partial<Record<Tab['view'], string>> = { web: 'web-panel', doc: 'doc-panel' }
+
 const tabTitle = (tab: Tab): string => {
   if (tab.view === 'web') return tab.web?.url ?? tabLabel(tab)
   const rel = tab.docMode === 'source' ? tab.source : tab.page
@@ -83,7 +86,8 @@ export const DocTabs = (): React.JSX.Element => {
             id={`doc-tab-${tab.id}`}
             data-testid="doc-tab"
             aria-selected={at === tabAt}
-            aria-controls={tab.view === 'web' ? 'web-panel' : 'doc-panel'}
+            // 패널은 고른 탭 하나만 그려진다
+            aria-controls={at === tabAt ? PANEL_ID[tab.view] : undefined}
             aria-label={tabTitle(tab)}
             tabIndex={at === tabAt ? 0 : -1}
             onClick={() => openTab(tab.id)}

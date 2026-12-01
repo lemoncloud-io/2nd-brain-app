@@ -2,6 +2,7 @@
 //! 페이지 쓰기·기존 노트 링크·토픽 페이지·INDEX·TOPIC_MAP·run-log·결과 커밋. 본문에는 손대지 않는다.
 //! ui-hangul-ignore: 볼트에 남는 run-log·탈락 사유 문구
 
+use std::collections::HashSet;
 use std::fs;
 use std::path::Path;
 use std::sync::LazyLock;
@@ -190,6 +191,29 @@ static PLACEHOLDER_RE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"_No (topics|compiled wiki articles) yet\._|(?m:^-[ \t]*$)").expect("placeholder")
 });
 static HEADING2_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^##\s").expect("h2"));
+// 옛 판이 본문 목록에 쓴 따옴표 링크 줄 — `- "[[topics/x|x]]"` 는 화면에 따옴표째 보인다
+static QUOTED_LINK_RE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r#"^(\s*-\s+)"(\[\[[^\]\n]+\]\])"\s*$"#).expect("quoted link"));
+// 목록 줄이 가리키는 대상 — `wiki/` 접두는 템플릿 표기라 같은 대상으로 본다
+static LIST_LINK_RE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^\s*-\s+\[\[(?:wiki/)?([^\]|#\n]+)").expect("list link"));
+
+/// 목록 절을 고치는 김에 옛 줄을 정리한다 — 따옴표 링크는 맨 `[[…]]` 로 펴고, 같은 대상을 가리키는 목록 줄은
+/// 첫 줄만 남긴다(옛 판 줄과 새 판 줄이 같은 주제를 두 번 보였다, 2026-12-01)
+fn tidy_link_lines(section: &str) -> String {
+    let mut seen = HashSet::new();
+    section
+        .split('\n')
+        .filter_map(|line| {
+            let line = QUOTED_LINK_RE.replace(line, "$1$2");
+            let repeated = LIST_LINK_RE
+                .captures(&line)
+                .is_some_and(|c| !seen.insert(c[1].trim().to_string()));
+            (!repeated).then(|| line.into_owned())
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
 
 fn trim_end_newlines(s: &str) -> &str {
     s.trim_end_matches('\n')
@@ -204,17 +228,16 @@ fn append_link(text: &str, section: &str, line: &str, slug: &str) -> String {
     let end = (head + 1..lines.len())
         .find(|&i| HEADING2_RE.is_match(lines[i].trim()))
         .unwrap_or(lines.len());
-    let section_text = lines[head + 1..end].join("\n");
+    let section_text = tidy_link_lines(&lines[head + 1..end].join("\n"));
     // `[[herdr` 가 `[[herdr-x` 에 걸리지 않게 경계까지 본다. doki 템플릿은 `[[wiki/topics/x|…]]` 로 적는다
     let present = Regex::new(&format!(
         r"\[\[(?:wiki/)?{}(?:\]\]|[|#])",
         regex::escape(slug)
     ))
     .is_ok_and(|re| re.is_match(&section_text));
-    if present {
-        return text.to_string();
-    }
-    let body = if PLACEHOLDER_RE.is_match(&section_text) {
+    let body = if present {
+        section_text
+    } else if PLACEHOLDER_RE.is_match(&section_text) {
         PLACEHOLDER_RE
             .replace(&section_text, regex::NoExpand(line))
             .into_owned()

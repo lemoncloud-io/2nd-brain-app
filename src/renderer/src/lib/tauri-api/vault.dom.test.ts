@@ -123,7 +123,12 @@ describe('Tauri 보관함 어댑터', () => {
 
   it('보관함 파일 주소는 Rust 가 심은 꼴을 따른다 — Windows 는 http://vault.localhost', () => {
     expect(vaultUrl('wiki/그림 #1.png')).toBe('vault://local/wiki/%EA%B7%B8%EB%A6%BC%20%231.png')
-    window.__DOKI_BOOT__ = { theme: 'light', language: 'ko', vaultOrigin: 'http://vault.localhost' }
+    window.__DOKI_BOOT__ = {
+      theme: 'light',
+      language: 'ko',
+      vaultOrigin: 'http://vault.localhost',
+      hasVault: true
+    }
     const url = vaultUrl('wiki/a.png')
     expect(url).toBe('http://vault.localhost/wiki/a.png')
     expect(vaultUrlPath(url)).toBe('wiki/a.png')

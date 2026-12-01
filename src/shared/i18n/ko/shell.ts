@@ -37,9 +37,10 @@ export const shell = {
   syncRetry: '다시 받기',
   syncReceive: '받기',
   recheck: '다시 확인',
-  syncPickLabel: '나와 팀이 따로 고친 문서 고르기',
-  syncSignInLabel: 'GitHub 다시 연결이 필요해요. 설정에서 로그인',
-  syncReceiveLabel: '팀 변경 받기',
+  /** 단추 보이는 글 뒤에 붙는 풀이(sync-line) */
+  syncPickLabel: '나와 팀이 따로 고친 문서',
+  syncSignInLabel: 'GitHub 다시 연결이 필요해요',
+  syncReceiveLabel: '팀 변경',
   shareFailed: '팀에 보내지 못했어요',
   sharing: '팀에 보내는 중…',
   shareNothing: '아래에서 함께 보낼 새 문서를 골라 주세요',

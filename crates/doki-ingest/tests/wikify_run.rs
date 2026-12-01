@@ -293,6 +293,28 @@ async fn a_template_index_keeps_its_topics_and_blank_lines() {
     );
 }
 
+// 옛 판은 본문 목록에 `- "[[…]]"` 를 썼다 — 화면에 따옴표째 보이고, 새 판 줄과 같은 주제가 두 번 나왔다
+#[tokio::test]
+async fn old_quoted_index_lines_are_unquoted_and_deduplicated() {
+    let v = Vault::new(&[
+        (
+            "wiki/INDEX.md",
+            "# Wiki Index\n\n## Topics\n\n- \"[[topics/agents|agents]]\"\n- [[wiki/topics/agents|Agents]]\n\n## Articles\n\n- \"[[old|옛 글]]\"\n\n## Vault Hubs\n\n- [[projects/README|Projects]]\n",
+        ),
+        (
+            "Clippings/memo.md",
+            &clipping("메모", "memo.hwp", "회의 메모."),
+        ),
+    ]);
+    let runner = Fake::new(&v.path, vec![Reply::Text(page("memo", "메모", "agents"))]);
+    let (outcome, _, _) = v.run(&runner).await;
+    assert_eq!(outcome, SUCCEEDED("app/ingest-2026-11-30"));
+    assert_eq!(
+        v.read("wiki/INDEX.md"),
+        "# Wiki Index\n\n## Topics\n\n- [[topics/agents|agents]]\n\n## Articles\n\n- [[old|옛 글]]\n- [[memo|메모]]\n\n## Vault Hubs\n\n- [[projects/README|Projects]]\n"
+    );
+}
+
 #[tokio::test]
 async fn one_clipping_becomes_a_page_on_a_work_branch_and_main_is_untouched() {
     let v = Vault::new(&[(

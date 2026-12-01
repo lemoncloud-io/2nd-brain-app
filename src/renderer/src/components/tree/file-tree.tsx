@@ -22,6 +22,7 @@ import {
   type TreeSort
 } from '../../lib/tree-model'
 import { useWorkbench } from '../../store/workbench'
+import { useSetup } from '../../hooks/use-setup'
 import { useExpandedFolders } from './use-expanded-folders'
 import { useCheckboxCounts } from './use-checkbox-counts'
 import { TrashDialog } from './tree-entry-menu'
@@ -51,6 +52,8 @@ export const FileTree = (): React.JSX.Element => {
   const t = useT()
   const tree = useWorkbench((s) => s.tree)
   const treeError = useWorkbench((s) => s.treeError)
+  // 보관함을 아직 고르지 않은 것은 고장이 아니다 — 빨간 "열린 자료 보관함이 없어요" 대신 비워 두고 안내는 시작하기가 한다
+  const noVault = useSetup().vault === 'none'
   const vaultDir = useWorkbench((s) => s.vaultDir)
   const view = useWorkbench((s) => s.view)
   const selectedPage = useWorkbench((s) => s.selectedPage)
@@ -404,7 +407,7 @@ export const FileTree = (): React.JSX.Element => {
           variant="ghost"
           size="sm"
           className="h-7 gap-1 px-2 text-caption"
-          aria-label={t.files.sort[sort].action}
+          // 이름은 보이는 글(이름순·최신순) — 누르면 무엇이 되는지는 title 에(WCAG 2.5.3)
           title={t.files.sort[sort].title}
           aria-pressed={sort === 'recent'}
           data-testid="tree-sort"
@@ -431,7 +434,7 @@ export const FileTree = (): React.JSX.Element => {
         </p>
       )}
       <div className="scrollbar-thin min-h-0 flex-1 overflow-y-auto px-1.5 pb-2">
-        {treeError ? (
+        {noVault ? null : treeError ? (
           <p data-testid="tree-error" className="px-2 py-1 text-caption text-destructive">
             {treeError}
           </p>

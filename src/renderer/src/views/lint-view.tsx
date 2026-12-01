@@ -19,6 +19,7 @@ import { readDefect } from '../../../shared/wiki/verify-defect'
 import { unresolvedLinks } from '../../../shared/wiki/link-gaps'
 import type { EngineEvent, SemanticLintResult } from '../../../shared/ipc-contract'
 import { MergeDialog } from './merge-dialog'
+import { ReviewItemsSection } from './review-items-section'
 import { getT, useT } from '../lib/i18n'
 
 // 이름·설명은 사전(lintView.kinds)에 — 그래프 용어가 아니라 사용자가 겪는 일로 쓴다
@@ -67,7 +68,7 @@ const SeverityBadge = ({ severity }: { severity: string }): React.JSX.Element =>
 }
 
 // AI 점검(슬라이스 13) — 확인(RISK) → 진행(취소 가능) → 결과 3 상태
-const AiLintSection = (): React.JSX.Element => {
+const AiLintSection = ({ onDone }: { onDone: () => void }): React.JSX.Element => {
   const t = useT()
   const [phase, setPhase] = useState<'idle' | 'confirm' | 'running' | 'done'>('idle')
   const [pageCount, setPageCount] = useState(0)
@@ -121,6 +122,8 @@ const AiLintSection = (): React.JSX.Element => {
         runningRef.current = false
         setResult(r)
         setPhase('done')
+        // 찾은 것은 검토 항목으로도 남는다(record_lint_result) — 아래 목록을 다시 읽힌다
+        onDone()
       })
       .catch((e: unknown) => {
         if (!runningRef.current) return
@@ -151,8 +154,17 @@ const AiLintSection = (): React.JSX.Element => {
       {error && <ErrorNote error={error} testId="lint-ai-error" className="mt-2" />}
       {phase === 'confirm' && (
         <div className="flex items-center gap-2" data-testid="lint-ai-confirm">
-          <span className="text-caption">{t.lintView.ai.confirm(pageCount)}</span>
-          <Button variant="default" size="sm" data-testid="lint-ai-go" onClick={start}>
+          {/* 위키 페이지가 없으면 돌릴 것이 없다 — "약 0페이지를 점검해요" 대신 그 사실을 말하고 시작을 막는다 */}
+          <span className="text-caption">
+            {pageCount > 0 ? t.lintView.ai.confirm(pageCount) : t.lintView.ai.nothing}
+          </span>
+          <Button
+            variant="default"
+            size="sm"
+            data-testid="lint-ai-go"
+            disabled={pageCount === 0}
+            onClick={start}
+          >
             {t.lintView.ai.start}
           </Button>
           <Button
@@ -375,6 +387,8 @@ export const LintView = (): React.JSX.Element => {
   const [error, setError] = useState<UserError | null>(null)
   const [filter, setFilter] = useState<LintKind | 'all'>('all')
   const [attempt, setAttempt] = useState(0)
+  // AI 점검이 끝나면 검토 항목을 다시 읽는다
+  const [itemsKey, setItemsKey] = useState(0)
   // 구역을 다시 열 때마다 다시 점검한다 — 볼트가 바뀌어도 최신 상태를 보여 주기 위해
   const active = useWorkbench((s) => s.view === 'knowledge' && s.knowledgeSection === 'lint')
 
@@ -563,7 +577,8 @@ export const LintView = (): React.JSX.Element => {
                   </p>
                 )}
               </div>
-              <AiLintSection />
+              <AiLintSection onDone={() => setItemsKey((key) => key + 1)} />
+              <ReviewItemsSection refreshKey={itemsKey} />
             </>
           )}
         </div>

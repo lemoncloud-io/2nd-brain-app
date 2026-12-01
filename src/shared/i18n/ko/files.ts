@@ -6,12 +6,10 @@ export const files = {
   sort: {
     name: {
       short: '이름순',
-      action: '최근 고친 순으로 보기',
       title: '지금은 이름순 · 누르면 최근 고친 순'
     },
     recent: {
       short: '최신순',
-      action: '이름순으로 보기',
       title: '지금은 최근 고친 순 · 누르면 이름순'
     }
   },

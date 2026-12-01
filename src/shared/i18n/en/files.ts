@@ -5,12 +5,10 @@ export const files: typeof ko = {
   sort: {
     name: {
       short: 'A–Z',
-      action: 'Sort by recently edited',
       title: 'Sorted by name · click for recently edited'
     },
     recent: {
       short: 'Recent',
-      action: 'Sort by name',
       title: 'Sorted by recently edited · click for name'
     }
   },

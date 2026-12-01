@@ -114,6 +114,9 @@ describe('ReviewSection', () => {
     expect(header.querySelector('[data-testid="review-finalize"]')).not.toBeNull()
     expect(header.querySelector('[data-testid="review-approve-all"]')).toBeNull()
     expect(header.querySelector('[data-testid="review-reject-all"]')).toBeNull()
+    // 거절한 것이 없으면 "전체 승인" 단추 대신 지금 상태를 글로 말한다
+    expect(byTestId(container, 'review-all-approved')).not.toBeNull()
+    click(byTestId(container, 'review-reject-all')!)
     expect(byTestId(container, 'review-approve-all')).not.toBeNull()
   })
 

@@ -60,7 +60,12 @@ describe('Tauri window.api adapter', () => {
   it('reads the first-paint values Rust planted, defaulting when absent', () => {
     const api = createTauriApi()
     expect([api.initialTheme(), api.initialLanguage()]).toEqual(['light', 'ko'])
-    window.__DOKI_BOOT__ = { theme: 'dark', language: 'en', vaultOrigin: 'vault://localhost' }
+    window.__DOKI_BOOT__ = {
+      theme: 'dark',
+      language: 'en',
+      vaultOrigin: 'vault://localhost',
+      hasVault: true
+    }
     expect([api.initialTheme(), api.initialLanguage()]).toEqual(['dark', 'en'])
   })
 

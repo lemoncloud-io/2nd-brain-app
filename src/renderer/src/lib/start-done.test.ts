@@ -46,6 +46,15 @@ describe('startDone', () => {
     expect(startDone()).toBe(false)
   })
 
+  // 기록은 webview 에 남고 사용자 데이터·보관함은 바뀔 수 있다 — 고른 보관함이 없으면 시작하기로 연다
+  it('부팅 값이 보관함 없음이면 기록이 있어도 false', () => {
+    markStartDone()
+    vi.stubGlobal('__DOKI_BOOT__', { hasVault: false })
+    expect(startDone()).toBe(false)
+    vi.stubGlobal('__DOKI_BOOT__', { hasVault: true })
+    expect(startDone()).toBe(true)
+  })
+
   it('localStorage 자체가 없어도 던지지 않는다', () => {
     vi.stubGlobal('localStorage', undefined)
     expect(() => markStartDone()).not.toThrow()

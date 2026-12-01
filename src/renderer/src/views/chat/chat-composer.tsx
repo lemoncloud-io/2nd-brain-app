@@ -278,10 +278,9 @@ export const ChatComposer = ({
             rows={1}
             enterKeyHint="send"
             aria-label={t.chatView.composer.input}
-            // 고르기 목록은 controls·expanded·activedescendant 로 잇고, 아래 알림 자리가
-            // 목록 개수와 화살표 조작법을 말한다 (textarea에 combobox 역할은 달 수 없어 ARIA in HTML)
+            // 고르기 목록은 controls·activedescendant 로 잇고, 아래 알림 자리가 목록 개수와 화살표
+            // 조작법을 말한다. textarea 에는 combobox 역할도 aria-expanded 도 허용되지 않는다(ARIA in HTML · axe aria-allowed-attr)
             aria-controls={assist.assistOpen ? 'chat-assist-list' : undefined}
-            aria-expanded={assist.assistOpen}
             aria-activedescendant={assist.assistOpen ? assist.assistActiveId : undefined}
             className="field-sizing-content max-h-48 min-h-10 w-full resize-none bg-transparent px-2 py-1.5 text-body caret-primary outline-none placeholder:text-muted-foreground"
             data-testid="chat-input"

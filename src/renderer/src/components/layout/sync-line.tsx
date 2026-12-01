@@ -103,13 +103,14 @@ export const SyncLine = (): React.JSX.Element => {
           <button
             type="button"
             data-testid="sidebar-sync"
-            aria-label={
+            // 보이는 글로 시작한다 — 음성 조작은 보이는 글로 단추를 부른다(WCAG 2.5.3)
+            aria-label={`${action.label} · ${
               picking
                 ? t.shell.syncPickLabel
                 : signedOut
                   ? t.shell.syncSignInLabel
                   : t.shell.syncReceiveLabel
-            }
+            }`}
             onClick={action.run}
             className="focus-ring tactile mt-0.5 min-h-6 shrink-0 rounded-md px-1.5 py-0.5 text-caption font-medium text-primary-ink hover:bg-accent"
           >

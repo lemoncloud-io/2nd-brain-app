@@ -9,15 +9,22 @@ import { LintView } from './lint-view'
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 let changed: ((rels: string[]) => void) | null = null
+const listeners = new Set<(rels: string[]) => void>()
 const api = {
   lintWiki: vi.fn<() => Promise<unknown>>(),
-  lintAiPages: vi.fn<() => Promise<number>>().mockResolvedValue(0),
+  lintAiPages: vi.fn<() => Promise<number>>().mockResolvedValue(3),
   lintAiRun: vi.fn<() => Promise<unknown>>(),
   onLintAiEvent: (): (() => void) => () => undefined,
+  // 검토 항목(AI 점검이 남긴 것)도 점검 탭에 있다
+  listReviewItems: vi.fn<() => Promise<unknown[]>>().mockResolvedValue([]),
+  listDismissedReviewItems: vi.fn<() => Promise<unknown[]>>().mockResolvedValue([]),
+  // 점검 탭 안에서 구조 목록과 검토 항목이 따로 듣는다 — 듣는 쪽 모두에게 보낸다
   onWikiChanged: (listener: (rels: string[]) => void): (() => void) => {
-    changed = listener
+    listeners.add(listener)
+    changed = (rels) => listeners.forEach((l) => l(rels))
     return () => {
-      changed = null
+      listeners.delete(listener)
+      if (listeners.size === 0) changed = null
     }
   }
 }

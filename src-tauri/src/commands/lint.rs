@@ -60,7 +60,7 @@ pub fn lint_ai_pages(state: State<'_, AppState>) -> u32 {
     list_wiki(state.pages(), &vault).map_or(0, |pages| pages.len().min(LINT_PAGE_LIMIT) as u32)
 }
 
-/// AI 점검 한 번 — 진행은 `lint:ai-event` 로, 발견은 승인 탭 검토 항목에도 쌓는다(기록이 실패해도 결과는 돌려준다)
+/// AI 점검 한 번 — 진행은 `lint:ai-event` 로, 발견은 점검 탭 검토 항목에도 쌓는다(기록이 실패해도 결과는 돌려준다)
 #[tauri::command]
 #[specta::specta]
 pub async fn lint_ai_run(state: State<'_, AppState>) -> Result<SemanticLintResult, CommandError> {

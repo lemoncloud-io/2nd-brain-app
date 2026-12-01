@@ -53,6 +53,7 @@ export const SetupGate = ({
   const t = useT()
   const setup = useSetup()
   const setView = useWorkbench((s) => s.setView)
+  const view = useWorkbench((s) => s.view)
   // 확인이 끝나지 않는 경우가 있다 — 몇 초 뒤에는 기다리는 대신 다시 물을 수 있게 한다
   const [slow, setSlow] = useState(false)
   const [attempt, setAttempt] = useState(0)
@@ -105,11 +106,16 @@ export const SetupGate = ({
           icon={blocker.icon}
           title={blocker.copy[0]}
           description={blocker.copy[1]}
-          action={{
-            label: target === 'start' ? t.shell.gate.toStart : t.shell.gate.toSettings,
-            testId: `setup-cta:${id}`,
-            onClick: () => setView(target)
-          }}
+          // 이미 그 화면이 열려 있으면 가는 단추를 두지 않는다 — 시작하기 옆 채팅 칸이 "시작하기로" 를 또 내밀었다
+          action={
+            view === target
+              ? undefined
+              : {
+                  label: target === 'start' ? t.shell.gate.toStart : t.shell.gate.toSettings,
+                  testId: `setup-cta:${id}`,
+                  onClick: () => setView(target)
+                }
+          }
         />
       </div>
     )

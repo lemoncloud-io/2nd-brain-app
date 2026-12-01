@@ -325,7 +325,8 @@ export const IngestSection = ({
               title={t.sources.ingest.emptyTitle}
               description={t.sources.ingest.emptyBody}
               action={{
-                label: t.sources.title,
+                // 보관함이 없으면 시작하기로 간다 — 단추 이름도 그 목적지를 말한다
+                label: setup.vault === 'ok' ? t.sources.title : t.shell.gate.toStart,
                 onClick: openSources,
                 testId: 'ingest-empty-sources'
               }}

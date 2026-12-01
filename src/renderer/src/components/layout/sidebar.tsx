@@ -142,6 +142,7 @@ export const Sidebar = ({
         : vault.valid
           ? vault.vaultDir
           : t.shell.vaultBroken(vault.vaultDir)
+  const hasVault = setup.vault === 'ok'
   const badge = knowledgeBadge(counts)
   // 첫 페이지가 위키에 들어갈 때까지 시작하기를 둔다. 끝난 뒤에도 설정에서 다시 열 수 있으므로,
   // 그렇게 열려 있는 동안에는 보이는 자리에 표시가 있어야 한다
@@ -160,7 +161,8 @@ export const Sidebar = ({
       <div className="px-2 pt-2 pb-1" data-testid="sidebar-brand">
         <button
           type="button"
-          aria-label={t.shell.vaultSettings}
+          // 이름은 보이는 글("<보관함> 바꾸기")로 둔다 — 다른 aria-label 이면 음성 조작이 안 먹는다(WCAG 2.5.3)
+          title={t.shell.vaultSettings}
           onClick={() => setView('settings')}
           className="focus-ring tactile flex w-full items-center gap-1.5 rounded-md px-1.5 py-1 text-left hover:bg-accent"
         >
@@ -176,21 +178,25 @@ export const Sidebar = ({
           <span className="shrink-0 text-caption text-muted-foreground">{t.shell.change}</span>
           <ChevronDown aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
         </button>
-        <p
-          data-testid="sidebar-vault"
-          title={vaultText}
-          className="truncate px-1.5 text-caption text-muted-foreground"
-        >
-          {vaultText}
-        </p>
+        {/* 보관함을 고르기 전에는 이름 자리가 이미 "보관함 고르기 전" 이다 — 같은 말을 두 줄로 두지 않는다 */}
+        {vault?.vaultDir !== null && (
+          <p
+            data-testid="sidebar-vault"
+            title={vaultText}
+            className="truncate px-1.5 text-caption text-muted-foreground"
+          >
+            {vaultText}
+          </p>
+        )}
       </div>
-      <SyncLine />
-      <ShareLine />
+      {/* 팀 변경 받기·내 수정 보내기는 보관함이 있어야 뜻이 있다 — 첫 실행에 "다시 확인" 이 떠 있었다(2026-12-01) */}
+      {hasVault && <SyncLine />}
+      {hasVault && <ShareLine />}
       <UpdateRestart />
 
       {/* 지식 관리·설정에서 읽던 문서로 돌아오는 길 — 트리에서 파일을 고르지 않아도 제자리다.
           문서 자리에서는 없다 — 그때는 갈 곳이 없는 단추가 된다 */}
-      {view !== 'doc' && (
+      {view !== 'doc' && hasVault && (
         <div className="shrink-0 px-2 pb-1">
           <button
             type="button"

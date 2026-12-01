@@ -58,6 +58,7 @@ export const review: typeof ko = {
   rejectUndo: 'Undo reject',
   rejectPage: 'Reject this page',
   approveAll: 'Approve all',
+  allApproved: 'All pages are set to go in',
   rejectAll: 'Reject all',
   source: (source: string): string => `Source ${source}`,
   decisionLabel: (title: string): string => `Choose whether to add ${title}`,
