@@ -19,7 +19,7 @@ pub mod turn;
 pub mod types;
 
 pub use pool::{ChatSessions, SessionBase, SessionUse};
-pub use service::{AskInput, ChatService, EngineMaker};
+pub use service::{Answered, AskInput, ChatService, EngineMaker};
 pub use session::{
     ChatEngine, ChatPermissionMode, ChatSession, ChatSkill, Job, SessionSpec, SessionTurn,
 };

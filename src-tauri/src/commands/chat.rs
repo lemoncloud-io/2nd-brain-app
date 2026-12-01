@@ -11,8 +11,8 @@ use doki_chat::attach::{PER_DOC, TOTAL, read_attached};
 use doki_chat::images::chat_images_of;
 use doki_chat::service::system_for;
 use doki_chat::{
-    AskInput, ChatFailure, ChatImage, ChatMessage, ChatPermissionAnswer, ChatPermissionMode,
-    ChatPermissionRequest, ChatSkill, ChatSummary, EngineMaker, SessionBase,
+    Answered, AskInput, ChatFailure, ChatImage, ChatMessage, ChatPermissionAnswer,
+    ChatPermissionMode, ChatPermissionRequest, ChatSkill, ChatSummary, EngineMaker, SessionBase,
 };
 use doki_cli::EngineKind;
 use doki_engine::mcp::normalize_mcp_servers;
@@ -21,7 +21,7 @@ use specta::Type;
 use tauri::State;
 
 use crate::engine::{EngineCli, engine_cli_of, engine_status};
-use crate::error::CommandError;
+use crate::error::{CommandError, ErrorCode};
 use crate::state::AppState;
 
 /// `/` 목록을 기다리는 상한 — 세션이 열리다 멈추면(느린 MCP 서버 등) 메뉴만 비워 둔다
@@ -245,7 +245,8 @@ pub async fn chat_regenerate(
     )
 }
 
-/// 승인 카드의 답 — 보낸 창이 연 보관함의 대화에만, 기다리는 요청에만 답한다
+/// 승인 카드의 답 — 보낸 창이 연 보관함의 대화에만, 기다리는 요청에만 답한다. 전달하지 못하면(다른 보관함의 대화·세션 없음)
+/// 조용히 끝내지 않고 실패를 돌려준다 — 엔진이 계속 기다리니 화면이 카드를 되살린다. 이미 답한 요청(늦은 답)은 실패가 아니다
 #[tauri::command]
 #[specta::specta]
 pub fn chat_answer_permission(
@@ -253,14 +254,24 @@ pub fn chat_answer_permission(
     conversation_id: String,
     request_id: String,
     answer: ChatPermissionAnswer,
-) {
+) -> Result<(), CommandError> {
+    let undelivered = |why: &str| {
+        Err(CommandError::new(
+            ErrorCode::PermissionUndelivered,
+            format!("{why}: {conversation_id}"),
+        ))
+    };
     let current = state.vault_dir();
     if current.is_none() || state.chat().conversation_vault(&conversation_id) != current {
-        return;
+        return undelivered("not a conversation of the open vault");
     }
-    state
+    match state
         .chat()
-        .answer_permission(&conversation_id, &request_id, answer);
+        .answer_permission(&conversation_id, &request_id, answer)
+    {
+        Answered::NoSession => undelivered("no session"),
+        Answered::Sent | Answered::Late => Ok(()),
+    }
 }
 
 /// 보관함별 대화 목록 — 최근순

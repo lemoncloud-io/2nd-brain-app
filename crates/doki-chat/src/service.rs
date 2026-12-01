@@ -85,6 +85,14 @@ struct Inner {
     pending: HashMap<String, Vec<PendingRequest>>,
 }
 
+/// 승인 카드의 답이 어떻게 됐나 — Late = 이미 답했거나 끝난 요청(늦은 답, 실패 아님), NoSession = 요청은 기다리는데 세션이 없다
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Answered {
+    Sent,
+    Late,
+    NoSession,
+}
+
 pub struct ChatService {
     inner: Mutex<Inner>,
     store: ChatStore,
@@ -651,7 +659,9 @@ impl ChatService {
                 if let Some(c) = inner.conversations.get_mut(&id) {
                     c.running = false;
                 }
+                // 다른 끝 정리와 같이 대기 요청도 지운다 — 세션 없이 남은 요청은 카드가 늘 전달 실패로 돈다
                 inner.engines.remove(&id);
+                inner.pending.remove(&id);
                 inner.stop_requested.remove(&id);
             }
             me.emit(
@@ -677,15 +687,32 @@ impl ChatService {
         }
     }
 
-    /// 승인 카드의 답 — 기다리는 요청이 아니면 아무 일도 하지 않는다(멈춤·끝에서 늦게 온 답이 쓰이지 않게)
-    pub fn answer_permission(&self, id: &str, request_id: &str, answer: ChatPermissionAnswer) {
+    /// 승인 카드의 답 — 기다리는 요청이 아니면 아무 일도 하지 않는다(멈춤·끝에서 늦게 온 답이 쓰이지 않게).
+    /// 요청은 기다리는데 세션이 없으면 요청을 남겨 두고 `NoSession` — 화면이 카드를 되살린다
+    pub fn answer_permission(
+        &self,
+        id: &str,
+        request_id: &str,
+        answer: ChatPermissionAnswer,
+    ) -> Answered {
         let engine = {
             let mut inner = lock(&self.inner);
+            let Some(engine) = inner.engines.get(id).cloned() else {
+                let waiting = inner
+                    .pending
+                    .get(id)
+                    .is_some_and(|w| w.iter().any(|p| p.id == request_id));
+                return if waiting {
+                    Answered::NoSession
+                } else {
+                    Answered::Late
+                };
+            };
             let Some(waiting) = inner.pending.get_mut(id) else {
-                return;
+                return Answered::Late;
             };
             let Some(at) = waiting.iter().position(|p| p.id == request_id) else {
-                return;
+                return Answered::Late;
             };
             let request = waiting.remove(at);
             if answer == ChatPermissionAnswer::Session {
@@ -696,11 +723,10 @@ impl ChatService {
                     .or_default()
                     .push(rule);
             }
-            inner.engines.get(id).cloned()
+            engine
         };
-        if let Some(engine) = engine {
-            engine.respond(request_id, answer != ChatPermissionAnswer::Deny);
-        }
+        engine.respond(request_id, answer != ChatPermissionAnswer::Deny);
+        Answered::Sent
     }
 
     /// 화면의 답을 기다리는 승인 요청 — 대화를 다시 열면 카드를 되살린다

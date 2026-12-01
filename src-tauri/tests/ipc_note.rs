@@ -374,3 +374,54 @@ fn a_folder_without_the_skeleton_answers_read_only_and_says_why() {
     );
     assert!(events.iter().all(|e| e["type"] != "changes"), "{events:?}");
 }
+
+#[test]
+fn a_permission_answered_twice_reaches_the_engine_once() {
+    let git = git();
+    let (_tmp, data, vault) = full_vault(&git);
+    let h = Harness::new(&data, vault);
+    // 쓰는 턴의 명령 실행 — 승인 카드가 뜬다
+    let outcome = h.call(
+        "chat_ask",
+        json!({
+            "question": "명령 실행",
+            "conversationId": null,
+            "context": { "permissionMode": "edits" }
+        }),
+    );
+    assert_eq!(outcome["status"], "started", "{outcome}");
+    let id = outcome["conversationId"].as_str().unwrap().to_string();
+    let start = Instant::now();
+    let request = loop {
+        if let Some(card) = h.chat(&id).into_iter().find(|e| e["type"] == "permission") {
+            break card["id"].as_str().unwrap().to_string();
+        }
+        assert!(
+            start.elapsed() < Duration::from_secs(15),
+            "no permission card: {:?}",
+            h.chat(&id)
+        );
+        std::thread::sleep(Duration::from_millis(20));
+    };
+    let answer = json!({ "conversationId": id, "requestId": request, "answer": "allow" });
+    assert_eq!(
+        h.call("chat_answer_permission", answer.clone()),
+        Value::Null
+    );
+    // 되살린 카드를 다시 눌러도(늦은 답) 실패가 아니고 엔진에 두 번 가지 않는다
+    assert_eq!(h.call("chat_answer_permission", answer), Value::Null);
+    let start = Instant::now();
+    while !h.chat(&id).iter().any(|e| e["type"] == "done") {
+        assert!(start.elapsed() < Duration::from_secs(15), "no done");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    std::thread::sleep(Duration::from_millis(200));
+    let seen = h.chat(&id);
+    let texts: Vec<&str> = seen
+        .iter()
+        .filter(|e| e["type"] == "text")
+        .filter_map(|e| e["text"].as_str())
+        .collect();
+    assert_eq!(texts, vec!["실행함"], "{seen:?}");
+    assert_eq!(seen.iter().filter(|e| e["type"] == "done").count(), 1);
+}

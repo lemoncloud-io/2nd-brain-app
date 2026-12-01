@@ -63,6 +63,8 @@ pub enum ErrorCode {
     MiniAppMissing,
     /// 미니앱 창을 띄우지 못했다 — detail 에 원문
     MiniAppOpenFailed,
+    /// 승인 카드의 답을 전달하지 못했다(다른 보관함의 대화·세션 없음) — 화면은 카드를 되살린다
+    PermissionUndelivered,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]

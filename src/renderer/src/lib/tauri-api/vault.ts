@@ -110,6 +110,8 @@ export const vaultErrorText = (error: unknown): string => {
       return `${t.miniApp.missing}${DETAIL_MARK}${error.detail}`
     case 'mini-app-open-failed':
       return `${t.miniApp.openFailed}${DETAIL_MARK}${error.detail}`
+    case 'permission-undelivered':
+      return `${t.chatView.session.permissionFailed}${DETAIL_MARK}${error.detail}`
   }
 }
 

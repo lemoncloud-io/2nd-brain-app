@@ -148,8 +148,10 @@ export const chatApi = {
       ? { ok: true as const }
       : { error: chatFailureText(outcome.reason) }
   },
-  answerChatPermission: (conversationId, requestId, answer) =>
-    commands.chatAnswerPermission(conversationId, requestId, answer),
+  // 전달하지 못하면 CommandError 로 거절된다 — 화면이 카드를 되살리고 toUserError 가 문장으로 바꾼다
+  answerChatPermission: async (conversationId, requestId, answer) => {
+    await commands.chatAnswerPermission(conversationId, requestId, answer)
+  },
   listChats: async () => (await commands.chatList()).map(toSummary),
   loadChat: async (conversationId) => {
     const loaded = await commands.chatLoad(conversationId)

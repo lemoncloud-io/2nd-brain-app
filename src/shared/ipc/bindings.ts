@@ -169,8 +169,11 @@ export const commands = {
 	chatCompact: (conversationId: string, options?: InvokeOptions) => __TAURI_INVOKE<ChatOutcome>("chat_compact", { conversationId }, options),
 	/**  다시 답하기 — 마지막 답을 지우고 같은 질문에 새 답. `context` 는 그 질문에 붙였던 문서 */
 	chatRegenerate: (conversationId: string, context: ChatAskContext_Deserialize | null, options?: InvokeOptions) => __TAURI_INVOKE<ChatOutcome>("chat_regenerate", { conversationId, context }, options),
-	/**  승인 카드의 답 — 보낸 창이 연 보관함의 대화에만, 기다리는 요청에만 답한다 */
-	chatAnswerPermission: (conversationId: string, requestId: string, answer: ChatPermissionAnswer, options?: InvokeOptions) => __TAURI_INVOKE<void>("chat_answer_permission", { conversationId, requestId, answer }, options),
+	/**
+	 *  승인 카드의 답 — 보낸 창이 연 보관함의 대화에만, 기다리는 요청에만 답한다. 전달하지 못하면(다른 보관함의 대화·세션 없음)
+	 *  조용히 끝내지 않고 실패를 돌려준다 — 엔진이 계속 기다리니 화면이 카드를 되살린다. 이미 답한 요청(늦은 답)은 실패가 아니다
+	 */
+	chatAnswerPermission: (conversationId: string, requestId: string, answer: ChatPermissionAnswer, options?: InvokeOptions) => __TAURI_INVOKE<null>("chat_answer_permission", { conversationId, requestId, answer }, options),
 	/**  보관함별 대화 목록 — 최근순 */
 	chatList: (options?: InvokeOptions) => __TAURI_INVOKE<ChatSummary[]>("chat_list", undefined, options),
 	chatLoad: (conversationId: string, options?: InvokeOptions) => __TAURI_INVOKE<LoadedChat_Serialize | null>("chat_load", { conversationId }, options),
@@ -1062,7 +1065,9 @@ export type ErrorCode =
 /**  그 미니앱이 보관함에 없거나 manifest 가 틀렸다 — detail 은 앱 id 와 까닭 */
 "mini-app-missing" | 
 /**  미니앱 창을 띄우지 못했다 — detail 에 원문 */
-"mini-app-open-failed";
+"mini-app-open-failed" | 
+/**  승인 카드의 답을 전달하지 못했다(다른 보관함의 대화·세션 없음) — 화면은 카드를 되살린다 */
+"permission-undelivered";
 
 /**  앱(엔진 실행부)이 내는 실패 — 문구는 렌더러 사전이 만든다(Rust 는 화면 말을 갖지 않는다) */
 export type FailReason = 

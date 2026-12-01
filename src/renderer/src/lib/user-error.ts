@@ -1,5 +1,5 @@
-// 화면에 오류를 내는 단일 통로. main 이 던진 Error 는 Electron 이 한 번 감싸서 오고, 그 안에는
-// 사용자가 할 일이 없는 문구(스택·errno·채널 이름)가 섞여 있다. 여기서 "무엇이 안 됐나 + 무엇을 하나"
+// 화면에 오류를 내는 단일 통로. 어댑터가 던진 Error·Rust 명령이 거절한 CommandError({code, detail}) 에는
+// 사용자가 할 일이 없는 문구(스택·errno·경로)가 섞여 있다. 여기서 "무엇이 안 됐나 + 무엇을 하나"
 // 한 문장으로 바꾸고, 원문은 접어 둔 채 들고 간다 — 원문을 지우면 사용자가 도움을 청할 때 줄 게 없다.
 
 import {
@@ -10,8 +10,6 @@ import {
 import { noteEngineFailure } from './engine-limit'
 import { getT } from './i18n'
 
-/** Electron 이 IPC 거절에 씌우는 껍질 — `Error invoking remote method 'x': Error: <본문>` */
-const IPC_WRAPPER = /^Error invoking remote method '[^']*':\s*(?:Error:\s*)?/
 const LEADING_ERROR = /^Error:\s*/
 
 export interface UserError {
@@ -21,9 +19,17 @@ export interface UserError {
   detail: string | null
 }
 
+/** 어댑터가 감싸지 않고 넘긴 Rust 명령 거절 — `{ code, detail }`(src-tauri error.rs) */
+const commandError = (error: unknown): { code: string; detail: string } | null => {
+  if (typeof error !== 'object' || error === null || error instanceof Error) return null
+  const { code, detail } = error as { code?: unknown; detail?: unknown }
+  if (typeof code !== 'string') return null
+  return { code, detail: typeof detail === 'string' ? detail : '' }
+}
+
 const raw = (error: unknown): string => {
   const text = error instanceof Error ? error.message : String(error)
-  return text.replace(IPC_WRAPPER, '').replace(LEADING_ERROR, '').trim()
+  return text.replace(LEADING_ERROR, '').trim()
 }
 
 /**
@@ -65,6 +71,14 @@ const cause = (detail: string): string | null => {
  * 아는 원인이면 할 일을 덧붙이고, 모르면 원문을 접어 둔 채 `what` 만 보여 준다.
  */
 export const toUserError = (error: unknown, what: string): UserError => {
+  // Rust 원문(영어 경로·OS 오류)은 문장에 붙이지 않는다 — 문장은 호출부, 원문은 "자세히"
+  const rejected = commandError(error)
+  if (rejected) {
+    const folded = rejected.detail.trim() || rejected.code
+    noteEngineFailure(folded)
+    const known = cause(folded)
+    return { text: known ? `${what} — ${known}` : what, detail: folded }
+  }
   const detail = raw(error)
   // 한도는 화면 하나의 사건이 아니라 계정의 상태다 — 지나가는 길에 앱이 기억해 둔다
   noteEngineFailure(detail)

@@ -89,6 +89,11 @@ impl Harness {
     }
 
     fn call(&self, cmd: &str, args: Value) -> Value {
+        self.try_call(cmd, args)
+            .unwrap_or_else(|err| panic!("{cmd} rejected: {err:?}"))
+    }
+
+    fn try_call(&self, cmd: &str, args: Value) -> Result<Value, Value> {
         get_ipc_response(
             &self.window,
             InvokeRequest {
@@ -102,7 +107,6 @@ impl Harness {
             },
         )
         .map(|body| body.deserialize::<Value>().unwrap())
-        .unwrap_or_else(|err| panic!("{cmd} rejected: {err:?}"))
     }
 
     fn chat(&self, conversation: &str) -> Vec<Value> {
@@ -357,10 +361,6 @@ fn skills_and_refusals() {
         h.call("chat_compact", json!({ "conversationId": unknown })),
         json!({"status": "failed", "reason": {"kind": "no-conversation"}})
     );
-    h.call(
-        "chat_answer_permission",
-        json!({ "conversationId": unknown, "requestId": "x", "answer": "allow" }),
-    );
 
     let (_tmp2, data2, _vault2) = dirs();
     let none = Harness::new(&data2, None);
@@ -370,5 +370,33 @@ fn skills_and_refusals() {
             json!({ "question": "q", "conversationId": null, "context": null })
         ),
         json!({"status": "failed", "reason": {"kind": "no-vault"}})
+    );
+}
+
+#[test]
+fn answer_without_session_is_refused() {
+    let (_tmp, data, vault) = dirs();
+    let h = Harness::new(&data, Some(vault));
+    // 이 보관함의 대화가 아니면 조용히 끝나지 않는다 — 엔진이 계속 기다리니 화면이 카드를 되살린다
+    let unknown = "00000000-0000-4000-8000-000000000000";
+    let refused = h.try_call(
+        "chat_answer_permission",
+        json!({ "conversationId": unknown, "requestId": "x", "answer": "allow" }),
+    );
+    assert_eq!(
+        refused.expect_err("refused")["code"],
+        "permission-undelivered"
+    );
+
+    // 보관함이 열려 있지 않아도 같다
+    let (_tmp2, data2, _vault2) = dirs();
+    let none = Harness::new(&data2, None);
+    let refused = none.try_call(
+        "chat_answer_permission",
+        json!({ "conversationId": unknown, "requestId": "x", "answer": "deny" }),
+    );
+    assert_eq!(
+        refused.expect_err("refused")["code"],
+        "permission-undelivered"
     );
 }

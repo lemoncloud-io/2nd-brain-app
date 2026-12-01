@@ -3,15 +3,38 @@ import { toUserError } from './user-error'
 import { DETAIL_MARK } from '../../../shared/engine-failure'
 
 describe('toUserError', () => {
-  it('Electron 이 씌운 IPC 껍질을 벗긴다', () => {
-    const error = new Error(
-      "Error invoking remote method 'vault:create': Error: ENOENT: no such file or directory"
-    )
+  it('원문에서 알아본 원인은 할 일로 바꾸고 원문은 접는다', () => {
+    const error = new Error('Error: ENOENT: no such file or directory')
     const { text, detail } = toUserError(error, '볼트를 만들지 못했다')
     expect(text).toBe(
       '볼트를 만들지 못했다 — 그 파일이나 폴더가 없어요. 옮기거나 지웠는지 확인해 주세요'
     )
     expect(detail).toBe('ENOENT: no such file or directory')
+  })
+
+  it('Rust CommandError 는 [object Object] 대신 호출부 문장 + 접힌 원문', () => {
+    const { text, detail } = toUserError(
+      { code: 'save-failed', detail: 'could not write /v/a.md: disk I/O' },
+      '저장하지 못했다'
+    )
+    expect(text).toBe('저장하지 못했다')
+    expect(detail).toBe('could not write /v/a.md: disk I/O')
+    expect(text).not.toContain('[object Object]')
+  })
+
+  it('CommandError 원문이 없으면 종류(code)를 접어 두고, 알아본 원인은 할 일로', () => {
+    expect(
+      toUserError({ code: 'permission-undelivered', detail: '' }, '응답을 보내지 못했다')
+    ).toEqual({
+      text: '응답을 보내지 못했다',
+      detail: 'permission-undelivered'
+    })
+    expect(
+      toUserError(
+        { code: 'save-failed', detail: 'ENOSPC: no space left on device' },
+        '저장하지 못했다'
+      ).text
+    ).toContain('남은 저장 공간이 없어요')
   })
 
   it.each([
