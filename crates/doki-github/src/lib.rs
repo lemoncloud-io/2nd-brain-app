@@ -6,9 +6,11 @@
 
 pub mod api;
 pub mod auth;
+pub mod clone;
 pub mod endpoints;
 pub mod pulls;
 pub mod remote;
+pub mod repos;
 pub mod review;
 pub mod share;
 pub mod sync;
@@ -18,9 +20,14 @@ pub use api::{Reply, Unreached};
 #[cfg(any(target_os = "macos", windows))]
 pub use auth::KeychainStore;
 pub use auth::{AuthFailure, AuthStart, DeviceAuth, MemoryStore, TokenStore};
+pub use clone::{CloneFailure, clone_vault};
 pub use endpoints::Endpoints;
 pub use pulls::{GithubFailure, PullRequest, Repo, repo_from_url};
 pub use remote::{PushFailure, RemoteStatus, Visibility, github_clone_url};
+pub use repos::{
+    InviteState, RepoFailure, RepoWhy, TeamInvitation, TeamVault, TeamVaults, accept_invitation,
+    create_team_repo, invite_member, list_orgs, list_team_vaults,
+};
 pub use review::{
     DiffLine, FileStatus, Hunk, LineKind, PatchState, PullFile, PullFiles, PullSummary, list_pulls,
     pull_files,

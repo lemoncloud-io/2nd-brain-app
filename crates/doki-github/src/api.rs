@@ -16,6 +16,8 @@ pub struct Reply {
     pub status: u16,
     /// JSON 이 아닌 본문(204 등)은 Null
     pub body: Value,
+    /// `x-oauth-scopes` 헤더 — 로그인이 어떤 권한을 받았는지(조직을 읽을 수 있는지 가른다). 없으면 None
+    pub scopes: Option<String>,
 }
 
 /// login = 토큰이 없어 보내지 않았다 · offline = 보냈는데 닿지 못했다(네트워크·시간 초과)
@@ -35,12 +37,21 @@ fn agent(timeout: Duration) -> ureq::Agent {
 
 fn reply(mut response: ureq::http::Response<ureq::Body>) -> Result<Reply, Unreached> {
     let status = response.status().as_u16();
+    let scopes = response
+        .headers()
+        .get("x-oauth-scopes")
+        .and_then(|v| v.to_str().ok())
+        .map(str::to_string);
     let text = response
         .body_mut()
         .read_to_string()
         .map_err(|_| Unreached::Offline)?;
     let body = serde_json::from_str(&text).unwrap_or(Value::Null);
-    Ok(Reply { status, body })
+    Ok(Reply {
+        status,
+        body,
+        scopes,
+    })
 }
 
 /// 웹 주소(로그인)로 폼을 보낸다 — device flow 가 쓴다. 토큰 없이 간다

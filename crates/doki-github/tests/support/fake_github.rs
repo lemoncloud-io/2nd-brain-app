@@ -29,6 +29,17 @@ pub struct FakeState {
     pub closed: BTreeSet<u64>,
     /// PR 리뷰 보기 — 번호마다 PR 정보와 바뀐 파일(GitHub pulls/{n}/files 모양)
     pub reviews: BTreeMap<u64, (Value, Vec<Value>)>,
+    /// 경로(쿼리 포함)까지 정해 둔 답 — 일반 길보다 먼저 본다(팀 저장소 만들기·초대·목록 시험)
+    pub canned: Vec<Canned>,
+}
+
+#[derive(Debug, Clone)]
+pub struct Canned {
+    pub method: String,
+    pub path: String,
+    pub status: u16,
+    pub body: Value,
+    pub headers: Vec<(String, String)>,
 }
 
 #[derive(Clone)]
@@ -76,6 +87,47 @@ impl FakeGithub {
             .insert(number, (meta, files));
     }
 
+    /// 이 방법·경로(쿼리 포함)에는 이 답을 준다 — 같은 경로를 다시 정하면 새 답이 이긴다
+    pub fn reply(&self, method: &str, path: &str, status: u16, body: Value) {
+        self.reply_with(method, path, status, body, &[]);
+    }
+
+    pub fn reply_with(
+        &self,
+        method: &str,
+        path: &str,
+        status: u16,
+        body: Value,
+        headers: &[(&str, &str)],
+    ) {
+        let mut state = self.state.lock().unwrap();
+        state
+            .canned
+            .retain(|c| !(c.method == method && c.path == path));
+        state.canned.push(Canned {
+            method: method.into(),
+            path: path.into(),
+            status,
+            body,
+            headers: headers
+                .iter()
+                .map(|(k, v)| ((*k).to_string(), (*v).to_string()))
+                .collect(),
+        });
+    }
+
+    /// 지금까지 받은 요청 가운데 경로가 이 접두로 시작하는 것
+    pub fn seen_prefix(&self, method: &str, prefix: &str) -> Vec<Seen> {
+        self.state
+            .lock()
+            .unwrap()
+            .seen
+            .iter()
+            .filter(|s| s.method == method && s.path.starts_with(prefix))
+            .cloned()
+            .collect()
+    }
+
     pub fn set_public(&self, full: &str, public: bool) {
         let mut state = self.state.lock().unwrap();
         if public {
@@ -114,7 +166,7 @@ fn serve_one(stream: std::net::TcpStream, shared: &Arc<Mutex<FakeState>>) {
     let mut parts = first.split_whitespace();
     let method = parts.next().unwrap_or("").to_string();
     let path = parts.next().unwrap_or("/").to_string();
-    let (status, reply) = {
+    let (status, reply, extra) = {
         let mut state = shared.lock().unwrap();
         state.seen.push(Seen {
             method: method.clone(),
@@ -122,12 +174,29 @@ fn serve_one(stream: std::net::TcpStream, shared: &Arc<Mutex<FakeState>>) {
             auth: auth.clone(),
             body: body.clone(),
         });
-        route(&mut state, &method, &path, auth.as_deref(), &body)
+        let canned = state
+            .canned
+            .iter()
+            .find(|c| c.method == method && c.path == path)
+            .cloned();
+        match canned {
+            Some(c) => (c.status, c.body, c.headers),
+            None => {
+                let (status, reply) = route(&mut state, &method, &path, auth.as_deref(), &body);
+                (status, reply, Vec::new())
+            }
+        }
     };
-    let text = reply.to_string();
+    // 204 는 본문이 없다
+    let text = if status == 204 {
+        String::new()
+    } else {
+        reply.to_string()
+    };
     let mut stream = stream;
+    let extra: String = extra.iter().map(|(k, v)| format!("{k}: {v}\r\n")).collect();
     let head = format!(
-        "HTTP/1.1 {status} X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n",
+        "HTTP/1.1 {status} X\r\ncontent-type: application/json\r\n{extra}content-length: {}\r\nconnection: close\r\n\r\n",
         text.len()
     );
     let _ = stream.write_all(head.as_bytes());

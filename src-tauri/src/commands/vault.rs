@@ -3,6 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
+use doki_github::{CloneFailure, RepoFailure};
 use doki_vault::{
     AdoptPreview, Adopted, DocHistory, DocKind, DocText, EditLock, SetupFailure, TreeEntry,
     VaultKind, WriteError, WriteRefusal,
@@ -31,6 +32,14 @@ pub enum VaultOpenError {
     PickAdoptFirst,
     /// 첫 실행 보관함을 둘 곳을 만들지 못했다
     ParentFailed { path: String },
+    /// 팀 보관함 주소가 GitHub 저장소 주소가 아니다
+    NotRepoUrl,
+    /// GitHub 로그인 없이는 팀 보관함을 받을 수 없다
+    NeedLogin,
+    /// 받은 초대를 수락하지 못했다
+    Invite { failure: RepoFailure },
+    /// 팀 보관함을 받지 못했다
+    Clone { reason: CloneFailure },
 }
 
 /// 첫 실행 보관함을 어디에 만들었나 — GitHub 템플릿 길(template·skeleton)은 s19
@@ -67,7 +76,7 @@ pub struct SavedDoc {
     pub hash: String,
 }
 
-fn status(state: &AppState) -> VaultStatus {
+pub(crate) fn status(state: &AppState) -> VaultStatus {
     let settings = {
         let _guard = state.settings_lock();
         state.settings().load()
@@ -110,7 +119,7 @@ fn status(state: &AppState) -> VaultStatus {
     }
 }
 
-fn with_error(state: &AppState, error: VaultOpenError) -> VaultStatus {
+pub(crate) fn with_error(state: &AppState, error: VaultOpenError) -> VaultStatus {
     VaultStatus {
         error: Some(error),
         ..status(state)
@@ -118,7 +127,7 @@ fn with_error(state: &AppState, error: VaultOpenError) -> VaultStatus {
 }
 
 /// 이 폴더를 열린 보관함으로 — 설정(마지막·최근)에 남기고 감시를 옮긴 뒤 탭들이 다시 읽게 알린다
-fn switch_to(state: &AppState, dir: &Path) -> Result<VaultStatus, CommandError> {
+pub(crate) fn switch_to(state: &AppState, dir: &Path) -> Result<VaultStatus, CommandError> {
     let dir = doki_settings::normalize_dir(dir);
     {
         let _guard = state.settings_lock();

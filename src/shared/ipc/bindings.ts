@@ -215,6 +215,24 @@ export const commands = {
 	pushRemote: (options?: InvokeOptions) => __TAURI_INVOKE<PushOutcome>("push_remote", undefined, options),
 	/**  이 컴퓨터의 연결만 지운다 — 이미 GitHub 에 올라간 것은 그대로 남는다 */
 	disconnectRemote: (options?: InvokeOptions) => __TAURI_INVOKE<RemoteStatus_Serialize | null>("disconnect_remote", undefined, options),
+	/**
+	 *  비공개 팀 저장소를 만들어 이 보관함에 잇고 처음 올린다 — `org` 가 없으면 내 계정 아래.
+	 *  만든 뒤의 연결·첫 올리기는 주소를 붙여 넣은 연결(`connect_remote`)과 같은 길이다
+	 */
+	createTeamRepo: (org: string | null, name: string, options?: InvokeOptions) => __TAURI_INVOKE<CreateTeamRepoOutcome_Serialize>("create_team_repo", { org, name }, options),
+	/**  연결해 둔 팀 저장소에 GitHub 아이디로 초대한다 — 주소는 화면이 보내지 않는다 */
+	inviteMember: (username: string, options?: InvokeOptions) => __TAURI_INVOKE<InviteOutcome_Serialize>("invite_member", { username }, options),
+	/**  내가 속한 조직 — 팀 저장소를 어디에 만들지 고르는 목록 */
+	githubOrgs: (options?: InvokeOptions) => __TAURI_INVOKE<OrgsOutcome_Serialize>("github_orgs", undefined, options),
+	/**  팀원이 들어갈 수 있는 보관함과 받은 초대 */
+	githubTeamVaults: (options?: InvokeOptions) => __TAURI_INVOKE<TeamVaultsOutcome_Serialize>("github_team_vaults", undefined, options),
+	/**  주소를 붙여 넣어 팀 보관함을 받아 연다 */
+	vaultImport: (url: string, options?: InvokeOptions) => __TAURI_INVOKE<VaultStatus_Serialize>("vault_import", { url }, options),
+	/**
+	 *  목록에서 고른 팀 보관함에 들어간다 — 받은 초대면 번호를 같이 보내 수락하고 받는다. 주소는 붙여 넣기와 같은 판정을 다시 탄다.
+	 *  번호와 주소를 서로 맞춰 보지는 않는다 — 수락은 이 계정 앞으로 온 초대에만 되고, 받는 것은 그 주소가 볼 수 있을 때뿐이다
+	 */
+	vaultJoinTeam: (url: string, invitationId: number | null, options?: InvokeOptions) => __TAURI_INVOKE<VaultStatus_Serialize>("vault_join_team", { url, invitationId }, options),
 	/**  화면이 "약 N페이지를 점검합니다" 로 쓰는 값 — 실제로 보내는 수와 같다 */
 	lintAiPages: (options?: InvokeOptions) => __TAURI_INVOKE<number>("lint_ai_pages", undefined, options),
 	/**  AI 점검 한 번 — 진행은 `lint:ai-event` 로, 발견은 승인 탭 검토 항목에도 쌓는다(기록이 실패해도 결과는 돌려준다) */
@@ -676,6 +694,27 @@ export type ClipRefusal = { kind: "no-vault" } |
 /**  글이 아닌 응답 — 빈 글자면 형식 모름 */
 { kind: "not-text"; contentType: string };
 
+/**  받지 못한 이유 — 문장은 렌더러 사전 `syncMain.clone*`·`githubMain.signedOut` */
+export type CloneFailure = 
+/**  폴더 이름으로 쓸 수 없는 주소 */
+{ kind: "bad-url" } | 
+/**  같은 이름 폴더가 이미 있고 비어 있지 않다 */
+{ kind: "exists"; name: string } | { kind: "timeout" } | 
+/**  git 을 띄우지 못했다 — 원문 */
+{ kind: "spawn"; detail: string } | 
+/**  로그인하지 않아 띄우지 않았다 */
+{ kind: "login" } | 
+/**  로그인이 있는데 거절됐다 */
+{ kind: "auth" } | 
+/**  저장소가 안 보인다 — 방금 만든 저장소면 잠시 뒤 다시 받을 만하다 */
+{ kind: "not-found" } | { kind: "offline" } | 
+/**  그 밖 — git 이 한 마지막 말(앞에 ` — ` 가 붙어 있다) */
+{ kind: "failed"; detail: string } | 
+/**  커밋이 아직 없다 — 템플릿으로 막 만든 저장소는 내용이 늦게 찬다 */
+{ kind: "empty" } | 
+/**  받았지만 보관함이 아니다. `missing` 이 비면 읽기 중심 폴더라서다 */
+{ kind: "not-vault"; missing: string[] };
+
 export type CommandError = {
 	code: ErrorCode,
 	/**  원문(경로·OS 오류) — 화면에는 접어 둔다 */
@@ -722,6 +761,39 @@ export type ConflictSides_Serialize = {
 	team: string | null,
 	mine: string | null,
 };
+
+/**  팀 저장소 만들기가 끝까지 가지 못한 이유 */
+export type CreateFailure = CreateFailure_Serialize | CreateFailure_Deserialize;
+
+/**  팀 저장소 만들기가 끝까지 가지 못한 이유 */
+export type CreateFailure_Deserialize = 
+/**  읽기 중심 폴더 — 저장소를 만들기 전에 막는다 */
+{ kind: "read-only-folder" } | 
+/**  GitHub 에 저장소가 생기지 않았다 */
+{ kind: "github"; failure: RepoFailure_Deserialize } | 
+/**
+ *  저장소는 GitHub 에 생겼다 — `connected` 면 이 보관함에 연결까지 됐고(지금 올리기로 다시 올린다), 아니면 `url` 로 직접 연결해야 한다.
+ *  같은 이름으로 다시 만들면 이미 있다고 거절되므로 "만들지 못했다" 와 다르게 말한다
+ */
+{ kind: "link"; reason: LinkReason; url: string; connected: boolean };
+
+/**  팀 저장소 만들기가 끝까지 가지 못한 이유 */
+export type CreateFailure_Serialize = 
+/**  읽기 중심 폴더 — 저장소를 만들기 전에 막는다 */
+{ kind: "read-only-folder" } | 
+/**  GitHub 에 저장소가 생기지 않았다 */
+{ kind: "github"; failure: RepoFailure_Serialize } | 
+/**
+ *  저장소는 GitHub 에 생겼다 — `connected` 면 이 보관함에 연결까지 됐고(지금 올리기로 다시 올린다), 아니면 `url` 로 직접 연결해야 한다.
+ *  같은 이름으로 다시 만들면 이미 있다고 거절되므로 "만들지 못했다" 와 다르게 말한다
+ */
+{ kind: "link"; reason: LinkReason; url: string; connected: boolean };
+
+export type CreateTeamRepoOutcome = CreateTeamRepoOutcome_Serialize | CreateTeamRepoOutcome_Deserialize;
+
+export type CreateTeamRepoOutcome_Deserialize = { status: "created"; url: string } | { status: "failed"; failure: CreateFailure_Deserialize };
+
+export type CreateTeamRepoOutcome_Serialize = { status: "created"; url: string } | { status: "failed"; failure: CreateFailure_Serialize };
 
 /**  개발자 모드와 성능 기록 상태 — 성능 기록은 Tauri 판에 없어 늘 null */
 export type DiagnosticsState = DiagnosticsState_Serialize | DiagnosticsState_Deserialize;
@@ -1165,6 +1237,26 @@ export type InstallResult_Serialize = {
 	detail: string,
 };
 
+export type InviteFailure = InviteFailure_Serialize | InviteFailure_Deserialize;
+
+export type InviteFailure_Deserialize = 
+/**  팀 저장소에 먼저 연결해야 초대가 갈 곳이 있다 */
+{ kind: "link-first" } | { kind: "github"; failure: RepoFailure_Deserialize };
+
+export type InviteFailure_Serialize = 
+/**  팀 저장소에 먼저 연결해야 초대가 갈 곳이 있다 */
+{ kind: "link-first" } | { kind: "github"; failure: RepoFailure_Serialize };
+
+export type InviteOutcome = InviteOutcome_Serialize | InviteOutcome_Deserialize;
+
+export type InviteOutcome_Deserialize = { status: "invited" } | 
+/**  이미 들어와 있다 */
+{ status: "already" } | { status: "failed"; failure: InviteFailure_Deserialize };
+
+export type InviteOutcome_Serialize = { status: "invited" } | 
+/**  이미 들어와 있다 */
+{ status: "already" } | { status: "failed"; failure: InviteFailure_Serialize };
+
 /**  Clippings 에 쌓인 자료 수 · 위키화한 적 있음 · 승인해 병합한 적 있음 */
 export type Journey = {
 	clippings: number,
@@ -1177,6 +1269,13 @@ export type Language = "ko" | "en";
 export type LineKind = "add" | "del" | "context" | 
 /**  "\ No newline at end of file" 같은 알림 */
 "note";
+
+/**  만든 저장소를 보관함에 잇지 못한 이유 */
+export type LinkReason = 
+/**  연결·첫 올리기가 거절됐다 */
+{ kind: "push"; reason: PushFailure } | 
+/**  연결 중 예기치 못한 오류 — 원문은 "자세히" 에 */
+{ kind: "problem"; detail: string };
 
 export type LintFinding = { kind: "orphan"; rel: string } | { kind: "broken-link"; rel: string; line: number; target: string } | { kind: "no-outlinks"; rel: string };
 
@@ -1392,6 +1491,12 @@ export type ObsidianOpened = {
 /**  Obsidian 으로 연 방법 — 앱이 안 열리면 폴더로 */
 export type ObsidianVia = "obsidian" | "folder";
 
+export type OrgsOutcome = OrgsOutcome_Serialize | OrgsOutcome_Deserialize;
+
+export type OrgsOutcome_Deserialize = { status: "listed"; orgs: string[] } | { status: "failed"; failure: RepoFailure_Deserialize };
+
+export type OrgsOutcome_Serialize = { status: "listed"; orgs: string[] } | { status: "failed"; failure: RepoFailure_Serialize };
+
 export type PageStatus = "added" | "modified";
 
 /**  바뀐 줄을 다 실었는가 */
@@ -1584,6 +1689,34 @@ export type RendererReport_Serialize = {
 	message: string | null,
 	stack: string | null,
 };
+
+/**  실패 하나 — `detail` = GitHub 가 한 말, `link` = 사람이 가서 풀 수 있는 설정 주소 */
+export type RepoFailure = RepoFailure_Serialize | RepoFailure_Deserialize;
+
+/**  실패 하나 — `detail` = GitHub 가 한 말, `link` = 사람이 가서 풀 수 있는 설정 주소 */
+export type RepoFailure_Deserialize = {
+	why: RepoWhy,
+	detail?: string | null,
+	link?: string | null,
+};
+
+/**  실패 하나 — `detail` = GitHub 가 한 말, `link` = 사람이 가서 풀 수 있는 설정 주소 */
+export type RepoFailure_Serialize = {
+	why: RepoWhy,
+	detail?: string,
+	link?: string,
+};
+
+/**  실패의 종류 — 문장은 렌더러 사전(`githubMain.*`) */
+export type RepoWhy = 
+/**  로그인하지 않아 보내지 않았다 */
+{ kind: "login" } | 
+/**  보냈는데 닿지 못했다 */
+{ kind: "offline" } | 
+/**  401 — 로그인이 풀렸다 */
+{ kind: "signed-out" } | { kind: "bad-repo-name" } | { kind: "no-org" } | { kind: "no-repo-url" } | { kind: "repo-exists" } | { kind: "org-blocks-app"; org: string } | { kind: "org-no-right"; org: string } | { kind: "create-failed"; status: number } | { kind: "bad-username" } | { kind: "not-github-repo" } | { kind: "no-such-user"; name: string } | { kind: "user-check-failed"; status: number } | { kind: "no-invite-right" } | { kind: "invite-failed"; status: number } | { kind: "orgs-failed" } | 
+/**  조직을 읽을 권한이 없는 예전 로그인 — 다시 로그인하면 보인다 */
+{ kind: "relogin-orgs" } | { kind: "joinable-failed" } | { kind: "vault-check-failed" } | { kind: "unknown-invite" } | { kind: "accept-failed"; status: number };
 
 /**
  *  되돌리기 결과 — carried = 앱에서 고쳐 두었다가 기본 줄기로 챙겨 온 문서 · awaiting = 팀이 받아들일 때까지 안 보이는 문서.
@@ -1965,6 +2098,25 @@ export type TagEntry = {
 	rels: string[],
 };
 
+export type TeamInvitation = {
+	/**  초대 번호 — 화면으로 가는 숫자는 u32 범위다(GitHub 초대 번호는 그보다 훨씬 작다) */
+	id: number,
+	fullName: string,
+	url: string,
+	inviter: string,
+};
+
+export type TeamVault = {
+	fullName: string,
+	url: string,
+};
+
+export type TeamVaultsOutcome = TeamVaultsOutcome_Serialize | TeamVaultsOutcome_Deserialize;
+
+export type TeamVaultsOutcome_Deserialize = { status: "listed"; vaults: TeamVault[]; invitations: TeamInvitation[] } | { status: "failed"; failure: RepoFailure_Deserialize };
+
+export type TeamVaultsOutcome_Serialize = { status: "listed"; vaults: TeamVault[]; invitations: TeamInvitation[] } | { status: "failed"; failure: RepoFailure_Serialize };
+
 /**  "템플릿 넣기" 한 줄 — `name` 은 확장자를 뺀 이름 */
 export type TemplateEntry = {
 	rel: string,
@@ -2061,7 +2213,10 @@ export type VaultFileChange = "changed" | "new";
 export type VaultKind = "full" | "generic";
 
 /**  열기 실패 사유 — 문구는 화면이 사전으로 만든다 */
-export type VaultOpenError = 
+export type VaultOpenError = VaultOpenError_Serialize | VaultOpenError_Deserialize;
+
+/**  열기 실패 사유 — 문구는 화면이 사전으로 만든다 */
+export type VaultOpenError_Deserialize = 
 /**  폴더가 아니거나 없다 — 빠진 항목과 고른 폴더 */
 { code: "not-vault"; dir: string; missing: string[] } | 
 /**  최근 목록에 없는 폴더 */
@@ -2073,7 +2228,38 @@ export type VaultOpenError =
 /**  보관함으로 쓸 폴더(뼈대 없는 열린 폴더)가 없다 */
 { code: "pick-adopt-first" } | 
 /**  첫 실행 보관함을 둘 곳을 만들지 못했다 */
-{ code: "parent-failed"; path: string };
+{ code: "parent-failed"; path: string } | 
+/**  팀 보관함 주소가 GitHub 저장소 주소가 아니다 */
+{ code: "not-repo-url" } | 
+/**  GitHub 로그인 없이는 팀 보관함을 받을 수 없다 */
+{ code: "need-login" } | 
+/**  받은 초대를 수락하지 못했다 */
+{ code: "invite"; failure: RepoFailure_Deserialize } | 
+/**  팀 보관함을 받지 못했다 */
+{ code: "clone"; reason: CloneFailure };
+
+/**  열기 실패 사유 — 문구는 화면이 사전으로 만든다 */
+export type VaultOpenError_Serialize = 
+/**  폴더가 아니거나 없다 — 빠진 항목과 고른 폴더 */
+{ code: "not-vault"; dir: string; missing: string[] } | 
+/**  최근 목록에 없는 폴더 */
+{ code: "not-recent" } | 
+/**  폴더 값이 비었거나 이상하다 */
+{ code: "no-vault-dir" } | 
+/**  만들기·보관함으로 쓰기가 안 됐다 — 그 폴더와 이유 */
+{ code: "setup-failed"; dir: string; reason: SetupFailure } | 
+/**  보관함으로 쓸 폴더(뼈대 없는 열린 폴더)가 없다 */
+{ code: "pick-adopt-first" } | 
+/**  첫 실행 보관함을 둘 곳을 만들지 못했다 */
+{ code: "parent-failed"; path: string } | 
+/**  팀 보관함 주소가 GitHub 저장소 주소가 아니다 */
+{ code: "not-repo-url" } | 
+/**  GitHub 로그인 없이는 팀 보관함을 받을 수 없다 */
+{ code: "need-login" } | 
+/**  받은 초대를 수락하지 못했다 */
+{ code: "invite"; failure: RepoFailure_Serialize } | 
+/**  팀 보관함을 받지 못했다 */
+{ code: "clone"; reason: CloneFailure };
 
 /**  `AppApi.getVaultStatus` 모양 — 열기 실패는 `error` 에 사유 종류로 */
 export type VaultStatus = VaultStatus_Serialize | VaultStatus_Deserialize;
@@ -2085,7 +2271,7 @@ export type VaultStatus_Deserialize = {
 	missing: string[],
 	kind?: VaultKind | null,
 	recentVaults: string[],
-	error?: VaultOpenError | null,
+	error?: VaultOpenError_Deserialize | null,
 	/**  방금 폴더를 보관함으로 삼았다 — 대기함에 넣은 노트 수와 그 사람 것이라 둔 파일 */
 	adopted?: Adopted | null,
 	/**  방금 첫 실행 보관함을 만들었다 */
@@ -2099,7 +2285,7 @@ export type VaultStatus_Serialize = {
 	missing: string[],
 	kind: VaultKind | null,
 	recentVaults: string[],
-	error: VaultOpenError | null,
+	error: VaultOpenError_Serialize | null,
 	/**  방금 폴더를 보관함으로 삼았다 — 대기함에 넣은 노트 수와 그 사람 것이라 둔 파일 */
 	adopted: Adopted | null,
 	/**  방금 첫 실행 보관함을 만들었다 */

@@ -20,13 +20,15 @@ import { reviewApi } from './review'
 import { vaultApi, wikiApi } from './vault'
 import { vaultExtrasApi } from './vault-extras'
 import { syncApi } from './sync'
+import { teamRepoApi } from './team-repo'
 import { treeApi } from './tree'
 import { updateApi } from './update'
 import { searchApi } from './wiki'
 
 export { isTauri } from './core'
 
-const PORTED: Partial<AppApi> = {
+/** 옮긴 메서드 — 대조 테스트(ported.test.ts)가 AppApi 와 견준다 */
+export const PORTED: Partial<AppApi> = {
   ...appApi,
   ...settingsApi,
   ...chatApi,
@@ -48,6 +50,7 @@ const PORTED: Partial<AppApi> = {
   ...wikiApi,
   ...searchApi,
   ...syncApi,
+  ...teamRepoApi,
   ...treeApi,
   ...updateApi
 }

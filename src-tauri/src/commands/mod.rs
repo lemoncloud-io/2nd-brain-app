@@ -15,6 +15,7 @@ pub mod pr_review;
 pub mod review;
 pub mod settings;
 pub mod team;
+pub mod team_repo;
 pub mod tree;
 pub mod update;
 pub mod vault;

@@ -21,12 +21,12 @@ use crate::events;
 use crate::state::AppState;
 use crate::team::{ShareRefusal, SyncCtx};
 
-fn blocking_failed(err: tauri::Error) -> CommandError {
+pub(crate) fn blocking_failed(err: tauri::Error) -> CommandError {
     crate::doki_warn!("team task failed: {err}");
     CommandError::bare(ErrorCode::SaveFailed)
 }
 
-async fn blocking<T: Send + 'static>(
+pub(crate) async fn blocking<T: Send + 'static>(
     work: impl FnOnce() -> T + Send + 'static,
 ) -> Result<T, CommandError> {
     tauri::async_runtime::spawn_blocking(work)
@@ -34,7 +34,7 @@ async fn blocking<T: Send + 'static>(
         .map_err(blocking_failed)
 }
 
-fn ctx_of(state: &AppState) -> Result<SyncCtx, CommandError> {
+pub(crate) fn ctx_of(state: &AppState) -> Result<SyncCtx, CommandError> {
     let vault = state
         .vault_dir()
         .ok_or_else(|| CommandError::bare(ErrorCode::NoVault))?;
@@ -44,7 +44,7 @@ fn ctx_of(state: &AppState) -> Result<SyncCtx, CommandError> {
 }
 
 /// 그 보관함이 아직 열려 있을 때만 화면에 보낸다 — 받는 사이 다른 보관함으로 옮겼으면 옛 수를 보내지 않는다
-fn publish(state: &AppState, vault: &PathBuf, sync: &SyncState) {
+pub(crate) fn publish(state: &AppState, vault: &PathBuf, sync: &SyncState) {
     if state.vault_dir().as_ref() == Some(vault) {
         state.emit(events::SYNC_CHANGED, sync);
     }
@@ -321,27 +321,7 @@ pub async fn connect_remote(
         return push_failed(PushFailure::Login);
     }
     let vault = ctx.vault.clone();
-    let outcome = blocking(move || -> Result<SyncState, PushFailure> {
-        let web_url = url.strip_suffix(".git").unwrap_or(&url).to_string();
-        if ctx.team.visibility.check(&web_url) == Some(true) {
-            return Err(PushFailure::PublicRepo);
-        }
-        let _git = ctx
-            .git_lock
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        // 빈 저장소가 아니면 올리기가 거절된다 — git 오류 대신 무엇을 해야 하는지로 먼저 말한다
-        if remote::remote_has_commits(&ctx.git, &ctx.vault, &url) == Some(true) {
-            return Err(PushFailure::RepoNotEmpty);
-        }
-        remote::set_remote(&ctx.git, &ctx.vault, &url).map_err(|e| PushFailure::Failed {
-            detail: e.to_string(),
-        })?;
-        remote::push_vault(&ctx.git, &ctx.vault)?;
-        drop(_git);
-        Ok(ctx.recount())
-    })
-    .await?;
+    let outcome = blocking(move || link_and_push(&ctx, &url)).await?;
     match outcome {
         Ok(sync) => {
             publish(&state, &vault, &sync);
@@ -349,6 +329,29 @@ pub async fn connect_remote(
         }
         Err(reason) => push_failed(reason),
     }
+}
+
+/// 연결하고 처음 올린다 — 공개 저장소·빈 저장소가 아닌 곳은 연결하지 않는다. 주소는 `github_clone_url` 을 거친 것.
+/// 팀 저장소 만들기(`team_repo::create_team_repo`)도 같은 길이다 — 만든 저장소는 주소를 붙여 넣은 연결과 똑같이 이어진다
+pub(crate) fn link_and_push(ctx: &SyncCtx, url: &str) -> Result<SyncState, PushFailure> {
+    let web_url = url.strip_suffix(".git").unwrap_or(url).to_string();
+    if ctx.team.visibility.check(&web_url) == Some(true) {
+        return Err(PushFailure::PublicRepo);
+    }
+    let _git = ctx
+        .git_lock
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    // 빈 저장소가 아니면 올리기가 거절된다 — git 오류 대신 무엇을 해야 하는지로 먼저 말한다
+    if remote::remote_has_commits(&ctx.git, &ctx.vault, url) == Some(true) {
+        return Err(PushFailure::RepoNotEmpty);
+    }
+    remote::set_remote(&ctx.git, &ctx.vault, url).map_err(|e| PushFailure::Failed {
+        detail: e.to_string(),
+    })?;
+    remote::push_vault(&ctx.git, &ctx.vault)?;
+    drop(_git);
+    Ok(ctx.recount())
 }
 
 /// 승인해 병합된 기본 브랜치를 GitHub 로 올린다 — 먼저 받고, 공개 저장소면 올리지 않는다

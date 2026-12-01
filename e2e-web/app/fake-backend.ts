@@ -429,6 +429,16 @@ export const installFakeBackend = (params: URLSearchParams): void => {
 
     getRemote: () => null,
     githubAuthState: () => ({ loggedIn: false, login: null }),
+    // 팀 저장소 — 로그인하지 않은 세계: GitHub 로 가는 명령은 로그인부터 하라고 답한다(Rust 도 요청 없이 그렇게 답한다)
+    githubOrgs: () => ({ status: 'failed', failure: { why: { kind: 'login' } } }),
+    githubTeamVaults: () => ({ status: 'failed', failure: { why: { kind: 'login' } } }),
+    createTeamRepo: () => ({
+      status: 'failed',
+      failure: { kind: 'github', failure: { why: { kind: 'login' } } }
+    }),
+    inviteMember: () => ({ status: 'failed', failure: { kind: 'link-first' } }),
+    vaultImport: () => ({ ...vaultStatus(false), error: { code: 'need-login' } }),
+    vaultJoinTeam: () => ({ ...vaultStatus(false), error: { code: 'need-login' } }),
     getSyncState: () => ({
       received: 0,
       conflicts: [],

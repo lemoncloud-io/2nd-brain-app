@@ -15,9 +15,14 @@ use crate::api::request;
 static LOGIN: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^[A-Za-z0-9][A-Za-z0-9-]{0,38}$").expect("login pattern"));
 
+/// GitHub 아이디(조직 이름 포함)로 쓸 수 있는 글자인가
+pub fn is_login(value: &str) -> bool {
+    LOGIN.is_match(value)
+}
+
 pub fn parse_github_user(raw: &Value) -> Option<GithubUser> {
     let login = raw.get("login")?.as_str()?;
-    if !LOGIN.is_match(login) {
+    if !is_login(login) {
         return None;
     }
     let id = raw.get("id")?.as_u64().filter(|id| *id > 0)?;

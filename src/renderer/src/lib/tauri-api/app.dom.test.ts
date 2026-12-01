@@ -67,10 +67,10 @@ describe('Tauri window.api adapter', () => {
   it('fails methods that are not ported yet instead of hanging, and says so once', async () => {
     const api = createTauriApi()
     const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined)
-    await expect(api.githubOrgs()).rejects.toThrow('not-ported: githubOrgs')
-    await expect(api.githubOrgs()).rejects.toThrow('not-ported: githubOrgs')
+    await expect(api.webReload('tab')).rejects.toThrow('not-ported: webReload')
+    await expect(api.webReload('tab')).rejects.toThrow('not-ported: webReload')
     expect(
-      errors.mock.calls.filter(([m]) => m === '[tauri-api] not-ported: githubOrgs')
+      errors.mock.calls.filter(([m]) => m === '[tauri-api] not-ported: webReload')
     ).toHaveLength(1)
     errors.mockRestore()
     expect(api.onUpdateChanged(() => undefined)).toBeTypeOf('function')
