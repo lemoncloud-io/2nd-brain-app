@@ -119,7 +119,7 @@ CodeMirror 는 JS 테마 확장 대신 `main.css` 의 `.cm-*` 규칙으로 토�
 답은 사용자가 쓴 말로 온다 — 프롬프트에 그 한 줄이 있다(`crates/doki-chat/src/prompts.rs` `SAME_LANGUAGE`,
 사람 확인 2026-09-18: 노트도 질문도 한국어인데 답만 영어로 온 실행이 있었다).
 
-채팅은 **노트만 쓴다** — `private/`·`outputs/`·`projects/*/outputs/` 의 `.md`(`vault-scope.ts` `allowedForNote`).
+채팅은 **노트만 쓴다** — `private/`·`outputs/`·`areas/`(템플릿의 일일 노트·주간 보고·아이디어)·`projects/*/outputs/` 의 `.md`(`vault-scope.ts` `allowedForNote`).
 그 밖은 읽기만 한다. 쓴 답 아래에는 **변경 카드**(`views/chat/change-card.tsx`)가 붙는다: 만들었다·고쳤다 행마다
 열기, 카드 하나에 되돌리기, 막은 것은 한 줄씩. 만든 파일은 중앙 문서 자리에 열리고 채팅은 옆 칸에 그대로 있다 — 편집 중이면 열지
 않는다. 판정은 엔진의 말이 아니라 디스크가 한다(노트 실행(채팅 노트 쓰기) — 실행 전후 git 상태·스냅샷 대조,

@@ -2,7 +2,7 @@
 import { FileText, Sparkles } from 'lucide-react'
 import { Button } from '../../components/ui/button'
 import { folderLabel, shortLabel } from '../../lib/vault-path'
-import { suggestActions, type ChatActionId } from '../../lib/chat-actions'
+import { suggestActions, type ChatAction } from '../../lib/chat-actions'
 import { cn } from '../../lib/utils'
 import { useWorkbench } from '../../store/workbench'
 
@@ -38,19 +38,26 @@ export const RefChips = ({ rels }: { rels: string[] }): React.JSX.Element | null
 
 /**
  * 답 아래 실행 카드 — 채팅이 쓰는 것은 노트뿐이다(노트 실행은 Rust 쪽 채팅 크레이트가 한다). 위키화·클리핑 같은 일은 여기서 건다.
- * 누르면 기존 경로를 그대로 부른다: 위키화는 requestIngest, 나머지는 그 탭으로 옮긴다.
+ * 누르면 기존 경로를 그대로 부른다: 위키화는 requestIngest, 문서 열기는 openFile, 나머지는 그 탭으로 옮긴다.
  */
 export const ActionCards = ({ question }: { question: string }): React.JSX.Element | null => {
   const openKnowledge = useWorkbench((s) => s.openKnowledge)
   const requestIngest = useWorkbench((s) => s.requestIngest)
+  const openFile = useWorkbench((s) => s.openFile)
   const actions = suggestActions(question)
   if (actions.length === 0) return null
-  const run = (id: ChatActionId): void => {
+  const run = ({ id, rel }: ChatAction): void => {
     if (id === 'ingest') {
       requestIngest()
       return
     }
-    openKnowledge(id === 'clip' ? 'sources' : id === 'review' ? 'review' : 'lint')
+    if (id === 'open') {
+      if (rel) openFile(rel)
+      return
+    }
+    openKnowledge(
+      id === 'clip' ? 'sources' : id === 'review' ? 'review' : id === 'graph' ? 'graph' : 'lint'
+    )
   }
   return (
     <div className="flex flex-wrap gap-1.5" data-testid="chat-actions">
@@ -61,7 +68,7 @@ export const ActionCards = ({ question }: { question: string }): React.JSX.Eleme
           size="sm"
           className="h-7 px-2 text-caption"
           data-testid={`chat-action-${action.id}`}
-          onClick={() => run(action.id)}
+          onClick={() => run(action)}
         >
           <Sparkles aria-hidden /> {action.label}
         </Button>

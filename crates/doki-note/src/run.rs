@@ -42,9 +42,10 @@ const KNOWN_TOOLS: [&str; 8] = [
 
 const STATUS: [&str; 5] = ["status", "--porcelain=v1", "-z", "--no-renames", "-uall"];
 // 노트 범위의 무시 파일(`private/` 가 보통 무시된다)까지 본다. 보관함 전체의 무시 파일은 너무 많다
-const NOTE_PATHSPECS: [&str; 3] = [
+const NOTE_PATHSPECS: [&str; 4] = [
     ":(literal)private",
     ":(literal)outputs",
+    ":(literal)areas",
     ":(glob)projects/*/outputs/**",
 ];
 // 무시 규칙 파일 자신 — `*` 한 줄짜리 새 `.gitignore` 는 자기 자신까지 가린다

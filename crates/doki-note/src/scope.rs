@@ -1,4 +1,4 @@
-//! 채팅이 노트를 쓸 수 있는 곳(Electron 판 `vault-scope.ts` allowedForNote) — 개인 노트·산출물. 위키·원본·규칙 파일은
+//! 채팅이 노트를 쓸 수 있는 곳(Electron 판 `vault-scope.ts` allowedForNote) — 개인 노트·산출물·지속 영역(areas/). 위키·원본·규칙 파일은
 //! 사람과 위키화의 몫이다. ui-hangul-ignore: 개발자 주석
 
 use std::fs;
@@ -8,10 +8,12 @@ use std::sync::LazyLock;
 use doki_git::{Git, GitError};
 use doki_vault::{is_vault_file, realpath_or_nearest, resolve_in_vault};
 
-static NOTE_PATTERNS: LazyLock<[regex::Regex; 3]> = LazyLock::new(|| {
+static NOTE_PATTERNS: LazyLock<[regex::Regex; 4]> = LazyLock::new(|| {
     [
         r"^private/.+",
         r"^outputs/.+",
+        // doki 템플릿의 지속 영역 — 일일 노트(daily/)·주간 보고(weekly/)·아이디어(ideas/)
+        r"^areas/.+",
         r"^projects/[^/]+/outputs/.+",
     ]
     .map(|p| regex::Regex::new(p).expect("note pattern"))
@@ -98,6 +100,7 @@ mod tests {
     fn notes_are_markdown_under_private_and_outputs_only() {
         assert!(in_note_scope("private/2026-09-17.md"));
         assert!(in_note_scope("outputs/plan.md"));
+        assert!(in_note_scope("areas/weekly/2026-W48.md"));
         assert!(in_note_scope("projects/voucher/outputs/memo.MD"));
         assert!(!in_note_scope("private/notes.txt"));
         assert!(!in_note_scope("wiki/page.md"));
