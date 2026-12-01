@@ -27,6 +27,8 @@ pub struct FakeState {
     pub public: BTreeSet<String>,
     pub pulls: BTreeMap<u64, (String, String)>,
     pub closed: BTreeSet<u64>,
+    /// 내 계정에 이미 있는 저장소(`owner/name`) — 템플릿 만들기가 겹치면 422
+    pub owned: BTreeSet<String>,
     /// PR 리뷰 보기 — 번호마다 PR 정보와 바뀐 파일(GitHub pulls/{n}/files 모양)
     pub reviews: BTreeMap<u64, (Value, Vec<Value>)>,
     /// 경로(쿼리 포함)까지 정해 둔 답 — 일반 길보다 먼저 본다(팀 저장소 만들기·초대·목록 시험)
@@ -282,6 +284,25 @@ fn repos(
             let url = format!("https://github.com/{full}/pull/{number}");
             state.pulls.insert(number, (head, url.clone()));
             (201, json!({ "number": number, "html_url": url }))
+        }
+        // 템플릿으로 만들기 — 이름이 겹치면 422, 아니면 그 이름으로 생긴다
+        ("POST", ["generate"]) if authed => {
+            let input: Value = serde_json::from_str(body).unwrap_or(Value::Null);
+            let made = format!(
+                "{}/{}",
+                input["owner"].as_str().unwrap_or(""),
+                input["name"].as_str().unwrap_or("")
+            );
+            if !state.owned.insert(made.clone()) {
+                return (
+                    422,
+                    json!({ "message": "Unprocessable Entity", "errors": [{ "message": "Name already exists on this account" }] }),
+                );
+            }
+            (
+                201,
+                json!({ "full_name": made, "private": input["private"] }),
+            )
         }
         ("PATCH", ["pulls", n]) if authed => {
             let number: u64 = n.parse().unwrap_or(0);

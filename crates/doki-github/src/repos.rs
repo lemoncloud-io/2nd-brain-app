@@ -80,6 +80,17 @@ pub enum RepoWhy {
     AcceptFailed {
         status: u16,
     },
+    /// 첫 실행 — 저장소를 만들 계정을 알 수 없다
+    NoOwner,
+    /// 첫 실행 — 템플릿으로 저장소를 만들지 못했다
+    StarterFailed {
+        status: u16,
+    },
+    /// 첫 실행 — 그 이름(`doki`, `doki-2`…)이 다 차 있다
+    StarterTaken {
+        name: String,
+        tries: u32,
+    },
 }
 
 /// 실패 하나 — `detail` = GitHub 가 한 말, `link` = 사람이 가서 풀 수 있는 설정 주소
@@ -144,6 +155,83 @@ fn call(
 
 fn field<'a>(value: &'a Value, key: &str) -> Option<&'a Value> {
     value.get(key)
+}
+
+/// 첫 실행 저장소 이름 — 겹치면 `doki-2`… 이만큼까지
+pub const STARTER_REPO: &str = "doki";
+pub const STARTER_NAME_TRIES: u32 = 10;
+
+pub fn starter_repo_name(n: u32) -> String {
+    if n == 1 {
+        STARTER_REPO.to_string()
+    } else {
+        format!("{STARTER_REPO}-{n}")
+    }
+}
+
+/// `owner/name` — 앱이 저장소 주소를 만들기 전에 거른다
+static FULL_NAME: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$").expect("full name pattern"));
+
+pub fn is_full_name(value: &str) -> bool {
+    FULL_NAME.is_match(value)
+}
+
+/// 템플릿으로 만들기 결과 — 만든 저장소(`owner/name`), 또는 템플릿을 볼 수 없다(404, GitHub 가 한 말)
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Generated {
+    Repo(String),
+    TemplateHidden(Option<String>),
+}
+
+/// 템플릿 저장소로 내 계정에 비공개 저장소를 만든다 — 이름이 겹치면 `doki-2`… 로 다시.
+/// 템플릿을 볼 수 없으면(404) `TemplateHidden` — 부르는 쪽이 앱 뼈대로 대신 만든다
+pub fn generate_from_template(
+    endpoints: &Endpoints,
+    token: Option<&str>,
+    template: &str,
+    owner: &str,
+) -> Result<Generated, RepoFailure> {
+    if !is_full_name(template) || !is_login(owner) {
+        return Err(RepoFailure::plain(RepoWhy::NoOwner));
+    }
+    let path = format!("/repos/{template}/generate");
+    for n in 1..=STARTER_NAME_TRIES {
+        let name = starter_repo_name(n);
+        let body = json!({
+            "owner": owner,
+            "name": name,
+            "private": true,
+            "include_all_branches": false,
+            // ui-hangul-ignore: GitHub 저장소 설명 — 저장소 데이터(D8)
+            "description": "Doki 자료 보관함",
+        });
+        let reply = call(endpoints, token, "POST", &path, Some(&body))?;
+        match reply.status {
+            201 => {
+                let made = field(&reply.body, "full_name")
+                    .and_then(Value::as_str)
+                    .filter(|full| is_full_name(full));
+                // 저장소는 생겼다 — 이름을 못 읽어도 보낸 이름으로 이어 간다(실패로 돌리면 다시 누를 때 하나 더 만든다)
+                return Ok(Generated::Repo(
+                    made.map_or_else(|| format!("{owner}/{name}"), str::to_string),
+                ));
+            }
+            422 if ALREADY_EXISTS.is_match(&github_said(&reply.body).unwrap_or_default()) => {}
+            404 => return Ok(Generated::TemplateHidden(github_said(&reply.body))),
+            401 => return Err(RepoFailure::said(RepoWhy::SignedOut, &reply.body)),
+            status => {
+                return Err(RepoFailure::said(
+                    RepoWhy::StarterFailed { status },
+                    &reply.body,
+                ));
+            }
+        }
+    }
+    Err(RepoFailure::plain(RepoWhy::StarterTaken {
+        name: STARTER_REPO.into(),
+        tries: STARTER_NAME_TRIES,
+    }))
 }
 
 /// 내가 속한 조직 — 팀 저장소를 어디에 만들지 고르는 목록. 조직을 읽을 권한(read:org)이 없는 예전 로그인이면

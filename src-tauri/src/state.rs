@@ -257,6 +257,8 @@ pub struct AppState {
     skeleton: Option<PathBuf>,
     /// 첫 실행 보관함을 둘 곳(문서 폴더) — 테스트는 임시 폴더
     vault_parent: Option<PathBuf>,
+    /// 막 만든 첫 실행 저장소를 다시 받기 전에 쉰다 — 앱은 3초, 테스트는 쉬지 않고 센다
+    clone_wait: Arc<dyn Fn() + Send + Sync>,
     /// 문서 파싱 캐시 — 위키 목록·문서 목록·태그·검색이 같이 쓴다(바뀌지 않은 파일은 다시 읽지 않는다)
     pages: PageCache,
     /// 엔진 CLI 가 받는 환경의 바탕 — 앱은 띄울 때의 환경, 테스트는 정해 둔 PATH·HOME
@@ -391,6 +393,7 @@ impl AppState {
             trash_item: Box::new(|path| trash::delete(path).map_err(|e| e.to_string())),
             skeleton: None,
             vault_parent: None,
+            clone_wait: Arc::new(|| std::thread::sleep(std::time::Duration::from_secs(3))),
             pages: PageCache::default(),
             base_env: Env::new(),
             installer: Installer::new(),
@@ -890,6 +893,16 @@ impl AppState {
 
     pub fn vault_parent(&self) -> Option<&Path> {
         self.vault_parent.as_deref()
+    }
+
+    pub fn with_clone_wait(mut self, wait: Arc<dyn Fn() + Send + Sync>) -> Self {
+        self.clone_wait = wait;
+        self
+    }
+
+    /// 막 만든 저장소를 다시 받기 전에 쉰다
+    pub fn clone_wait(&self) {
+        (self.clone_wait)();
     }
 
     /// git 을 정하고 노트 쓰기 창구(`<앱 데이터>/snapshots`)를 채팅에 붙인다 — git 이 없으면 채팅은 읽기 전용이다

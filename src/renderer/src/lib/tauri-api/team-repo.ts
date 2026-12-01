@@ -15,6 +15,7 @@ import {
   type CloneFailure,
   type RepoFailure_Serialize as RepoFailure,
   type RepoWhy,
+  type Starter_Serialize as Starter,
   type VaultStatus_Serialize
 } from '../../../../shared/ipc/bindings'
 import { getT } from '../i18n'
@@ -69,6 +70,12 @@ const whyText = (why: RepoWhy): string => {
       return t.unknownInvite
     case 'accept-failed':
       return t.acceptFailed(why.status)
+    case 'no-owner':
+      return t.noOwner
+    case 'starter-failed':
+      return t.starterFailed(why.status)
+    case 'starter-taken':
+      return t.starterTaken(why.name, why.tries)
   }
 }
 
@@ -185,6 +192,22 @@ const githubTeamVaults = async (): Promise<TeamVaults> => {
   }
 }
 
+/** 첫 실행 보관함 — 어디에 만들었는지, 보관함은 열었지만 GitHub 에 올리지 못했으면 그 사유 문장 */
+const starterOf = (starter: Starter): NonNullable<VaultStatus['starter']> => {
+  const failed = starter.publishError
+  const publishError =
+    failed === undefined
+      ? undefined
+      : failed.kind === 'repo'
+        ? whyText(failed.failure.why)
+        : pushFailureText(failed.reason, 'connect')
+  return {
+    via: starter.via,
+    ...(starter.repo === undefined ? {} : { repo: starter.repo }),
+    ...(publishError === undefined ? {} : { publishError })
+  }
+}
+
 /** 받기 실패의 사유를 문장으로 — 열려 있던 보관함은 그대로 남는다 */
 const importedStatus = (s: VaultStatus_Serialize): VaultStatus => {
   const status = toVaultStatus(s)
@@ -193,6 +216,9 @@ const importedStatus = (s: VaultStatus_Serialize): VaultStatus => {
   else if (error?.code === 'need-login') status.error = getT().githubMain.loginAbove
   else if (error?.code === 'invite') status.error = whyText(error.failure.why)
   else if (error?.code === 'clone') status.error = cloneFailureText(error.reason)
+  else if (error?.code === 'login-unchecked') status.error = getT().vaultMain.loginUnchecked
+  else if (error?.code === 'starter') status.error = whyText(error.failure.why)
+  if (s.starter) status.starter = starterOf(s.starter)
   return status
 }
 
@@ -211,6 +237,9 @@ export const teamRepoApi = {
   githubOrgs,
   githubTeamVaults,
   importVault: (url) => importing(() => commands.vaultImport(url)),
+  // 첫 실행 보관함 — github 이면 템플릿으로 내 비공개 저장소까지(받기 실패 사유는 importedStatus 가 같이 읽는다)
+  createStarterVault: (opts) =>
+    importing(() => commands.vaultCreateStarter(opts.pickParent === true, opts.github)),
   joinTeamVault: (url: string, invitationId?: number) =>
     importing(() => commands.vaultJoinTeam(url, invitationId ?? null))
 } satisfies Pick<
@@ -220,5 +249,6 @@ export const teamRepoApi = {
   | 'githubOrgs'
   | 'githubTeamVaults'
   | 'importVault'
+  | 'createStarterVault'
   | 'joinTeamVault'
 >

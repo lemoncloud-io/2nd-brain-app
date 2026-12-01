@@ -5,6 +5,9 @@
 /// 공개값이다(public client). 배포본을 바꾸지 않고 시험하려면 `GITHUB_CLIENT_ID` 로 덮는다
 pub const CLIENT_ID: &str = "Ov23li3YAoajBS8zWOgs";
 
+/// 첫 실행 보관함 템플릿 저장소(`owner/name`) — 시험은 API 주소를 가짜 서버로 덮어 같은 경로로 받는다
+pub const VAULT_TEMPLATE: &str = "lemoncloud-io/doki";
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Endpoints {
     pub api: String,

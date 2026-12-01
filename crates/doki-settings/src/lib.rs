@@ -367,6 +367,27 @@ impl Settings {
         }
         text
     }
+
+    /// 첫 실행에 만들었지만 아직 받지 못한 저장소(`owner/name`) — 다시 누르면 새로 만들지 않고 이것을 받는다
+    pub fn onboarding_repo(&self) -> Option<String> {
+        self.0
+            .get("onboardingRepo")
+            .and_then(Value::as_str)
+            .filter(|s| !s.is_empty())
+            .map(str::to_string)
+    }
+
+    pub fn set_onboarding_repo(&mut self, repo: Option<&str>) {
+        match repo {
+            Some(repo) => {
+                self.0
+                    .insert("onboardingRepo".into(), Value::String(repo.to_string()));
+            }
+            None => {
+                self.0.remove("onboardingRepo");
+            }
+        }
+    }
 }
 
 fn to_value<T: Serialize>(value: T) -> Value {

@@ -79,7 +79,7 @@ pnpm dev   # tauri dev
 
 **시작과 보관함**
 
-- 첫 실행 다섯 단계 안내 — 무엇을 정리할지, AI 연결(Claude Code·Codex CLI 설치와 로그인을 앱이 대신), GitHub 로그인, 보관함 만들기, GitHub에 올리기
+- 첫 실행 다섯 단계 안내 — 무엇을 정리할지, AI 연결(Claude Code·Codex CLI 설치와 로그인을 앱이 대신), GitHub 로그인, 보관함 만들기, GitHub에 올리기. GitHub 에 로그인했으면 보관함 원본(`lemoncloud-io/doki`)으로 내 비공개 저장소(`doki`, 겹치면 `doki-2`…)까지 만들어 받아 엽니다 — 원본이 안 보이면 앱 뼈대로 만들어 새 비공개 저장소에 올립니다
 - 보관함은 git 저장소 — 모든 변경이 커밋으로 남고, 문서마다 기록 보기·비교·되돌리기
 - 쓰던 Obsidian 폴더를 그대로 열거나, 있던 파일은 건드리지 않고 보관함으로 바꾸기
 

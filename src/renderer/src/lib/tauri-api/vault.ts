@@ -171,7 +171,6 @@ export const toVaultStatus = (s: VaultStatus_Serialize): VaultStatus => {
   else if (s.error?.code === 'pick-adopt-first') status.error = t.pickAdoptFirst
   else if (s.error?.code === 'parent-failed') status.error = t.parentFailed(s.error.path)
   if (s.adopted) status.adopted = s.adopted
-  if (s.starter) status.starter = s.starter
   return status
 }
 
@@ -189,22 +188,11 @@ export const vaultApi = {
   openVault: () => statusOr(() => commands.vaultOpen()),
   openVaultRecent: (dir) => statusOr(() => commands.vaultOpenRecent(dir)),
   createVault: (template) => statusOr(() => commands.vaultCreate(template ?? null)),
-  // GitHub 템플릿으로 만들기는 로그인·저장소 만들기와 함께 s19 — 그 전까지 이 컴퓨터에만 만드는 길만
-  createStarterVault: (opts) =>
-    opts.github
-      ? Promise.reject(new Error('not-ported: createStarterVault({ github: true })'))
-      : statusOr(() => commands.vaultCreateStarter(opts.pickParent === true)),
   adoptVault: () => statusOr(() => commands.vaultAdopt()),
   adoptPreview: () => commands.vaultAdoptPreview()
 } satisfies Pick<
   AppApi,
-  | 'getVaultStatus'
-  | 'openVault'
-  | 'openVaultRecent'
-  | 'createVault'
-  | 'createStarterVault'
-  | 'adoptVault'
-  | 'adoptPreview'
+  'getVaultStatus' | 'openVault' | 'openVaultRecent' | 'createVault' | 'adoptVault' | 'adoptPreview'
 >
 
 export const wikiApi = {

@@ -21,8 +21,8 @@ pub use api::{Reply, Unreached};
 #[cfg(any(target_os = "macos", windows))]
 pub use auth::KeychainStore;
 pub use auth::{AuthFailure, AuthStart, DeviceAuth, MemoryStore, TokenStore};
-pub use clone::{CloneFailure, clone_vault};
-pub use endpoints::Endpoints;
+pub use clone::{CloneFailure, clone_vault, clone_vault_into};
+pub use endpoints::{Endpoints, VAULT_TEMPLATE};
 pub use publish::{
     ApprovedShare, LivePublishDeps, PublishDeps, TeamReview, delete_remote_branch,
     publish_approved, unshare,
@@ -30,8 +30,9 @@ pub use publish::{
 pub use pulls::{GithubFailure, PullRequest, Repo, close_pull_request, repo_from_url};
 pub use remote::{PushFailure, RemoteStatus, Visibility, github_clone_url};
 pub use repos::{
-    InviteState, RepoFailure, RepoWhy, TeamInvitation, TeamVault, TeamVaults, accept_invitation,
-    create_team_repo, invite_member, list_orgs, list_team_vaults,
+    Generated, InviteState, RepoFailure, RepoWhy, STARTER_NAME_TRIES, STARTER_REPO, TeamInvitation,
+    TeamVault, TeamVaults, accept_invitation, create_team_repo, generate_from_template,
+    invite_member, is_full_name, list_orgs, list_team_vaults, starter_repo_name,
 };
 pub use review::{
     DiffLine, FileStatus, Hunk, LineKind, PatchState, PullFile, PullFiles, PullSummary, list_pulls,

@@ -156,15 +156,66 @@ describe('Tauri 보관함 어댑터', () => {
       `${ko.vaultMain.unknownTemplate('x')} (/d)`
     )
     replies['vault_create_starter'] = (args) => {
-      expect(args).toEqual({ pickParent: true })
+      expect(args).toEqual({ pickParent: true, github: false })
       return { ...status, starter: { via: 'local' }, adopted: null }
     }
     const starter = await createTauriApi().createStarterVault({ github: false, pickParent: true })
     expect(starter.starter).toEqual({ via: 'local' })
     expect('adopted' in starter).toBe(false)
-    // GitHub 템플릿 길은 아직(s19) — 이 컴퓨터에 몰래 만들지 않고 거절한다
-    await expect(createTauriApi().createStarterVault({ github: true })).rejects.toThrow(
-      /not-ported/
+    // GitHub 길 — 템플릿으로 만든 내 저장소, 뼈대 길의 올리기 실패는 사전 문장으로
+    replies['vault_create_starter'] = (args) => {
+      expect(args).toEqual({ pickParent: false, github: true })
+      return { ...status, starter: { via: 'template', repo: 'mina/doki' } }
+    }
+    expect((await createTauriApi().createStarterVault({ github: true })).starter).toEqual({
+      via: 'template',
+      repo: 'mina/doki'
+    })
+    replies['vault_create_starter'] = () => ({
+      ...status,
+      starter: {
+        via: 'skeleton',
+        publishError: {
+          kind: 'repo',
+          failure: { why: { kind: 'starter-taken', name: 'doki', tries: 10 } }
+        }
+      }
+    })
+    expect((await createTauriApi().createStarterVault({ github: true })).starter).toEqual({
+      via: 'skeleton',
+      publishError: ko.githubMain.starterTaken('doki', 10)
+    })
+    replies['vault_create_starter'] = () => ({
+      ...status,
+      starter: {
+        via: 'skeleton',
+        repo: 'mina/doki',
+        publishError: { kind: 'push', reason: { kind: 'public-repo' } }
+      }
+    })
+    expect((await createTauriApi().createStarterVault({ github: true })).starter).toEqual({
+      via: 'skeleton',
+      repo: 'mina/doki',
+      publishError: ko.syncMain.publicRepo
+    })
+    // 로그인을 확인하지 못했거나 저장소를 만들지 못했으면 말없이 이 컴퓨터에만 만들지 않고 사유를 보인다
+    replies['vault_create_starter'] = () => ({ ...status, error: { code: 'login-unchecked' } })
+    expect((await createTauriApi().createStarterVault({ github: true })).error).toBe(
+      ko.vaultMain.loginUnchecked
+    )
+    replies['vault_create_starter'] = () => ({
+      ...status,
+      error: { code: 'starter', failure: { why: { kind: 'starter-failed', status: 500 } } }
+    })
+    expect((await createTauriApi().createStarterVault({ github: true })).error).toBe(
+      ko.githubMain.starterFailed(500)
+    )
+    replies['vault_create_starter'] = () => ({
+      ...status,
+      error: { code: 'clone', reason: { kind: 'empty' } }
+    })
+    expect((await createTauriApi().createStarterVault({ github: true })).error).toBe(
+      ko.syncMain.cloneEmpty
     )
     replies['vault_adopt'] = () => ({ ...status, adopted: { queued: 3, kept: ['wiki/INDEX.md'] } })
     expect((await createTauriApi().adoptVault()).adopted).toEqual({

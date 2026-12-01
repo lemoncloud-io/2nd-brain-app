@@ -126,16 +126,30 @@ fn is_empty_dir(dir: &Path) -> bool {
 /// 반쯤 받은 폴더를 남기면 다음 시도가 "이미 있다" 로 막힌다
 pub fn clone_vault(git: &Git, url: &str, parent: &Path) -> Result<PathBuf, CloneFailure> {
     let name = repo_folder_name(url).ok_or(CloneFailure::BadUrl)?;
-    let dir = parent.join(&name);
+    clone_named(git, url, parent, &name)
+}
+
+/// 정해 둔 폴더(없거나 빈 폴더)로 받는다 — 첫 실행처럼 앱이 폴더 이름을 정할 때. 대소문자를 가리지 않는 디스크에서
+/// 저장소 이름(`doki`) 폴더가 기존 `Doki` 와 겹치지 않게 부르는 쪽이 `new_vault_dir` 로 고른다
+pub fn clone_vault_into(git: &Git, url: &str, dir: &Path) -> Result<PathBuf, CloneFailure> {
+    let (Some(parent), Some(name)) = (dir.parent(), dir.file_name().and_then(|n| n.to_str()))
+    else {
+        return Err(CloneFailure::BadUrl);
+    };
+    clone_named(git, url, parent, name)
+}
+
+fn clone_named(git: &Git, url: &str, parent: &Path, name: &str) -> Result<PathBuf, CloneFailure> {
+    let dir = parent.join(name);
     let existed = dir.exists();
     if existed && !is_empty_dir(&dir) {
-        return Err(CloneFailure::Exists { name });
+        return Err(CloneFailure::Exists { name: name.into() });
     }
     let opts = SpawnOpts {
         timeout: CLONE_TIMEOUT,
         ..SpawnOpts::default()
     };
-    if let Err(run) = git.spawn(parent, &["clone", "--", url, &name], &opts) {
+    if let Err(run) = git.spawn(parent, &["clone", "--", url, name], &opts) {
         clear_out(&dir, existed);
         return Err(clone_failure(&run));
     }

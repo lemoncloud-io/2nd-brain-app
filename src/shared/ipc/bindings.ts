@@ -95,8 +95,8 @@ export const commands = {
 	wikiGetEditLock: (options?: InvokeOptions) => __TAURI_INVOKE<EditLock | null>("wiki_get_edit_lock", undefined, options),
 	/**  폴더를 골라 새 보관함을 만든다 — 빈 폴더면 그 자리, 아니면 그 안에 `Doki` 폴더. template 은 시작 템플릿 id */
 	vaultCreate: (template: string | null, options?: InvokeOptions) => __TAURI_INVOKE<VaultStatus_Serialize>("vault_create", { template }, options),
-	/**  첫 실행 보관함 — 이 컴퓨터에만(문서 폴더, pick_parent 면 고른 곳 안에). GitHub 템플릿 길은 s19 */
-	vaultCreateStarter: (pickParent: boolean, options?: InvokeOptions) => __TAURI_INVOKE<VaultStatus_Serialize>("vault_create_starter", { pickParent }, options),
+	/**  첫 실행 보관함 — 문서 폴더(pick_parent 면 고른 곳 안에)에 만들어 연다. github 이면 템플릿으로 내 비공개 저장소를 만들어 받는다 */
+	vaultCreateStarter: (pickParent: boolean, github: boolean | null, options?: InvokeOptions) => __TAURI_INVOKE<VaultStatus_Serialize>("vault_create_starter", { pickParent, github }, options),
 	/**  열린 폴더를 그대로 두고 보관함으로 쓴다 — 뼈대 중 없는 것을 더하고 노트 사본을 대기함에. 이미 보관함이면 거절 */
 	vaultAdopt: (options?: InvokeOptions) => __TAURI_INVOKE<VaultStatus_Serialize>("vault_adopt", undefined, options),
 	/**  보관함으로 쓰기 미리보기 — 파일을 쓰지 않는다. 대상이 없으면 None */
@@ -1778,7 +1778,13 @@ export type RepoWhy =
 /**  401 — 로그인이 풀렸다 */
 { kind: "signed-out" } | { kind: "bad-repo-name" } | { kind: "no-org" } | { kind: "no-repo-url" } | { kind: "repo-exists" } | { kind: "org-blocks-app"; org: string } | { kind: "org-no-right"; org: string } | { kind: "create-failed"; status: number } | { kind: "bad-username" } | { kind: "not-github-repo" } | { kind: "no-such-user"; name: string } | { kind: "user-check-failed"; status: number } | { kind: "no-invite-right" } | { kind: "invite-failed"; status: number } | { kind: "orgs-failed" } | 
 /**  조직을 읽을 권한이 없는 예전 로그인 — 다시 로그인하면 보인다 */
-{ kind: "relogin-orgs" } | { kind: "joinable-failed" } | { kind: "vault-check-failed" } | { kind: "unknown-invite" } | { kind: "accept-failed"; status: number };
+{ kind: "relogin-orgs" } | { kind: "joinable-failed" } | { kind: "vault-check-failed" } | { kind: "unknown-invite" } | { kind: "accept-failed"; status: number } | 
+/**  첫 실행 — 저장소를 만들 계정을 알 수 없다 */
+{ kind: "no-owner" } | 
+/**  첫 실행 — 템플릿으로 저장소를 만들지 못했다 */
+{ kind: "starter-failed"; status: number } | 
+/**  첫 실행 — 그 이름(`doki`, `doki-2`…)이 다 차 있다 */
+{ kind: "starter-taken"; name: string; tries: number };
 
 /**
  *  되돌리기 결과 — carried = 앱에서 고쳐 두었다가 기본 줄기로 챙겨 온 문서 · awaiting = 팀이 받아들일 때까지 안 보이는 문서.
@@ -2096,12 +2102,33 @@ export type SkillsOutcome_Deserialize = { status: "ready"; skills: ChatSkill_Des
 
 export type SkillsOutcome_Serialize = { status: "ready"; skills: ChatSkill_Serialize[] } | { status: "failed"; reason: ChatFailure };
 
-export type Starter = {
+export type Starter = Starter_Serialize | Starter_Deserialize;
+
+/**  보관함은 만들었지만 GitHub 에 올리지 못했다 — 저장소를 못 만들었거나(repo) 잇고 올리지 못했다(push) */
+export type StarterPublishError = StarterPublishError_Serialize | StarterPublishError_Deserialize;
+
+/**  보관함은 만들었지만 GitHub 에 올리지 못했다 — 저장소를 못 만들었거나(repo) 잇고 올리지 못했다(push) */
+export type StarterPublishError_Deserialize = { kind: "repo"; failure: RepoFailure_Deserialize } | { kind: "push"; reason: PushFailure };
+
+/**  보관함은 만들었지만 GitHub 에 올리지 못했다 — 저장소를 못 만들었거나(repo) 잇고 올리지 못했다(push) */
+export type StarterPublishError_Serialize = { kind: "repo"; failure: RepoFailure_Serialize } | { kind: "push"; reason: PushFailure };
+
+/**  첫 실행 보관함을 어디에 만들었나 — template = 내 GitHub 에 템플릿으로, skeleton = 앱 뼈대 + 내 GitHub, local = 이 컴퓨터에만 */
+export type StarterVia = "local" | "template" | "skeleton";
+
+export type Starter_Deserialize = {
 	via: StarterVia,
+	/**  내 GitHub 저장소(`owner/name`) — 만들지 못했으면 없다 */
+	repo?: string | null,
+	publishError?: StarterPublishError_Deserialize | null,
 };
 
-/**  첫 실행 보관함을 어디에 만들었나 — GitHub 템플릿 길(template·skeleton)은 s19 */
-export type StarterVia = "local";
+export type Starter_Serialize = {
+	via: StarterVia,
+	/**  내 GitHub 저장소(`owner/name`) — 만들지 못했으면 없다 */
+	repo?: string,
+	publishError?: StarterPublishError_Serialize,
+};
 
 /**  받지 못한 이유 — 문장은 렌더러 사전 `syncMain.*` */
 export type SyncFailure = { kind: "fetch-login" } | { kind: "login-expired" } | { kind: "fetch-not-found" } | { kind: "fetch-offline" } | { kind: "fetch-timeout" } | { kind: "fetch-failed"; detail: string } | { kind: "merge-failed" } | { kind: "switch-failed" } | 
@@ -2311,6 +2338,10 @@ export type VaultOpenError_Deserialize =
 { code: "need-login" } | 
 /**  받은 초대를 수락하지 못했다 */
 { code: "invite"; failure: RepoFailure_Deserialize } | 
+/**  첫 실행 GitHub 길 — 로그인한 아이디를 확인하지 못했다(로그인 풀림·오프라인). 아무것도 만들지 않았다 */
+{ code: "login-unchecked" } | 
+/**  첫 실행 GitHub 길 — 템플릿으로 내 저장소를 만들지 못했다 */
+{ code: "starter"; failure: RepoFailure_Deserialize } | 
 /**  팀 보관함을 받지 못했다 */
 { code: "clone"; reason: CloneFailure };
 
@@ -2334,6 +2365,10 @@ export type VaultOpenError_Serialize =
 { code: "need-login" } | 
 /**  받은 초대를 수락하지 못했다 */
 { code: "invite"; failure: RepoFailure_Serialize } | 
+/**  첫 실행 GitHub 길 — 로그인한 아이디를 확인하지 못했다(로그인 풀림·오프라인). 아무것도 만들지 않았다 */
+{ code: "login-unchecked" } | 
+/**  첫 실행 GitHub 길 — 템플릿으로 내 저장소를 만들지 못했다 */
+{ code: "starter"; failure: RepoFailure_Serialize } | 
 /**  팀 보관함을 받지 못했다 */
 { code: "clone"; reason: CloneFailure };
 
@@ -2351,7 +2386,7 @@ export type VaultStatus_Deserialize = {
 	/**  방금 폴더를 보관함으로 삼았다 — 대기함에 넣은 노트 수와 그 사람 것이라 둔 파일 */
 	adopted?: Adopted | null,
 	/**  방금 첫 실행 보관함을 만들었다 */
-	starter?: Starter | null,
+	starter?: Starter_Deserialize | null,
 };
 
 /**  `AppApi.getVaultStatus` 모양 — 열기 실패는 `error` 에 사유 종류로 */
@@ -2365,7 +2400,7 @@ export type VaultStatus_Serialize = {
 	/**  방금 폴더를 보관함으로 삼았다 — 대기함에 넣은 노트 수와 그 사람 것이라 둔 파일 */
 	adopted: Adopted | null,
 	/**  방금 첫 실행 보관함을 만들었다 */
-	starter: Starter | null,
+	starter: Starter_Serialize | null,
 };
 
 export type VerifyOutcome = { status: "pass" } | { status: "fail"; defects: string[] } | 
