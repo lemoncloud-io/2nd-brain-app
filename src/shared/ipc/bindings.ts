@@ -80,6 +80,8 @@ export const commands = {
 	wikiListTemplates: (options?: InvokeOptions) => __TAURI_INVOKE<TemplateEntry[]>("wiki_list_templates", undefined, options),
 	/**  트리 진행 고리 — 펼친 폴더의 md 를 한 번에 센다. 체크박스가 없는 문서는 빠진다. 보관함이 없으면 빈 답 */
 	wikiCheckboxCounts: (rels: string[], options?: InvokeOptions) => __TAURI_INVOKE<{ [key in string]: CheckboxCount }>("wiki_checkbox_counts", { rels }, options),
+	/**  `.base` 원문과 표에 넣을 보관함 노트들 — 식·필터·뷰 계산은 화면(`shared/bases`)이 한다 */
+	vaultReadBase: (rel: string, options?: InvokeOptions) => __TAURI_INVOKE<BaseSource_Serialize>("vault_read_base", { rel }, options),
 	wikiReadPage: (rel: string, options?: InvokeOptions) => __TAURI_INVOKE<DocText>("wiki_read_page", { rel }, options),
 	/**  편집 저장 — `edit: <slug>` 커밋. 잠금·충돌은 오류 코드로 거절 */
 	wikiWritePage: (rel: string, text: string, baseHash: string, options?: InvokeOptions) => __TAURI_INVOKE<SavedDoc>("wiki_write_page", { rel, text, baseHash }, options),
@@ -383,6 +385,43 @@ export type AuthState_Serialize = {
 	email: string | null,
 	authMethod: string | null,
 	unknown: boolean,
+};
+
+/**  식이 보는 노트 한 장 — 파일 정보와 속성(`tags` 는 속성과 본문 #태그의 합집합) */
+export type BaseNoteInput = {
+	rel: string,
+	/**  확장자를 뺀 이름 */
+	basename: string,
+	/**  담긴 폴더(맨 위면 빈 문자열) */
+	folder: string,
+	/**  맨 위 속성 — YAML 값 그대로(JSON). TS 쪽은 unknown 으로 적는다 */
+	props: { [key in string]: unknown },
+	mtimeMs: number,
+	size: number,
+};
+
+export type BaseSource = BaseSource_Serialize | BaseSource_Deserialize;
+
+export type BaseSource_Deserialize = {
+	/**  `.base` 원문 */
+	text: string,
+	/**  보관함 md — 경로순 */
+	notes: BaseNoteInput[],
+	truncated?: BaseTruncated | null,
+};
+
+export type BaseSource_Serialize = {
+	/**  `.base` 원문 */
+	text: string,
+	/**  보관함 md — 경로순 */
+	notes: BaseNoteInput[],
+	truncated?: BaseTruncated,
+};
+
+/**  보관함이 너무 커서 앞에서부터 잘라 읽었다 — 화면이 사실대로 말하려면 둘 다 필요하다 */
+export type BaseTruncated = {
+	seen: number,
+	total: number,
 };
 
 /**  위키화 전에 멈춘 이유 — 팀 것을 받지 못했으면 화면이 "받지 않고 진행/다시 받기" 를 고른다 */
@@ -827,6 +866,8 @@ export type DocChanges = { status: "ready"; added: AddedLines[]; removed: Remove
 
 /**  문서 곁기능이 안 된 이유 — 문구는 화면이 사전으로 만든다 */
 export type DocExtraError = { kind: "attach-empty" } | { kind: "attach-too-big" } | 
+/**  `.base` 가 아니거나 보관함 밖 경로 */
+{ kind: "base-invalid" } | { kind: "base-missing" } | 
 /**  파일 시스템 오류 — 원문은 "자세히" 에 접는다 */
 { kind: "io"; detail: string };
 

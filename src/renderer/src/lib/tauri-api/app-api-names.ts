@@ -89,6 +89,7 @@ export const APP_API_NAMES: Record<keyof AppApi, true> = {
   moveVaultEntry: true,
   trashVaultEntry: true,
   createVaultFolder: true,
+  readBase: true,
   readWikiPage: true,
   checkboxCounts: true,
   writeWikiPage: true,

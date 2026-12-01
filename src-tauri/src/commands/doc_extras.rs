@@ -1,4 +1,4 @@
-//! 문서 곁기능 명령 — 첨부·템플릿 목록·체크박스 수(Electron 판 `wiki-handlers.ts` 의 saveAttachment·listTemplates·checkboxCounts). 규칙은 doki-vault `doc_extras`·doki-wiki,
+//! 문서 곁기능 명령 — 첨부·템플릿 목록·체크박스 수·`.base` 입력(Electron 판 `wiki-handlers.ts` 의 saveAttachment·listTemplates·checkboxCounts·readBase). 규칙은 doki-vault `doc_extras`·doki-wiki,
 //! 여기는 열린 보관함과 입력 검사만. 문장은 화면이 사전으로 만든다. ui-hangul-ignore: 주석
 
 use std::collections::HashMap;
@@ -7,7 +7,7 @@ use std::path::PathBuf;
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use doki_vault::{ATTACHMENT_MAX_BYTES, DocExtraError, TemplateEntry};
-use doki_wiki::{CheckboxCount, Collator};
+use doki_wiki::{BaseSource, CheckboxCount, Collator};
 use serde::Serialize;
 use specta::Type;
 use tauri::State;
@@ -88,4 +88,15 @@ pub fn wiki_checkbox_counts(
     state
         .vault_dir()
         .map_or_else(HashMap::new, |dir| doki_wiki::checkbox_counts(&dir, &rels))
+}
+
+/// `.base` 원문과 표에 넣을 보관함 노트들 — 식·필터·뷰 계산은 화면(`shared/bases`)이 한다
+#[tauri::command(async)]
+#[specta::specta]
+pub fn vault_read_base(
+    state: State<'_, AppState>,
+    rel: String,
+) -> Result<BaseSource, DocExtraFailure> {
+    let dir = open_dir(&state)?;
+    doki_wiki::base_source(state.pages(), &dir, &rel).map_err(refused)
 }

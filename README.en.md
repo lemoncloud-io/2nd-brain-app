@@ -80,7 +80,7 @@ bigger and brighter; click one to open it beside the graph.
 - Live-preview editor — `[[` autocomplete, templates, image paste, AI rewrite of a selection
 - Link previews, backlinks and broken links under each page
 - Tabs, split view, web tabs, tags, ⌘K and ⌘P
-- Previews for images, PDF, audio, video, Word and PowerPoint
+- Previews for images, PDF, audio, video, Word, PowerPoint and Obsidian Bases
 
 **Find and graph**
 

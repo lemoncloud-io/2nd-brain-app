@@ -28,7 +28,7 @@ describe('fileKind', () => {
     expect(fileKind('a.pdf')).toBe('pdf')
     expect(fileKind('a.json')).toBe('json')
     expect(fileKind('a.html')).toBe('html')
-    expect(fileKind('a.base')).toBe('other')
+    expect(fileKind('a.base')).toBe('base')
     expect(fileKind('a.canvas')).toBe('canvas')
   })
 

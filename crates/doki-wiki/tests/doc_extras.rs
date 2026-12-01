@@ -1,11 +1,15 @@
-//! 체크박스 수 — Electron 판 `checkbox.test.ts`·`wiki-service.test.ts`(checkboxCounts)
+//! 체크박스 수·`.base` 입력 — Electron 판 `checkbox.test.ts`·`wiki-service.test.ts`(checkboxCounts)·`base-service.test.ts`
 //! 의 사례를 옮긴다(AC-44). ui-hangul-ignore: 테스트 주석
 
 use std::collections::HashMap;
 use std::fs;
 use std::path::Path;
 
-use doki_wiki::{CHECKBOX_BATCH, CheckboxCount, checkbox_counts, count_checkboxes};
+use doki_vault::DocExtraError;
+use doki_wiki::{
+    CHECKBOX_BATCH, CheckboxCount, PageCache, base_source, checkbox_counts, count_checkboxes,
+};
+use serde_json::json;
 
 fn count(done: u32, total: u32) -> CheckboxCount {
     CheckboxCount { done, total }
@@ -91,4 +95,105 @@ fn the_count_is_capped_per_call() {
     assert_eq!(counts.get("private/bulk-0.md"), Some(&count(0, 1)));
     assert!(!counts.contains_key("private/bulk-599.md"));
     assert_eq!(CHECKBOX_BATCH, 400);
+}
+
+fn note(vault: &Path, rel: &str, frontmatter: &str) {
+    let full = vault.join(rel);
+    fs::create_dir_all(full.parent().unwrap()).unwrap();
+    fs::write(full, format!("---\n{frontmatter}\n---\n\n# {rel}\n")).unwrap();
+}
+
+fn base_vault() -> tempfile::TempDir {
+    let tmp = tempfile::tempdir().unwrap();
+    let d = tmp.path();
+    note(
+        d,
+        "projects/hermes/README.md",
+        "type: project\nstatus: active",
+    );
+    note(d, "wiki/생각.md", "type: idea\ntags: [a, b]");
+    fs::create_dir_all(d.join("raw")).unwrap();
+    fs::write(d.join("raw/원본.md"), "# 그냥 글\n").unwrap();
+    fs::write(
+        d.join("meet.md"),
+        "---\ntype: note\n---\n\n# 모임\n\n매주 #회의 에서 정한다.\n",
+    )
+    .unwrap();
+    fs::write(d.join("projects.base"), "views:\n  - type: table\n").unwrap();
+    fs::write(d.join("note.txt"), "x").unwrap();
+    tmp
+}
+
+#[test]
+fn a_base_comes_with_every_markdown_note_in_path_order() {
+    let tmp = base_vault();
+    let src = base_source(&PageCache::default(), tmp.path(), "projects.base").unwrap();
+    assert_eq!(src.text, "views:\n  - type: table\n");
+    assert_eq!(src.truncated, None);
+    let rels: Vec<&str> = src.notes.iter().map(|n| n.rel.as_str()).collect();
+    assert_eq!(
+        rels,
+        vec![
+            "meet.md",
+            "projects/hermes/README.md",
+            "raw/원본.md",
+            "wiki/생각.md"
+        ]
+    );
+    let hermes = &src.notes[1];
+    assert_eq!(hermes.basename, "README");
+    assert_eq!(hermes.folder, "projects/hermes");
+    assert_eq!(hermes.props["status"], json!("active"));
+    assert_eq!(hermes.props["tags"], json!([]));
+    // 노트 맨 위(폴더 없음)와 속성이 없는 문서도 들어온다 — 빈 속성으로
+    assert_eq!(src.notes[0].folder, "");
+    assert_eq!(src.notes[2].props.len(), 1, "only the tags key");
+    assert!(src.notes[0].size > 0.0 && src.notes[0].mtime_ms > 0.0);
+}
+
+#[test]
+fn tags_are_the_union_of_properties_and_inline_tags() {
+    let tmp = base_vault();
+    let src = base_source(&PageCache::default(), tmp.path(), "projects.base").unwrap();
+    let by_rel = |rel: &str| src.notes.iter().find(|n| n.rel == rel).unwrap();
+    assert_eq!(by_rel("meet.md").props["tags"], json!(["회의"]));
+    assert_eq!(by_rel("wiki/생각.md").props["tags"], json!(["a", "b"]));
+}
+
+#[test]
+fn a_changed_note_is_read_again() {
+    let tmp = base_vault();
+    let cache = PageCache::default();
+    let before = base_source(&cache, tmp.path(), "projects.base").unwrap();
+    assert_eq!(
+        before.notes[1].props["status"],
+        json!("active"),
+        "{:?}",
+        before.notes[1]
+    );
+    note(
+        tmp.path(),
+        "projects/hermes/README.md",
+        "type: project\nstatus: done-for-good",
+    );
+    let after = base_source(&cache, tmp.path(), "projects.base").unwrap();
+    assert_eq!(after.notes[1].props["status"], json!("done-for-good"));
+}
+
+#[test]
+fn not_a_base_outside_the_vault_and_missing_are_told_apart() {
+    let tmp = base_vault();
+    let cache = PageCache::default();
+    let d = tmp.path();
+    for rel in ["wiki/생각.md", "../secrets.base", "note.txt", ""] {
+        assert_eq!(
+            base_source(&cache, d, rel),
+            Err(DocExtraError::BaseInvalid),
+            "{rel}"
+        );
+    }
+    assert_eq!(
+        base_source(&cache, d, "없다.base"),
+        Err(DocExtraError::BaseMissing)
+    );
 }

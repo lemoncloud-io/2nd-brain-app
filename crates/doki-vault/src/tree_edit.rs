@@ -102,7 +102,7 @@ fn valid_name(typed: &str) -> Option<&str> {
 }
 
 /// 빈 파일로 만들어도 말이 되는 형식 — 글자로 채우는 것들만이다. 그림·소리·영상·PDF 는 0바이트로 만들면
-/// 열자마자 깨진 미리보기가 되고, `.canvas` 도 빈 파일은 제 리더가 못 읽는다
+/// 열자마자 깨진 미리보기가 되고, `.base`·`.canvas` 도 빈 파일은 제 리더가 못 읽는다
 fn writable(name: &str) -> bool {
     matches!(
         file_kind(name),

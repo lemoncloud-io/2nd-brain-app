@@ -607,7 +607,11 @@ fn vault_protocol_serves_allowed_types_inside_the_vault() {
         Some("text/plain; charset=utf-8")
     );
     assert_eq!(serve(d, "/x.exe", "", None).status, 403);
-    assert_eq!(serve(d, "/t.base", "", None).status, 403);
+    assert_eq!(
+        serve(d, "/t.base", "", None).status,
+        403,
+        ".base goes over IPC"
+    );
     let missing = serve(d, "/wiki/none.md", "", None);
     assert_eq!(missing.status, 404);
     // CORS 는 앱 셸이 요청 출처를 보고 단다 — 여기서 `*` 로 열지 않는다

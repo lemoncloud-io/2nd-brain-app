@@ -2,6 +2,7 @@
 //! (Electron 판 `src/shared/wiki/{parse,search,tags}.ts`·`wiki-service.ts`). 순수 함수는 TS 와 같은 답을 낸다
 //! (`tests/search_parity.rs` 가 TS 가 쓴 결과와 대조한다). ui-hangul-ignore: 개발자 주석
 
+mod base;
 mod checkbox;
 mod collate;
 mod docs;
@@ -12,6 +13,7 @@ mod parse;
 mod search;
 mod tags;
 
+pub use base::{BASE_NOTE_LIMIT, BaseNoteInput, BaseSource, BaseTruncated, base_source};
 pub use checkbox::{CHECKBOX_BATCH, CheckboxCount, checkbox_counts, count_checkboxes};
 pub use collate::Collator;
 pub use docs::{

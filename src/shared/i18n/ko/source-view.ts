@@ -30,6 +30,14 @@ export const sourceView = {
     previous: '이전 페이지',
     next: '다음 페이지'
   },
+  base: {
+    failed: '이 표를 읽지 못했어요',
+    truncated: (total: number, seen: number): string =>
+      `보관함 문서 ${total}개 중 앞 ${seen}개만 셌어요`,
+    count: (n: number): string => `${n}개`,
+    noGroup: '없음',
+    empty: '이 조건에 드는 문서가 없어요'
+  },
   markdown: {
     readOnly: '읽기만 할 수 있어요',
     asDoc: '문서로 보기'

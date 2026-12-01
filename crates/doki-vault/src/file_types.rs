@@ -16,6 +16,7 @@ pub enum FileKind {
     Json,
     Html,
     Code,
+    Base,
     Canvas,
     Office,
     Other,
@@ -33,6 +34,7 @@ impl FileKind {
             Self::Json => "json",
             Self::Html => "html",
             Self::Code => "code",
+            Self::Base => "base",
             Self::Canvas => "canvas",
             Self::Office => "office",
             Self::Other => "other",
@@ -44,7 +46,7 @@ const MD: &str = "text/markdown; charset=utf-8";
 // json·html·코드는 글자로만 내준다 — 볼트 html 이 실행 가능한 문서로 서브되면 그 글이 곧 페이지가 된다
 const PLAIN: &str = "text/plain; charset=utf-8";
 
-/// mime 이 없는 종류는 `vault://` 로 서브하지 않는다 — 워드·파워포인트는 `?preview` 로
+/// mime 이 없는 종류는 `vault://` 로 서브하지 않는다 — .base 는 IPC, 워드·파워포인트는 `?preview` 로
 const TYPES: &[(&str, FileKind, Option<&str>)] = &[
     (".md", FileKind::Markdown, Some(MD)),
     (".markdown", FileKind::Markdown, Some(MD)),
@@ -73,6 +75,7 @@ const TYPES: &[(&str, FileKind, Option<&str>)] = &[
     (".json", FileKind::Json, Some(PLAIN)),
     (".htm", FileKind::Html, Some(PLAIN)),
     (".html", FileKind::Html, Some(PLAIN)),
+    (".base", FileKind::Base, None),
     (".canvas", FileKind::Canvas, None),
     (".docx", FileKind::Office, None),
     (".pptx", FileKind::Office, None),
