@@ -6,9 +6,9 @@ import { Input } from '../components/ui/input'
 import { cn } from '../lib/utils'
 import { toUserError } from '../lib/user-error'
 import { useWorkbench } from '../store/workbench'
-import { getT, useT } from '../lib/i18n'
+import { useT } from '../lib/i18n'
 import { DROP_ZONE_ATTR, useDropPaths } from '../lib/drop-paths'
-import { clipPath, fileName } from '../lib/clip-path'
+import { addFailed, clipPath, fileName } from '../lib/clip-path'
 
 /** 파일 놓기 + URL 붙여넣기 */
 export const ClipInputs = (): React.JSX.Element => {
@@ -61,7 +61,7 @@ export const ClipInputs = (): React.JSX.Element => {
         show([
           {
             name: t.sources.clip.pick,
-            result: { ok: false, reason: toUserError(error, getT().sources.clip.failed).text }
+            result: addFailed(error)
           }
         ])
       )
@@ -80,7 +80,7 @@ export const ClipInputs = (): React.JSX.Element => {
         show([
           {
             name: trimmed,
-            result: { ok: false, reason: toUserError(error, getT().sources.clip.failed).text }
+            result: addFailed(error)
           }
         ])
       )

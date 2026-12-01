@@ -160,6 +160,28 @@ describe('ClipInputs', () => {
     expect(document.body.textContent).not.toContain('넣을 파일 경로가 없어요')
   })
 
+  it('고르기·넣기가 거절되면 실패 문장이 한 번만 붙는다', async () => {
+    api.pickFiles.mockRejectedValueOnce(new Error('dialog failed'))
+    await open()
+    await act(async () => {
+      byTestId('clip-pick')?.click()
+      await settle()
+    })
+    const picked = byTestId('clip-result')?.textContent ?? ''
+    expect(picked).toContain('dialog failed')
+    expect(picked.split('넣지 못했어요').length - 1).toBe(1)
+
+    api.pickFiles.mockResolvedValueOnce(['/Users/me/a.md'])
+    api.clipFile.mockRejectedValueOnce(new Error('disk gone'))
+    await act(async () => {
+      byTestId('clip-pick')?.click()
+      await settle()
+    })
+    const clipped = byTestId('clip-result')?.textContent ?? ''
+    expect(clipped).toContain('disk gone')
+    expect(clipped.split('넣지 못했어요').length - 1).toBe(1)
+  })
+
   it('native picker 를 닫으면(빈 목록) 아무것도 넣지 않고 오류도 없다', async () => {
     api.pickFiles.mockResolvedValue([])
     await open()

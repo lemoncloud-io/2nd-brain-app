@@ -1,6 +1,5 @@
 // 대화 컨테이너 — 세션·입력 상태·스크롤·자료 넣기. 그리기는 메시지 목록과 입력칸이 맡는다.
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { AddResult } from '../../../../shared/ipc-contract'
 import { vaultFileIndex } from '../../lib/chat-paths'
 import { useWorkbench } from '../../store/workbench'
 import { toUserError } from '../../lib/user-error'
@@ -9,7 +8,7 @@ import { useComposerAssist } from './composer-assist'
 import { ChatMessageList } from './chat-message-list'
 import { ChatComposer } from './chat-composer'
 import { getT } from '../../lib/i18n'
-import { clipPath, fileName } from '../../lib/clip-path'
+import { addFailed, clipPath, fileName } from '../../lib/clip-path'
 
 const nearBottom = (el: HTMLElement): boolean =>
   el.scrollHeight - el.scrollTop - el.clientHeight < 48
@@ -154,10 +153,7 @@ export const ChatThread = (): React.JSX.Element => {
   const addUrl = async (url: string): Promise<void> => {
     setPastedUrl(null)
     setClipNote({ text: getT().chatView.thread.fetchingUrl, ok: false })
-    const result = await window.api.clipUrl(url).catch((error: unknown): AddResult => ({
-      ok: false,
-      reason: toUserError(error, getT().sources.clip.failed).text
-    }))
+    const result = await window.api.clipUrl(url).catch(addFailed)
     if (!result.ok) {
       setClipNote({
         text: toUserError(result.reason, getT().chatView.thread.urlFailed).text,

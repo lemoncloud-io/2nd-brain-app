@@ -33,6 +33,15 @@ const raw = (error: unknown): string => {
 }
 
 /**
+ * 거절의 원문만 — 결과(`{ ok: false, reason }`)에 담아 두고 문장은 그리는 쪽이 toUserError 로 한 번만 만든다.
+ * 여기서 문장을 만들어 담으면 그리는 쪽이 한 번 더 감싸 "못 했다 — 못 했다 — …" 가 된다
+ */
+export const errorDetail = (error: unknown): string => {
+  const rejected = commandError(error)
+  return rejected ? rejected.detail.trim() || rejected.code : raw(error)
+}
+
+/**
  * main 이 칸막이(DETAIL_MARK)로 "사용자 문장 + 원문" 을 실어 보낸 것 — 앞은 그대로 쓰고 뒤는 접는다.
  * 칸막이가 없으면 아무 일도 하지 않는다: 줄바꿈으로 가르면 스택의 첫 줄이 문장으로 오해된다.
  */
