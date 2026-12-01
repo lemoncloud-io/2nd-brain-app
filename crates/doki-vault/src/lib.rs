@@ -3,6 +3,7 @@
 
 mod create;
 mod doc;
+mod doc_extras;
 mod file_types;
 mod history;
 mod open;
@@ -21,6 +22,10 @@ pub use create::{
 pub use doc::{
     DocKind, DocText, EditLock, INGEST_LOCK, WriteError, WriteOk, WriteRefusal, commit_blocked,
     default_branch_of, is_work_branch, read_doc, sha256_hex, write_doc,
+};
+pub use doc_extras::{
+    ATTACHMENT_MAX_BYTES, ATTACHMENTS_DIR, DocExtraError, TEMPLATES_DIR, TemplateEntry,
+    list_bookmarks, list_templates, save_attachment, toggle_bookmark,
 };
 pub use file_types::{FileKind, ext_of, file_kind, is_streamed, is_text_file, mime_of};
 pub use history::{

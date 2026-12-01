@@ -20,13 +20,11 @@ export const EMAIL = 'e2e@example.com'
  * 메서드를 옮기면 여기서 지운다
  */
 const KNOWN_NOT_PORTED = new Set([
-  'checkboxCounts',
   'getChatDefaults',
   'getJourney',
   'getMcpServers',
   'getUpdateState',
   'getVaultChanges',
-  'listBookmarks',
   'onUpdateChanged',
   'onWebOpenRequest',
   'onWebShortcut',

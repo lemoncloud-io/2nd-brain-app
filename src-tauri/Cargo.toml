@@ -18,6 +18,7 @@ path = "src/main.rs"
 tauri-build = { version = "2.6", features = [] }
 
 [dependencies]
+base64 = "0.23"
 doki-chat = { path = "../crates/doki-chat" }
 doki-cli = { path = "../crates/doki-cli" }
 doki-clip = { path = "../crates/doki-clip" }
@@ -35,6 +36,7 @@ doki-settings = { path = "../crates/doki-settings" }
 doki-vault = { path = "../crates/doki-vault" }
 doki-verify = { path = "../crates/doki-verify" }
 doki-wiki = { path = "../crates/doki-wiki" }
+jiff = "0.2"
 percent-encoding = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

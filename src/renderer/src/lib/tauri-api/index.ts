@@ -5,6 +5,7 @@ import { appApi, settingsApi } from './app'
 import { chatApi } from './chat'
 import { clipApi } from './clip'
 import { diagnosticsApi } from './diagnostics'
+import { docExtrasApi } from './doc-extras'
 import { engineApi } from './engine'
 import { ingestApi } from './ingest'
 import { lintApi } from './lint'
@@ -25,6 +26,7 @@ const PORTED: Partial<AppApi> = {
   ...chatApi,
   ...clipApi,
   ...diagnosticsApi,
+  ...docExtrasApi,
   ...engineApi,
   ...ingestApi,
   ...lintApi,

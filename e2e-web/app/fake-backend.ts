@@ -281,6 +281,8 @@ export const installFakeBackend = (params: URLSearchParams): void => {
     wikiListGraphPages: () =>
       wikiPages().map(({ rel, slug, frontmatter, links }) => ({ rel, slug, frontmatter, links })),
     wikiListTags: () => [],
+    wikiCheckboxCounts: () => ({}),
+    vaultListBookmarks: () => [],
     wikiReadPage: (a) => {
       const text = w.files.get(String(arg(a, 'rel'))) ?? ''
       return { text, hash: hashOf(text) }

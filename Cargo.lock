@@ -977,6 +977,7 @@ dependencies = [
 name = "doki"
 version = "0.1.0"
 dependencies = [
+ "base64 0.23.1",
  "doki-chat",
  "doki-cli",
  "doki-clip",
@@ -994,6 +995,7 @@ dependencies = [
  "doki-vault",
  "doki-verify",
  "doki-wiki",
+ "jiff 0.2.46",
  "nix 0.30.1",
  "percent-encoding",
  "rfd",

@@ -33,6 +33,21 @@ export const commands = {
 	vaultMoveEntry: (rel: string, toFolder: string, options?: InvokeOptions) => __TAURI_INVOKE<string>("vault_move_entry", { rel, toFolder }, options),
 	/**  OS 휴지통으로 — 영구 삭제하지 않는다 */
 	vaultTrashEntry: (rel: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("vault_trash_entry", { rel }, options),
+	/**  북마크한 문서 경로 — 열린 보관함이 없으면 빈 목록 */
+	vaultListBookmarks: (options?: InvokeOptions) => __TAURI_INVOKE<string[]>("vault_list_bookmarks", undefined, options),
+	/**  북마크를 달거나 뗀다 — 바뀐 목록을 돌려준다 */
+	vaultToggleBookmark: (rel: string, options?: InvokeOptions) => __TAURI_INVOKE<string[]>("vault_toggle_bookmark", { rel }, options),
+	/**
+	 *  붙여넣거나 끌어 놓은 파일을 `attachments/` 에 둔다 — 바이트는 base64 로 온다(JSON 숫자 배열은 20MB 에서 느리다).
+	 *  돌려주는 것은 보관함 상대경로
+	 */
+	wikiSaveAttachment: (name: string, data: string, options?: InvokeOptions) => __TAURI_INVOKE<string>("wiki_save_attachment", { name, data }, options),
+	/**  `templates/` 바로 아래 마크다운 — 열린 보관함이 없으면 빈 목록 */
+	wikiListTemplates: (options?: InvokeOptions) => __TAURI_INVOKE<TemplateEntry[]>("wiki_list_templates", undefined, options),
+	/**  트리 진행 고리 — 펼친 폴더의 md 를 한 번에 센다. 체크박스가 없는 문서는 빠진다. 보관함이 없으면 빈 답 */
+	wikiCheckboxCounts: (rels: string[], options?: InvokeOptions) => __TAURI_INVOKE<{ [key in string]: CheckboxCount }>("wiki_checkbox_counts", { rels }, options),
+	/**  `.base` 원문과 표에 넣을 보관함 노트들 — 식·필터·뷰 계산은 화면(`shared/bases`)이 한다 */
+	vaultReadBase: (rel: string, options?: InvokeOptions) => __TAURI_INVOKE<BaseSource_Serialize>("vault_read_base", { rel }, options),
 	wikiReadPage: (rel: string, options?: InvokeOptions) => __TAURI_INVOKE<DocText>("wiki_read_page", { rel }, options),
 	/**  편집 저장 — `edit: <slug>` 커밋. 잠금·충돌은 오류 코드로 거절 */
 	wikiWritePage: (rel: string, text: string, baseHash: string, options?: InvokeOptions) => __TAURI_INVOKE<SavedDoc>("wiki_write_page", { rel, text, baseHash }, options),
@@ -270,6 +285,43 @@ export type AuthState_Serialize = {
 	email: string | null,
 	authMethod: string | null,
 	unknown: boolean,
+};
+
+/**  식이 보는 노트 한 장 — 파일 정보와 속성(`tags` 는 속성과 본문 #태그의 합집합) */
+export type BaseNoteInput = {
+	rel: string,
+	/**  확장자를 뺀 이름 */
+	basename: string,
+	/**  담긴 폴더(맨 위면 빈 문자열) */
+	folder: string,
+	/**  맨 위 속성 — YAML 값 그대로(JSON). TS 쪽은 unknown 으로 적는다 */
+	props: { [key in string]: unknown },
+	mtimeMs: number,
+	size: number,
+};
+
+export type BaseSource = BaseSource_Serialize | BaseSource_Deserialize;
+
+export type BaseSource_Deserialize = {
+	/**  `.base` 원문 */
+	text: string,
+	/**  보관함 md — 경로순 */
+	notes: BaseNoteInput[],
+	truncated?: BaseTruncated | null,
+};
+
+export type BaseSource_Serialize = {
+	/**  `.base` 원문 */
+	text: string,
+	/**  보관함 md — 경로순 */
+	notes: BaseNoteInput[],
+	truncated?: BaseTruncated,
+};
+
+/**  보관함이 너무 커서 앞에서부터 잘라 읽었다 — 화면이 사실대로 말하려면 둘 다 필요하다 */
+export type BaseTruncated = {
+	seen: number,
+	total: number,
 };
 
 /**  변경 카드의 막은 것 한 줄 — 무엇을 왜 그대로 두거나 되돌렸는지(옛 판 `noteRun.blocked.*` 문장) */
@@ -515,6 +567,11 @@ export type ChatSummary = {
 	updatedAt: number | null,
 };
 
+export type CheckboxCount = {
+	done: number,
+	total: number,
+};
+
 /**  찾은 CLI, 또는 못 찾은 사유 */
 export type CliInfo = ({ path: string; version: string }) & { detail?: never; kind?: never; label?: never; missing?: never } | ({ missing: boolean; kind: MissingKind; label: string; 
 /**  SpawnFailed 의 원문(후보 경로: 오류) */
@@ -620,6 +677,30 @@ export type DiffLine_Serialize = {
 
 /**  기준 이후 바뀐 곳 — 줄 번호는 지금 문서 기준(1부터), `hash` 는 견준 내용의 sha256(읽기 결과와 같은 값) */
 export type DocChanges = { status: "ready"; added: AddedLines[]; removed: RemovedText[]; hash: string } | { status: "unavailable"; reason: ChangesUnavailable };
+
+/**  문서 곁기능이 안 된 이유 — 문구는 화면이 사전으로 만든다 */
+export type DocExtraError = 
+/**  보관함 밖·숨김 경로는 북마크하지 않는다 */
+{ kind: "bookmark-only-vault" } | 
+/**  북마크 파일이 깨져 있어 덮어쓰지 않았다 */
+{ kind: "bookmarks-unreadable" } | { kind: "attach-empty" } | { kind: "attach-too-big" } | 
+/**  `.base` 가 아니거나 보관함 밖 경로 */
+{ kind: "base-invalid" } | { kind: "base-missing" } | 
+/**  파일 시스템 오류 — 원문은 "자세히" 에 접는다 */
+{ kind: "io"; detail: string };
+
+/**  곁기능이 안 된 이유 — 종류로 주고 문장은 어댑터가 사전으로 만든다 */
+export type DocExtraFailure = 
+/**  열린 보관함이 없다 */
+{ kind: "no-vault" } | 
+/**  빈 경로 */
+{ kind: "bad-path" } | 
+/**  첨부 바이트를 base64 로 풀 수 없다 */
+{ kind: "bad-request" } | 
+/**  규칙에 걸렸다 */
+{ kind: "refused"; why: DocExtraError } | 
+/**  파일 시스템 오류 — 원문은 "자세히" 에 접는다 */
+{ kind: "failed"; detail: string };
 
 export type DocHistory = {
 	versions: DocVersion[],
@@ -1622,6 +1703,12 @@ export type TagEntry = {
 	tag: string,
 	count: number,
 	rels: string[],
+};
+
+/**  "템플릿 넣기" 한 줄 — `name` 은 확장자를 뺀 이름 */
+export type TemplateEntry = {
+	rel: string,
+	name: string,
 };
 
 export type Theme = "light" | "dark";
