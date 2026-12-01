@@ -9,6 +9,9 @@ use std::time::Duration;
 use tauri::webview::{PermissionKind, PermissionResponse};
 use tauri::{Runtime, Url, Webview};
 
+pub mod policy;
+pub mod tabs;
+
 #[cfg(target_os = "macos")]
 mod mac;
 #[cfg(windows)]

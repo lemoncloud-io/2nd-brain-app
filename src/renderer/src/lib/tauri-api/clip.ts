@@ -69,6 +69,10 @@ export const clipRefusalText = (r: ClipRefusal): string => {
       return c.pageTooBig(r.megabytes)
     case 'timeout':
       return c.timeout
+    case 'page-unreadable':
+      return c.pageUnreadable
+    case 'page-saving':
+      return c.pageSaving
     case 'inside':
       return c.inside
     case 'unreachable':
@@ -86,7 +90,7 @@ const toAddResult = (o: ClipOutcome): AddResult =>
     : { ok: false, reason: clipRefusalText(o.reason) }
 
 /** 명령 자체가 실패(작업 스레드가 죽음)하면 저장 실패 문장으로 — 화면은 AddResult 하나만 받는다 */
-const run = async (call: () => Promise<ClipOutcome>): Promise<AddResult> => {
+export const runClip = async (call: () => Promise<ClipOutcome>): Promise<AddResult> => {
   try {
     return toAddResult(await call())
   } catch (err) {
@@ -95,6 +99,6 @@ const run = async (call: () => Promise<ClipOutcome>): Promise<AddResult> => {
 }
 
 export const clipApi = {
-  clipFile: (path) => run(() => commands.clipFile(path)),
-  clipUrl: (url) => run(() => commands.clipUrl(url))
+  clipFile: (path) => runClip(() => commands.clipFile(path)),
+  clipUrl: (url) => runClip(() => commands.clipUrl(url))
 } satisfies Partial<AppApi>

@@ -12,7 +12,7 @@ use crate::error::CommandError;
 use crate::state::AppState;
 
 /// 자료를 담을 보관함 — 아니면 거절 사유(옛 판 `clipVaultDir`)
-fn clip_vault(state: &AppState) -> Result<PathBuf, ClipRefusal> {
+pub(crate) fn clip_vault(state: &AppState) -> Result<PathBuf, ClipRefusal> {
     let dir = state.vault_dir().ok_or(ClipRefusal::NoVault)?;
     if vault_kind_of(&dir) != Some(VaultKind::Full) {
         return Err(ClipRefusal::ReadOnlyFolder);

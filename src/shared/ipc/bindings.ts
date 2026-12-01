@@ -272,6 +272,25 @@ export const commands = {
 	miniappOpen: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("miniapp_open", { id }, options),
 	prReviewList: (options?: InvokeOptions) => __TAURI_INVOKE<PrListReply_Serialize>("pr_review_list", undefined, options),
 	prReviewFiles: (number: number, options?: InvokeOptions) => __TAURI_INVOKE<PrFilesReply_Serialize>("pr_review_files", { number }, options),
+	/**  그 탭의 웹 view 가 없으면 만들어 주소를 연다 — 이미 있으면 그대로 둔다 */
+	webEnsure: (tabId: string, url: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("web_ensure", { tabId, url }, options),
+	/**  그 탭의 웹 view 를 그 주소로 옮긴다(없으면 만든다). http(s) 가 아니면 거절해 false */
+	webNavigate: (tabId: string, url: string, options?: InvokeOptions) => __TAURI_INVOKE<boolean>("web_navigate", { tabId, url }, options),
+	/**  그 탭의 view 를 사각형에 띄운다(같은 창의 다른 웹 view 는 숨는다). null 이면 숨긴다 */
+	webSetBounds: (tabId: string, rect: WebRect | null, options?: InvokeOptions) => __TAURI_INVOKE<null>("web_set_bounds", { tabId, rect }, options),
+	/**  탭을 닫았다 — view 를 파기한다. 없는 탭이면 아무 일도 없다 */
+	webClose: (tabId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("web_close", { tabId }, options),
+	webBack: (tabId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("web_back", { tabId }, options),
+	webForward: (tabId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("web_forward", { tabId }, options),
+	webReload: (tabId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("web_reload", { tabId }, options),
+	webStop: (tabId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("web_stop", { tabId }, options),
+	/**
+	 *  지금 그려진 페이지를 자료(Clippings)로 담는다 — 서버에서 다시 받지 않아 로그인 뒤 페이지도 담긴다.
+	 *  같은 탭을 이미 담는 중이면 `page-saving`, 보관함이 없거나 바쁘면 그 이유로 거절한다
+	 */
+	webClip: (tabId: string, options?: InvokeOptions) => __TAURI_INVOKE<ClipOutcome>("web_clip", { tabId }, options),
+	/**  지금 보이는 페이지 모습(PNG data URL) — 앱 창이 페이지를 덮는 동안 view 대신 깐다. 못 찍으면 null */
+	webCapture: (tabId: string, options?: InvokeOptions) => __TAURI_INVOKE<string | null>("web_capture", { tabId }, options),
 };
 
 /* Types */
@@ -689,6 +708,10 @@ export type ClipRefusal = { kind: "no-vault" } |
 { kind: "old-format"; ext: string } | 
 /**  받지 않는 확장자 — 빈 글자면 확장자 없음 */
 { kind: "unsupported"; ext: string } | { kind: "gone-after-drop" } | { kind: "too-big" } | { kind: "file-unreadable" } | { kind: "pdf-unreadable" } | { kind: "pdf-no-text" } | { kind: "damaged"; doc: DocKind } | { kind: "doc-images-only" } | { kind: "doc-no-text" } | { kind: "xlsx-unreadable" } | { kind: "xlsx-empty" } | { kind: "zip-too-large" } | { kind: "hwp3" } | { kind: "bad-file-name" } | { kind: "bad-title" } | { kind: "not-web-address" } | { kind: "silent" } | { kind: "redirects" } | { kind: "page-too-big"; megabytes: number } | { kind: "timeout" } | 
+/**  웹 탭이 그려진 페이지를 읽어 주지 못했다(멈춤·시간 초과·탭 없음) — 다 뜬 뒤 다시 누르게 한다 */
+{ kind: "page-unreadable" } | 
+/**  같은 웹 탭을 이미 담는 중이다 */
+{ kind: "page-saving" } | 
 /**  바깥 주소에서 시작해 이 컴퓨터·사내망 주소로 넘어갔다 */
 { kind: "inside" } | { kind: "unreachable"; detail: string } | { kind: "http-failed"; status: number } | 
 /**  글이 아닌 응답 — 빈 글자면 형식 모름 */
@@ -2298,6 +2321,14 @@ export type VerifyOutcome = { status: "pass" } | { status: "fail"; defects: stri
 
 /**  받기가 팀 것에 맞춘 길 — 앞으로 감기·되감기·합치기 */
 export type Via = "forward" | "rewind" | "merge";
+
+/**  렌더러 CSS px 기준 사각형 — Rust 가 앱 화면 확대 배율을 곱한다(지금은 확대가 없어 1) */
+export type WebRect = {
+	x: number | null,
+	y: number | null,
+	width: number | null,
+	height: number | null,
+};
 
 export type WikiLink = WikiLink_Serialize | WikiLink_Deserialize;
 

@@ -60,9 +60,10 @@ pub fn allows_navigation(url: &Url, id: &str) -> bool {
     }
 }
 
-/// 앱 IPC 를 거절할 웹뷰 — 미니앱 창 전부(이름 앞머리로. 이상한 id 도 거절)
+/// 앱 IPC 를 거절할 웹뷰 — 미니앱 창 전부(이름 앞머리로. 이상한 id 도 거절)와 웹 탭(남의 페이지를 띄우는 자식 webview).
+/// 웹 탭은 capability 가 앱 webview 에만 걸려 이미 막히지만, 같은 처리기에서 한 번 더 거절한다
 pub fn refuses_invoke(label: &str) -> bool {
-    label.starts_with(WINDOW_PREFIX)
+    label.starts_with(WINDOW_PREFIX) || doki_web::policy::is_tab_label(label)
 }
 
 /// 명령 처리기에 미니앱 창 거절을 씌운다 — 미니앱 페이지가 window.__TAURI_INTERNALS__ 로 앱 명령을 불러도 닿지 않는다
@@ -73,7 +74,7 @@ pub fn guard<R: Runtime>(
         let label = invoke.message.webview_ref().label().to_string();
         if refuses_invoke(&label) {
             crate::doki_warn!(
-                "refused app command {} from mini app window {label}",
+                "refused app command {} from {label} (mini app window or web tab)",
                 invoke.message.command()
             );
             invoke.resolver.reject("mini apps cannot call the app");
@@ -166,6 +167,7 @@ mod tests {
         assert_eq!(app_of_window("main"), None);
         assert_eq!(app_of_window("miniapp-../x"), None);
         assert!(refuses_invoke("miniapp-../x"));
+        assert!(refuses_invoke("web-1"));
         assert!(!refuses_invoke("main"));
         assert_eq!(
             app_url("hello", "index.html"),

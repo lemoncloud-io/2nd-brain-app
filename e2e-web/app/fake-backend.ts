@@ -244,6 +244,17 @@ export const installFakeBackend = (params: URLSearchParams): void => {
     revealInFinder: () => undefined,
     openInObsidian: () => ({ via: 'obsidian' as const }),
     closeWindow: () => undefined,
+    // 웹 탭 — 웹 e2e 에는 자식 webview 가 없다. 열면 아무것도 뜨지 않고, 담기·캡처는 못 한다고 답한다
+    webEnsure: () => null,
+    webNavigate: () => true,
+    webSetBounds: () => null,
+    webClose: () => null,
+    webBack: () => null,
+    webForward: () => null,
+    webReload: () => null,
+    webStop: () => null,
+    webClip: () => ({ status: 'refused' as const, reason: { kind: 'page-unreadable' as const } }),
+    webCapture: () => null,
     // 웹 e2e 는 업데이트를 받지 않는 빌드다 — 화면이 업데이트 칸을 감춘다
     updateGetState: () => ({ kind: 'off' as const }),
     updateCheck: () => undefined,

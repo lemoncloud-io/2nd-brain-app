@@ -107,6 +107,10 @@ pub enum ClipRefusal {
         megabytes: u32,
     },
     Timeout,
+    /// 웹 탭이 그려진 페이지를 읽어 주지 못했다(멈춤·시간 초과·탭 없음) — 다 뜬 뒤 다시 누르게 한다
+    PageUnreadable,
+    /// 같은 웹 탭을 이미 담는 중이다
+    PageSaving,
     /// 바깥 주소에서 시작해 이 컴퓨터·사내망 주소로 넘어갔다
     Inside,
     Unreachable {
@@ -492,6 +496,27 @@ pub fn add_url_judged(
         trust_start: starts_inside(&url, inside),
     };
     add_fetched(vault, &url, fetch_page(&url, &limits), at)
+}
+
+/// 웹 탭이 읽어 준 그려진 html 을 넣는다(옛 판 `addPage`) — 서버에서 다시 받지 않아 로그인 뒤 페이지도 담긴다.
+/// `raw` 는 탭이 지금 보는 주소(상대 링크의 기준·출처). html 바이트가 상한을 넘으면 거절한다
+pub fn add_page(vault: &Path, raw: &str, html: &str, at: ClipTime) -> ClipOutcome {
+    let Some(url) = web_url_of(raw) else {
+        return ClipOutcome::refused(ClipRefusal::NotWebAddress);
+    };
+    if html.len() as u64 > MAX_PAGE_BYTES {
+        return ClipOutcome::refused(ClipRefusal::PageTooBig {
+            megabytes: (MAX_PAGE_BYTES / 1024 / 1024) as u32,
+        });
+    }
+    let page = Page::Fetched {
+        status: 200,
+        content_type: "text/html".into(),
+        charset: Some("utf-8".into()),
+        body: html.as_bytes().to_vec(),
+        url: url.clone(),
+    };
+    add_fetched(vault, &url, page, at)
 }
 
 /// 받은 응답을 넣는다 — 받기와 나눠 둔 것은 시험이 가짜 응답으로 부르기 위해서다

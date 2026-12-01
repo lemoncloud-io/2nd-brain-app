@@ -1,5 +1,5 @@
 // 옮긴 메서드 대조(AC-52) — Tauri 어댑터가 옮긴 메서드(index.ts PORTED)와 AppApi 전체를 견준다.
-// 빠진 것은 웹 탭(s29)·Chromium 전용 3개뿐이어야 한다. 메서드를 옮기면 예외 목록에서 지운다 — 낡은 예외는 실패한다.
+// 빠진 것은 Chromium 전용 3개뿐이어야 한다. 메서드를 옮기면 예외 목록에서 지운다 — 낡은 예외는 실패한다.
 //
 // AppApi 의 이름 목록은 런타임에 없다. `src/preload/index.ts` 의 `const api: AppApi = { … }` 를 읽는다:
 // 그 객체는 AppApi 로 타입이 매여 있어(빠지면 typecheck 실패) 키가 곧 AppApi 의 전부이고, 최상위 키는 한 줄에 하나(2칸 들여쓰기)다.
@@ -20,27 +20,10 @@ const appApiNames = (): string[] => {
   return [...body.matchAll(/^ {2}([A-Za-z]\w*)\s*(?:[:(]|,?$)/gm)].map((m) => m[1]!)
 }
 
-/** 웹 탭(플랜 s29)이 옮길 메서드 — Electron 의 WebContentsView 를 쓰는 것들 */
-const WEB_TAB = [
-  'webEnsure',
-  'webNavigate',
-  'webSetBounds',
-  'webClose',
-  'webBack',
-  'webForward',
-  'webReload',
-  'webStop',
-  'webClip',
-  'webCapture',
-  'onWebState',
-  'onWebOpenRequest',
-  'onWebShortcut'
-]
-
 /** Chromium 전용 — Tauri(웹뷰)에는 대응이 없다 */
 const CHROMIUM_ONLY = ['getProcessMetrics', 'startTrace', 'stopTrace']
 
-const EXPECTED_MISSING = [...WEB_TAB, ...CHROMIUM_ONLY].sort()
+const EXPECTED_MISSING = [...CHROMIUM_ONLY].sort()
 
 describe('옮긴 메서드 대조', () => {
   const all = appApiNames()
@@ -51,7 +34,7 @@ describe('옮긴 메서드 대조', () => {
     expect(new Set(all).size).toBe(all.length)
   })
 
-  it('빠진 메서드는 웹 탭·Chromium 전용 3개뿐이다', () => {
+  it('빠진 메서드는 Chromium 전용 3개뿐이다', () => {
     const missing = all.filter((name) => !ported.has(name)).sort()
     expect(missing).toEqual(EXPECTED_MISSING)
   })

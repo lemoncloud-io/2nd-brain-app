@@ -26,6 +26,15 @@ use serde::Serialize;
 use specta::Type;
 
 pub type Emit = Arc<dyn Fn(&str, serde_json::Value) + Send + Sync>;
+
+/// 웹 탭 상태를 `web:state` 로 내보낸다
+fn web_state_emitter(emit: &Emit) -> doki_web::tabs::EmitState {
+    let emit = Arc::clone(emit);
+    Arc::new(move |state| match serde_json::to_value(state) {
+        Ok(value) => emit(crate::events::WEB_STATE, value),
+        Err(err) => crate::doki_warn!("web state payload: {err}"),
+    })
+}
 type PickFolder = Box<dyn Fn() -> Option<PathBuf> + Send + Sync>;
 /// 휴지통으로 보내기 — 앱은 OS 휴지통, 테스트는 임시 폴더로(OS 휴지통을 더럽히지 않게). 실패는 원문 문자열
 type TrashItem = Box<dyn Fn(&Path) -> Result<(), String> + Send + Sync>;
@@ -289,6 +298,8 @@ pub struct AppState {
     miniapp_opener: MiniAppOpener,
     /// MCP 서버 연결 시험의 시간 제한 — 앱은 옛 판과 같은 10초, 테스트는 짧게
     mcp_probe_timeout: Duration,
+    /// 웹 탭 — 탭 id 별 자식 webview 의 상태와 규칙(실물은 `web::TauriWebPort`, 테스트는 가짜)
+    web: Arc<doki_web::tabs::Tabs>,
 }
 
 /// e2e 가 설치 명령을 가짜 설치기로 바꾸는 환경 변수 접두(환경을 쥔 쪽은 이미 무엇이든 실행한다)
@@ -392,6 +403,10 @@ impl AppState {
             update: crate::update::UpdateDesk::new(None, Arc::new(|_| {}), Arc::new(|_| {})),
             miniapp_opener: Box::new(|_| Err("no window".into())),
             mcp_probe_timeout: doki_engine::mcp_probe::DEFAULT_TIMEOUT,
+            web: Arc::new(doki_web::tabs::Tabs::new(
+                Arc::new(doki_web::tabs::NoPort),
+                web_state_emitter(&emit),
+            )),
         }
         .with_base_env(std::env::vars().collect())
     }
@@ -469,6 +484,49 @@ impl AppState {
 
     pub fn open_elsewhere(&self, req: crate::opener::OpenRequest) -> Result<(), String> {
         (self.opener)(req)
+    }
+
+    /// 웹 탭 실물과 시계를 정한다 — 앱은 `TauriWebPort`·`Instant::now`, 시험은 가짜와 손으로 가는 시계
+    pub fn with_web(
+        mut self,
+        port: Arc<dyn doki_web::tabs::WebPort>,
+        now: doki_web::tabs::Clock,
+    ) -> Self {
+        self.web = Arc::new(
+            doki_web::tabs::Tabs::new(port, web_state_emitter(&self.emit)).with_clock(now),
+        );
+        self
+    }
+
+    pub fn web(&self) -> &doki_web::tabs::Tabs {
+        &self.web
+    }
+
+    /// 다른 스레드로 넘길 웹 탭 손잡이
+    pub fn web_handle(&self) -> Arc<doki_web::tabs::Tabs> {
+        Arc::clone(&self.web)
+    }
+
+    /// 웹 탭의 페이지가 새 창을 열려 했다 — 창을 열지 않고 렌더러가 그 주소의 새 웹 탭을 열게 알린다.
+    /// 보이는 탭이 1초에 하나만(숨은 탭·되풀이는 사용자가 누른 것이 아니다), http(s) 만
+    pub fn web_new_window(&self, tab: &str, url: &str) {
+        if self.web_hand_off(tab, url) {
+            self.emit(crate::events::WEB_OPEN_REQUEST, url);
+        }
+    }
+
+    /// 웹 탭의 페이지가 파일 받기를 시작했다 — 앱 안에서 받지 않고 기본 브라우저로 넘긴다(새 창과 같은 규칙)
+    pub fn web_download(&self, tab: &str, url: &str) {
+        if self.web_hand_off(tab, url)
+            && let Err(err) = self.open_elsewhere(crate::opener::OpenRequest::Url(url.to_string()))
+        {
+            crate::doki_warn!("hand a web tab download to the browser failed: {err}");
+        }
+    }
+
+    /// http(s) 이고(먼저 봐서 간격을 쓰지 않는다) 넘길 때가 됐나
+    fn web_hand_off(&self, tab: &str, url: &str) -> bool {
+        tauri::Url::parse(url).is_ok_and(|url| doki_web::is_web_url(&url)) && self.web.hand_off(tab)
     }
 
     pub fn with_window_closer(

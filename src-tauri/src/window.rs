@@ -3,13 +3,24 @@
 
 use std::time::Duration;
 
-use tauri::{AppHandle, Manager, Runtime, WebviewWindow};
+use tauri::{AppHandle, Manager, Runtime, Webview, Window};
 
 /// 전체 화면에서 나오는 동안 기다린다 — 전체 화면 Space 째 숨기지 않게
 const LEAVE_FULLSCREEN: Duration = Duration::from_millis(700);
 
+/// 앱 창 — 웹 탭(자식 webview)이 붙으면 `get_webview_window("main")` 은 None 이 된다(창의 webview 가 둘 이상이라서).
+/// 앱 창을 찾을 때는 늘 이 도우미를 쓴다
+pub fn app_window<R: Runtime>(app: &AppHandle<R>) -> Option<Window<R>> {
+    app.get_window(crate::nav::APP_WEBVIEW)
+}
+
+/// 앱 화면 webview — 웹 탭이 붙어도 이름(`main`)으로 찾는다
+pub fn app_webview<R: Runtime>(app: &AppHandle<R>) -> Option<Webview<R>> {
+    app.get_webview(crate::nav::APP_WEBVIEW)
+}
+
 /// 창을 숨긴다 — 전체 화면이면 먼저 나온 뒤
-pub fn hide<R: Runtime>(window: &WebviewWindow<R>) {
+pub fn hide<R: Runtime>(window: &Window<R>) {
     if window.is_fullscreen().unwrap_or(false) {
         if let Err(err) = window.set_fullscreen(false) {
             crate::doki_warn!("leave full screen before hiding: {err}");
@@ -28,7 +39,7 @@ pub fn hide<R: Runtime>(window: &WebviewWindow<R>) {
 
 /// 닫아 숨긴 창을 그대로 꺼낸다 — 탭·채팅·쓰던 글이 닫기 전 그대로다
 pub fn show<R: Runtime>(app: &AppHandle<R>) {
-    let Some(window) = app.get_webview_window(crate::nav::APP_WEBVIEW) else {
+    let Some(window) = app_window(app) else {
         return;
     };
     for step in [window.unminimize(), window.show(), window.set_focus()] {

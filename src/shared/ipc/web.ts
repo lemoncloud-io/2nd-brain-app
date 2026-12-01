@@ -64,7 +64,7 @@ export interface AppApiWeb {
   webStop(tabId: string): Promise<void>
   /** 지금 그려진 페이지를 자료(Clippings)로 담는다 — 서버에서 다시 받지 않아 로그인 뒤 페이지도 담긴다 */
   webClip(tabId: string): Promise<AddResult>
-  /** 지금 보이는 페이지 모습(JPEG data URL) — 앱 창이 페이지를 덮는 동안 view 대신 깐다. 못 찍으면 null */
+  /** 지금 보이는 페이지 모습(이미지 data URL — PNG) — 앱 창이 페이지를 덮는 동안 view 대신 깐다. 못 찍으면 null */
   webCapture(tabId: string): Promise<string | null>
   onWebState(listener: (state: WebState) => void): () => void
   /** 페이지가 새 창을 열려 했다 — 창 대신 그 주소의 새 웹 탭을 연다 */

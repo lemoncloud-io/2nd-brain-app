@@ -26,6 +26,7 @@ pub mod opener;
 pub mod state;
 pub mod team;
 pub mod update;
+pub mod web;
 pub mod window;
 
 use std::path::{Path, PathBuf};
@@ -55,6 +56,10 @@ pub mod events {
     pub const LINT_AI_EVENT: &str = "lint:ai-event";
     /// 앱 업데이트 상태 — `update::UpdateState`
     pub const UPDATE_CHANGED: &str = "app:update-changed";
+    /// 웹 탭 하나의 상태 — doki-web `WebState`
+    pub const WEB_STATE: &str = "web:state";
+    /// 웹 페이지가 새 창을 열려 했다 — 그 주소(문자열)
+    pub const WEB_OPEN_REQUEST: &str = "web:open-request";
 }
 
 /// 번들 git 폴더를 바꾸는 환경 변수 — 개발·시험용
@@ -229,6 +234,16 @@ pub fn specta_builder<R: Runtime>() -> Builder<R> {
             commands::miniapp::miniapp_open,
             commands::pr_review::pr_review_list,
             commands::pr_review::pr_review_files,
+            commands::web::web_ensure,
+            commands::web::web_navigate,
+            commands::web::web_set_bounds,
+            commands::web::web_close,
+            commands::web::web_back,
+            commands::web::web_forward,
+            commands::web::web_reload,
+            commands::web::web_stop,
+            commands::web::web_clip,
+            commands::web::web_capture,
         ])
         // 명령 오류는 reject 로 온다(Throw) — 렌더러가 code 를 읽게 모양만 내보낸다
         .typ::<CommandError>()
@@ -389,7 +404,7 @@ fn close_app_window<R: Runtime>(app: &tauri::AppHandle<R>, action: commands::ope
     match action {
         commands::open::CloseAction::Quit => app.exit(0),
         commands::open::CloseAction::Close => {
-            if let Some(window) = app.get_webview_window(nav::APP_WEBVIEW)
+            if let Some(window) = window::app_window(app)
                 && let Err(err) = window.close()
             {
                 crate::doki_warn!("close window: {err}");
@@ -400,9 +415,7 @@ fn close_app_window<R: Runtime>(app: &tauri::AppHandle<R>, action: commands::ope
 
 /// 앱 창의 개발자 도구 — 개발 빌드에만 있다(배포본에 넣으면 누구나 오른쪽 클릭으로 연다)
 fn open_devtools<R: Runtime>(app: &tauri::AppHandle<R>) -> Result<(), String> {
-    let window = app
-        .get_webview_window(nav::APP_WEBVIEW)
-        .ok_or("the app window is gone")?;
+    let window = window::app_webview(app).ok_or("the app window is gone")?;
     #[cfg(debug_assertions)]
     {
         window.open_devtools();
@@ -607,13 +620,17 @@ pub fn app_builder() -> tauri::Builder<tauri::Wry> {
             .with_miniapp_opener(move |window| open_miniapp(&miniapps, window))
             .with_window_closer(move |action| close_app_window(&closer, action))
             .with_badge(move |count| {
-                if let Some(window) = badge.get_webview_window(nav::APP_WEBVIEW)
+                if let Some(window) = window::app_window(&badge)
                     && let Err(err) = window.set_badge_count(count.map(i64::from))
                 {
                     crate::doki_warn!("dock badge: {err}");
                 }
             })
             .with_updater(updater_port(app))
+            .with_web(
+                std::sync::Arc::new(web::TauriWebPort::new(app.handle().clone())),
+                std::sync::Arc::new(std::time::Instant::now),
+            )
             .with_skeleton(bundled_skeleton(app))
             .with_mcp_server(bundled_mcp_server())
             .with_vault_parent(
@@ -644,8 +661,21 @@ pub fn app_builder() -> tauri::Builder<tauri::Wry> {
             } else {
                 None
             };
+            let reloaded = app.handle().clone();
             let main_window = WebviewWindowBuilder::from_config(app.handle(), &config)?
                 .initialization_script(boot)
+                // 웹 탭(자식 webview)이 붙은 창은 앱 webview 가 창 크기를 스스로 따라가야 한다
+                .auto_resize()
+                // 앱 화면이 (다시) 불러와지면 탭 상태가 사라진다 — 남은 웹 탭은 고아라 치운다(옛 판 did-start-navigation)
+                .on_page_load(move |_webview, payload| {
+                    if payload.event() == tauri::webview::PageLoadEvent::Started
+                        && let Some(state) = reloaded.try_state::<AppState>()
+                    {
+                        // main 스레드에서 making 잠금을 기다리면, 잠금을 쥔 채 main 을 기다리는 view 만들기와 교착한다
+                        let tabs = state.web_handle();
+                        std::thread::spawn(move || tabs.close_all());
+                    }
+                })
                 // 링크가 앱 창을 외부 페이지로 바꾸지 못한다(Electron will-navigate 차단과 같다)
                 .on_navigation(move |url| {
                     let ok = nav::is_app_url(url, dev_url.as_ref());
@@ -676,7 +706,7 @@ pub fn app_builder() -> tauri::Builder<tauri::Wry> {
             app.set_menu(window::app_menu(app.handle())?)?;
             // macOS 는 닫기 = 숨기기 — 탭·채팅·쓰던 글을 그대로 두고, 보관함 감시·진행 작업·팀 살펴보기도 그대로 돈다.
             // ⌘Q 로 끝나는 중이면 닫는다
-            let closing = main_window.clone();
+            let closing = window::app_window(app.handle()).ok_or("the app window was not built")?;
             let asked = app.handle().clone();
             main_window.on_window_event(move |event| {
                 if let tauri::WindowEvent::CloseRequested { api, .. } = event
@@ -780,7 +810,7 @@ fn watch_team<R: Runtime>(handle: &tauri::AppHandle<R>) {
             look_for_team(&start);
         }
     });
-    if let Some(window) = handle.get_webview_window("main") {
+    if let Some(window) = window::app_window(handle) {
         let focus = handle.clone();
         window.on_window_event(move |event| {
             if let tauri::WindowEvent::Focused(true) = event {

@@ -23,6 +23,7 @@ import { syncApi } from './sync'
 import { teamRepoApi } from './team-repo'
 import { treeApi } from './tree'
 import { updateApi } from './update'
+import { webApi } from './web'
 import { searchApi } from './wiki'
 
 export { isTauri } from './core'
@@ -52,7 +53,8 @@ export const PORTED: Partial<AppApi> = {
   ...syncApi,
   ...teamRepoApi,
   ...treeApi,
-  ...updateApi
+  ...updateApi,
+  ...webApi
 }
 
 const reported = new Set<string>()

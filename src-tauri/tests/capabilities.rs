@@ -52,12 +52,17 @@ fn no_capability_opens_fs_or_shell_wholesale() {
 }
 
 #[test]
-fn capabilities_grant_only_the_listed_permissions_to_the_main_window() {
+fn capabilities_grant_only_the_listed_permissions_to_the_app_webview() {
     for (path, cap) in capabilities() {
+        // 창 라벨(`windows`)로 묶으면 같은 창의 자식 webview(웹 탭, s29)에도 걸린다 — 앱 webview 라벨로만 묶는다
+        assert!(
+            cap.get("windows").is_none(),
+            "{path}: bind by webview label, not by window (web tabs are child webviews of that window)"
+        );
         assert_eq!(
-            cap["windows"],
+            cap["webviews"],
             serde_json::json!(["main"]),
-            "{path}: capabilities bind to the main window only"
+            "{path}: capabilities bind to the app webview only"
         );
         for id in permission_ids(&cap) {
             assert!(
