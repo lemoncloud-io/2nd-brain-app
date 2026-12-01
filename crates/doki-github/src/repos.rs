@@ -192,7 +192,7 @@ pub fn create_team_repo(
         "name": name,
         "private": true,
         // ui-hangul-ignore: GitHub 저장소 설명 — 팀이 보는 저장소 데이터(D8)
-        "description": "2nd-brain 팀 보관함",
+        "description": "Doki 팀 보관함",
     });
     let reply = call(endpoints, token, "POST", &path, Some(&body))?;
     if reply.status == 201 {
