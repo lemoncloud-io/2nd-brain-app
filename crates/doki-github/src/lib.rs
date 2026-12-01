@@ -8,6 +8,7 @@ pub mod api;
 pub mod auth;
 pub mod clone;
 pub mod endpoints;
+pub mod publish;
 pub mod pulls;
 pub mod remote;
 pub mod repos;
@@ -22,7 +23,11 @@ pub use auth::KeychainStore;
 pub use auth::{AuthFailure, AuthStart, DeviceAuth, MemoryStore, TokenStore};
 pub use clone::{CloneFailure, clone_vault};
 pub use endpoints::Endpoints;
-pub use pulls::{GithubFailure, PullRequest, Repo, repo_from_url};
+pub use publish::{
+    ApprovedShare, LivePublishDeps, PublishDeps, TeamReview, delete_remote_branch,
+    publish_approved, unshare,
+};
+pub use pulls::{GithubFailure, PullRequest, Repo, close_pull_request, repo_from_url};
 pub use remote::{PushFailure, RemoteStatus, Visibility, github_clone_url};
 pub use repos::{
     InviteState, RepoFailure, RepoWhy, TeamInvitation, TeamVault, TeamVaults, accept_invitation,

@@ -182,7 +182,16 @@ fn approving_one_page_and_rejecting_another_merges_only_the_kept_page_and_undo_r
     );
     assert_eq!(
         outcome,
-        json!({ "status": "merged", "branch": branch.as_str(), "rejected": ["drop-page"] }),
+        // 팀 저장소가 없으면 GitHub 쪽 칸은 모두 비어 있다
+        json!({
+            "status": "merged",
+            "branch": branch.as_str(),
+            "rejected": ["drop-page"],
+            "teamReview": null,
+            "shareError": null,
+            "published": null,
+            "publishError": null
+        }),
         "{outcome}"
     );
     // 확정이 보관함을 쥐었다 놓았다

@@ -15,7 +15,7 @@ use specta::Type;
 pub use doki_vault::EditLock;
 pub use finalize::{finalize, finalize_with};
 pub use listing::list_pages;
-pub use undo::undo_merge;
+pub use undo::{can_undo_merge, undo_merge};
 
 /// 승인 목록의 페이지 — 이번 실행이 더했거나 고친 위키 문서
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]

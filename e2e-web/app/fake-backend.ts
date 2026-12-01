@@ -413,7 +413,16 @@ export const installFakeBackend = (params: URLSearchParams): void => {
       void wikiChanged([...draft.texts.keys()].filter((rel) => !rejected.includes(rel)))
       // Rust 는 거절한 페이지를 경로가 아니라 slug 로 돌려준다(doki-review finalize.rs)
       const slugs = draft.pages.filter((p) => rejected.includes(p.path)).map((p) => p.slug)
-      return { status: 'merged', branch: draft.branch, rejected: slugs }
+      // 가짜 보관함에는 팀 저장소가 없다 — GitHub 쪽 칸은 비어 있다
+      return {
+        status: 'merged',
+        branch: draft.branch,
+        rejected: slugs,
+        teamReview: null,
+        shareError: null,
+        published: null,
+        publishError: null
+      }
     },
     reviewItemsList: () => [],
     reviewItemsListDismissed: () => [],

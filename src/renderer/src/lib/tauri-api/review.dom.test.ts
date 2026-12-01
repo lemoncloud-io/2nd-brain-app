@@ -44,11 +44,19 @@ describe('Tauri 승인 어댑터', () => {
     expect(await api.listReview()).toEqual({ error: ko.common.noVault })
   })
 
-  it('확정 — 거절 경로를 넘기고, 병합은 팀 칸을 비운 채, 검증 실패는 결함 그대로', async () => {
+  it('확정 — 거절 경로를 넘기고, 팀 저장소가 없으면 팀 칸이 비고, 검증 실패는 결함 그대로', async () => {
     const seen: unknown[] = []
     replies['review_finalize'] = (args) => {
       seen.push(args.rejected)
-      return { status: 'merged', branch: BRANCH, rejected: ['a'] }
+      return {
+        status: 'merged',
+        branch: BRANCH,
+        rejected: ['a'],
+        teamReview: null,
+        shareError: null,
+        published: null,
+        publishError: null
+      }
     }
     const api = createTauriApi()
     expect(await api.finalizeReview(['wiki/a.md'])).toEqual({
@@ -74,6 +82,45 @@ describe('Tauri 승인 어댑터', () => {
     expect(await api.finalizeReview([])).toEqual({
       status: 'failed',
       reason: ko.vaultMain.busyIngest
+    })
+  })
+
+  it('확정 뒤 GitHub — 확인 요청·올린 주소는 그대로, 보내지 못한 이유는 사전 문장', async () => {
+    const merged = { status: 'merged', branch: BRANCH, rejected: [] }
+    const api = createTauriApi()
+    const review = { number: 7, url: 'https://github.com/mina/vault/pull/7' }
+    replies['review_finalize'] = () => ({
+      ...merged,
+      teamReview: review,
+      shareError: null,
+      published: null,
+      publishError: null
+    })
+    expect(await api.finalizeReview([])).toMatchObject({ teamReview: review, shareError: null })
+    replies['review_finalize'] = () => ({
+      ...merged,
+      teamReview: null,
+      shareError: { kind: 'public-repo' },
+      published: 'https://github.com/mina/vault',
+      publishError: { kind: 'public-repo' }
+    })
+    expect(await api.finalizeReview([])).toMatchObject({
+      teamReview: null,
+      shareError: ko.syncMain.publicRepo,
+      published: 'https://github.com/mina/vault',
+      publishError: ko.syncMain.publicRepo
+    })
+  })
+
+  it('되돌리기 — 팀 확인 요청을 닫지 못하면 GitHub 실패 문장', async () => {
+    replies['review_undo_merge'] = () => ({
+      status: 'close-failed',
+      reason: { kind: 'no-push-right', status: 403 }
+    })
+    const api = createTauriApi()
+    expect(await api.undoMerge(BRANCH)).toEqual({
+      status: 'failed',
+      reason: ko.githubMain.noPushRight(403)
     })
   })
 

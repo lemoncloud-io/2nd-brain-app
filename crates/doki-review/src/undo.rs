@@ -14,10 +14,16 @@ fn read(git: &Git, vault: &Path, args: &[&str]) -> Result<String, GitError> {
     Ok(git.run(vault, args)?.trim().to_string())
 }
 
-fn check(git: &Git, vault: &Path, branch: &str) -> Result<Result<(), ReviewFailure>, GitError> {
+/// 되돌릴 수 있으면 (기본 브랜치, 병합 직전 커밋) — 아무것도 바꾸지 않는다
+fn plan(
+    git: &Git,
+    vault: &Path,
+    branch: &str,
+) -> Result<Result<(String, String), ReviewFailure>, GitError> {
     let Some(default_branch) = default_branch_of(git, vault)? else {
         return Ok(Err(ReviewFailure::NoDefaultBranch));
     };
+    let default_branch = default_branch.to_string();
     if read(git, vault, &["branch", "--show-current"])? != default_branch {
         return Ok(Err(ReviewFailure::NoDraftToUndo));
     }
@@ -67,9 +73,29 @@ fn check(git: &Git, vault: &Path, branch: &str) -> Result<Result<(), ReviewFailu
     {
         return Ok(Err(ReviewFailure::UndoPushed));
     }
+    Ok(Ok((default_branch, before)))
+}
+
+fn check(git: &Git, vault: &Path, branch: &str) -> Result<Result<(), ReviewFailure>, GitError> {
+    let (default_branch, before) = match plan(git, vault, branch)? {
+        Ok(found) => found,
+        Err(reason) => return Ok(Err(reason)),
+    };
     git.run(vault, &["checkout", "-q", branch])?;
-    git.run(vault, &["branch", "-f", default_branch, &before])?;
+    git.run(vault, &["branch", "-f", &default_branch, &before])?;
     Ok(Ok(()))
+}
+
+/// 지금 되돌릴 수 있나 — 아무것도 바꾸지 않는다. 팀 확인 요청을 닫기 전에 묻는다(닫은 뒤 거절되면 팀과 로컬이 어긋난다)
+pub fn can_undo_merge(git: &Git, vault: &Path, branch: &str) -> Result<(), ReviewFailure> {
+    if !is_work_branch(branch) {
+        return Err(ReviewFailure::NotDraft);
+    }
+    match plan(git, vault, branch) {
+        Ok(Ok(_)) => Ok(()),
+        Ok(Err(reason)) => Err(reason),
+        Err(err) => Err(git_failure(GitStep::Unapply, err)),
+    }
 }
 
 /// 방금 병합한 작업 브랜치를 승인 대기로 되돌린다

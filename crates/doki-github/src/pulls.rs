@@ -160,6 +160,24 @@ pub fn create_pull_request(
     }
 }
 
+/// 연 PR 을 닫는다 — 되돌린 승인을 팀 확인에서 거둘 때
+pub fn close_pull_request(
+    endpoints: &Endpoints,
+    token: Option<&str>,
+    url: &str,
+    number: u64,
+) -> Result<(), GithubFailure> {
+    let repo = repo_from_url(url).ok_or(GithubFailure::NotGithubRepo)?;
+    call(
+        endpoints,
+        token,
+        "PATCH",
+        &format!("/repos/{}/{}/pulls/{number}", repo.owner, repo.repo),
+        Some(&json!({ "state": "closed" })),
+    )
+    .map(drop)
+}
+
 /// 열어 둔 PR 이 아직 열려 있나 — 머지·닫힘이면 false, 물어보지 못했으면 None
 pub fn pull_request_open(
     endpoints: &Endpoints,

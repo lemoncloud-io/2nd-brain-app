@@ -283,6 +283,17 @@ fn repos(
             state.pulls.insert(number, (head, url.clone()));
             (201, json!({ "number": number, "html_url": url }))
         }
+        ("PATCH", ["pulls", n]) if authed => {
+            let number: u64 = n.parse().unwrap_or(0);
+            if !state.pulls.contains_key(&number) {
+                return (404, json!({ "message": "Not Found" }));
+            }
+            let input: Value = serde_json::from_str(body).unwrap_or(Value::Null);
+            if input["state"] == "closed" {
+                state.closed.insert(number);
+            }
+            (200, json!({ "number": number, "state": input["state"] }))
+        }
         ("GET", ["pulls"]) if authed => (
             200,
             Value::Array(

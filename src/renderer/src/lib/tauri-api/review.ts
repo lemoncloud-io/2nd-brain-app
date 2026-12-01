@@ -1,6 +1,6 @@
 // 승인 도메인 어댑터 — 승인 목록·확정·직후 되돌리기·검토 항목(플랜 s14).
 // Rust 는 실패를 종류로 주고, 화면 문장은 여기서 사전으로 만든다(Electron 판 main 이 내던 문장과 같은 키).
-// 팀에 보내기(PR·올리기)는 GitHub 슬라이스가 붙기 전까지 하지 않는다 — 확정 결과의 팀 칸은 비어 있다
+// 확정 뒤 GitHub 쪽 결과(확인 요청·올린 주소)는 그대로, 보내지 못한 이유는 문장으로 바꾼다
 import type {
   AppApi,
   FinalizeOutcome,
@@ -15,6 +15,7 @@ import {
 } from '../../../../shared/ipc/bindings'
 import { getT } from '../i18n'
 import { busyText } from './ingest'
+import { githubFailureText, pushFailureText, shareFailureText } from './sync'
 import { vaultErrorText } from './vault'
 
 /** 승인·되돌리기가 안 된 이유 → 화면 문장 */
@@ -77,10 +78,10 @@ export const reviewApi = {
         status: 'merged',
         branch: outcome.branch,
         rejected: outcome.rejected,
-        teamReview: null,
-        shareError: null,
-        published: null,
-        publishError: null
+        teamReview: outcome.teamReview,
+        shareError: outcome.shareError === null ? null : shareFailureText(outcome.shareError),
+        published: outcome.published,
+        publishError: outcome.publishError === null ? null : pushFailureText(outcome.publishError)
       }
     }
     if (outcome.status === 'verify-failed') return outcome
@@ -88,9 +89,14 @@ export const reviewApi = {
   },
   undoMerge: async (branch: string): Promise<UndoMergeOutcome> => {
     const outcome = await commands.reviewUndoMerge(branch)
-    return outcome.status === 'undone'
-      ? outcome
-      : { status: 'failed', reason: reviewFailureText(outcome.reason) }
+    switch (outcome.status) {
+      case 'undone':
+        return outcome
+      case 'failed':
+        return { status: 'failed', reason: reviewFailureText(outcome.reason) }
+      case 'close-failed':
+        return { status: 'failed', reason: githubFailureText(outcome.reason) }
+    }
   },
   listReviewItems: async (): Promise<ReviewItem[]> =>
     (await commands.reviewItemsList()).map(toReviewItem),

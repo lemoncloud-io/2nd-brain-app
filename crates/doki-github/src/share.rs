@@ -4,7 +4,6 @@
 //! 공개 저장소면 올리기 전에 막는다.
 //! ui-hangul-ignore: 개발자 주석
 
-use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -96,10 +95,6 @@ fn store(vault: &Path) -> PathBuf {
     vault.join(".git").join("2nd-brain-edit-share.json")
 }
 
-fn team_reviews_file(vault: &Path) -> PathBuf {
-    vault.join(".git").join("2nd-brain-team-reviews.json")
-}
-
 pub fn read_edit_share(vault: &Path) -> Option<EditShare> {
     serde_json::from_slice(&fs::read(store(vault)).ok()?).ok()
 }
@@ -116,20 +111,6 @@ fn remember(vault: &Path, share: &EditShare) -> std::io::Result<()> {
         serde_json::to_vec_pretty(share).map_err(std::io::Error::other)?,
     )?;
     fs::rename(&tmp, &path)
-}
-
-#[derive(Deserialize)]
-struct TeamReview {
-    number: u64,
-    url: String,
-}
-
-/// 승인한 위키화를 팀에 보낸 요청 — 승인 보내기(s14 뒤)가 쓴다. 읽기만 한다
-fn team_reviews(vault: &Path) -> BTreeMap<String, TeamReview> {
-    fs::read(team_reviews_file(vault))
-        .ok()
-        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
-        .unwrap_or_default()
 }
 
 fn answers(git: &Git, vault: &Path, args: &[&str]) -> bool {
@@ -185,11 +166,11 @@ pub fn pending_review(git: &Git, vault: &Path, base: &str) -> Option<EditShare> 
         .unwrap_or(0)
     };
     // 여럿이면 가장 나중 것 — 앞선 위키화를 품고 있다
-    team_reviews(vault)
+    crate::publish::team_reviews(vault)
         .into_iter()
         .filter(|(branch, _)| waiting(git, vault, branch, base) == Some(true))
         .map(|(branch, review)| EditShare {
-            number: review.number,
+            number: u64::from(review.number),
             url: review.url,
             branch,
         })

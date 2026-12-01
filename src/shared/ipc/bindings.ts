@@ -146,9 +146,12 @@ export const commands = {
 	 *  거절할 페이지 경로를 받는다. 나머지는 승인이다. 확정은 git 을 여러 번 바꾼다 — 보관함 활동 칸을 잡아
 	 *  위키화·편집 저장·노트 쓰기와 겹치지 않게 한다
 	 */
-	reviewFinalize: (rejected: string[], options?: InvokeOptions) => __TAURI_INVOKE<FinalizeOutcome>("review_finalize", { rejected }, options),
-	/**  방금 병합한 작업 브랜치를 승인 대기로 되돌린다 — 병합 뒤 기본 브랜치에 커밋이 쌓였으면 거절 */
-	reviewUndoMerge: (branch: string, options?: InvokeOptions) => __TAURI_INVOKE<UndoOutcome>("review_undo_merge", { branch }, options),
+	reviewFinalize: (rejected: string[], options?: InvokeOptions) => __TAURI_INVOKE<FinalizeResult_Serialize>("review_finalize", { rejected }, options),
+	/**
+	 *  방금 병합한 작업 브랜치를 승인 대기로 되돌린다 — 병합 뒤 기본 브랜치에 커밋이 쌓였으면 거절.
+	 *  팀이 확인 중이면 그 요청부터 닫는다 — 닫지 못하면 로컬도 되돌리지 않는다(둘이 어긋나면 더 헷갈린다)
+	 */
+	reviewUndoMerge: (branch: string, options?: InvokeOptions) => __TAURI_INVOKE<UndoResult_Serialize>("review_undo_merge", { branch }, options),
 	/**  검토 항목 — 무시하지 않은 것, 들어온 순. 보관함이 없으면 빈 목록 */
 	reviewItemsList: (options?: InvokeOptions) => __TAURI_INVOKE<ReviewItem_Serialize[]>("review_items_list", undefined, options),
 	/**  무시 — 보관함별로 저장돼 다시 켜도, 같은 발견이 다시 들어와도 유지된다 */
@@ -1086,10 +1089,33 @@ export type FailReason =
 
 export type FileStatus = "added" | "modified" | "removed" | "renamed";
 
-/**  확정 결과 — 팀에 보내기(PR·올리기)는 동기화 슬라이스가 얹는다 */
-export type FinalizeOutcome = 
+/**
+ *  확정 결과 — 병합했으면 GitHub 쪽 결과를 얹는다(doki-review 는 GitHub 을 모른다).
+ *  GitHub 실패는 승인을 되돌리지 않고 사유만 싣는다
+ */
+export type FinalizeResult = FinalizeResult_Serialize | FinalizeResult_Deserialize;
+
+/**
+ *  확정 결과 — 병합했으면 GitHub 쪽 결과를 얹는다(doki-review 는 GitHub 을 모른다).
+ *  GitHub 실패는 승인을 되돌리지 않고 사유만 싣는다
+ */
+export type FinalizeResult_Deserialize = 
 /**  rejected = 거절한 페이지의 slug */
-{ status: "merged"; branch: string; rejected: string[] } | 
+{ status: "merged"; branch: string; rejected: string[]; teamReview?: TeamReview | null; shareError?: ShareFailure_Deserialize | null; 
+/**  혼자 쓰는 내 저장소에 기본 줄기를 올렸으면 그 웹 주소 */
+published?: string | null; publishError?: PushFailure | null } | 
+/**  병합 전 검증이 막았다 — 결함 원문(영어) */
+{ status: "verify-failed"; defects: string[] } | { status: "failed"; reason: ReviewFailure };
+
+/**
+ *  확정 결과 — 병합했으면 GitHub 쪽 결과를 얹는다(doki-review 는 GitHub 을 모른다).
+ *  GitHub 실패는 승인을 되돌리지 않고 사유만 싣는다
+ */
+export type FinalizeResult_Serialize = 
+/**  rejected = 거절한 페이지의 slug */
+{ status: "merged"; branch: string; rejected: string[]; teamReview: TeamReview | null; shareError: ShareFailure_Serialize | null; 
+/**  혼자 쓰는 내 저장소에 기본 줄기를 올렸으면 그 웹 주소 */
+published: string | null; publishError: PushFailure | null } | 
 /**  병합 전 검증이 막았다 — 결함 원문(영어) */
 { status: "verify-failed"; defects: string[] } | { status: "failed"; reason: ReviewFailure };
 
@@ -2142,6 +2168,13 @@ export type TeamInvitation = {
 	inviter: string,
 };
 
+/**  팀이 확인 중인 것 하나 — 화면에는 "팀 확인 중 · 열어 보기" 로 보인다 */
+export type TeamReview = {
+	/**  PR 번호 — 화면으로 넘기려 u32(bigint 를 피한다) */
+	number: number,
+	url: string,
+};
+
 export type TeamVault = {
 	fullName: string,
 	url: string,
@@ -2221,7 +2254,14 @@ export type UiPrefs_Serialize = {
 	showChatMeters: boolean,
 };
 
-export type UndoOutcome = { status: "undone"; branch: string } | { status: "failed"; reason: ReviewFailure };
+/**  되돌리기 결과 — 팀 확인 요청을 닫지 못하면 로컬도 되돌리지 않는다(close-failed) */
+export type UndoResult = UndoResult_Serialize | UndoResult_Deserialize;
+
+/**  되돌리기 결과 — 팀 확인 요청을 닫지 못하면 로컬도 되돌리지 않는다(close-failed) */
+export type UndoResult_Deserialize = { status: "undone"; branch: string } | { status: "failed"; reason: ReviewFailure } | { status: "close-failed"; reason: GithubFailure_Deserialize };
+
+/**  되돌리기 결과 — 팀 확인 요청을 닫지 못하면 로컬도 되돌리지 않는다(close-failed) */
+export type UndoResult_Serialize = { status: "undone"; branch: string } | { status: "failed"; reason: ReviewFailure } | { status: "close-failed"; reason: GithubFailure_Serialize };
 
 export type UpdateStage = "check" | "install";
 

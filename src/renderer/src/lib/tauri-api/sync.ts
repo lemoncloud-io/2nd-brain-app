@@ -142,7 +142,7 @@ export const githubFailureText = (reason: GithubFailure): string => {
   }
 }
 
-const shareFailureText = (reason: ShareFailure): string => {
+export const shareFailureText = (reason: ShareFailure): string => {
   const t = getT()
   switch (reason.kind) {
     case 'not-linked':
