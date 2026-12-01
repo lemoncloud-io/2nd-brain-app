@@ -12,7 +12,7 @@ use doki_github::share::ShareFailure;
 use doki_github::user::fetch_github_user;
 use doki_github::{
     ApprovedShare, GithubFailure, LivePublishDeps, PushFailure, TeamReview, close_pull_request,
-    delete_remote_branch, publish_approved, unshare,
+    delete_remote_branch, publish_approved, read_team_review, unshare,
 };
 use doki_ingest::prepare::today;
 use doki_review::items::{ReviewItem, SweepPage};
@@ -234,6 +234,8 @@ pub fn review_undo_merge(state: State<'_, AppState>, branch: String) -> UndoResu
     let close = |url: &str, number: u64| {
         close_pull_request(team.auth.endpoints(), token.as_deref(), url, number)
     };
+    // 원격 작업 브랜치는 팀 확인 요청으로 보낸 것만 있다 — 혼자 저장소는 기본 줄기만 올린다
+    let sent_to_team = read_team_review(&vault, &branch).is_some();
     if let Err(reason) = unshare(git, &vault, &branch, &close) {
         return UndoResult::CloseFailed { reason };
     }
@@ -243,6 +245,7 @@ pub fn review_undo_merge(state: State<'_, AppState>, branch: String) -> UndoResu
     };
     // 원격의 작업 브랜치는 로컬 되돌리기가 끝난 뒤에 치운다 — 거절되면 팀 쪽만 지워져 다시 보낼 길이 없어진다
     if matches!(outcome, UndoOutcome::Undone { .. })
+        && sent_to_team
         && read_remote(git, &vault).is_some()
         && let Err(err) = delete_remote_branch(git, &vault, &branch)
     {

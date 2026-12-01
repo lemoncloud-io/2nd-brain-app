@@ -361,6 +361,23 @@ fn unshare_closes_the_pull_request_and_keeps_the_memory_when_it_cannot() {
 }
 
 #[test]
+fn unshare_without_a_remote_forgets_the_team_review() {
+    let w = world();
+    w.sign_in();
+    let (mine, _, _) = w.linked();
+    w.members(&["mina", "jun"]);
+    let visibility = Visibility::new(w.endpoints.clone());
+    assert!(w.publish(&mine, &visibility).team_review.is_some());
+    // 팀 저장소 연결을 끊은 보관함 — 닫을 곳이 없으니 기억만 지운다(남기면 옛 요청을 계속 본다)
+    w.run(&mine, &["remote", "remove", "origin"]);
+    let close = |_: &str, _: u64| -> Result<(), doki_github::GithubFailure> {
+        panic!("nothing to close without a remote")
+    };
+    unshare(&w.git, &mine, BRANCH, &close).unwrap();
+    assert_eq!(reviews_file(&mine), json!({}));
+}
+
+#[test]
 fn without_a_team_repo_nothing_is_sent() {
     let w = world();
     let dir = w.root.join("solo");

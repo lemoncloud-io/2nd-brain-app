@@ -25,7 +25,7 @@ pub use clone::{CloneFailure, clone_vault, clone_vault_into};
 pub use endpoints::{Endpoints, VAULT_TEMPLATE};
 pub use publish::{
     ApprovedShare, LivePublishDeps, PublishDeps, TeamReview, delete_remote_branch,
-    publish_approved, unshare,
+    publish_approved, read_team_review, unshare,
 };
 pub use pulls::{GithubFailure, PullRequest, Repo, close_pull_request, repo_from_url};
 pub use remote::{PushFailure, RemoteStatus, Visibility, github_clone_url};

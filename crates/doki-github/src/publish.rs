@@ -221,10 +221,10 @@ pub fn unshare(
     let Some(review) = read_team_review(vault, branch) else {
         return Ok(());
     };
-    let Some(remote) = read_remote(git, vault) else {
-        return Ok(());
-    };
-    close(&remote.url, u64::from(review.number))?;
+    // 팀 저장소 연결이 끊겼으면 닫을 곳이 없다 — 기억만 지운다(남기면 옛 요청을 계속 확인 중으로 본다)
+    if let Some(remote) = read_remote(git, vault) {
+        close(&remote.url, u64::from(review.number))?;
+    }
     let mut all = team_reviews(vault);
     all.remove(branch);
     if let Err(err) = write_team_reviews(vault, &all) {

@@ -118,16 +118,26 @@ export const ChatThread = (): React.JSX.Element => {
 
   // 자료를 넣으려고 대화를 떠나지 않게 한다 — 자료 탭의 clipFile 을 그대로 쓴다.
   // 경로는 고르기 창이나 창에 놓기에서만 온다 — 웹뷰 파일 객체에는 경로가 없다
+  // 넣는 중에 또 놓으면 두 루프가 알림을 번갈아 덮는다 — 자료 탭처럼 끝날 때까지 한 번만
+  const addingRef = useRef(false)
   const addPaths = async (paths: string[]): Promise<void> => {
-    if (paths.length === 0) return
+    if (paths.length === 0 || addingRef.current) return
+    addingRef.current = true
     setClipNote({ text: getT().chatView.thread.adding(paths.length), ok: false })
     let ok = 0
     let failure: string | null = null
-    for (const path of paths) {
-      const result = await clipPath(path)
-      if (result.ok) ok += 1
-      else
-        failure = toUserError(result.reason, getT().chatView.thread.fileFailed(fileName(path))).text
+    try {
+      for (const path of paths) {
+        const result = await clipPath(path)
+        if (result.ok) ok += 1
+        else
+          failure = toUserError(
+            result.reason,
+            getT().chatView.thread.fileFailed(fileName(path))
+          ).text
+      }
+    } finally {
+      addingRef.current = false
     }
     setClipNote(
       ok > 0
