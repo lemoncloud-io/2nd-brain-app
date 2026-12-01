@@ -4,22 +4,24 @@ Thanks for your interest in Doki. Issues and pull requests are welcome.
 
 ## Setup
 
-Requirements: Node 22, pnpm 10, macOS (arm64) or Windows (x64).
+Requirements: Node 22, pnpm 10, a Rust toolchain (`rust-toolchain.toml`), macOS (arm64) or Windows (x64).
 
 ```sh
 pnpm install
-pnpm dev
+pnpm dev   # tauri dev
 ```
 
 ## Before opening a pull request
 
-Run the same checks CI runs (`.github/workflows/ci.yml`):
+Run the same checks CI runs (`.github/workflows/ci.yml` and `rust.yml`):
 
 ```sh
-pnpm build
 pnpm lint
+pnpm typecheck
 pnpm test
-pnpm exec playwright test
+pnpm build:web
+pnpm test:e2e
+cargo test --workspace
 ```
 
 - Branch from `main` and open the pull request against `main`.

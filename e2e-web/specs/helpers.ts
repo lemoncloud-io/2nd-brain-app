@@ -1,5 +1,4 @@
 // 웹 e2e 공용 — 앱을 가짜 백엔드 세계 하나로 열고, 화면 이동은 전부 여기 함수로 한다(셸 구조가 바뀌면 여기만 고친다).
-// 이동 함수는 Electron e2e(e2e/helpers.ts)와 같은 길이다 — 그쪽은 Electron 을 지울 때(플랜 s27) 같이 사라진다.
 import { expect, type Locator, type Page } from '@playwright/test'
 
 /** e2e-web/app/fake-backend.ts 의 WorldName — 앱 코드는 DOM 타입이라 node 쪽 spec 이 import 하지 않는다 */

@@ -18,7 +18,7 @@ describe('Tauri window.api adapter', () => {
         calls.push({ cmd, args })
         if (cmd === 'settings_set_language') return (args as { language: string }).language
         if (cmd === 'app_get_info')
-          return { version: '1.0.0', platform: 'darwin', electronVersion: 'tauri 2' }
+          return { version: '1.0.0', platform: 'darwin', runtimeVersion: 'tauri 2' }
         return null
       },
       { shouldMockEvents: true }

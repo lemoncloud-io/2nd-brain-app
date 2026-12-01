@@ -37,7 +37,7 @@ export const RefChips = ({ rels }: { rels: string[] }): React.JSX.Element | null
 }
 
 /**
- * 답 아래 실행 카드 — 채팅이 쓰는 것은 노트뿐이다(src/main/note/note-run.ts). 위키화·클리핑 같은 일은 여기서 건다.
+ * 답 아래 실행 카드 — 채팅이 쓰는 것은 노트뿐이다(노트 실행은 Rust 쪽 채팅 크레이트가 한다). 위키화·클리핑 같은 일은 여기서 건다.
  * 누르면 기존 경로를 그대로 부른다: 위키화는 requestIngest, 나머지는 그 탭으로 옮긴다.
  */
 export const ActionCards = ({ question }: { question: string }): React.JSX.Element | null => {

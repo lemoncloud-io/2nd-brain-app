@@ -1,5 +1,5 @@
 //! 위키화 대조표 — Electron 판(TS)의 raw 파일명 정규화·초안 프롬프트·초안 파싱 답(`tests/fixtures/ingest-parity.json`,
-//! `src/main/ingest/ingest-parity.test.ts` 가 `DOKI_PARITY_WRITE=1` 로 쓴다)을 Rust 판이 그대로 내는지 본다.
+//! Electron 판이 쓴 기대값 — 픽스처 동결: 재생성 원본(`src/main` 의 대조 테스트)은 지웠다)을 Rust 판이 그대로 내는지 본다.
 //! ui-hangul-ignore: 테스트 주석
 
 use std::collections::HashSet;

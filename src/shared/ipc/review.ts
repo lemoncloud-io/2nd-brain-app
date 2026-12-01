@@ -1,15 +1,5 @@
 import type { TeamReview } from './github'
 
-export const APP_CHANNELS_REVIEW = {
-  listReview: 'review:list',
-  finalizeReview: 'review:finalize',
-  undoMerge: 'review:undo-merge',
-  listReviewItems: 'review-items:list',
-  dismissReviewItem: 'review-items:dismiss',
-  listDismissedReviewItems: 'review-items:list-dismissed',
-  restoreReviewItem: 'review-items:restore'
-} as const
-
 export type ReviewItemSource = 'ai-lint' | 'verify'
 
 /** 승인 탭 검토 항목(슬라이스 12) — AI 점검 발견·확정 검증 결함 */

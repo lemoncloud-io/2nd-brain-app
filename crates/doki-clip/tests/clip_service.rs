@@ -1,5 +1,5 @@
 //! 자료 넣기 대조(AC-23) — 옛 판 `clip-service.ts` 와 같은 보관 경로·글을 내는지 TS 가 만든 기대값
-//! (`fixtures/clip-parity.json`, `src/main/clip/clip-parity.test.ts` 가 `DOKI_PARITY_WRITE=1` 로 다시 쓴다)과 견준다.
+//! (`fixtures/clip-parity.json` — 픽스처 동결: 재생성 원본(`src/main` 의 대조 테스트)은 지웠다)과 견준다.
 //! 문서 본문은 코퍼스 대조(corpus.rs)가 보고 여기서는 이름·frontmatter 만, 웹 페이지 본문은 글 유사도 0.95 이상.
 //! 그리고 바깥 주소가 안쪽 주소로 넘어가는 것·거대한 파일·거대한 페이지를 막는지.
 //! ui-hangul-ignore: 테스트 — 기대값의 글

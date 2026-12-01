@@ -1,6 +1,6 @@
 import { defineConfig } from '@playwright/test'
 
-// 웹 e2e(플랜 s24) — 렌더러를 브라우저에서 가짜 백엔드(e2e-web/app/fake-backend.ts) 위에 띄운다. Electron·Rust 없이 돈다.
+// 웹 e2e(플랜 s24) — 렌더러를 브라우저에서 가짜 백엔드(e2e-web/app/fake-backend.ts) 위에 띄운다. Rust 없이 돈다.
 // spec 이 0개면 Playwright 가 "No tests found" 로 실패한다(--pass-with-no-tests 를 쓰지 않는다).
 export default defineConfig({
   testDir: './e2e-web/specs',

@@ -1,24 +1,12 @@
 // 옮긴 메서드 대조(AC-52) — Tauri 어댑터가 옮긴 메서드(index.ts PORTED)와 AppApi 전체를 견준다.
 // 빠진 것은 Chromium 전용 3개뿐이어야 한다. 메서드를 옮기면 예외 목록에서 지운다 — 낡은 예외는 실패한다.
 //
-// AppApi 의 이름 목록은 런타임에 없다. `src/preload/index.ts` 의 `const api: AppApi = { … }` 를 읽는다:
-// 그 객체는 AppApi 로 타입이 매여 있어(빠지면 typecheck 실패) 키가 곧 AppApi 의 전부이고, 최상위 키는 한 줄에 하나(2칸 들여쓰기)다.
-// `interface AppApi` 는 도메인 파일 열두 개의 합이라 텍스트로 읽으면 깨지기 쉽다. preload 는 electron 을 import 하므로 실행하지 않고 읽기만 한다.
-import { readFileSync } from 'node:fs'
+// AppApi 의 이름 목록은 app-api-names.ts 가 들고 있다 — `Record<keyof AppApi, true>` 라 AppApi 와 typecheck 로 맞물린다.
 import { describe, expect, it } from 'vitest'
+import { APP_API_NAMES } from './app-api-names'
 import { PORTED } from './index'
 
-const preload = readFileSync(new URL('../../../../preload/index.ts', import.meta.url), 'utf8')
-
-/** `const api: AppApi = {` 에서 첫 닫는 `}` (줄 맨 앞)까지의 최상위 키 */
-const appApiNames = (): string[] => {
-  const start = preload.indexOf('const api: AppApi = {')
-  expect(start, 'preload 에 const api: AppApi 가 있다').toBeGreaterThan(-1)
-  const end = preload.indexOf('\n}\n', start)
-  const body = preload.slice(start, end)
-  // `foo: …`·`foo(…)` 와 단축 속성 `foo,` 모두
-  return [...body.matchAll(/^ {2}([A-Za-z]\w*)\s*(?:[:(]|,?$)/gm)].map((m) => m[1]!)
-}
+const appApiNames = (): string[] => Object.keys(APP_API_NAMES)
 
 /** Chromium 전용 — Tauri(웹뷰)에는 대응이 없다 */
 const CHROMIUM_ONLY = ['getProcessMetrics', 'startTrace', 'stopTrace']

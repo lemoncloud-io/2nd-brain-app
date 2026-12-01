@@ -79,7 +79,7 @@ fn collect_bundle(state: &AppState) -> io::Result<Vec<u8>> {
             "platform": state.info().platform,
             "arch": std::env::consts::ARCH,
             "os": std::env::consts::OS,
-            "shell": state.info().electron_version,
+            "shell": state.info().runtime_version,
         },
         // settings.json 이 있는데 못 읽었으면 그 사실을 남긴다 — 그것이 문제의 원인일 수 있다
         "settings": picked,

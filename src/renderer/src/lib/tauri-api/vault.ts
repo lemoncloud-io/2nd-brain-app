@@ -2,7 +2,7 @@
 // 만들기·첫 실행 보관함(이 컴퓨터만)·보관함으로 쓰기·문서 기록(s08).
 // Rust 는 오류를 code 로 주고, 화면 문구는 여기서 사전으로 만든다 — Electron 판 main 이 내던 문장과 같은 키다
 import type { AppApi, VaultStatus } from '../../../../shared/ipc-contract'
-import { APP_CHANNELS } from '../../../../shared/ipc-contract'
+import { APP_EVENTS } from './events'
 import {
   commands,
   type CommandError,
@@ -234,7 +234,7 @@ export const wikiApi = {
       return vaultErrorText(e)
     }
   },
-  onWikiChanged: (listener) => subscribe<string[]>(APP_CHANNELS.wikiChanged, listener),
+  onWikiChanged: (listener) => subscribe<string[]>(APP_EVENTS.wikiChanged, listener),
   docHistory: (rel) => orError(() => commands.wikiDocHistory(rel)),
   docAt: (rel, rev) => orError(async () => ({ text: await commands.wikiDocAt(rel, rev) }))
 } satisfies Pick<

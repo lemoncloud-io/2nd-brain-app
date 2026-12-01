@@ -1,16 +1,4 @@
 // 문제 해결 — 기록(로그)·진단 정보·개발자 모드. 기록 파일은 main 만 읽고 쓴다 — 렌더러는 오류를 보내기만 한다.
-export const APP_CHANNELS_DIAGNOSTICS = {
-  reportError: 'diagnostics:report-error',
-  openLogsFolder: 'diagnostics:open-logs-folder',
-  exportDiagnostics: 'diagnostics:export',
-  getDiagnosticsState: 'diagnostics:get-state',
-  setDeveloperMode: 'diagnostics:set-developer-mode',
-  openDevTools: 'diagnostics:open-devtools',
-  getProcessMetrics: 'diagnostics:get-process-metrics',
-  startTrace: 'diagnostics:start-trace',
-  stopTrace: 'diagnostics:stop-trace'
-} as const
-
 /** 렌더러에서 난 오류 한 건 — main 이 거르고 가린 뒤 main.log 에 `[renderer]` 로 남긴다 */
 export interface RendererReport {
   level: 'warn' | 'error'
@@ -29,7 +17,7 @@ export interface DiagnosticsState {
 /** 프로세스 하나의 CPU·메모리 — 메모리 큰 순으로 온다 */
 export interface ProcessMetricRow {
   pid: number
-  /** Electron 프로세스 종류(Browser·Tab·GPU·Utility…) — 개발자가 읽는 원문 */
+  /** 프로세스 종류(Browser·Tab·GPU·Utility…) — 개발자가 읽는 원문 */
   type: string
   name: string
   cpuPercent: number

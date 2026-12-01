@@ -2,8 +2,8 @@
 ; customUnInstall 은 설치 파일·앱 데이터 삭제보다 먼저 돈다(uninstaller.nsh:156 → :232) — 그래서 여기서
 ; %APPDATA%\2nd-brain-app\installed-cli 의 마커를 읽을 수 있다. 앱이 설치한 CLI 삭제가 이 매크로에 들어온다.
 ;
-; 경로의 정본은 build/uninstall-targets.json 의 win 이다 — 여기 적힌 리터럴을 src/main/cli/uninstall-targets.test.ts 가
-; 그 목록과 대조한다(07). NSIS 상수: $APPDATA=%APPDATA% · $LOCALAPPDATA=%LOCALAPPDATA% · $PROFILE=%USERPROFILE%.
+; 경로의 정본은 build/uninstall-targets.json 의 win 이다 — 여기 적힌 리터럴을 대조하던 테스트는 지웠다
+; (언인스톨 스모크는 Tauri 이행 뒤 다시 만든다). NSIS 상수: $APPDATA=%APPDATA% · $LOCALAPPDATA=%LOCALAPPDATA% · $PROFILE=%USERPROFILE%.
 ; 마커는 확정된 이름(<engine> · <engine>.config)만 본다. .pending 은 끊긴 설치의 기록이라 읽지 않는다.
 ; 업데이트(새 설치기가 옛 언인스톨러를 --updated 로 부른다)에서는 아무것도 건드리지 않는다 — 템플릿이 앱 데이터를
 ; 남기는 것과 같은 가드(${isUpdated}).

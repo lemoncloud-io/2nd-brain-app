@@ -8,7 +8,7 @@ import type {
   ChatImage,
   ChatSummary
 } from '../../../../shared/ipc-contract'
-import { APP_CHANNELS } from '../../../../shared/ipc-contract'
+import { APP_EVENTS } from './events'
 import {
   commands,
   type ChatAskContext_Deserialize,
@@ -160,7 +160,7 @@ export const chatApi = {
   renameChat: (conversationId, title) => commands.chatRename(conversationId, title),
   removeChat: (conversationId) => commands.chatRemove(conversationId),
   onChatEvent: (listener) =>
-    subscribe<ChatEventPayload>(APP_CHANNELS.chatEvent, (p) =>
+    subscribe<ChatEventPayload>(APP_EVENTS.chatEvent, (p) =>
       listener(p.conversationId, toChatEvent(p.event))
     )
 } satisfies Pick<

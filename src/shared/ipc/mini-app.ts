@@ -1,5 +1,4 @@
 // 보관함 미니앱 — 보관함에 담긴 빌드된 작은 앱(manifest + dist)을 따로 창에서 연다(Tauri 판 새 기능, 형식 = docs/mini-app-format.md).
-// 채널이 없다: Electron 판은 미니앱을 열지 못하고 preload 가 빈 목록을 준다.
 
 /** manifest 가 틀린 까닭 — Rust doki-miniapp ManifestProblem 과 같은 모양 */
 export type MiniAppProblem =

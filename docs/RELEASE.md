@@ -88,9 +88,9 @@ GitHub 설정에서 사람이 한다. 코드에는 없다.
 3. Windows 서명을 먼저 붙인다 — 서명 없는 설치 파일을 앱이 스스로 받아 실행하게 두지 않는다.
 4. 새 버전을 태그로 내고 draft 를 **공개**한다.
 
-## 언인스톨 — Electron 판 그대로
+## 언인스톨 — 아직 Electron 판 경로
 
-`build/uninstall-targets.json`·`build/uninstall-mac.command`·`build/installer.nsh`·`.github/workflows/installer.yml` 은 아직 Electron 판
+`build/uninstall-targets.json`·`build/uninstall-mac.command`·`build/installer.nsh` 는 아직 Electron 판
 경로(2nd-brain)를 본다. Tauri 판 경로(`io.lemoncloud.doki`)와 NSIS 훅(`bundle.windows.nsis.installerHooks`)으로 옮기는 일은
-Electron 을 지울 때(플랜 s27) 같이 한다. 그때까지 Tauri 설치본의 Windows 언인스톨러는 설치 폴더와, 사람이 "앱 데이터 지우기" 를
+Electron 을 지운 뒤(플랜 s27) 따로 할 일로 남았다 — 언인스톨 스모크(옛 `installer.yml`)는 지웠고 Tauri 이행 뒤 다시 만든다. 그때까지 Tauri 설치본의 Windows 언인스톨러는 설치 폴더와, 사람이 "앱 데이터 지우기" 를
 고르면 `%APPDATA%\io.lemoncloud.doki`·`%LOCALAPPDATA%\io.lemoncloud.doki` 만 지운다 — 앱이 깐 AI 프로그램은 남는다.

@@ -143,7 +143,7 @@ pub fn close_action(quitting: bool) -> CloseAction {
 #[tauri::command(async)]
 #[specta::specta]
 pub fn close_window(state: State<'_, AppState>) {
-    state.close_app_window(close_action(state.is_quitting()));
+    state.close_app_window(state.take_close_action());
 }
 
 #[cfg(test)]

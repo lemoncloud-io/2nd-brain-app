@@ -6,7 +6,7 @@ import type {
   EngineStatus,
   InstallResult
 } from '../../../../shared/ipc-contract'
-import { APP_CHANNELS } from '../../../../shared/ipc-contract'
+import { APP_EVENTS } from './events'
 import {
   commands,
   type CliInfo,
@@ -149,7 +149,7 @@ export const engineApi = {
       await commands.engineStartLogin()
     }),
   installEngine: async () => toInstallResult(await commands.engineInstall()),
-  onInstallEvent: (listener) => subscribe<string>(APP_CHANNELS.installEvent, listener),
+  onInstallEvent: (listener) => subscribe<string>(APP_EVENTS.installEvent, listener),
   logoutEngine: () => orThrow(async () => toEngineStatus(await commands.engineLogout())),
   getAccountUsage: (fresh) => commands.usageGetAccount(fresh === true)
 } satisfies Pick<

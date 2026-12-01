@@ -112,11 +112,12 @@ bigger and brighter; click one to open it beside the graph.
 
 ```sh
 pnpm install
-pnpm dev
+pnpm dev                # tauri dev (needs a Rust toolchain)
 pnpm lint
-pnpm test       # vitest
-pnpm test:e2e   # build, then Playwright
-pnpm build:mac  # mac arm64 dmg
+pnpm test               # vitest (renderer, shared)
+pnpm test:e2e           # web e2e: the renderer on a fake backend (Playwright, Chrome)
+cargo test --workspace  # Rust crates and src-tauri
+pnpm exec tauri build   # installers (release steps in docs/RELEASE.md)
 ```
 
 Contributions: [CONTRIBUTING.md](CONTRIBUTING.md). Security reports: [SECURITY.md](SECURITY.md). Architecture notes are in [CLAUDE.md](CLAUDE.md), product assumptions in [PRODUCT.md](PRODUCT.md), design rules in [DESIGN.md](DESIGN.md), and past decisions in [`docs/decisions/`](docs/decisions) (Korean).

@@ -1,5 +1,5 @@
 //! 스파이크 B — Rust 추출기가 기존 JS 변환과 같은 글을 내는가.
-//! 코퍼스 = test/fixtures/corpus/<이름>.<확장자> + <이름>.<확장자>.expected.txt (scripts/export-clip-corpus.test.ts 가 만든다).
+//! 코퍼스 = test/fixtures/corpus/<이름>.<확장자> + <이름>.<확장자>.expected.txt (픽스처 동결 — 만들던 scripts/export-clip-corpus.test.ts 는 Electron 판과 함께 지웠다).
 //! 판정 = 글의 유사도 — markdown 표기(표 구분 줄·`|`·줄머리 `#`·글머리 `-`/`*`/`1.`)를 덜고 공백을 한 칸으로 접고
 //! NFC 로 맞춘 뒤 글자 단위 정규화 레벤슈타인 유사도 >= 0.95(플랜 Checklist s02). 표기를 더는 까닭: 웹 페이지에서
 //! turndown 은 표를 칸마다 문단으로 풀고 htmd 는 GFM 표로 남긴다 — 같은 글이 표기만 다르다. 표기 자체는 형식별

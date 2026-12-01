@@ -1,4 +1,4 @@
-// 엔진 CLI 설치 명령의 정본 — 화면에 보여 주는 한 줄(install-guide.ts)과 앱이 직접 돌리는 설치(src/main/cli/install-cli.ts)가
+// 엔진 CLI 설치 명령의 정본 — 화면에 보여 주는 한 줄(install-guide.ts)과 앱이 직접 돌리는 설치(crates/doki-cli/src/install.rs)가
 // 같은 표를 읽는다. 렌더러가 보낸 문자열을 실행하지 않으려고 shared 에 둔다: main 은 엔진 종류로 이 표에서 고른다.
 // 명령은 2026-09-16 에 각 벤더 문서를 열어 그대로 옮겼다(출처는 install-guide.ts 머리말).
 import type { EngineKind } from './engine-settings'

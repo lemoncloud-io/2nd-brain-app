@@ -2,22 +2,6 @@
 // 렌더러는 자리(사각형)·주소·명령만 보낸다. 탭 id 는 렌더러 탭의 id 다(`store/tabs.ts`).
 import type { AddResult } from './clip-ingest'
 
-export const APP_CHANNELS_WEB = {
-  webEnsure: 'web:ensure',
-  webNavigate: 'web:navigate',
-  webSetBounds: 'web:set-bounds',
-  webClose: 'web:close',
-  webBack: 'web:back',
-  webForward: 'web:forward',
-  webReload: 'web:reload',
-  webStop: 'web:stop',
-  webClip: 'web:clip',
-  webCapture: 'web:capture',
-  webState: 'web:state',
-  webOpenRequest: 'web:open-request',
-  webShortcut: 'web:shortcut'
-} as const
-
 /** 렌더러 CSS px 기준 사각형 — main 이 창의 확대 배율을 곱한다 */
 export interface WebRect {
   x: number

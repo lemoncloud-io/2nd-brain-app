@@ -579,7 +579,7 @@ fn non_github_remotes_go_without_login_and_without_the_token() {
     assert!(spawn(&w, &dir, &args).is_ok());
 }
 
-// ---- 실패 분류 · 계약 표(src/main/git-contract.test.ts 와 같은 파일) ----
+// ---- 실패 분류 · 계약 표(Electron 판 git-contract.test.ts 가 같이 읽던 표 — 픽스처 동결) ----
 
 fn cases() -> Value {
     let text = fs::read_to_string(

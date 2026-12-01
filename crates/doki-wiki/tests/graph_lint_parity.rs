@@ -1,4 +1,5 @@
-//! TS 판이 쓴 대조표(`fixtures/graph-lint-parity.json`, `src/main/wiki/graph-lint-parity.test.ts` 가 만든다)와
+//! 픽스처 동결 — `fixtures/graph-lint-parity.json` 은 Electron 판(TS)이 쓴 기대값이고 재생성 원본은 지웠다. 고치지 않는다.
+//! 그 대조표와
 //! 같은 픽스처 볼트에서 그래프 입력·점·선·구조 점검·링크 없는 언급을 맞춘다(AC-15). 가중치는 1e-9 상대.
 //! ui-hangul-ignore: 개발자 주석
 

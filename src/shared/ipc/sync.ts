@@ -1,10 +1,3 @@
-export const APP_CHANNELS_SYNC = {
-  syncVault: 'vault:sync',
-  shareEdits: 'vault:share-edits',
-  getSyncState: 'vault:sync-state',
-  syncChanged: 'vault:sync-changed'
-} as const
-
 /**
  * 팀 변경 받기 상태 — 레일과 설정이 같이 읽는다.
  * `received` = 마지막으로 받은 팀 변경 수, `conflicts` = 고르기를 기다리는 파일,

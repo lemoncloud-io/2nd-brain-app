@@ -73,7 +73,7 @@ fn app_info_has_the_renderer_shape() {
         "{info}"
     );
     assert!(
-        info["electronVersion"]
+        info["runtimeVersion"]
             .as_str()
             .unwrap()
             .starts_with("tauri ")

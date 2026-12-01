@@ -1,7 +1,7 @@
 name: rust
 
 # Tauri 판(Cargo workspace: crates/* + src-tauri) 검사 — macOS·Windows 두 OS 에서 슬라이스마다 경로·인코딩 차이를 잡는다.
-# Electron 판 검사는 ci.yml 그대로. 둘 다 Electron 을 지우는 s27 까지 같이 돈다.
+# 렌더러(TS) 검사·웹 e2e 는 ci.yml 이 본다.
 on:
   pull_request:
     branches: [main]

@@ -9,7 +9,7 @@ declare global {
   }
 }
 
-/** Tauri webview 안인가 — Electron 판은 preload 가 window.api 를 이미 채운다 */
+/** Tauri webview 안인가 — 시험(jsdom)·일반 브라우저에는 없다 */
 export const isTauri = (): boolean =>
   typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window
 

@@ -216,7 +216,7 @@ export const installFakeBackend = (params: URLSearchParams): void => {
     appGetInfo: () => ({
       version: '0.0.0-web-e2e',
       platform: 'darwin',
-      electronVersion: 'web e2e'
+      runtimeVersion: 'web e2e'
     }),
     settingsGetLanguage: () => 'ko',
     settingsSetLanguage: (a) => {
@@ -244,6 +244,7 @@ export const installFakeBackend = (params: URLSearchParams): void => {
     revealInFinder: () => undefined,
     openInObsidian: () => ({ via: 'obsidian' as const }),
     closeWindow: () => undefined,
+    appSetEditorDirty: () => undefined,
     // 웹 탭 — 웹 e2e 에는 자식 webview 가 없다. 열면 아무것도 뜨지 않고, 담기·캡처는 못 한다고 답한다
     webEnsure: () => null,
     webNavigate: () => true,

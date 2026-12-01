@@ -7,6 +7,8 @@ import type { InvokeOptions } from "@tauri-apps/api/core";
 /** Commands */
 export const commands = {
 	appGetInfo: (options?: InvokeOptions) => __TAURI_INVOKE<AppInfo>("app_get_info", undefined, options),
+	/**  렌더러가 저장 안 한 글이 있는지 알린다 — 있으면 창 닫기·종료가 막히고 `app:close-blocked` 로 묻는다 */
+	appSetEditorDirty: (dirty: boolean, options?: InvokeOptions) => __TAURI_INVOKE<void>("app_set_editor_dirty", { dirty }, options),
 	settingsSetTheme: (theme: Theme, options?: InvokeOptions) => __TAURI_INVOKE<Theme>("settings_set_theme", { theme }, options),
 	settingsGetLanguage: (options?: InvokeOptions) => __TAURI_INVOKE<Language>("settings_get_language", undefined, options),
 	/**  저장한 뒤 모든 창에 알린다 — 저장이 실패하면 알리지 않는다(저장값과 화면 언어가 어긋나지 않게) */
@@ -341,8 +343,8 @@ export type AliasRefusal = "unreadable" | "not-map";
 export type AppInfo = {
 	version: string,
 	platform: Platform,
-	/**  `AppApi` 모양을 Electron 을 지울 때까지 유지한다 — Tauri 판은 셸 이름과 버전을 담는다 */
-	electronVersion: string,
+	/**  셸 이름과 버전(`tauri 2.x`) */
+	runtimeVersion: string,
 };
 
 export type AskOutcome = { status: "started"; conversationId: string } | { status: "failed"; reason: ChatFailure };

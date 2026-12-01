@@ -1,5 +1,5 @@
 // PR 리뷰 보기 — 팀 저장소의 열린 확인 요청(PR)과 한 요청의 바뀐 줄을 앱 GitHub 로그인으로 읽는다(Tauri 판 새 기능).
-// 채널이 없다: Electron 판 preload 는 "이 판에서는 못 본다" 로 답한다. 모양은 Rust doki-github review.rs 와 같다.
+// 모양은 Rust doki-github review.rs 와 같다.
 
 export interface PrSummary {
   number: number

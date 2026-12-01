@@ -1,5 +1,5 @@
 {
-  "_comment": "doki-git 과 src/main/git*.ts 가 함께 지키는 표 — 양쪽 테스트가 이 파일을 읽는다(차등 기준). ui-hangul-ignore: 픽스처",
+  "_comment": "doki-git 이 지키는 표(옛 Electron 판 src/main/git*.ts 와 함께 지키던 것) — 양쪽 테스트가 이 파일을 읽는다(차등 기준). ui-hangul-ignore: 픽스처",
   "classify": [
     ["fatal: Authentication failed for https://github.com/", "auth"],
     ["fatal: could not read Username for 'https://github.com': terminal prompts disabled", "auth"],

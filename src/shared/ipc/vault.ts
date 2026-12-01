@@ -1,30 +1,6 @@
 import type { VaultChangeMap } from '../vault-changes'
 import type { CreateTeamRepoResult, InviteResult } from './github'
 
-export const APP_CHANNELS_VAULT = {
-  getVaultStatus: 'vault:get-status',
-  createVault: 'vault:create',
-  openVault: 'vault:open',
-  openVaultInNewWindow: 'vault:open-in-new-window',
-  openVaultRecent: 'vault:open-recent',
-  adoptVault: 'vault:adopt',
-  adoptPreview: 'vault:adopt-preview',
-  importVault: 'vault:import',
-  readConflict: 'vault:read-conflict',
-  resolveConflict: 'vault:resolve-conflict',
-  getJourney: 'vault:get-journey',
-  getVaultChanges: 'vault:get-changes',
-  restoreVault: 'vault:restore',
-  getRemote: 'remote:get',
-  connectRemote: 'remote:connect',
-  pushRemote: 'remote:push',
-  disconnectRemote: 'remote:disconnect',
-  createTeamRepo: 'remote:create-team-repo',
-  inviteMember: 'remote:invite-member',
-  joinTeamVault: 'vault:join-team',
-  createStarterVault: 'vault:create-from-template'
-} as const
-
 export type VaultStatus = {
   vaultDir: string | null
   valid: boolean

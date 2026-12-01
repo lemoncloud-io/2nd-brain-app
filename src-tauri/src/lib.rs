@@ -56,6 +56,8 @@ pub mod events {
     pub const LINT_AI_EVENT: &str = "lint:ai-event";
     /// 앱 업데이트 상태 — `update::UpdateState`
     pub const UPDATE_CHANGED: &str = "app:update-changed";
+    /// 저장 안 한 글 때문에 창 닫기·종료가 막혔다 — `{ action: "close" | "quit" }`
+    pub const CLOSE_BLOCKED: &str = "app:close-blocked";
     /// 웹 탭 하나의 상태 — doki-web `WebState`
     pub const WEB_STATE: &str = "web:state";
     /// 웹 페이지가 새 창을 열려 했다 — 그 주소(문자열)
@@ -104,6 +106,7 @@ pub fn specta_builder<R: Runtime>() -> Builder<R> {
     Builder::<R>::new()
         .commands(collect_commands![
             commands::app::app_get_info,
+            commands::app::app_set_editor_dirty,
             commands::settings::settings_set_theme,
             commands::settings::settings_get_language,
             commands::settings::settings_set_language,
@@ -480,7 +483,7 @@ fn install_logger(state: &AppState) {
             state.info().version,
             std::env::consts::OS,
             std::env::consts::ARCH,
-            state.info().electron_version,
+            state.info().runtime_version,
             if cfg!(debug_assertions) {
                 "dev"
             } else {
@@ -709,11 +712,15 @@ pub fn app_builder() -> tauri::Builder<tauri::Wry> {
             let closing = window::app_window(app.handle()).ok_or("the app window was not built")?;
             let asked = app.handle().clone();
             main_window.on_window_event(move |event| {
-                if let tauri::WindowEvent::CloseRequested { api, .. } = event
-                    && asked.state::<AppState>().hides_on_close()
-                {
-                    api.prevent_close();
-                    window::hide(&closing);
+                if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                    match asked.state::<AppState>().close_verdict() {
+                        state::CloseVerdict::Allow => {}
+                        state::CloseVerdict::Hide => {
+                            api.prevent_close();
+                            window::hide(&closing);
+                        }
+                        state::CloseVerdict::Block => api.prevent_close(),
+                    }
                 }
             });
             watch_team(app.handle());
@@ -826,8 +833,14 @@ pub fn run() {
         .expect("failed to build the Doki app")
         .run(|app, event| {
             // 종료가 시작되면 그 뒤 창 닫기는 숨기지 않는다
-            if let tauri::RunEvent::ExitRequested { .. } = event {
-                app.state::<AppState>().quit_started();
+            if let tauri::RunEvent::ExitRequested { api, code, .. } = &event {
+                let state = app.state::<AppState>();
+                if state.quit_prevented(*code) {
+                    // 저장 안 한 글 — 렌더러가 묻고, 버리기를 고르면 close_window 가 종료를 잇는다
+                    api.prevent_exit();
+                } else if code.is_some() {
+                    state.quit_started();
+                }
             }
             // Dock 아이콘을 누르면 닫아 숨긴 창을 그대로 꺼낸다
             #[cfg(target_os = "macos")]

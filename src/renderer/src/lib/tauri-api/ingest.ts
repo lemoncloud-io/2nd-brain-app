@@ -1,7 +1,7 @@
 // 위키화 도메인 어댑터 — 시작·취소·마지막 실행 기록·진행 이벤트·진행 표시(플랜 s13).
 // Rust 는 실패를 종류로 주고, 화면 문장은 여기서 사전으로 만든다(Electron 판 main 이 내던 문장과 같은 키)
 import type { AppApi, IngestOutcome } from '../../../../shared/ipc-contract'
-import { APP_CHANNELS } from '../../../../shared/ipc-contract'
+import { APP_EVENTS } from './events'
 import {
   commands,
   type EditLock,
@@ -89,8 +89,8 @@ export const ingestApi = {
   getIngestQueue: async () =>
     (await commands.ingestQueue()).map((item) => ({ ...item, updatedAt: item.updatedAt ?? 0 })),
   onIngestEvent: (listener) =>
-    subscribe<RustEngineEvent>(APP_CHANNELS.ingestEvent, (e) => listener(toEngineEvent(e))),
-  onActivityChanged: (listener) => subscribe<boolean>(APP_CHANNELS.activityChanged, listener)
+    subscribe<RustEngineEvent>(APP_EVENTS.ingestEvent, (e) => listener(toEngineEvent(e))),
+  onActivityChanged: (listener) => subscribe<boolean>(APP_EVENTS.activityChanged, listener)
 } satisfies Pick<
   AppApi,
   'startIngest' | 'cancelIngest' | 'getIngestQueue' | 'onIngestEvent' | 'onActivityChanged'

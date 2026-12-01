@@ -1,7 +1,7 @@
 // AI 점검·같은 내용 합치기 어댑터(플랜 s20) — 점검 블록 풀기·합치기 계획·커밋은 Rust doki-lint 가 한다.
 // 실패는 종류로 오고, 화면 문장은 여기서 사전으로 만든다(Electron 판 main 이 내던 문장과 같은 키)
 import type { AppApi, SemanticLintResult } from '../../../../shared/ipc-contract'
-import { APP_CHANNELS } from '../../../../shared/ipc-contract'
+import { APP_EVENTS } from './events'
 import {
   commands,
   type EngineEvent as RustEngineEvent,
@@ -135,7 +135,7 @@ export const lintApi = {
   },
   lintAiCancel: () => commands.lintAiCancel(),
   onLintAiEvent: (listener) =>
-    subscribe<RustEngineEvent>(APP_CHANNELS.lintAiEvent, (e) => listener(toEngineEvent(e))),
+    subscribe<RustEngineEvent>(APP_EVENTS.lintAiEvent, (e) => listener(toEngineEvent(e))),
   mergePropose: async (relA, relB) => {
     try {
       const outcome = await commands.mergePropose(relA, relB)

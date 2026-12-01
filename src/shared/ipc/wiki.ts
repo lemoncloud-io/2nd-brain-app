@@ -1,32 +1,5 @@
 import type { VaultDocEntry } from './vault'
 
-export const APP_CHANNELS_WIKI = {
-  listWikiPages: 'wiki:list-pages',
-  listGraphPages: 'wiki:list-graph-pages',
-  listVaultDocs: 'vault:list-docs',
-  listVaultTree: 'vault:list-tree',
-  createVaultNote: 'vault:create-note',
-  createVaultFolder: 'vault:create-folder',
-  renameVaultEntry: 'vault:rename-entry',
-  moveVaultEntry: 'vault:move-entry',
-  trashVaultEntry: 'vault:trash-entry',
-  readBase: 'vault:read-base',
-  readWikiPage: 'wiki:read-page',
-  checkboxCounts: 'wiki:checkbox-counts',
-  writeWikiPage: 'wiki:write-page',
-  writeTextFile: 'vault:write-text',
-  docHistory: 'wiki:doc-history',
-  docAt: 'wiki:doc-at',
-  saveAttachment: 'wiki:save-attachment',
-  listTemplates: 'wiki:list-templates',
-  listTags: 'wiki:list-tags',
-  unlinkedMentions: 'wiki:unlinked-mentions',
-  listBookmarks: 'vault:list-bookmarks',
-  toggleBookmark: 'vault:toggle-bookmark',
-  getEditLock: 'wiki:get-edit-lock',
-  wikiChanged: 'wiki:changed'
-} as const
-
 /** 파일 트리 한 줄 — 평면 목록으로 오고 중첩은 화면이 만든다. `ext` 는 점 포함 소문자(`.md`), 폴더는 빈 문자열 */
 export type VaultTreeEntry = {
   rel: string

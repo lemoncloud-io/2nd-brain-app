@@ -1,15 +1,5 @@
 import type { EngineEvent } from './engine'
 
-export const APP_CHANNELS_CLIP_INGEST = {
-  clipFile: 'clip:file',
-  clipUrl: 'clip:url',
-  startIngest: 'ingest:start',
-  cancelIngest: 'ingest:cancel',
-  ingestEvent: 'ingest:event',
-  ingestQueue: 'ingest:queue',
-  activityChanged: 'activity:changed'
-} as const
-
 export type AddResult = { ok: true; path: string } | { ok: false; reason: string }
 
 /** 클리핑으로 받는 파일 — 거절 문구·드롭 안내·파일 고르기 필터가 전부 이 목록에서 나온다 */

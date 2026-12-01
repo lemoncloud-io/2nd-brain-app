@@ -2,30 +2,10 @@ import type { ThemeSetting } from '../theme'
 import type { Language } from '../language'
 import type { UiPrefs } from '../ui-prefs'
 
-export const APP_CHANNELS_APP = {
-  getAppInfo: 'app:get-info',
-  closeWindow: 'app:close-window',
-  closeCurrentTab: 'app:close-current-tab',
-  getUpdateState: 'app:update-state',
-  installUpdate: 'app:install-update',
-  checkUpdate: 'app:check-update',
-  updateChanged: 'app:update-changed',
-  setTheme: 'app:set-theme',
-  getLanguage: 'app:get-language',
-  setLanguage: 'app:set-language',
-  languageChanged: 'app:language-changed',
-  getUiPrefs: 'app:get-ui-prefs',
-  setUiPrefs: 'app:set-ui-prefs',
-  openExternal: 'shell:open-external',
-  revealInFinder: 'shell:reveal-in-finder',
-  openInBrowser: 'shell:open-in-browser',
-  openInObsidian: 'shell:open-in-obsidian'
-} as const
-
 export interface AppInfo {
   version: string
   platform: NodeJS.Platform
-  electronVersion: string
+  runtimeVersion: string
 }
 
 /**
@@ -49,6 +29,10 @@ export interface AppApiApp {
    * ⌘Q 가 그 편집에 막혔던 거면 대신 종료를 잇는다
    */
   closeWindow(): Promise<void>
+  /** 편집기에 저장 안 한 글이 있는지 main 에 알린다 — 있으면 창 닫기·종료가 막혀 onCloseBlocked 로 돌아온다 */
+  setEditorDirty(dirty: boolean): Promise<void>
+  /** 저장 안 한 글 때문에 창 닫기('close')나 종료('quit')가 막혔다 — 확인을 세운다 */
+  onCloseBlocked(listener: (action: 'close' | 'quit') => void): () => void
   /** main이 가로챈 ⌘W — 창 대신 켜진 탭을 닫는다(Alt+⌘W 명령과 같은 closeTab) */
   onCloseCurrentTab(listener: () => void): () => void
   getUpdateState(): Promise<UpdateState>

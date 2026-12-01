@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // 번들 git(dugite-native)을 받아 src-tauri/resources/git/<target>/ 에 푼다 — 리소스는 커밋하지 않는다(.gitignore).
-// 버전·체크섬은 Electron 판이 쓰는 dugite(node_modules/dugite/script/embedded-git.json)와 같은 릴리스로 고정한다.
+// 버전·체크섬은 dugite-native 릴리스(아래 RELEASE·TARGETS)로 고정한다 — 올리려면 릴리스 노트의 체크섬을 같이 옮긴다.
 // 사용: node scripts/fetch-git.mjs            # 이 PC 의 타깃만
 //       node scripts/fetch-git.mjs --all      # darwin-arm64 · win32-x64 둘 다(스파이크 실측·CI 크로스 확인용)
 // ui-hangul-ignore: 빌드 스크립트 주석
@@ -32,7 +32,7 @@ const TARGETS = {
 }
 
 // Git Credential Manager(.NET, 약 110MB)는 싣지 않는다 — 앱은 토큰을 env 헤더로 넘기고 credential.helper 를 비운다.
-// Electron 판 electron-builder.yml files 의 제외 목록과 같다(mac 은 libexec/git-core, Windows 는 mingw64 아래).
+// 지우는 자리: mac 은 libexec/git-core, Windows 는 mingw64 아래.
 const EXCLUDE = {
   'darwin-arm64': (root) => {
     const core = join(root, 'libexec', 'git-core')

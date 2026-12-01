@@ -2,17 +2,6 @@ import type { AccountUsage } from '../account-usage'
 import type { McpServer } from '../mcp-servers'
 import type { ChatDefaults } from '../chat-defaults'
 
-export const APP_CHANNELS_SETTINGS = {
-  getChatDefaults: 'chat:get-defaults',
-  setChatDefaults: 'chat:set-defaults',
-  getMcpServers: 'chat:get-mcp-servers',
-  setMcpServers: 'chat:set-mcp-servers',
-  probeMcpServer: 'chat:probe-mcp-server',
-  getAccountUsage: 'usage:get',
-  getOnboardingPurpose: 'settings:get-onboarding-purpose',
-  setOnboardingPurpose: 'settings:set-onboarding-purpose'
-} as const
-
 export interface AppApiSettings {
   /** 채팅 기본값 — 질문마다 따라가는 권한 모드. 정의는 shared/chat-defaults.ts */
   getChatDefaults(): Promise<ChatDefaults>

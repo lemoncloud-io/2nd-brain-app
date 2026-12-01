@@ -71,13 +71,24 @@ impl Platform {
     }
 }
 
+/// 창 닫기 요청의 처분
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CloseVerdict {
+    /// 그대로 닫는다
+    Allow,
+    /// 닫지 않고 숨긴다(macOS)
+    Hide,
+    /// 저장 안 한 글 때문에 막는다 — 렌더러가 묻는다
+    Block,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct AppInfo {
     pub version: String,
     pub platform: Platform,
-    /// `AppApi` 모양을 Electron 을 지울 때까지 유지한다 — Tauri 판은 셸 이름과 버전을 담는다
-    pub electron_version: String,
+    /// 셸 이름과 버전(`tauri 2.x`)
+    pub runtime_version: String,
 }
 
 impl AppInfo {
@@ -85,7 +96,7 @@ impl AppInfo {
         Self {
             version: version.to_string(),
             platform: Platform::current(),
-            electron_version: format!("tauri {}", tauri::VERSION),
+            runtime_version: format!("tauri {}", tauri::VERSION),
         }
     }
 }
@@ -292,6 +303,10 @@ pub struct AppState {
     badge: Arc<Mutex<Option<Badge>>>,
     /// 종료(⌘Q)가 시작됐다 — 그 뒤의 창 닫기는 숨기지 않는다
     quitting: Arc<AtomicBool>,
+    /// 편집기에 저장 안 한 글이 있다 — 렌더러가 바뀔 때마다 밀어 준다. 있으면 창 닫기·종료를 막고 묻는다
+    editor_dirty: AtomicBool,
+    /// 막아 둔 종료(⌘Q·Dock)가 있다 — 버리기를 고르면 `close_window` 가 그 종료를 잇는다
+    pending_quit: AtomicBool,
     /// 앱 업데이트 — 확인·받기·설치와 상태(꺼진 앱은 `Off`)
     update: crate::update::UpdateDesk,
     /// 미니앱 창 띄우기 — 앱은 새 창(이미 있으면 앞으로), 테스트는 기록
@@ -400,6 +415,8 @@ impl AppState {
             devtools: Box::new(|| Err("developer tools are not available".into())),
             badge,
             quitting: Arc::clone(&quitting),
+            editor_dirty: AtomicBool::new(false),
+            pending_quit: AtomicBool::new(false),
             update: crate::update::UpdateDesk::new(None, Arc::new(|_| {}), Arc::new(|_| {})),
             miniapp_opener: Box::new(|_| Err("no window".into())),
             mcp_probe_timeout: doki_engine::mcp_probe::DEFAULT_TIMEOUT,
@@ -614,6 +631,54 @@ impl AppState {
 
     pub fn update(&self) -> &crate::update::UpdateDesk {
         &self.update
+    }
+
+    /// 렌더러가 편집 표시를 바꿨다
+    pub fn set_editor_dirty(&self, dirty: bool) {
+        self.editor_dirty.store(dirty, Ordering::SeqCst);
+    }
+
+    /// 창 닫기 요청을 어떻게 다룰까 — 저장 안 한 글이 있고 숨기지 않는 곳이면 막고 `app:close-blocked` 를 낸다
+    pub fn close_verdict(&self) -> CloseVerdict {
+        if self.hides_on_close() {
+            CloseVerdict::Hide
+        } else if self.editor_dirty.load(Ordering::SeqCst) {
+            self.emit(
+                crate::events::CLOSE_BLOCKED,
+                serde_json::json!({ "action": "close" }),
+            );
+            CloseVerdict::Block
+        } else {
+            CloseVerdict::Allow
+        }
+    }
+
+    /// 종료 요청(⌘Q·메뉴·Dock)을 막을까 — `code` 가 있으면 프로그램이 부른 exit(업데이트 재시작 등)라 막지 않는다.
+    /// 저장 안 한 글이 있으면 막고 대기 표시를 세운 뒤 `app:close-blocked{quit}` 를 낸다. 아니면 종료가 시작된다
+    pub fn quit_prevented(&self, code: Option<i32>) -> bool {
+        if code.is_some() {
+            return false;
+        }
+        if self.editor_dirty.load(Ordering::SeqCst) {
+            self.pending_quit.store(true, Ordering::SeqCst);
+            self.emit(
+                crate::events::CLOSE_BLOCKED,
+                serde_json::json!({ "action": "quit" }),
+            );
+            return true;
+        }
+        self.quit_started();
+        false
+    }
+
+    /// 버리기를 고른 창 닫기 — 편집 표시를 풀고, 막아 둔 종료가 있으면 그 종료를 이을 행동을 돌려준다
+    pub fn take_close_action(&self) -> crate::commands::open::CloseAction {
+        self.editor_dirty.store(false, Ordering::SeqCst);
+        if self.pending_quit.swap(false, Ordering::SeqCst) {
+            crate::commands::open::CloseAction::Quit
+        } else {
+            crate::commands::open::close_action(self.is_quitting())
+        }
     }
 
     /// 앱이 끝나는 중인가 — ⌘Q·업데이트 설치가 시작된 뒤

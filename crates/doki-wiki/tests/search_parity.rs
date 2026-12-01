@@ -1,4 +1,5 @@
-//! TS 판이 쓴 대조표(`fixtures/search-parity.json`, `src/main/wiki/search-parity.test.ts` 가 만든다)와
+//! 픽스처 동결 — `fixtures/search-parity.json` 은 Electron 판(TS)이 쓴 기대값이고 재생성 원본(`src/main` 의 대조 테스트)은 지웠다. 고치지 않는다.
+//! 그 대조표와
 //! 같은 픽스처 볼트에서 Rust 판의 파싱·태그·검색 답을 맞춘다. 점수는 부동소수 끝자리(1e-9 상대)까지,
 //! 순서·스니펫·링크 줄 번호는 그대로 같아야 한다. ui-hangul-ignore: 개발자 주석
 

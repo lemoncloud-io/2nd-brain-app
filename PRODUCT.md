@@ -6,9 +6,9 @@
 
 desktop
 
-Electron desktop app. The renderer is a web UI (React + Tailwind), not a native design language.
+Tauri 2 + Rust desktop app. The renderer is a web UI (React + Tailwind), not a native design language.
 Ship targets: macOS arm64 and Windows x64 (2nd-brain `projects/2nd-brain-app/design.md` § 4.5).
-CI runs on macOS only; Windows gets an installer smoke test (`.github/workflows/installer.yml`).
+CI runs on macOS only; the Windows installer smoke test is removed until it is rebuilt for Tauri.
 
 ## Users
 
@@ -86,11 +86,11 @@ Success (design.md § 12, confirmed 2026-09-15; the daily-note criterion added 2
 
 - **Name:** Doki (2026-11-30, formerly 2nd-brain). Bundle ID `io.lemoncloud.doki`.
 - **Visual lineage:** colours come from the Doki landing page (night `#0C0D0C`, Paper `#F6EFE2`, Ink `#161716`, and the logo's Coral `#FF6B4A`, Saffron `#FFC43D`, Teal `#2BA5A0`); type, spacing and motion follow the dou-app desktop system (`DESIGN.md`). Saffron is the primary colour, reserved for three uses: the primary action, the highlighter, and body links.
-- **Logo:** three rounded squares (Coral, Saffron, Teal) overlapping on a diagonal, the same mark as the Doki landing page. The Tauri app icons are `src-tauri/icons/` (source `app-icon.svg`); the Electron build still ships the old `build/icon.{icns,ico,png}` until it is removed.
+- **Logo:** three rounded squares (Coral, Saffron, Teal) overlapping on a diagonal, the same mark as the Doki landing page. The Tauri app icons are `src-tauri/icons/` (source `app-icon.svg`).
 
 ## Evidence on Hand
 
-- **App icons:** `resources/icon.png` (dev preview). The packaged app icon files are `build/icon.{icns,ico,png}`.
+- **App icons:** `src-tauri/icons/` (`icon.icns`, `icon.ico`, PNGs; source `app-icon.svg`).
 - **Absent:** no user research results, testimonials, customer names, benchmarks, or pricing exist yet. Do not fabricate them.
 
 ## Product Principles

@@ -66,11 +66,11 @@
 
 **설치본으로** — [Releases](https://github.com/lemoncloud-io/2nd-brain-app/releases) 에서 mac(`.dmg`) 또는 Windows(`setup.exe`)를 받아 설치하세요. 첫 실행은 질문 하나("무엇을 정리하고 싶으세요?"), AI 연결, 보관함 만들기 순으로 안내합니다. GitHub 로그인은 나중에 해도 돼요. 자세한 설치·삭제는 [아래](#설치와-삭제).
 
-**소스에서** — Node 22, pnpm 10.
+**소스에서** — Node 22, pnpm 10, Rust 툴체인(`pnpm dev` 가 `tauri dev` 를 돌린다).
 
 ```sh
 pnpm install
-pnpm dev
+pnpm dev   # tauri dev
 ```
 
 기여는 [CONTRIBUTING.md](CONTRIBUTING.md), 취약점 제보는 [SECURITY.md](SECURITY.md). 사용자·제품 전제는 [PRODUCT.md](PRODUCT.md), 화면 설계는 [DESIGN.md](DESIGN.md), 설계 결정 기록은 [`docs/decisions/`](docs/decisions).
@@ -160,32 +160,33 @@ Apple Silicon mac(arm64)과 Windows x64 입니다. Intel mac·Linux 설치본은
 
 ## 설치와 삭제
 
-**mac** — dmg 를 열어 앱을 `Applications` 로 옮기세요. 지울 때는 dmg 안의 `Uninstall 2nd-brain.command` 를 터미널에서
-`bash` 로 실행하면 앱, 앱 데이터, 앱이 설치한 CLI 를 확인한 뒤 지웁니다.
+**mac** — dmg 를 열어 앱을 `Applications` 로 옮기세요. 지울 때는 앱을 휴지통으로 옮기면 됩니다.
 
 **Windows** — `setup.exe` 를 실행하세요. 관리자 권한은 필요 없습니다. 아직 코드 서명이 없어서 SmartScreen 경고가 뜨면
 "추가 정보 → 실행" 을 누르세요. 지울 때는 "프로그램 추가/제거" 를 쓰면 됩니다.
 
-Claude·Codex CLI 는 설치본에 들어 있지 않고 첫 화면의 "설치" 버튼으로 받습니다. 어떤 방법으로 지워도 보관함 폴더와
-직접 설치한 CLI 는 건드리지 않습니다. 지우는 대상 목록은 `build/uninstall-targets.json`, 자세한 절차는
-[`docs/INSTALL-TEST.md`](docs/INSTALL-TEST.md) 에 있습니다.
+Claude·Codex CLI 는 설치본에 들어 있지 않고 첫 화면의 "설치" 버튼으로 받습니다. 지워도 보관함 폴더와 직접 설치한 CLI 는
+건드리지 않습니다. 앱이 설치한 CLI 까지 지우는 언인스톨러는 Tauri 판으로 옮기는 중입니다 —
+[`docs/RELEASE.md`](docs/RELEASE.md) § 언인스톨, 옛 절차는 [`docs/INSTALL-TEST.md`](docs/INSTALL-TEST.md).
 
 ## 개발
 
 ```sh
 pnpm install
-pnpm dev        # 개발 창
+pnpm dev                # 개발 창 (tauri dev — Rust 툴체인 필요)
 pnpm lint
 pnpm typecheck
-pnpm test       # vitest
-pnpm test:e2e   # 빌드 후 Playwright
-pnpm build:mac  # mac arm64 dmg (Windows 설치본은 CI 가 만든다)
+pnpm test               # vitest (렌더러·shared)
+pnpm test:e2e           # 렌더러를 가짜 백엔드 위에 띄운 웹 e2e (Playwright, Chrome)
+cargo test --workspace  # Rust 크레이트·src-tauri
+pnpm exec tauri build   # 설치본 (릴리스 절차는 docs/RELEASE.md)
 ```
 
-- **CI** — main 으로 가는 PR 마다 macOS 에서 빌드·lint·vitest·e2e 를 돌립니다. 통과해야 머지됩니다.
-- **e2e** — 테스트마다 앱을 새로 띄웁니다. 앱을 띄우는 spec 은 `@playwright/test` 대신 `e2e/fixtures` 의 `test` 를
-  쓰세요. 테스트가 실패해도 앱과 임시 폴더를 정리해 줍니다.
-- **git·Python 없이 동작** — 앱은 git 을 `dugite` 로 번들하고, 병합 전 검증 스크립트는 TypeScript 로 옮겨
-  `src/main/verify/` 에 있습니다. 개발 PC 의 `python3` 는 원본 스크립트와 결과를 비교하는 테스트에서만 씁니다.
+- **CI** — main 으로 가는 PR 마다 `ci.yml`(macOS: lint·typecheck·vitest·웹 e2e)과 `rust.yml`(macOS·Windows: cargo test)을
+  돌립니다. 통과해야 머지됩니다.
+- **웹 e2e** — 앱 대신 렌더러를 브라우저에 띄우고 백엔드는 `e2e-web/app/fake-backend.ts` 가짜가 맡습니다. 화면 이동은
+  `e2e-web/specs/helpers.ts` 함수로만 합니다.
+- **git·Python 없이 동작** — 앱은 git 을 번들하고(`node scripts/fetch-git.mjs`), 병합 전 검증은 Rust
+  (`crates/doki-verify`)가 합니다. 개발 PC 의 `python3` 는 원본 `vault_verify.py` 와 결과를 비교하는 테스트에서만 씁니다.
 
 더 자세한 구조와 규칙은 [CLAUDE.md](CLAUDE.md) 와 [CONTRIBUTING.md](CONTRIBUTING.md) 를 보세요.
