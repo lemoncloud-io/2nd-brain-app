@@ -100,5 +100,6 @@ export const runClip = async (call: () => Promise<ClipOutcome>): Promise<AddResu
 
 export const clipApi = {
   clipFile: (path) => runClip(() => commands.clipFile(path)),
-  clipUrl: (url) => runClip(() => commands.clipUrl(url))
+  clipUrl: (url) => runClip(() => commands.clipUrl(url)),
+  pickFiles: () => commands.clipPickFiles()
 } satisfies Partial<AppApi>

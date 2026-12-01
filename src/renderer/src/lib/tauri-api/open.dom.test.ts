@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { clearMocks, mockIPC } from '@tauri-apps/api/mocks'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { clearMocks, mockIPC, mockWindows } from '@tauri-apps/api/mocks'
+import { emit } from '@tauri-apps/api/event'
 import { messages } from '../../../../shared/i18n'
 import { createTauriApi } from './index'
-import { rememberDrop } from './open'
+import { watchDrops } from './open'
+import { DROP_PATHS_EVENT, DROP_ZONE_ATTR, type DropPathsDetail } from '../drop-paths'
 
 const ko = messages('ko')
 type Reply = (args: Record<string, unknown>) => unknown
@@ -59,26 +61,72 @@ describe('Tauri 바깥 열기·창 어댑터', () => {
     }
     await expect(api.openInObsidian('../x')).resolves.toEqual({ error: ko.vaultMain.outsideVault })
   })
+})
 
-  it('파일 경로 — 최근에 놓인 같은 이름의 경로, 없으면 빈 글', () => {
-    const api = createTauriApi()
-    rememberDrop(['/old/보고.pdf', '/tmp/a/보고.pdf', 'C:\\Users\\me\\메모.md'])
-    expect(api.filePathForFile(new File(['x'], '보고.pdf'))).toBe('/tmp/a/보고.pdf')
-    expect(api.filePathForFile(new File(['x'], '메모.md'))).toBe('C:\\Users\\me\\메모.md')
-    expect(api.filePathForFile(new File(['x'], '없음.txt'))).toBe('')
-    // 쓴 경로는 지운다 — 같은 이름을 또 찾으면 그 앞에 놓인 것
-    expect(api.filePathForFile(new File(['x'], '보고.pdf'))).toBe('/old/보고.pdf')
-    expect(api.filePathForFile(new File(['x'], '보고.pdf'))).toBe('')
+describe('drop zone — 창에 놓인 경로를 놓인 자리의 칸으로', () => {
+  const got: { zone: string; paths: string[] }[] = []
+  let stop: () => void = () => undefined
+  const zone = (name: string): HTMLElement => {
+    const el = document.createElement('div')
+    el.setAttribute(DROP_ZONE_ATTR, '')
+    const inner = document.createElement('span')
+    el.append(inner)
+    el.addEventListener(DROP_PATHS_EVENT, (e) =>
+      got.push({ zone: name, paths: (e as CustomEvent<DropPathsDetail>).detail.paths })
+    )
+    document.body.append(el)
+    return inner
+  }
+  // 듣기 등록·이벤트 전달 모두 비동기다 — 매크로 태스크 하나를 넘긴다
+  const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0))
+
+  beforeEach(() => {
+    got.length = 0
+    mockWindows('main')
+    mockIPC(() => null, { shouldMockEvents: true })
+    Object.defineProperty(window, 'devicePixelRatio', { value: 2, configurable: true })
   })
 
-  it('파일 경로 — 놓은 지 오래된 경로는 고르기 창 파일에 쓰지 않는다', () => {
-    vi.useFakeTimers()
-    try {
-      rememberDrop(['/a/옛.pdf'])
-      vi.advanceTimersByTime(11_000)
-      expect(createTauriApi().filePathForFile(new File(['x'], '옛.pdf'))).toBe('')
-    } finally {
-      vi.useRealTimers()
-    }
+  afterEach(() => {
+    stop()
+    clearMocks()
+    document.body.innerHTML = ''
+  })
+
+  it('drop zone: 물리 px 를 화면 배율로 나눈 자리의 칸에 경로를 보낸다', async () => {
+    const clip = zone('clip')
+    const chat = zone('chat')
+    // 배율 2 — 물리 (200,100) 은 CSS (100,50)
+    document.elementFromPoint = (x: number, y: number): Element | null =>
+      x === 100 && y === 50 ? clip : x === 200 && y === 100 ? chat : null
+    stop = watchDrops()
+    await settle()
+    await emit('tauri://drag-drop', {
+      paths: ['/a/메모.md', '/b/r.pdf'],
+      position: { x: 200, y: 100 }
+    })
+    await settle()
+    expect(got).toEqual([{ zone: 'clip', paths: ['/a/메모.md', '/b/r.pdf'] }])
+  })
+
+  it('drop zone: 받는 칸이 없는 자리에 놓으면 어느 칸에도 보내지 않는다', async () => {
+    zone('clip')
+    document.elementFromPoint = (): Element | null => document.body
+    stop = watchDrops()
+    await settle()
+    await emit('tauri://drag-drop', { paths: ['/a/x.md'], position: { x: 10, y: 10 } })
+    await settle()
+    expect(got).toEqual([])
+  })
+
+  it('drop zone: 두 번 듣기를 걸어도 한 번 놓기는 한 번만 들어간다', async () => {
+    const clip = zone('clip')
+    document.elementFromPoint = (): Element | null => clip
+    stop = watchDrops()
+    watchDrops()
+    await settle()
+    await emit('tauri://drag-drop', { paths: ['/a/x.md'], position: { x: 0, y: 0 } })
+    await settle()
+    expect(got).toHaveLength(1)
   })
 })

@@ -180,6 +180,8 @@ export const commands = {
 	/**  대화를 지운다 — 도는 답을 끊고 그 대화의 세션을 끈다 */
 	chatRemove: (conversationId: string, options?: InvokeOptions) => __TAURI_INVOKE<boolean>("chat_remove", { conversationId }, options),
 	clipFile: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<ClipOutcome>("clip_file", { path }, options),
+	/**  넣을 파일을 고르기 창으로 고른다 — 취소면 빈 목록(실패 아님). 경로는 여기서만 나온다: 웹뷰 파일 객체에는 경로가 없다 */
+	clipPickFiles: (options?: InvokeOptions) => __TAURI_INVOKE<string[]>("clip_pick_files", undefined, options),
 	clipUrl: (url: string, options?: InvokeOptions) => __TAURI_INVOKE<ClipOutcome>("clip_url", { url }, options),
 	mcpConnect: (target: McpTarget, options?: InvokeOptions) => __TAURI_INVOKE<McpConnectOutcome>("mcp_connect", { target }, options),
 	/**  저장된 목록 — 못 쓰는 항목은 읽을 때도 버린다 */

@@ -36,6 +36,8 @@ fn web_state_emitter(emit: &Emit) -> doki_web::tabs::EmitState {
     })
 }
 type PickFolder = Box<dyn Fn() -> Option<PathBuf> + Send + Sync>;
+/// 넣을 파일 고르기 창(여러 개) — 앱은 OS 창, 테스트는 정해 둔 경로. 취소면 None
+type PickFiles = Box<dyn Fn() -> Option<Vec<PathBuf>> + Send + Sync>;
 /// 휴지통으로 보내기 — 앱은 OS 휴지통, 테스트는 임시 폴더로(OS 휴지통을 더럽히지 않게). 실패는 원문 문자열
 type TrashItem = Box<dyn Fn(&Path) -> Result<(), String> + Send + Sync>;
 type PickSave = Box<dyn Fn(&crate::diag::SaveText) -> Option<PathBuf> + Send + Sync>;
@@ -249,6 +251,7 @@ pub struct AppState {
     vault_git_lock: Arc<Mutex<()>>,
     /// 폴더 고르기 창 — 앱은 OS 창, 테스트는 정해 둔 폴더
     pick_folder: PickFolder,
+    pick_files: PickFiles,
     trash_item: TrashItem,
     /// 앱에 실린 보관함 뼈대(vault-kit) — 찾지 못했으면 None(만들기·보관함으로 쓰기가 "뼈대 없음" 으로 끝난다)
     skeleton: Option<PathBuf>,
@@ -384,6 +387,7 @@ impl AppState {
             vault: Mutex::new(None),
             vault_git_lock: Arc::new(Mutex::new(())),
             pick_folder: Box::new(|| None),
+            pick_files: Box::new(|| None),
             trash_item: Box::new(|path| trash::delete(path).map_err(|e| e.to_string())),
             skeleton: None,
             vault_parent: None,
@@ -1013,6 +1017,14 @@ impl AppState {
         self
     }
 
+    pub fn with_file_picker(
+        mut self,
+        pick: impl Fn() -> Option<Vec<PathBuf>> + Send + Sync + 'static,
+    ) -> Self {
+        self.pick_files = Box::new(pick);
+        self
+    }
+
     /// 휴지통 보내기를 갈아 끼운다 — 테스트 전용 주입구(앱은 OS 휴지통)
     pub fn with_trash(
         mut self,
@@ -1033,6 +1045,10 @@ impl AppState {
 
     pub fn pick_folder(&self) -> Option<PathBuf> {
         (self.pick_folder)()
+    }
+
+    pub fn pick_files(&self) -> Option<Vec<PathBuf>> {
+        (self.pick_files)()
     }
 
     pub fn vault_git_lock(&self) -> MutexGuard<'_, ()> {

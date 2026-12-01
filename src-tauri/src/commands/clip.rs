@@ -60,6 +60,18 @@ pub async fn clip_file(
     blocking(move || add_file(&vault, &PathBuf::from(path), ClipTime::now())).await
 }
 
+/// 넣을 파일을 고르기 창으로 고른다 — 취소면 빈 목록(실패 아님). 경로는 여기서만 나온다: 웹뷰 파일 객체에는 경로가 없다
+#[tauri::command(async)]
+#[specta::specta]
+pub fn clip_pick_files(state: State<'_, AppState>) -> Vec<String> {
+    state
+        .pick_files()
+        .unwrap_or_default()
+        .into_iter()
+        .map(|path| path.to_string_lossy().into_owned())
+        .collect()
+}
+
 #[tauri::command]
 #[specta::specta]
 pub async fn clip_url(

@@ -192,6 +192,7 @@ pub fn specta_builder<R: Runtime>() -> Builder<R> {
             commands::chat_extras::chat_save_answer,
             commands::chat::chat_remove,
             commands::clip::clip_file,
+            commands::clip::clip_pick_files,
             commands::clip::clip_url,
             commands::mcp::mcp_connect,
             commands::mcp::mcp_get_servers,
@@ -355,6 +356,18 @@ fn on_main<R: Runtime, T: Send + 'static>(
 fn pick_folder_on_main<R: Runtime>(app: &tauri::AppHandle<R>) -> Option<PathBuf> {
     on_main(app, "folder picker", || {
         rfd::FileDialog::new().pick_folder()
+    })
+    .flatten()
+}
+
+/// 넣을 파일 고르기 창 — 넣을 수 있는 종류만 보인다(거절 문구와 같은 목록)
+fn pick_files_on_main<R: Runtime>(app: &tauri::AppHandle<R>) -> Option<Vec<PathBuf>> {
+    on_main(app, "file picker", || {
+        let exts: Vec<&str> = doki_clip::service::CLIP_FILE_TYPES
+            .iter()
+            .map(|ext| ext.trim_start_matches('.'))
+            .collect();
+        rfd::FileDialog::new().add_filter("", &exts).pick_files()
     })
     .flatten()
 }
@@ -596,6 +609,7 @@ pub fn app_builder() -> tauri::Builder<tauri::Wry> {
             };
             let handle = app.handle().clone();
             let picker = app.handle().clone();
+            let file_picker = app.handle().clone();
             let (saver, asker, badge, tools) = (
                 app.handle().clone(),
                 app.handle().clone(),
@@ -617,6 +631,7 @@ pub fn app_builder() -> tauri::Builder<tauri::Wry> {
             )
             .with_git(git)
             .with_folder_picker(move || pick_folder_on_main(&picker))
+            .with_file_picker(move || pick_files_on_main(&file_picker))
             .with_save_picker(move |text| save_zip_on_main(&saver, text))
             .with_confirm(move |text| confirm_on_main(&asker, text))
             .with_devtools(move || open_devtools(&tools))

@@ -39,7 +39,6 @@ export const ChatThread = (): React.JSX.Element => {
     [fileKey]
   )
   const scrollRef = useRef<HTMLDivElement>(null)
-  const picker = useRef<HTMLInputElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const chatFocusAt = useWorkbench((s) => s.chatFocusAt)
   const showMeters = useWorkbench((s) => s.uiPrefs.showChatMeters)
@@ -116,21 +115,24 @@ export const ChatThread = (): React.JSX.Element => {
     if (el && el.offsetParent !== null) el.focus()
   }, [chatFocusAt])
 
-  // 자료를 넣으려고 대화를 떠나지 않게 한다 — 자료 탭의 clipFile 을 그대로 쓴다
-  const addFiles = async (files: File[]): Promise<void> => {
-    if (files.length === 0) return
-    setClipNote({ text: getT().chatView.thread.adding(files.length), ok: false })
+  // 자료를 넣으려고 대화를 떠나지 않게 한다 — 자료 탭의 clipFile 을 그대로 쓴다.
+  // 경로는 고르기 창이나 창에 놓기에서만 온다 — 웹뷰 파일 객체에는 경로가 없다
+  const addPaths = async (paths: string[]): Promise<void> => {
+    if (paths.length === 0) return
+    setClipNote({ text: getT().chatView.thread.adding(paths.length), ok: false })
     let ok = 0
     let failure: string | null = null
-    for (const file of files) {
-      const result = await window.api
-        .clipFile(window.api.filePathForFile(file))
-        .catch((error: unknown): AddResult => ({
-          ok: false,
-          reason: toUserError(error, getT().sources.clip.failed).text
-        }))
+    for (const path of paths) {
+      const result = await window.api.clipFile(path).catch((error: unknown): AddResult => ({
+        ok: false,
+        reason: toUserError(error, getT().sources.clip.failed).text
+      }))
       if (result.ok) ok += 1
-      else failure = toUserError(result.reason, getT().chatView.thread.fileFailed(file.name)).text
+      else
+        failure = toUserError(
+          result.reason,
+          getT().chatView.thread.fileFailed(path.split(/[\\/]/).at(-1) ?? path)
+        ).text
     }
     setClipNote(
       ok > 0
@@ -203,9 +205,16 @@ export const ChatThread = (): React.JSX.Element => {
         onRequestIngest={requestIngest}
         dragOver={dragOver}
         onDragOver={setDragOver}
-        onDropFiles={(files) => void addFiles(files)}
+        onDropPaths={(paths) => void addPaths(paths)}
+        onPickFiles={() =>
+          void window.api
+            .pickFiles()
+            .then(addPaths)
+            .catch((error: unknown) =>
+              setClipNote({ text: toUserError(error, getT().sources.clip.failed).text, ok: false })
+            )
+        }
         inputRef={inputRef}
-        pickerRef={picker}
         showMeters={showMeters}
         compactAsk={compactAsk}
         onCompactAsk={setCompactAsk}

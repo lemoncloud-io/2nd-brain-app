@@ -46,8 +46,17 @@ struct Harness {
 
 impl Harness {
     fn new(data: &Path, vault: Option<PathBuf>) -> Self {
+        Self::with_files(data, vault, || None)
+    }
+
+    fn with_files(
+        data: &Path,
+        vault: Option<PathBuf>,
+        pick: impl Fn() -> Option<Vec<PathBuf>> + Send + Sync + 'static,
+    ) -> Self {
         let state = AppState::new(SettingsStore::new(data), AppInfo::current("0"), |_, _| {})
-            .with_folder_picker(move || vault.clone());
+            .with_folder_picker(move || vault.clone())
+            .with_file_picker(pick);
         let app = mock_builder()
             .manage(state)
             .invoke_handler(specta_builder::<MockRuntime>().invoke_handler())
@@ -238,4 +247,20 @@ fn a_folder_without_the_skeleton_or_no_vault_has_no_inbox() {
         none.call("clip_file", json!({ "path": "/tmp/x.md" })),
         json!({ "status": "refused", "reason": { "kind": "no-vault" } })
     );
+}
+
+/// 고르기 창이 돌려준 경로를 모두 그대로 주고, 닫으면(취소) 오류가 아니라 빈 목록
+#[test]
+fn pick_files_returns_every_chosen_path_and_cancel_is_empty() {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    let (_tmp, data, vault) = dirs();
+    full_vault(&vault);
+    let (a, b) = (vault.join("../회의 메모.md"), vault.join("../report.docx"));
+    let chosen = vec![a.clone(), b.clone()];
+    let first = AtomicBool::new(true);
+    let h = Harness::with_files(&data, Some(vault), move || {
+        first.swap(false, Ordering::SeqCst).then(|| chosen.clone())
+    });
+    assert_eq!(h.call("clip_pick_files", json!({})), json!([a, b]));
+    assert_eq!(h.call("clip_pick_files", json!({})), json!([]));
 }

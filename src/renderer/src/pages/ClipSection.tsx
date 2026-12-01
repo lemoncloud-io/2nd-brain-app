@@ -1,15 +1,16 @@
 import { useCallback, useRef, useState } from 'react'
 import { CheckCircle2, FileDown, LoaderCircle, TriangleAlert } from 'lucide-react'
-import { CLIP_FILE_TYPES, type AddResult } from '../../../shared/ipc-contract'
+import type { AddResult } from '../../../shared/ipc-contract'
 import { Button } from '../components/ui/button'
 import { Input } from '../components/ui/input'
 import { cn } from '../lib/utils'
 import { toUserError } from '../lib/user-error'
 import { useWorkbench } from '../store/workbench'
 import { getT, useT } from '../lib/i18n'
+import { DROP_ZONE_ATTR, useDropPaths } from '../lib/drop-paths'
 
 // 절대 경로 대신 파일 이름만 — 저장 위치(Clippings/)는 사용자가 알 필요가 없다
-const clippingName = (path: string): string => path.split('/').at(-1) ?? path
+const clippingName = (path: string): string => path.split(/[\\/]/).at(-1) ?? path
 
 /** 파일 놓기 + URL 붙여넣기 */
 export const ClipInputs = (): React.JSX.Element => {
@@ -20,7 +21,7 @@ export const ClipInputs = (): React.JSX.Element => {
   const [results, setResults] = useState<{ name: string; result: AddResult }[]>([])
   const [dragOver, setDragOver] = useState(false)
   const [adding, setAdding] = useState(false)
-  const picker = useRef<HTMLInputElement>(null)
+  const zone = useRef<HTMLDivElement>(null)
   // 놓기·고르기가 겹치면 늦게 끝난 쪽이 먼저 결과를 지운다 — 렌더 전 두 번 놓기도 막는다
   const addingRef = useRef(false)
 
@@ -28,21 +29,20 @@ export const ClipInputs = (): React.JSX.Element => {
     setResults(next)
   }, [])
 
-  // 여러 파일을 한 번에 — 하나씩 넣고 파일마다 결과를 보인다(PDF 글자 뽑기가 몇 초 걸릴 수 있다)
-  const addFiles = async (files: File[]): Promise<void> => {
-    if (files.length === 0 || addingRef.current) return
+  // 여러 파일을 한 번에 — 하나씩 넣고 파일마다 결과를 보인다(PDF 글자 뽑기가 몇 초 걸릴 수 있다).
+  // 경로는 고르기 창이나 창에 놓기에서만 온다 — 웹뷰 파일 객체에는 경로가 없다
+  const addPaths = async (paths: string[]): Promise<void> => {
+    if (paths.length === 0 || addingRef.current) return
     addingRef.current = true
     setAdding(true)
     const next: { name: string; result: AddResult }[] = []
     try {
-      for (const file of files) {
-        const result = await window.api
-          .clipFile(window.api.filePathForFile(file))
-          .catch((error: unknown): AddResult => ({
-            ok: false,
-            reason: toUserError(error, getT().sources.clip.failed).text
-          }))
-        next.push({ name: file.name, result })
+      for (const path of paths) {
+        const result = await window.api.clipFile(path).catch((error: unknown): AddResult => ({
+          ok: false,
+          reason: toUserError(error, getT().sources.clip.failed).text
+        }))
+        next.push({ name: clippingName(path), result })
       }
     } finally {
       addingRef.current = false
@@ -51,10 +51,26 @@ export const ClipInputs = (): React.JSX.Element => {
     }
   }
 
+  // 놓인 파일은 Tauri 놓기 이벤트가 경로로 건넨다 — DOM 놓기는 강조만 끈다
   const onDrop = (e: React.DragEvent): void => {
     e.preventDefault()
     setDragOver(false)
-    void addFiles([...e.dataTransfer.files])
+  }
+  useDropPaths(zone, (paths) => void addPaths(paths))
+
+  const pick = (): void => {
+    if (addingRef.current) return
+    window.api
+      .pickFiles()
+      .then(addPaths)
+      .catch((error: unknown) =>
+        show([
+          {
+            name: t.sources.clip.pick,
+            result: { ok: false, reason: toUserError(error, getT().sources.clip.failed).text }
+          }
+        ])
+      )
   }
 
   // 주소 보내기 — 단추와 Enter(폼 제출)가 같은 길이다
@@ -80,14 +96,16 @@ export const ClipInputs = (): React.JSX.Element => {
   return (
     <>
       <div
+        ref={zone}
         data-testid="clip-drop"
+        {...{ [DROP_ZONE_ATTR]: '' }}
         role="button"
         tabIndex={0}
         aria-label={t.sources.clip.dropLabel}
         onKeyDown={(e) => {
           if (e.key !== 'Enter' && e.key !== ' ') return
           e.preventDefault()
-          picker.current?.click()
+          pick()
         }}
         onDragOver={(e) => {
           e.preventDefault()
@@ -120,23 +138,10 @@ export const ClipInputs = (): React.JSX.Element => {
           variant="outline"
           data-testid="clip-pick"
           disabled={adding}
-          onClick={() => picker.current?.click()}
+          onClick={pick}
         >
           {t.sources.clip.pick}
         </Button>
-        <input
-          ref={picker}
-          type="file"
-          multiple
-          hidden
-          accept={CLIP_FILE_TYPES.join(',')}
-          data-testid="clip-picker"
-          onChange={(e) => {
-            const files = [...(e.target.files ?? [])]
-            e.target.value = ''
-            void addFiles(files)
-          }}
-        />
       </div>
       <form
         data-testid="clip-url-form"

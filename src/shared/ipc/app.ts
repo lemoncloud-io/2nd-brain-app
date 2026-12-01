@@ -69,5 +69,4 @@ export interface AppApiApp {
   initialTheme(): ThemeSetting
   /** 부팅 인자에서 초기 언어 — 첫 페인트부터 고른 언어로 */
   initialLanguage(): Language
-  filePathForFile(file: File): string
 }

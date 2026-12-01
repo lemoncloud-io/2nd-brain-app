@@ -81,7 +81,7 @@ const notPorted = (name: string): unknown => {
 }
 
 export const createTauriApi = (): AppApi => {
-  // 끌어다 놓은 파일의 경로는 놓는 순간에만 온다 — filePathForFile 이 쓰도록 창이 뜰 때부터 듣는다
+  // 끌어다 놓은 파일의 경로는 Tauri 놓기 이벤트에만 있다 — 창이 뜰 때부터 듣고 놓인 자리의 칸(data-drop-zone)으로 보낸다
   if (isTauri()) watchDrops()
   return proxied()
 }

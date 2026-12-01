@@ -5,13 +5,14 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import type { AddResult } from '../../../shared/ipc-contract'
 import { ClipInputs } from './ClipSection'
+import { DROP_PATHS_EVENT } from '../lib/drop-paths'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 const api = {
   clipUrl: vi.fn<(url: string) => Promise<AddResult>>(),
   clipFile: vi.fn<(srcPath: string) => Promise<AddResult>>(),
-  filePathForFile: vi.fn<(file: File) => string>()
+  pickFiles: vi.fn<() => Promise<string[]>>()
 }
 ;(window as unknown as { api: typeof api }).api = api
 
@@ -80,15 +81,13 @@ describe('ClipInputs', () => {
     expect(zone.getAttribute('aria-label')).toContain('파일')
     // 단추를 품지 않는다 — 중첩 상호작용은 스크린리더 위반이다
     expect(zone.querySelector('button')).toBeNull()
-    // Enter가 파일 고르기를 연다
-    const picker = document.querySelector('[data-testid="clip-picker"]') as HTMLElement
-    const click = vi.spyOn(picker, 'click').mockImplementation(() => undefined)
+    // Enter가 파일 고르기 창을 연다
+    api.pickFiles.mockResolvedValue([])
     zone.focus()
     await act(async () => {
       zone.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
     })
-    expect(click).toHaveBeenCalled()
-    click.mockRestore()
+    expect(api.pickFiles).toHaveBeenCalledTimes(1)
   })
 
   it('결과는 지울 수 있고, 종류는 사람 말로 보인다', async () => {
@@ -115,7 +114,6 @@ describe('ClipInputs', () => {
   })
 
   it('넣는 동안 또 놓으면 두 번째는 무시된다 — 먼저 결과가 남는다', async () => {
-    api.filePathForFile.mockImplementation((file: File) => `/tmp/${file.name}`)
     let resolveA!: (value: AddResult) => void
     api.clipFile.mockImplementation(
       () =>
@@ -126,13 +124,10 @@ describe('ClipInputs', () => {
     await open()
     const zone = byTestId('clip-drop')!
     const drop = (name: string): void => {
-      const file = new File(['x'], name, { type: 'text/plain' })
-      const event = new Event('drop', { bubbles: true }) as Event & {
-        dataTransfer: { files: File[] }
-      }
-      event.dataTransfer = { files: [file] }
       act(() => {
-        zone.dispatchEvent(event)
+        zone.dispatchEvent(
+          new CustomEvent(DROP_PATHS_EVENT, { detail: { paths: [`/tmp/${name}`] } })
+        )
       })
     }
     drop('a.md')
@@ -148,5 +143,31 @@ describe('ClipInputs', () => {
     })
     expect(api.clipFile).toHaveBeenCalledTimes(1)
     expect(byTestId('clip-result')?.textContent).toContain('a.md')
+  })
+
+  const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0))
+
+  it('파일 고르기는 native picker 가 준 경로를 하나씩 넣는다 — 경로 없음 거절이 없다', async () => {
+    api.pickFiles.mockResolvedValue(['/Users/me/회의 메모.md', '/Users/me/report.pdf'])
+    api.clipFile.mockResolvedValue({ ok: true, path: 'Clippings/x.md' })
+    await open()
+    await act(async () => {
+      byTestId('clip-pick')?.click()
+      await settle()
+    })
+    expect(api.clipFile.mock.calls).toEqual([['/Users/me/회의 메모.md'], ['/Users/me/report.pdf']])
+    expect(document.querySelectorAll('[data-testid="clip-result"]')).toHaveLength(2)
+    expect(document.body.textContent).not.toContain('넣을 파일 경로가 없어요')
+  })
+
+  it('native picker 를 닫으면(빈 목록) 아무것도 넣지 않고 오류도 없다', async () => {
+    api.pickFiles.mockResolvedValue([])
+    await open()
+    await act(async () => {
+      byTestId('clip-pick')?.click()
+      await settle()
+    })
+    expect(api.clipFile).not.toHaveBeenCalled()
+    expect(byTestId('clip-result')).toBeNull()
   })
 })

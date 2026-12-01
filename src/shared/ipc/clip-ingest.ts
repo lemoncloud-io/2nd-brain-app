@@ -30,6 +30,8 @@ export type QueuedIngestItem = {
 export interface AppApiClipIngest {
   clipFile(srcPath: string): Promise<AddResult>
   clipUrl(url: string): Promise<AddResult>
+  /** 넣을 파일 고르기 창 — 고른 경로들(여러 개), 닫으면 빈 목록 */
+  pickFiles(): Promise<string[]>
   startIngest(opts?: { skipSync?: boolean }): Promise<IngestOutcome>
   cancelIngest(): Promise<void>
   /** 마지막 위키화 실행의 항목별 상태 — 진행 중 죽으면 pending/processing 이 남는다 */
