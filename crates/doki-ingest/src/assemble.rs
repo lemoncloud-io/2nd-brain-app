@@ -180,12 +180,14 @@ fn quote_title(title: &str) -> String {
     title.replace('"', "'")
 }
 
+/// 본문 목록 줄 — 따옴표 친 위키링크는 frontmatter 표기다(VAULT_RULES § Frontmatter links). 본문은 맨 `[[…]]`
 fn link_line(slug: &str, title: &str) -> String {
-    format!("- \"[[{slug}|{}]]\"", quote_title(title))
+    format!("- [[{slug}|{}]]", quote_title(title))
 }
 
 static PLACEHOLDER_RE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"_No (topics|compiled wiki articles) yet\._").expect("placeholder")
+    // 빈 글머리 `-` 한 줄 — 옛 판이 새 토픽 페이지에 남긴 자리
+    Regex::new(r"_No (topics|compiled wiki articles) yet\._|(?m:^-[ \t]*$)").expect("placeholder")
 });
 static HEADING2_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^##\s").expect("h2"));
 
@@ -203,9 +205,12 @@ fn append_link(text: &str, section: &str, line: &str, slug: &str) -> String {
         .find(|&i| HEADING2_RE.is_match(lines[i].trim()))
         .unwrap_or(lines.len());
     let section_text = lines[head + 1..end].join("\n");
-    // `[[herdr` 가 `[[herdr-x` 에 걸리지 않게 경계까지 본다
-    let present = Regex::new(&format!(r"\[\[{}(?:\]\]|[|#])", regex::escape(slug)))
-        .is_ok_and(|re| re.is_match(&section_text));
+    // `[[herdr` 가 `[[herdr-x` 에 걸리지 않게 경계까지 본다. doki 템플릿은 `[[wiki/topics/x|…]]` 로 적는다
+    let present = Regex::new(&format!(
+        r"\[\[(?:wiki/)?{}(?:\]\]|[|#])",
+        regex::escape(slug)
+    ))
+    .is_ok_and(|re| re.is_match(&section_text));
     if present {
         return text.to_string();
     }
@@ -214,7 +219,8 @@ fn append_link(text: &str, section: &str, line: &str, slug: &str) -> String {
             .replace(&section_text, regex::NoExpand(line))
             .into_owned()
     } else {
-        format!("{}\n{line}", trim_end_newlines(&section_text))
+        // 다음 절과의 빈 줄을 남긴다
+        format!("{}\n{line}\n", trim_end_newlines(&section_text))
     };
     let mut out: Vec<String> = lines[..=head].iter().map(|s| (*s).to_string()).collect();
     out.push(body);
@@ -236,8 +242,6 @@ fn ensure_topic_page(vault: &Path, slug: &str) -> Fallible<bool> {
         &format!("# {slug}"),
         "",
         "## Related Notes",
-        "",
-        "-",
     ]
     .join("\n");
     write_rel(vault, &rel, &format!("{text}\n"))?;
