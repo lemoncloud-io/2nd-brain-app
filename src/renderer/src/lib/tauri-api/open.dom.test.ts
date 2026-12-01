@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { clearMocks, mockIPC, mockWindows } from '@tauri-apps/api/mocks'
 import { emit } from '@tauri-apps/api/event'
 import { messages } from '../../../../shared/i18n'
@@ -79,11 +79,16 @@ describe('drop zone — 창에 놓인 경로를 놓인 자리의 칸으로', () 
   }
   // 듣기 등록·이벤트 전달 모두 비동기다 — 매크로 태스크 하나를 넘긴다
   const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0))
+  // 앱 webview 의 크기(물리 px) — 0 이면 페이지가 webview 꼭대기부터 시작한다
+  let webviewSize = { width: 0, height: 0 }
 
   beforeEach(() => {
     got.length = 0
+    webviewSize = { width: 0, height: 0 }
     mockWindows('main')
-    mockIPC(() => null, { shouldMockEvents: true })
+    mockIPC((cmd) => (cmd === 'plugin:webview|webview_size' ? webviewSize : null), {
+      shouldMockEvents: true
+    })
     Object.defineProperty(window, 'devicePixelRatio', { value: 2, configurable: true })
   })
 
@@ -106,8 +111,48 @@ describe('drop zone — 창에 놓인 경로를 놓인 자리의 칸으로', () 
       position: { x: 200, y: 100 }
     })
     await settle()
+    await settle()
     expect(got).toEqual([{ zone: 'clip', paths: ['/a/메모.md', '/b/r.pdf'] }])
   })
+
+  it('drop zone: macOS 는 점으로 주고 제목 표시줄만큼 아래로 민다 — 빼고, 배율로 나누지 않는다', async () => {
+    const clip = zone('clip')
+    const ua = vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Macintosh)')
+    // 실측(12-01): webview 는 제목 표시줄까지 덮어 820 점, 페이지는 그 아래 788 — 놓은 자리 y 가 32 크다
+    webviewSize = { width: window.innerWidth * 2, height: (window.innerHeight + 32) * 2 }
+    document.elementFromPoint = (x: number, y: number): Element | null =>
+      x === 100 && y === 50 ? clip : null
+    stop = watchDrops()
+    await settle()
+    await emit('tauri://drag-drop', { paths: ['/a/x.md'], position: { x: 100, y: 82 } })
+    await settle()
+    await settle()
+    ua.mockRestore()
+    expect(got).toEqual([{ zone: 'clip', paths: ['/a/x.md'] }])
+  })
+
+  it.each([1.25, 1.5])(
+    'drop zone: Windows 배율 %s 에서 물리 px 를 나눈 자리의 칸에 보낸다',
+    async (ratio) => {
+      const clip = zone('clip')
+      Object.defineProperty(window, 'devicePixelRatio', { value: ratio, configurable: true })
+      const ua = vi
+        .spyOn(navigator, 'userAgent', 'get')
+        .mockReturnValue('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Edg/131.0')
+      document.elementFromPoint = (x: number, y: number): Element | null =>
+        x === 200 && y === 100 ? clip : null
+      stop = watchDrops()
+      await settle()
+      await emit('tauri://drag-drop', {
+        paths: ['/a/x.md'],
+        position: { x: 200 * ratio, y: 100 * ratio }
+      })
+      await settle()
+      await settle()
+      ua.mockRestore()
+      expect(got).toEqual([{ zone: 'clip', paths: ['/a/x.md'] }])
+    }
+  )
 
   it('drop zone: 받는 칸이 없는 자리에 놓으면 어느 칸에도 보내지 않는다', async () => {
     zone('clip')
