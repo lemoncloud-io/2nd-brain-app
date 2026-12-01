@@ -8,9 +8,7 @@ import { toUserError } from '../lib/user-error'
 import { useWorkbench } from '../store/workbench'
 import { getT, useT } from '../lib/i18n'
 import { DROP_ZONE_ATTR, useDropPaths } from '../lib/drop-paths'
-
-// 절대 경로 대신 파일 이름만 — 저장 위치(Clippings/)는 사용자가 알 필요가 없다
-const clippingName = (path: string): string => path.split(/[\\/]/).at(-1) ?? path
+import { clipPath, fileName } from '../lib/clip-path'
 
 /** 파일 놓기 + URL 붙여넣기 */
 export const ClipInputs = (): React.JSX.Element => {
@@ -38,11 +36,7 @@ export const ClipInputs = (): React.JSX.Element => {
     const next: { name: string; result: AddResult }[] = []
     try {
       for (const path of paths) {
-        const result = await window.api.clipFile(path).catch((error: unknown): AddResult => ({
-          ok: false,
-          reason: toUserError(error, getT().sources.clip.failed).text
-        }))
-        next.push({ name: clippingName(path), result })
+        next.push({ name: fileName(path), result: await clipPath(path) })
       }
     } finally {
       addingRef.current = false
@@ -193,7 +187,7 @@ export const ClipInputs = (): React.JSX.Element => {
                   )}
                   <span className="min-w-0">
                     {result.ok
-                      ? t.sources.clip.added(clippingName(result.path))
+                      ? t.sources.clip.added(fileName(result.path))
                       : `${name} — ${toUserError(result.reason, t.sources.clip.failed).text}`}
                   </span>
                 </li>

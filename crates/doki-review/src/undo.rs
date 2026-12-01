@@ -20,6 +20,9 @@ fn plan(
     vault: &Path,
     branch: &str,
 ) -> Result<Result<(String, String), ReviewFailure>, GitError> {
+    if !is_work_branch(branch) {
+        return Ok(Err(ReviewFailure::NotDraft));
+    }
     let Some(default_branch) = default_branch_of(git, vault)? else {
         return Ok(Err(ReviewFailure::NoDefaultBranch));
     };
@@ -76,7 +79,7 @@ fn plan(
     Ok(Ok((default_branch, before)))
 }
 
-fn check(git: &Git, vault: &Path, branch: &str) -> Result<Result<(), ReviewFailure>, GitError> {
+fn undo_now(git: &Git, vault: &Path, branch: &str) -> Result<Result<(), ReviewFailure>, GitError> {
     let (default_branch, before) = match plan(git, vault, branch)? {
         Ok(found) => found,
         Err(reason) => return Ok(Err(reason)),
@@ -88,9 +91,6 @@ fn check(git: &Git, vault: &Path, branch: &str) -> Result<Result<(), ReviewFailu
 
 /// 지금 되돌릴 수 있나 — 아무것도 바꾸지 않는다. 팀 확인 요청을 닫기 전에 묻는다(닫은 뒤 거절되면 팀과 로컬이 어긋난다)
 pub fn can_undo_merge(git: &Git, vault: &Path, branch: &str) -> Result<(), ReviewFailure> {
-    if !is_work_branch(branch) {
-        return Err(ReviewFailure::NotDraft);
-    }
     match plan(git, vault, branch) {
         Ok(Ok(_)) => Ok(()),
         Ok(Err(reason)) => Err(reason),
@@ -100,12 +100,7 @@ pub fn can_undo_merge(git: &Git, vault: &Path, branch: &str) -> Result<(), Revie
 
 /// 방금 병합한 작업 브랜치를 승인 대기로 되돌린다
 pub fn undo_merge(git: &Git, vault: &Path, branch: &str) -> UndoOutcome {
-    if !is_work_branch(branch) {
-        return UndoOutcome::Failed {
-            reason: ReviewFailure::NotDraft,
-        };
-    }
-    match check(git, vault, branch) {
+    match undo_now(git, vault, branch) {
         Ok(Ok(())) => UndoOutcome::Undone {
             branch: branch.to_string(),
         },

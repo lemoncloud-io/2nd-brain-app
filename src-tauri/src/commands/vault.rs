@@ -6,9 +6,8 @@ use std::path::{Path, PathBuf};
 use doki_git::Git;
 use doki_github::user::fetch_github_user;
 use doki_github::{
-    CloneFailure, Generated, PushFailure, RepoFailure, RepoWhy, STARTER_NAME_TRIES, STARTER_REPO,
-    VAULT_TEMPLATE, clone_vault_into, create_team_repo, generate_from_template, is_full_name,
-    starter_repo_name,
+    CloneFailure, Generated, PushFailure, RepoFailure, RepoWhy, STARTER_NAME_TRIES, VAULT_TEMPLATE,
+    clone_vault_into, create_team_repo, generate_from_template, is_full_name, starter_repo_name,
 };
 use doki_vault::{
     AdoptPreview, Adopted, DocHistory, DocKind, DocText, EditLock, SetupFailure, TreeEntry,
@@ -664,14 +663,7 @@ fn publish_skeleton(
             _ => (Some(repo), None),
         };
     }
-    let failure = RepoFailure {
-        why: RepoWhy::StarterTaken {
-            name: STARTER_REPO.into(),
-            tries: STARTER_NAME_TRIES,
-        },
-        detail: None,
-        link: None,
-    };
+    let failure = RepoFailure::starter_taken();
     (None, Some(StarterPublishError::Repo { failure }))
 }
 

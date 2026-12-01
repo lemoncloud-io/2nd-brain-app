@@ -112,6 +112,14 @@ impl RepoFailure {
         }
     }
 
+    /// `doki`·`doki-2`… 이름이 다 차 있다 — 템플릿 길과 뼈대 길이 같은 실패를 낸다
+    pub fn starter_taken() -> Self {
+        Self::plain(RepoWhy::StarterTaken {
+            name: STARTER_REPO.into(),
+            tries: STARTER_NAME_TRIES,
+        })
+    }
+
     fn said(why: RepoWhy, body: &Value) -> Self {
         Self {
             why,
@@ -228,10 +236,7 @@ pub fn generate_from_template(
             }
         }
     }
-    Err(RepoFailure::plain(RepoWhy::StarterTaken {
-        name: STARTER_REPO.into(),
-        tries: STARTER_NAME_TRIES,
-    }))
+    Err(RepoFailure::starter_taken())
 }
 
 /// 내가 속한 조직 — 팀 저장소를 어디에 만들지 고르는 목록. 조직을 읽을 권한(read:org)이 없는 예전 로그인이면

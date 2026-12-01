@@ -9,6 +9,7 @@ import { useComposerAssist } from './composer-assist'
 import { ChatMessageList } from './chat-message-list'
 import { ChatComposer } from './chat-composer'
 import { getT } from '../../lib/i18n'
+import { clipPath, fileName } from '../../lib/clip-path'
 
 const nearBottom = (el: HTMLElement): boolean =>
   el.scrollHeight - el.scrollTop - el.clientHeight < 48
@@ -123,16 +124,10 @@ export const ChatThread = (): React.JSX.Element => {
     let ok = 0
     let failure: string | null = null
     for (const path of paths) {
-      const result = await window.api.clipFile(path).catch((error: unknown): AddResult => ({
-        ok: false,
-        reason: toUserError(error, getT().sources.clip.failed).text
-      }))
+      const result = await clipPath(path)
       if (result.ok) ok += 1
       else
-        failure = toUserError(
-          result.reason,
-          getT().chatView.thread.fileFailed(path.split(/[\\/]/).at(-1) ?? path)
-        ).text
+        failure = toUserError(result.reason, getT().chatView.thread.fileFailed(fileName(path))).text
     }
     setClipNote(
       ok > 0
