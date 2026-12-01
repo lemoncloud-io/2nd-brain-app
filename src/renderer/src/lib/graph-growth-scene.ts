@@ -45,6 +45,7 @@ import {
   Vector3
 } from 'three'
 import type { GrowthLook } from './graph-3d-look'
+import { LOGO_SHEET, LOGO_SHEETS } from './logo'
 
 export type GrowthFrame = {
   /** 연출 시각(초) */
@@ -95,27 +96,25 @@ const haloTexture = (color: string): CanvasTexture | null => {
 }
 
 /**
- * 로고 한 조각 — BrandMark 사분원을 그대로 옮겼다. 바깥은 둥근 모서리 사각(모서리 r=0.28R),
- * 안은 오목한 호(중심이 조각 바깥 모서리, 반지름=조각 크기 — 가운데를 향해 불룩해 네 조각이
- * 모이면 작은 반짝임 빈자리를 이룬다). 조각 사이 십자 틈은 반지름의 5%씩. 1사분면 한 조각만
- * 만들고 돌려 쓴다 — 우하단(270° 돌린 것) 하나만 Spark 색이다
+ * 로고 한 장 — 둥근 모서리 사각 판(lib/logo.ts 의 비율 그대로: 한 변 120 에 모서리 30). 세 장이 지오메트리
+ * 하나를 같이 쓰고, 대각선으로 비켜 놓고 앞뒤로 살짝 띄운다(뒤 장이 Coral, 맨 앞이 Teal — 랜딩 SVG 의 그리는 순서)
  */
-const quadrantGeometry = (radius: number): ExtrudeGeometry => {
-  const gap = radius * 0.05
-  const corner = radius * 0.28
-  const inner = radius - gap
+const sheetGeometry = (side: number): ExtrudeGeometry => {
+  const half = side / 2
+  const r = side * (LOGO_SHEET.corner / LOGO_SHEET.size)
   const shape = new Shape()
-  shape.moveTo(gap, radius)
-  shape.lineTo(radius - corner, radius)
-  shape.absarc(radius - corner, radius - corner, corner, Math.PI / 2, 0, true)
-  shape.lineTo(radius, gap)
-  // 호 시작점이 현재점과 같아야 한다 — 다르면 three 가 그 사이에 현 직선을 끼워 윤곽이 겹치고,
-  // 겹친 현–호 사이는 뚜껑 삼각측량에서 빠져 빈 렌즈가 된다. 끝점 D=(R,g) 는 270° 다
-  shape.absarc(radius, radius, inner, Math.PI * 1.5, Math.PI, true)
-  shape.closePath()
-  const depth = radius * 0.32
-  // 모서리 둥글림(bevel)은 뺀다 — 로고 원본도 평면이라 납작한 동전으로 충분하다
-  const geometry = new ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 28 })
+  shape.moveTo(-half + r, -half)
+  shape.lineTo(half - r, -half)
+  shape.absarc(half - r, -half + r, r, -Math.PI / 2, 0, false)
+  shape.lineTo(half, half - r)
+  shape.absarc(half - r, half - r, r, 0, Math.PI / 2, false)
+  shape.lineTo(-half + r, half)
+  shape.absarc(-half + r, half - r, r, Math.PI / 2, Math.PI, false)
+  shape.lineTo(-half, -half + r)
+  shape.absarc(-half + r, -half + r, r, Math.PI, Math.PI * 1.5, false)
+  const depth = side * 0.06
+  // 모서리 둥글림(bevel)은 뺀다 — 로고 원본도 평면이라 얇은 판으로 충분하다
+  const geometry = new ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 16 })
   geometry.translate(0, 0, -depth / 2)
   return geometry
 }
@@ -160,28 +159,29 @@ export const makeGrowthStage = (look: GrowthLook, radius: number): GrowthStage =
     return { ring, bead, material, beadMaterial, radius: ringRadius }
   })
 
-  const markGeometry = quadrantGeometry(radius * 0.07)
-  const markMaterial = new MeshBasicMaterial({
-    color: look.mark,
-    transparent: true,
-    fog: false,
-    toneMapped: false
-  })
-  const sparkMaterial = new MeshBasicMaterial({
-    color: look.markSpark,
-    transparent: true,
-    fog: false,
-    toneMapped: false
-  })
-  // 한 조각 지오메트리를 돌려 넷 — 270° 돌린 우하단 하나만 Spark 색(BrandMark 규칙)
+  // 로고 전체 폭 0.14R
+  const side = (radius * 0.14 * LOGO_SHEET.size) / LOGO_SHEET.span
+  const step = (side * LOGO_SHEET.step) / LOGO_SHEET.size
+  const sheetShape = sheetGeometry(side)
+  const sheetMaterials = LOGO_SHEETS.map(
+    (sheet) =>
+      new MeshBasicMaterial({
+        color: sheet.color,
+        transparent: true,
+        opacity: sheet.opacity,
+        fog: false,
+        toneMapped: false
+      })
+  )
   const medallion = new Group()
-  ;[0, Math.PI / 2, Math.PI, -Math.PI / 2].forEach((turn, i) => {
-    const piece = new Mesh(markGeometry, i === 3 ? sparkMaterial : markMaterial)
-    piece.rotation.z = turn
+  sheetMaterials.forEach((material, i) => {
+    const piece = new Mesh(sheetShape, material)
+    // 화면 y 는 위가 + — SVG 의 왼쪽 위(Coral)에서 오른쪽 아래(Teal)로
+    piece.position.set((i - 1) * step, (1 - i) * step, (i - 1) * side * 0.08)
     medallion.add(piece)
   })
   group.add(medallion)
-  owned.push(markGeometry, markMaterial, sparkMaterial)
+  owned.push(sheetShape, ...sheetMaterials)
 
   const texture = haloTexture(look.halo)
   const haloMaterial = texture
@@ -210,8 +210,9 @@ export const makeGrowthStage = (look: GrowthLook, radius: number): GrowthStage =
       const normal = new Vector3()
       // 로고는 살짝 기울인 채 천천히 자전한다 — 한 바퀴에 30초, 옆모습은 스쳐 간다
       medallion.rotation.set(0.3, spin * 0.2, 0)
-      markMaterial.opacity = fade
-      sparkMaterial.opacity = fade
+      sheetMaterials.forEach((material, i) => {
+        material.opacity = LOGO_SHEETS[i]!.opacity * fade
+      })
       if (haloMaterial)
         haloMaterial.opacity = look.haloAlpha * fade * (motion ? 1 + Math.sin(t * 0.7) * 0.12 : 1)
       const open = Math.min(1, Math.max(0, reveal))

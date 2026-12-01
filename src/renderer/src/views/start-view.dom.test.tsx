@@ -88,7 +88,7 @@ const mountStart = (journey: Journey | null): HTMLElement => {
 const headingLevels = (container: HTMLElement): string[] =>
   [...container.querySelectorAll('h1, h2, h3, h4')].map((el) => el.tagName)
 
-/** 완료 배너 + 처음 3걸음 안에서 채움 단추가 몇 개인가 — 화면의 Spark 는 하나다 */
+/** 완료 배너 + 처음 3걸음 안에서 채움 단추가 몇 개인가 — 화면의 Saffron 채움은 하나다 */
 const filledCount = (container: HTMLElement): number =>
   [
     ...container.querySelectorAll(

@@ -85,8 +85,8 @@ Success (design.md § 12, confirmed 2026-09-15; the daily-note criterion added 2
 ## Brand Commitments
 
 - **Name:** Doki (2026-11-30, formerly 2nd-brain). Bundle ID `io.lemoncloud.doki`.
-- **Visual lineage:** colours come from the 2nd-brain logo (Ink `#20242C`, Paper `#F6EFE2`, Spark `#FF8A3D`); type, spacing and motion follow the dou-app desktop system (`DESIGN.md`). Spark is reserved for three uses: the primary action, the highlighter, and body links.
-- **Logo:** four quarter discs whose empty centre forms a sparkle; one piece in Spark. The app icon files are `build/icon.{icns,ico,png}`.
+- **Visual lineage:** colours come from the Doki landing page (night `#0C0D0C`, Paper `#F6EFE2`, Ink `#161716`, and the logo's Coral `#FF6B4A`, Saffron `#FFC43D`, Teal `#2BA5A0`); type, spacing and motion follow the dou-app desktop system (`DESIGN.md`). Saffron is the primary colour, reserved for three uses: the primary action, the highlighter, and body links.
+- **Logo:** three rounded squares (Coral, Saffron, Teal) overlapping on a diagonal, the same mark as the Doki landing page. The Tauri app icons are `src-tauri/icons/` (source `app-icon.svg`); the Electron build still ships the old `build/icon.{icns,ico,png}` until it is removed.
 
 ## Evidence on Hand
 

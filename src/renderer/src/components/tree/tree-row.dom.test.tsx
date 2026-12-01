@@ -8,7 +8,7 @@ import { ProgressRing } from './tree-row'
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 describe('ProgressRing', () => {
-  it('다 끝나면 고리가 primary-ink다 — 밝은 면 Spark(2.33:1) 밖이다', () => {
+  it('다 끝나면 고리가 primary-ink다 — 밝은 면 Saffron(1.39:1) 밖이다', () => {
     const container = document.createElement('div')
     document.body.appendChild(container)
     const root = createRoot(container)
