@@ -16,13 +16,12 @@ export type VaultFileKind =
   | 'json'
   | 'html'
   | 'code'
-  | 'base'
   | 'canvas'
   | 'office'
   | 'other'
 
 /**
- * `mime` 이 없는 종류는 `vault://` 로 서브하지 않는다 — 읽는 길이 따로 있다(.base 는 IPC).
+ * `mime` 이 없는 종류는 `vault://` 로 서브하지 않는다 — 읽는 길이 따로 있다.
  */
 type VaultFileType = { kind: VaultFileKind; mime?: string }
 
@@ -57,7 +56,6 @@ const TYPES: Record<string, VaultFileType> = {
   '.json': { kind: 'json', mime: 'text/plain; charset=utf-8' },
   '.htm': { kind: 'html', mime: 'text/plain; charset=utf-8' },
   '.html': { kind: 'html', mime: 'text/plain; charset=utf-8' },
-  '.base': { kind: 'base' },
   '.canvas': { kind: 'canvas' },
   // 워드·파워포인트는 원본 바이트를 내주지 않는다 — main 이 `vault://…?preview` 로 그림까지 담은 HTML 로 바꿔 내준다
   '.docx': { kind: 'office' },

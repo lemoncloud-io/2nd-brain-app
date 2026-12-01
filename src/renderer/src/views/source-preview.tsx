@@ -24,7 +24,6 @@ import { sha256Hex } from '../lib/sha256'
 import { HtmlPreview } from './sources-html'
 import { OfficePreview } from './sources-office'
 import { ImagePreview } from './sources-image'
-import { BasePreview } from './sources-base'
 import { TablePreview } from './sources-table'
 import { MarkdownPreview } from './sources-markdown'
 import { useT } from '../lib/i18n'
@@ -319,7 +318,6 @@ const SourceBody = ({ rel }: { rel: string }): React.JSX.Element => {
   if (kind === 'json') return <CodePreview key={rel} rel={rel} lang="json" />
   if (kind === 'html') return <HtmlPreview key={rel} rel={rel} />
   if (kind === 'office') return <OfficePreview key={rel} rel={rel} />
-  if (kind === 'base') return <BasePreview key={rel} rel={rel} />
   return (
     <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center">
       <p className="text-callout">{t.sourceView.unsupported}</p>

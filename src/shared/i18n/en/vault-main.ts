@@ -68,8 +68,6 @@ export const vaultMain: typeof ko = {
   noMoveIntoSelf: "A folder can't be moved into itself",
   emptyFile: 'The file is empty',
   attachTooBig: "Files bigger than 20MB can't be attached",
-  baseInvalid: "This file can't be opened",
-  baseMissing: "Couldn't find this file",
   noFolder: "The folder doesn't exist",
   alreadyVault: "It's already a library. Just open it",
   adoptFailed:

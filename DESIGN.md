@@ -283,22 +283,6 @@ sandbox 가 스크립트·폼·이동·같은 출처를 막고, 바깥 그림·�
 워드는 mammoth, 파워포인트는 자료 넣기와 같은 슬라이드 걷기에 `ppt/media/` 그림만 data: 로, 그림 하나 5MB·합계 20MB).
 렌더러는 그것을 fetch 로 받아(상태로 실패 문구를 고른다 — 413 크다·422 못 읽음) `sandbox=""` iframe 의 `srcdoc` 으로 그린다(`views/sources-office.tsx`).
 
-`.base`(Obsidian Bases)는 `vault://` 를 타지 않는다 — main 이 읽고 계산해 표로 돌려준다(`vault:read-base` → `vault/base-service.ts`).
-식 계산은 순수 함수 두 개다: `shared/bases/expr.ts`(한 줄 식)와 `shared/bases/evaluate.ts`(filters 트리·뷰·칸).
-아는 문법만 계산한다 — 리터럴(정규식 포함)·frontmatter 속성(`이름`·`note.이름`)·
-`file.name|basename|path|folder|ext|tags|mtime|size`·`== != < > <= >=`·`! && ||`·괄호·
-`file.inFolder()`·`file.hasTag()`·`file.hasProperty()`·`link()`·
-값에 붙는 `isEmpty()`·`contains()`·`startsWith()`·`endsWith()`·`replace()`·`toLowerCase()`·`toUpperCase()`·`trim()`·
-파일 위쪽의 `formulas:` 를 부르는 `formula.<이름>`(서로 부르면 멈춘다).
-뷰 설정은 `order`·`limit`·`filters`·`sort`·`groupBy` 를 읽고, 모양만 바꾸는 `columnSize`·`rowHeight` 는 그냥 넘긴다.
-줄 세우기는 `property` + `ASC|DESC` 이며 빈 값은 방향과 무관하게 늘 뒤다. 날짜는 밀리초로, 글자는 한국어 정렬로 견준다.
-그 밖(`file.hasLink`·날짜 함수·모르는 메서드·모르는 `direction`·table 아닌 보기)을 만나면 그 뷰를 통째로
-`unsupported` 로 돌린다: 조건 하나를 빼고 센 행은 맞는 행처럼 보이기 때문이다.
-`file.name` 과 `link()` 은 글자와 갈 곳을 같이 들고 오므로 그 칸이 눌러서 여는 칸이 된다(`BaseCell.rel`).
-행 소스는 `DOC_ROOTS` 가 아니라 보관함 전체 md 다(Obsidian 과 같은 범위, 앞 20000장까지 — 자르면 화면이 그 사실을 말한다).
-무엇을 뺄지는 그 파일의 filters 가 정한다.
-표 머리줄에는 늘 "Obsidian 에서 열기" 가 있다 — 앱이 다시 계산한 표이고 정본은 Obsidian 이다.
-
 ## 테마
 
 기본은 light. Settings 뷰에서 라이트/다크 전환(`views/appearance-section.tsx`) — settings.json `theme` 에 저장되고

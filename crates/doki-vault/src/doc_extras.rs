@@ -15,9 +15,6 @@ use specta::Type;
 pub enum DocExtraError {
     AttachEmpty,
     AttachTooBig,
-    /// `.base` 가 아니거나 보관함 밖 경로
-    BaseInvalid,
-    BaseMissing,
     /// 파일 시스템 오류 — 원문은 "자세히" 에 접는다
     Io {
         detail: String,

@@ -80,8 +80,6 @@ export interface AppApiWiki {
   moveVaultEntry(rel: string, toFolder: string): Promise<{ rel: string } | { error: string }>
   /** OS 휴지통으로 보낸다 — 휴지통에서 되살릴 수 있다 */
   trashVaultEntry(rel: string): Promise<{ ok: true } | { error: string }>
-  /** `.base` 파일을 뷰별 표로 읽는다 — 읽기 전용, 이 앱이 아는 문법만 계산한다 */
-  readBase(rel: string): Promise<import('../bases/evaluate').BaseTable>
   readWikiPage(rel: string): Promise<WikiReadResult | { error: string }>
   /** 트리 진행 고리 — 펼친 폴더의 md 를 한 번에 센다. 체크박스가 없는 문서는 빠져서 온다 */
   checkboxCounts(rels: string[]): Promise<Record<string, import('../wiki/checkbox').CheckboxCount>>

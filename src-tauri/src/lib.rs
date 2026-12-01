@@ -140,7 +140,6 @@ pub fn specta_builder<R: Runtime>() -> Builder<R> {
             commands::doc_extras::wiki_save_attachment,
             commands::doc_extras::wiki_list_templates,
             commands::doc_extras::wiki_checkbox_counts,
-            commands::doc_extras::vault_read_base,
             commands::vault::wiki_read_page,
             commands::vault::wiki_write_page,
             commands::vault::vault_write_text,

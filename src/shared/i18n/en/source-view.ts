@@ -35,14 +35,6 @@ export const sourceView: typeof ko = {
     previous: 'Previous page',
     next: 'Next page'
   },
-  base: {
-    failed: "Couldn't read this table",
-    truncated: (total: number, seen: number): string =>
-      `Counted only the first ${seen} of ${total} library documents`,
-    count: (n: number): string => `${n} ${plural(n, 'item', 'items')}`,
-    noGroup: 'None',
-    empty: 'No documents match these conditions'
-  },
   markdown: {
     readOnly: 'Read only',
     asDoc: 'View as document'

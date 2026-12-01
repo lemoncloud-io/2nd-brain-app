@@ -16,7 +16,7 @@
     ["j.json", ".json", "json", "text/plain; charset=utf-8", true, false],
     ["h.html", ".html", "html", "text/plain; charset=utf-8", true, false],
     ["h.htm", ".htm", "html", "text/plain; charset=utf-8", true, false],
-    ["b.base", ".base", "base", null, false, false],
+    ["b.base", ".base", "other", null, false, false],
     ["c.canvas", ".canvas", "canvas", null, false, false],
     ["w.docx", ".docx", "office", null, false, false],
     ["p.pptx", ".pptx", "office", null, false, false],

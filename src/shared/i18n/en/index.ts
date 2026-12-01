@@ -1,7 +1,6 @@
 // 영어 사전 — 영역 파일마다 한국어 영역의 타입을 따른다(빠진 키·인자 차이는 typecheck 오류).
 import type { ko } from '../ko'
 import { appearance } from './appearance'
-import { bases } from './bases'
 import { chat } from './chat'
 import { chatActions } from './chat-actions'
 import { chatService } from './chat-service'
@@ -61,7 +60,6 @@ import { wikiPanes } from './wiki-panes'
 
 export const en: typeof ko = {
   appearance,
-  bases,
   chat,
   chatActions,
   chatService,

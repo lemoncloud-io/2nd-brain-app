@@ -65,8 +65,6 @@ export const vaultMain = {
   noMoveIntoSelf: '폴더를 자기 안으로 옮길 수 없어요',
   emptyFile: '빈 파일이에요',
   attachTooBig: '20MB보다 큰 파일은 붙일 수 없어요',
-  baseInvalid: '이 파일은 열 수 없어요',
-  baseMissing: '이 파일을 찾지 못했어요',
   noFolder: '폴더가 없어요',
   alreadyVault: '이미 자료 보관함이에요. 그대로 열어 주세요',
   adoptFailed:

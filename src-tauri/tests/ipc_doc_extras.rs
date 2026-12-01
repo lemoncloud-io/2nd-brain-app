@@ -1,4 +1,4 @@
-//! 문서 곁기능 명령을 이름·인자로 불러 본다 — 첨부·템플릿·체크박스 수·`.base` 입력(AC-44).
+//! 문서 곁기능 명령을 이름·인자로 불러 본다 — 첨부·템플릿·체크박스 수(AC-44).
 //! 보관함이 없을 때의 빈 답·거절 종류·바이트(base64) 전달을 본다. ui-hangul-ignore: 테스트 주석
 
 use std::collections::BTreeMap;
@@ -131,15 +131,16 @@ fn without_a_vault_lists_are_empty_and_the_rest_says_no_vault() {
         h.call("wiki_checkbox_counts", json!({ "rels": ["a.md"] })),
         Ok(json!({}))
     );
-    for (cmd, args) in [
-        (
-            "wiki_save_attachment",
-            json!({ "name": "a.png", "data": "AAAA" }),
+    assert_eq!(
+        kind(
+            &h.call(
+                "wiki_save_attachment",
+                json!({ "name": "a.png", "data": "AAAA" })
+            )
+            .unwrap_err()
         ),
-        ("vault_read_base", json!({ "rel": "a.base" })),
-    ] {
-        assert_eq!(kind(&h.call(cmd, args).unwrap_err()), "no-vault", "{cmd}");
-    }
+        "no-vault"
+    );
 }
 
 #[test]
@@ -219,36 +220,5 @@ fn templates_and_checkbox_counts_answer_like_the_old_handlers() {
             json!({ "rels": ["wiki/INDEX.md", "../out.md", "VAULT_RULES.md"] })
         ),
         Ok(json!({ "wiki/INDEX.md": { "done": 1, "total": 2 } }))
-    );
-}
-
-#[test]
-fn a_base_comes_with_its_text_and_notes_and_refuses_what_is_not_one() {
-    let o = opened();
-    fs::write(o.dir.join("p.base"), "views:\n  - type: table\n").unwrap();
-    let src =
-        o.h.call("vault_read_base", json!({ "rel": "p.base" }))
-            .unwrap();
-    assert_eq!(src["text"], "views:\n  - type: table\n");
-    assert!(src.get("truncated").is_none(), "{src}");
-    let rels: Vec<&str> = src["notes"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|n| n["rel"].as_str().unwrap())
-        .collect();
-    assert!(
-        rels.contains(&"wiki/INDEX.md") && rels.contains(&"VAULT_RULES.md"),
-        "{rels:?}"
-    );
-    assert_eq!(
-        o.h.call("vault_read_base", json!({ "rel": "wiki/INDEX.md" }))
-            .unwrap_err(),
-        json!({ "kind": "refused", "why": { "kind": "base-invalid" } })
-    );
-    assert_eq!(
-        o.h.call("vault_read_base", json!({ "rel": "없다.base" }))
-            .unwrap_err(),
-        json!({ "kind": "refused", "why": { "kind": "base-missing" } })
     );
 }

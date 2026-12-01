@@ -1,10 +1,8 @@
-// 문서 곁기능 어댑터(플랜 s32) — 첨부·템플릿 목록·체크박스 수·Base(.base) 보기.
+// 문서 곁기능 어댑터(플랜 s32) — 첨부·템플릿 목록·체크박스 수·체크박스 수.
 // 실패는 종류로 오고 문장은 여기서 사전으로(옛 판 main 이 내던 문장과 같은 키).
-// 첨부 바이트는 base64 로 보낸다(JSON 숫자 배열은 20MB 에서 느리다). Base 의 식·필터·뷰 계산은 화면 쪽
-// `shared/bases` 가 하고(문장이 사전과 한 몸이다) Rust 는 `.base` 원문과 보관함 노트의 속성만 모아 준다
+// 첨부 바이트는 base64 로 보낸다(JSON 숫자 배열은 20MB 에서 느리다).
 import type { AppApi } from '../../../../shared/ipc-contract'
 import { commands, type DocExtraError, type DocExtraFailure } from '../../../../shared/ipc/bindings'
-import { evaluateBase, type BaseTable } from '../../../../shared/bases/evaluate'
 import { DETAIL_MARK } from '../../../../shared/engine-failure'
 import { getT } from '../i18n'
 
@@ -22,10 +20,6 @@ const ruleText = (why: DocExtraError, failedText: string): string => {
       return t.vaultMain.emptyFile
     case 'attach-too-big':
       return t.vaultMain.attachTooBig
-    case 'base-invalid':
-      return t.vaultMain.baseInvalid
-    case 'base-missing':
-      return t.vaultMain.baseMissing
     case 'io':
       return `${failedText}${DETAIL_MARK}${why.detail}`
   }
@@ -68,14 +62,5 @@ export const docExtrasApi = {
     }
   },
   listTemplates: () => commands.wikiListTemplates(),
-  checkboxCounts: (rels) => commands.wikiCheckboxCounts(rels),
-  readBase: async (rel): Promise<BaseTable> => {
-    try {
-      const source = await commands.vaultReadBase(rel)
-      const table = evaluateBase(source.text, source.notes)
-      return source.truncated ? { ...table, truncated: source.truncated } : table
-    } catch (e) {
-      return { views: [], error: failureText(e, getT().vaultMain.baseMissing) }
-    }
-  }
-} satisfies Pick<AppApi, 'saveAttachment' | 'listTemplates' | 'checkboxCounts' | 'readBase'>
+  checkboxCounts: (rels) => commands.wikiCheckboxCounts(rels)
+} satisfies Pick<AppApi, 'saveAttachment' | 'listTemplates' | 'checkboxCounts'>

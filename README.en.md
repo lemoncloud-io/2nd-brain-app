@@ -81,7 +81,7 @@ bigger and brighter; click one to open it beside the graph.
 - Link previews, backlinks and broken links under each page
 - Tabs, split view, web tabs, tags, ⌘K and ⌘P
 - Today note — open items from earlier notes and today's to-dos in one line
-- Previews for images, PDF, audio, video, Word, PowerPoint and Obsidian Bases
+- Previews for images, PDF, audio, video, Word and PowerPoint
 
 **Find and graph**
 
