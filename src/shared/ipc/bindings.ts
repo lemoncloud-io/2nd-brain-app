@@ -131,8 +131,11 @@ export const commands = {
 	engineLogout: (options?: InvokeOptions) => __TAURI_INVOKE<EngineStatus_Serialize>("engine_logout", undefined, options),
 	/**  계정의 남은 여유 — 나가는 것은 비율과 리셋 시각뿐이다(토큰은 이 선을 넘지 않는다) */
 	usageGetAccount: (fresh: boolean | null, options?: InvokeOptions) => __TAURI_INVOKE<AccountUsage_Serialize>("usage_get_account", { fresh }, options),
-	/**  위키화 한 번 — 끝날 때까지 기다린다. `skip_sync` 는 직전 팀 받기를 건너뛴다(팀 받기는 동기화 슬라이스가 붙인다) */
-	ingestStart: (skipSync: boolean | null, options?: InvokeOptions) => __TAURI_INVOKE<IngestOutcome>("ingest_start", { skipSync }, options),
+	/**
+	 *  위키화 한 번 — 끝날 때까지 기다린다. 팀 저장소가 달렸으면 먼저 받고(`skip_sync` 면 건너뛴다),
+	 *  받지 못하면 작업 브랜치를 만들기 전에 멈춘다(Electron 판 startIngest)
+	 */
+	ingestStart: (skipSync: boolean | null, options?: InvokeOptions) => __TAURI_INVOKE<IngestStartOutcome>("ingest_start", { skipSync }, options),
 	/**  이 보관함의 위키화를 끊는다 — 보관함이 없거나 위키화가 돌지 않으면 아무것도 끊지 않는다 */
 	ingestCancel: (options?: InvokeOptions) => __TAURI_INVOKE<void>("ingest_cancel", undefined, options),
 	/**  마지막 위키화의 항목별 상태 — 진행 중 죽으면 pending/processing 이 남는다 */
@@ -418,6 +421,9 @@ export type BaseTruncated = {
 	seen: number,
 	total: number,
 };
+
+/**  위키화 전에 멈춘 이유 — 팀 것을 받지 못했으면 화면이 "받지 않고 진행/다시 받기" 를 고른다 */
+export type BeforeIngest = { status: "sync-needed"; reason: SyncFailure };
 
 /**  변경 카드의 막은 것 한 줄 — 무엇을 왜 그대로 두거나 되돌렸는지(옛 판 `noteRun.blocked.*` 문장) */
 export type Blocked = 
@@ -1211,6 +1217,9 @@ export type IngestFailure =
 export type IngestOutcome = { status: "succeeded"; branch: string } | { status: "failed"; reason: IngestFailure } | 
 /**  rewound = 자료가 대기함으로 돌아갔다(아니면 작업 브랜치가 남아 승인에서 정리) */
 { status: "canceled"; rewound: boolean };
+
+/**  위키화 시작 결과 — 위키화가 돌았거나, 그 전에 멈췄다 */
+export type IngestStartOutcome = IngestOutcome | BeforeIngest;
 
 /**  고치기가 안 된 이유 */
 export type InlineEditFailure = { kind: "no-vault" } | 

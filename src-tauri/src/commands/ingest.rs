@@ -3,21 +3,69 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use doki_engine::oneshot::Job;
 use doki_engine::{EngineEvent, Phase};
+use doki_github::SyncFailure;
 use doki_ingest::pipeline::{BoxFuture, DraftRunner, Emit, IngestHooks, run_pipeline};
 use doki_ingest::prepare::{PreparedClipping, today};
 use doki_ingest::queue::{QueueStatus, QueueStore, QueuedIngestItem};
 use doki_ingest::{IngestFailure, IngestOutcome};
 use doki_vault::{VaultKind, vault_kind_of};
+use serde::Serialize;
 use tauri::State;
 
+use crate::commands::team::{blocking, publish};
 use crate::engine::{EngineCli, EngineRun, create_engine, engine_cli_of, engine_status};
 use crate::error::{CommandError, ErrorCode};
 use crate::events;
 use crate::state::{AppState, IngestRun};
+
+/// 위키화 직전 팀 받기 상한 — 넘기면 받지 않은 채 묻는다(Electron 판 PRE_SYNC_TIMEOUT_MS)
+const PRE_SYNC_TIMEOUT: Duration = Duration::from_secs(25);
+
+/// 위키화 시작 결과 — 위키화가 돌았거나, 그 전에 멈췄다
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
+#[serde(untagged)]
+pub enum IngestStartOutcome {
+    Ran(IngestOutcome),
+    Stopped(BeforeIngest),
+}
+
+/// 위키화 전에 멈춘 이유 — 팀 것을 받지 못했으면 화면이 "받지 않고 진행/다시 받기" 를 고른다
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
+#[serde(tag = "status", rename_all = "kebab-case")]
+pub enum BeforeIngest {
+    SyncNeeded { reason: SyncFailure },
+}
+
+impl From<IngestOutcome> for IngestStartOutcome {
+    fn from(outcome: IngestOutcome) -> Self {
+        Self::Ran(outcome)
+    }
+}
+
+/// 팀 저장소가 달린 보관함이면 먼저 받는다 — 받지 못한 이유를 돌려준다(원격이 없으면 받지 않는다)
+async fn receive_first(
+    state: &AppState,
+    vault: &Path,
+) -> Result<Option<SyncFailure>, CommandError> {
+    let ctx = state
+        .sync_ctx(vault)
+        .ok_or_else(|| CommandError::bare(ErrorCode::GitMissing))?;
+    let emit = state.emitter();
+    let sync = blocking(move || {
+        ctx.sync(Some(PRE_SYNC_TIMEOUT), &|running| {
+            if let Ok(value) = serde_json::to_value(running) {
+                emit(events::SYNC_CHANGED, value);
+            }
+        })
+    })
+    .await?;
+    publish(state, &vault.to_path_buf(), &sync);
+    Ok(sync.error)
+}
 
 /// 초안은 자료당 1회·묶음 1회 읽기 전용 호출 — 파일 쓰기는 파이프라인이 코드로 한다
 struct Runner<'s> {
@@ -108,33 +156,45 @@ impl IngestHooks for QueueHooks<'_> {
     }
 }
 
-/// 위키화 한 번 — 끝날 때까지 기다린다. `skip_sync` 는 직전 팀 받기를 건너뛴다(팀 받기는 동기화 슬라이스가 붙인다)
+/// 위키화 한 번 — 끝날 때까지 기다린다. 팀 저장소가 달렸으면 먼저 받고(`skip_sync` 면 건너뛴다),
+/// 받지 못하면 작업 브랜치를 만들기 전에 멈춘다(Electron 판 startIngest)
 #[tauri::command]
 #[specta::specta]
 pub async fn ingest_start(
     state: State<'_, AppState>,
     skip_sync: Option<bool>,
-) -> Result<IngestOutcome, CommandError> {
-    let _ = skip_sync;
+) -> Result<IngestStartOutcome, CommandError> {
     let Some(vault) = state.vault_dir() else {
-        return Ok(IngestOutcome::failed(IngestFailure::NoVault));
+        return Ok(IngestOutcome::failed(IngestFailure::NoVault).into());
     };
     if vault_kind_of(&vault) != Some(VaultKind::Full) {
-        return Ok(IngestOutcome::failed(IngestFailure::ReadOnlyFolder));
+        return Ok(IngestOutcome::failed(IngestFailure::ReadOnlyFolder).into());
     }
     let git = state
         .git()
         .ok_or_else(|| CommandError::bare(ErrorCode::GitMissing))?;
+    let state_ref: &AppState = &state;
+    let mut emit = |event: EngineEvent| state_ref.emit(events::INGEST_EVENT, event);
+    // 받기는 위키화 잠금 전에 — 잠금을 쥐면 받기가 바쁨으로 건너뛴다
+    if !skip_sync.unwrap_or(false) && doki_github::remote::read_remote(git, &vault).is_some() {
+        emit(EngineEvent::Phase {
+            phase: Phase::Sync,
+            progress: None,
+        });
+        if let Some(reason) = receive_first(state_ref, &vault).await? {
+            return Ok(IngestStartOutcome::Stopped(BeforeIngest::SyncNeeded {
+                reason,
+            }));
+        }
+    }
     let (_activity, run) = match state.begin_ingest(&vault) {
         Ok(claimed) => claimed,
-        Err(holder) => return Ok(IngestOutcome::failed(IngestFailure::Busy { holder })),
+        Err(holder) => return Ok(IngestOutcome::failed(IngestFailure::Busy { holder }).into()),
     };
     // 묵은 기록(죽은 실행의 pending)은 새 실행이 덮는다
     if let Err(err) = state.ingest_queue().clear(&vault) {
         crate::doki_warn!("could not clear the ingest record: {err}");
     }
-    let state_ref: &AppState = &state;
-    let mut emit = |event: EngineEvent| state_ref.emit(events::INGEST_EVENT, event);
     emit(EngineEvent::Phase {
         phase: Phase::Engine,
         progress: None,
@@ -145,7 +205,8 @@ pub async fn ingest_start(
             return Ok(IngestOutcome::failed(IngestFailure::Cli {
                 code: err.code_name(),
                 detail: err.detail,
-            }));
+            })
+            .into());
         }
     };
     emit(EngineEvent::Phase {
@@ -165,7 +226,7 @@ pub async fn ingest_start(
     };
     let outcome = run_pipeline(git, &vault, &today(), &runner, &mut emit, &mut hooks).await;
     run.set_running(None);
-    Ok(outcome)
+    Ok(outcome.into())
 }
 
 /// 이 보관함의 위키화를 끊는다 — 보관함이 없거나 위키화가 돌지 않으면 아무것도 끊지 않는다

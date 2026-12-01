@@ -57,6 +57,23 @@ describe('Tauri 위키화 어댑터', () => {
     })
   })
 
+  it('sync-needed — 위키화 전 팀 받기 실패는 받지 못한 이유 문장으로', async () => {
+    const api = createTauriApi()
+    replies['ingest_start'] = () => ({ status: 'sync-needed', reason: { kind: 'fetch-timeout' } })
+    expect(await api.startIngest()).toEqual({
+      status: 'sync-needed',
+      reason: ko.syncMain.fetchTimeout
+    })
+    replies['ingest_start'] = () => ({
+      status: 'sync-needed',
+      reason: { kind: 'fetch-failed', detail: ' — 원격 없음' }
+    })
+    expect(await api.startIngest()).toEqual({
+      status: 'sync-needed',
+      reason: `${ko.syncMain.fetchFailed} — 원격 없음`
+    })
+  })
+
   it('실패 종류 → 옛 판 main 이 내던 문장', () => {
     const t = ko
     expect(ingestFailureText({ kind: 'no-vault' })).toBe(t.common.noVault)

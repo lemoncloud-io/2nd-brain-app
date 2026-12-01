@@ -7,11 +7,12 @@ import {
   type EditLock,
   type EngineEvent as RustEngineEvent,
   type IngestFailure,
-  type IngestOutcome as RustIngestOutcome
+  type IngestStartOutcome
 } from '../../../../shared/ipc/bindings'
 import { getT } from '../i18n'
 import { subscribe } from './core'
 import { toEngineEvent } from './engine'
+import { syncFailureText } from './sync'
 import { vaultErrorText } from './vault'
 
 export const busyText = (holder: EditLock): string => {
@@ -67,8 +68,8 @@ export const ingestFailureText = (f: IngestFailure): string => {
   }
 }
 
-/** Rust 결과 → AppApi 모양 — 취소·실패는 옛 판처럼 문장 하나 */
-export const toIngestOutcome = (o: RustIngestOutcome): IngestOutcome => {
+/** Rust 결과 → AppApi 모양 — 취소·실패·위키화 전 팀 받기 실패는 옛 판처럼 문장 하나 */
+export const toIngestOutcome = (o: IngestStartOutcome): IngestOutcome => {
   switch (o.status) {
     case 'succeeded':
       return { status: 'succeeded', branch: o.branch }
@@ -78,6 +79,8 @@ export const toIngestOutcome = (o: RustIngestOutcome): IngestOutcome => {
       const t = getT().ingestMain
       return { status: 'canceled', reason: `${t.canceled}${tail(o.rewound, t.canceledTail)}` }
     }
+    case 'sync-needed':
+      return { status: 'sync-needed', reason: syncFailureText(o.reason) }
   }
 }
 
