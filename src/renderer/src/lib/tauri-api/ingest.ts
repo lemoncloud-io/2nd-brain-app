@@ -52,7 +52,7 @@ export const ingestFailureText = (f: IngestFailure): string => {
     case 'prepare-stopped':
       return t.ingestMain.prepareStopped
     case 'wiki-moved':
-      return draft.wikiMoved(f.defaultBranch)
+      return draft.wikiMoved
     case 'not-collected':
       return draft.notCollected
     case 'no-pages':

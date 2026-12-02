@@ -14,6 +14,10 @@ import { applyLanguage } from '../lib/i18n'
 
 const VAULT = '/v'
 const roots: Root[] = []
+/** 승인 대기 페이지 수 — 위키가 바뀌었다는 알림(`wikiChanged`)이 오면 다시 센다 */
+let pendingPages: string[] = []
+const wikiListeners: ((rels: string[]) => void)[] = []
+const wikiChanged = (): void => wikiListeners.forEach((listener) => listener([]))
 
 const setup = (): SetupState =>
   ({
@@ -39,7 +43,12 @@ const mount = async (): Promise<Mounted> => {
   let resolve: (outcome: IngestOutcome) => void = () => undefined
   ;(window as unknown as { api: unknown }).api = {
     getVaultStatus: async () => ({ vaultDir: VAULT }),
-    onWikiChanged: () => () => undefined,
+    onWikiChanged: (next: (rels: string[]) => void) => {
+      wikiListeners.push(next)
+      return () => wikiListeners.splice(wikiListeners.indexOf(next), 1)
+    },
+    listReview: async () => ({ pages: pendingPages }),
+    listReviewItems: async () => [],
     onIngestEvent: (next: (event: EngineEvent) => void) => {
       listener = next
       return () => undefined
@@ -73,6 +82,7 @@ afterEach(() => {
   for (const root of roots.splice(0)) act(() => root.unmount())
   document.body.innerHTML = ''
   delete (window as unknown as { api?: unknown }).api
+  pendingPages = []
   useWorkbench.setState(useWorkbench.getInitialState())
 })
 
@@ -143,6 +153,19 @@ describe('IngestSection', () => {
     const start = byTestId(container, 'ingest-start')!
     expect(outcome.compareDocumentPosition(start) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(start.className).not.toContain('bg-primary')
+  })
+
+  it('승인 대기가 생겼다가 모두 승인되면 결과 카드를 내린다 — 승인으로 가라는 말이 남지 않게', async () => {
+    pendingPages = ['wiki/a.md']
+    const { container, finish } = await mount()
+    act(() => byTestId(container, 'ingest-start')!.click())
+    await finish({ status: 'succeeded', branch: 'app/ingest-2026-10-11' })
+    await act(async () => wikiChanged())
+    expect(byTestId(container, 'ingest-outcome')).not.toBeNull()
+
+    pendingPages = []
+    await act(async () => wikiChanged())
+    expect(byTestId(container, 'ingest-outcome')).toBeNull()
   })
 
   it('실패하면 시작 버튼을 숨기고 카드의 다시 시도 하나만 둔다', async () => {

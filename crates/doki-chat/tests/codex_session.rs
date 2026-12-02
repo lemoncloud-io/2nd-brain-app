@@ -191,6 +191,16 @@ async fn two_turns_share_one_thread_in_one_app_server_and_remember() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn answer_messages_in_one_turn_are_kept_apart() {
+    let run = Run::new();
+    let s = run.open(None, &[]);
+    // 한 메시지 안의 조각은 이어 붙이고, 다음 메시지는 문단을 나눈다
+    let events = drain(s.turn(ask("두 메시지", false))).await;
+    assert_eq!(text(&events), "먼저 볼게요.\n\n답은 이것");
+    s.close();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn each_turn_sets_its_own_sandbox_and_model() {
     let run = Run::new();
     let s = run.open(Some("thread-old"), &[]);

@@ -9,6 +9,7 @@ import { runLabel } from '../lib/ingest-run'
 import { useWorkbench } from '../store/workbench'
 import { useSidecarFocus } from '../hooks/use-sidecar-focus'
 import { useSetup } from '../hooks/use-setup'
+import { useKnowledgeCounts } from '../lib/knowledge-badge'
 import { useElapsed } from '../hooks/use-elapsed'
 import { errorLine } from '../lib/user-error'
 import { formatElapsed } from '../lib/elapsed'
@@ -78,6 +79,9 @@ export const IngestSection = ({
   const logRef = useRef<HTMLDivElement>(null)
   const setup = useSetup()
   const { journey } = setup
+  // 승인을 마치면(대기 0) "승인에서 넣어 주세요" 결과를 내린다 — 다 넣은 뒤에도 남아 할 일이 남은 것처럼 읽혔다
+  const { approvals } = useKnowledgeCounts()
+  const sawApprovals = useRef(false)
   // 무엇이 들어갈지 — 트리가 이미 들고 있는 `Clippings/` 를 쓴다. 트리를 못 읽었을 때만 main 이 센 수로 말한다
   const tree = useWorkbench((s) => s.tree)
   const waiting = useMemo(() => (tree === null ? null : waitingClippings(tree)), [tree])
@@ -115,6 +119,15 @@ export const IngestSection = ({
   useEffect(() => window.api.onIngestEvent((event) => setEvents((prev) => [...prev, event])), [])
 
   useEffect(() => onRunningChange(running), [running, onRunningChange])
+
+  useEffect(() => {
+    if (!outcome?.ok) {
+      sawApprovals.current = false
+      return
+    }
+    if (approvals > 0) sawApprovals.current = true
+    else if (sawApprovals.current) setOutcome(null)
+  }, [outcome, approvals])
 
   // 밖(자료 화면)에서 위키 초안 탭으로 오면 머리글에 초점이 따라간다 — 칸 안 이동은 조용하다
   const headRef = useRef<HTMLDivElement>(null)

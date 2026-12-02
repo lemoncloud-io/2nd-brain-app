@@ -1,5 +1,6 @@
 //! 파일 트리 편집 명령 — 새 노트·새 폴더·이름 바꾸기·옮기기·휴지통(Electron 판 `wiki-handlers.ts` 의 treeAction·entryAction·trash).
-//! 규칙은 doki-vault `tree_edit`, 여기는 열린 보관함·바쁨 판정·완료 알림만. 문장은 화면이 사전으로 만든다. ui-hangul-ignore: 주석
+//! 규칙은 doki-vault `tree_edit`, 여기는 열린 보관함·바쁨 판정·커밋·완료 알림만. 이름 바꾸기·옮기기·휴지통은 `edit:` 커밋 하나를
+//! 남긴다(새 노트·새 폴더는 비어 있어 첫 저장이 담는다). 문장은 화면이 사전으로 만든다. ui-hangul-ignore: 주석
 
 use std::path::PathBuf;
 
@@ -47,6 +48,29 @@ fn refused(err: TreeEditError) -> TreeEditFailure {
         TreeEditError::Io { detail } => TreeEditFailure::Failed { detail },
         why => TreeEditFailure::Refused { why },
     }
+}
+
+/// 이름 바꾸기·옮기기·휴지통을 커밋 하나로 남긴다 — 파일은 이미 옮겼으니 커밋을 못 해도 실패로 돌리지 않고 기록만 남긴다
+fn commit_change(state: &AppState, dir: &std::path::Path, paths: &[&str], message: &str) {
+    let Some(git) = state.git() else {
+        return;
+    };
+    if let Err(err) = doki_vault::commit_tree_change(git, dir, paths, message) {
+        crate::doki_warn!("could not commit the tree change ({message}): {err}");
+    }
+}
+
+/// 이름 바꾸기·옮기기 — 자리가 바뀌었으면 옛 자리와 새 자리를 한 커밋으로 남기고 트리에 알린다
+fn relocated(state: &AppState, dir: &std::path::Path, verb: &str, rel: &str, next: &str) {
+    if next != rel {
+        commit_change(
+            state,
+            dir,
+            &[rel, next],
+            &format!("edit: {verb} {rel} -> {next}"),
+        );
+    }
+    changed(state, &[rel, next]);
 }
 
 /// 폴더는 감시가 알리지 않는다(확장자 없는 경로) — 트리가 다시 읽게 알린다
@@ -99,8 +123,9 @@ pub fn vault_rename_entry(
 ) -> Result<String, TreeEditFailure> {
     let dir = open_dir(&state)?;
     busy(&state, &dir)?;
+    let _guard = state.vault_git_lock();
     let next = doki_vault::rename_entry(&dir, &rel, &name, name_has_ext).map_err(refused)?;
-    changed(&state, &[&rel, &next]);
+    relocated(&state, &dir, "rename", &rel, &next);
     Ok(next)
 }
 
@@ -113,8 +138,9 @@ pub fn vault_move_entry(
 ) -> Result<String, TreeEditFailure> {
     let dir = open_dir(&state)?;
     busy(&state, &dir)?;
+    let _guard = state.vault_git_lock();
     let next = doki_vault::move_entry(&dir, &rel, &to_folder).map_err(refused)?;
-    changed(&state, &[&rel, &next]);
+    relocated(&state, &dir, "move", &rel, &next);
     Ok(next)
 }
 
@@ -124,11 +150,14 @@ pub fn vault_move_entry(
 pub fn vault_trash_entry(state: State<'_, AppState>, rel: String) -> Result<(), TreeEditFailure> {
     let dir = open_dir(&state)?;
     busy(&state, &dir)?;
+    let _guard = state.vault_git_lock();
     let full = doki_vault::movable_entry(&dir, &rel).map_err(refused)?;
     state.trash(&full).map_err(|detail| {
         crate::doki_warn!("could not move to trash {rel}: {detail}");
         TreeEditFailure::Failed { detail }
     })?;
+    // 휴지통에서 되살리면 다음 저장이 다시 담는다
+    commit_change(&state, &dir, &[&rel], &format!("edit: delete {rel}"));
     changed(&state, &[&rel]);
     Ok(())
 }

@@ -45,8 +45,8 @@ const finish = (status, error = null) => {
   notify('turn/completed', { threadId: thread, turn: { id: running.id, items: [], status, error } })
   running = null
 }
-const say = (text) => {
-  notify('item/agentMessage/delta', { threadId: thread, turnId: running.id, itemId: 'msg', delta: text })
+const say = (text, itemId = 'msg') => {
+  notify('item/agentMessage/delta', { threadId: thread, turnId: running.id, itemId, delta: text })
 }
 
 const startTurn = (params) => {
@@ -59,6 +59,12 @@ const startTurn = (params) => {
   if (remember) {
     remembered = remember[1]
     say('OK')
+    return finish('completed')
+  }
+  if (text.includes('두 메시지')) {
+    say('먼저 볼게요.', 'msg-1')
+    say('답은 ', 'msg-2')
+    say('이것', 'msg-2')
     return finish('completed')
   }
   if (text.includes('무엇을 기억해')) {

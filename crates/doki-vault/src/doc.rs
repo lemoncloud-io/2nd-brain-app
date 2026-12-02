@@ -302,22 +302,66 @@ pub fn write_doc(
             }
         }
     }
-    let message = format!("edit: {slug}");
-    let mut add: Vec<&str> = vec!["--literal-pathspecs", "add", "--"];
-    add.extend(paths.iter().map(String::as_str));
+    let paths: Vec<&str> = paths.iter().map(String::as_str).collect();
+    let mut add = vec!["--literal-pathspecs", "add", "--"];
+    add.extend(&paths);
     git.run(vault, &add)?;
-    let identity = git.identity();
-    let mut commit: Vec<&str> = vec!["--literal-pathspecs"];
-    commit.extend(identity.iter().map(String::as_str));
-    commit.extend(["commit", "-q", "-m", &message, "--"]);
-    commit.extend(paths.iter().map(String::as_str));
-    git.run(vault, &commit)?;
+    commit_paths(git, vault, &paths, &format!("edit: {slug}"))?;
     let head = git.run(vault, &["rev-parse", "HEAD"])?.trim().to_string();
     Ok(WriteOk {
         hash,
         commit: Some(head),
         base_commit,
     })
+}
+
+/// 트리 편집(이름 바꾸기·옮기기·휴지통)을 `edit:` 커밋 하나로 남긴다 — 자동 저장(`save:`)은 git 이 이미 아는 파일만 보아
+/// 새 자리의 파일을 빠뜨린다(옛 자리 삭제만 남아 기록에서 문서가 사라진 것처럼 보인다).
+/// 무시하는 경로(`private/` 등)·git 이 모르는 경로는 건너뛴다. 남길 것이 없거나 지금 커밋할 수 없으면(충돌 대기) false
+pub fn commit_tree_change(
+    git: &Git,
+    vault: &Path,
+    paths: &[&str],
+    message: &str,
+) -> Result<bool, GitError> {
+    if commit_blocked(git, vault)?.is_some() {
+        return Ok(false);
+    }
+    let mut keep: Vec<&str> = Vec::new();
+    for rel in paths {
+        let tracked = !git
+            .run(vault, &["--literal-pathspecs", "ls-files", "-z", "--", rel])?
+            .is_empty();
+        if tracked || (vault.join(rel).exists() && !ignored_by_git(git, vault, rel)?) {
+            keep.push(rel);
+        }
+    }
+    if keep.is_empty() {
+        return Ok(false);
+    }
+    let mut add = vec!["--literal-pathspecs", "add", "-A", "--"];
+    add.extend(&keep);
+    git.run(vault, &add)?;
+    let mut staged = vec!["--literal-pathspecs", "diff", "--cached", "--quiet", "--"];
+    staged.extend(&keep);
+    match git.run(vault, &staged) {
+        Ok(_) => return Ok(false),
+        Err(GitError::Failed { code: Some(1), .. }) => {}
+        Err(err) => return Err(err),
+    }
+    commit_paths(git, vault, &keep, message)?;
+    Ok(true)
+}
+
+/// 앱 작성자로 그 경로들만 커밋한다 — 다른 곳에 담아 둔 변경은 건드리지 않는다
+fn commit_paths(git: &Git, vault: &Path, paths: &[&str], message: &str) -> Result<(), GitError> {
+    let identity = git.identity();
+    let mut commit: Vec<&str> = vec!["--literal-pathspecs"];
+    commit.extend(identity.iter().map(String::as_str));
+    commit.extend(["commit", "-q", "-m", message, "--"]);
+    commit.extend(paths);
+    git.run(vault, &commit)?;
+    Ok(())
 }
 
 fn strip_suffix_ci<'a>(name: &'a str, suffix: &str) -> &'a str {

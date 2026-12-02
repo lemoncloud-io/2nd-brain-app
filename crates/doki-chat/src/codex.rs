@@ -137,6 +137,8 @@ struct Turn {
     compacted: bool,
     /// 이 턴의 그림 파일 — 턴이 끝나면 지운다
     image_dir: Option<PathBuf>,
+    /// 마지막으로 글을 흘린 답 메시지 item — 다른 item 의 글이 이어지면 문단을 나눈다
+    text_item: Option<String>,
 }
 
 type Waiting = HashMap<u64, oneshot::Sender<Result<Value, String>>>;
@@ -385,6 +387,21 @@ impl Inner {
             "item/agentMessage/delta" => {
                 let delta = text_of(params, "/delta");
                 if !delta.is_empty() {
+                    // 한 턴의 답이 여러 메시지 item 으로 오면 앞 메시지 끝과 다음 메시지 첫 글이 붙는다("…겠습니다.Rust 는")
+                    let item = text_of(params, "/itemId").to_string();
+                    let next_message = st
+                        .current
+                        .as_mut()
+                        .and_then(|t| t.text_item.replace(item.clone()))
+                        .is_some_and(|prev| prev != item);
+                    if next_message {
+                        send(
+                            &mut st,
+                            EngineEvent::Text {
+                                text: "\n\n".into(),
+                            },
+                        );
+                    }
                     send(&mut st, EngineEvent::Text { text: delta.into() });
                 }
             }
@@ -909,6 +926,7 @@ impl ChatSession for CodexSession {
             timer_seq: 0,
             sent: false,
             interrupt_sent: false,
+            text_item: None,
             compact,
             compacted: false,
             image_dir: None,

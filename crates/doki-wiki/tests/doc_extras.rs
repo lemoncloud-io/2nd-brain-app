@@ -42,7 +42,9 @@ fn x_and_capital_x_are_done_and_numbered_lists_count_too() {
 #[test]
 fn a_bracket_without_a_space_after_it_is_not_a_checkbox() {
     assert_eq!(count_checkboxes("- [ ]x\n"), count(0, 0));
-    assert_eq!(count_checkboxes("- [ ]\n"), count(0, 1));
+    // 빈 체크박스는 리더가 글자 그대로 그린다 — 세지 않는다
+    assert_eq!(count_checkboxes("- [ ]\n"), count(0, 0));
+    assert_eq!(count_checkboxes("- [ ]  \n- [x]\n"), count(0, 0));
     assert_eq!(count_checkboxes("# 제목\n\n그냥 글\n"), count(0, 0));
 }
 

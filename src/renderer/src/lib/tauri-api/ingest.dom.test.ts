@@ -97,7 +97,7 @@ describe('Tauri 위키화 어댑터', () => {
     expect(ingestFailureText({ kind: 'save-before-failed' })).toBe(t.ingestMain.saveBeforeFailed)
     expect(ingestFailureText({ kind: 'prepare-stopped' })).toBe(t.ingestMain.prepareStopped)
     expect(ingestFailureText({ kind: 'wiki-moved', defaultBranch: 'main' })).toBe(
-      t.engineMain.draft.wikiMoved('main')
+      t.engineMain.draft.wikiMoved
     )
     expect(ingestFailureText({ kind: 'not-collected' })).toBe(t.engineMain.draft.notCollected)
     expect(ingestFailureText({ kind: 'no-pages' })).toBe(t.engineMain.draft.noPages)

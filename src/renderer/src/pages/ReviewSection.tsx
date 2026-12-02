@@ -398,7 +398,8 @@ export const ReviewSection = (): React.JSX.Element => {
                 <p data-testid="review-team" className="mt-1 text-caption text-destructive">
                   {t.review.shareFailed(merged.shareError)}
                 </p>
-              ) : (
+              ) : remote === null ? null : (
+                // 팀 보내기 줄은 원격이 있는 보관함만 — 이 컴퓨터에만 있는 보관함에 "팀" 을 말하지 않는다
                 <p
                   data-testid="review-unpushed"
                   className="mt-1 text-caption text-muted-foreground"

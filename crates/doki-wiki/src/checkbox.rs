@@ -11,9 +11,10 @@ use regex::Regex;
 use serde::Serialize;
 use specta::Type;
 
-/// 체크박스는 목록 항목의 머리에만 있다. `]` 뒤에 공백이 없으면 그냥 글이다(CommonMark 와 같다)
+/// 체크박스는 목록 항목의 머리에만 있다. `]` 뒤에 공백과 글이 와야 한다 — 리더(remark-gfm)는
+/// 빈 `- [ ]` 을 체크박스로 그리지 않으므로 세지도 않는다(렌더러 `shared/wiki/checkbox.ts` 와 같다)
 static CHECKBOX_RE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"^\s*(?:[-*+]|\d+[.)])\s+\[([ xX])\](?:\s|$)").expect("checkbox pattern")
+    Regex::new(r"^\s*(?:[-*+]|\d+[.)])\s+\[([ xX])\][ \t]+\S").expect("checkbox pattern")
 });
 static FENCE_RE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^\s*(```|~~~)").expect("fence pattern"));

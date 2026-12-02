@@ -20,8 +20,8 @@ export const engineMain: typeof ko = {
   },
   draft: {
     nothingQueued: 'No sources to draft — add sources to Waiting to wikify first',
-    wikiMoved: (branch: string): string =>
-      `The wiki (${branch}) changed while the draft was being made, so the result wasn't used — make it again`,
+    wikiMoved:
+      "The wiki changed while the draft was being made, so the result wasn't used — make it again",
     notCollected: "The AI didn't keep the wiki draft separate — make it again",
     noPages: "The AI didn't make any wiki pages — check the progress log and make it again",
     leftover: (list: string): string =>

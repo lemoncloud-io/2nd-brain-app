@@ -23,7 +23,7 @@ pub use create::{
 };
 pub use doc::{
     DocKind, DocText, EditLock, INGEST_LOCK, WriteError, WriteOk, WriteRefusal, commit_blocked,
-    default_branch_of, is_work_branch, read_doc, sha256_hex, write_doc,
+    commit_tree_change, default_branch_of, is_work_branch, read_doc, sha256_hex, write_doc,
 };
 pub use doc_extras::{
     ATTACHMENT_MAX_BYTES, ATTACHMENTS_DIR, DocExtraError, TEMPLATES_DIR, TemplateEntry,

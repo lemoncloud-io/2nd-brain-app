@@ -20,7 +20,7 @@ import { getT } from '../../lib/i18n'
 import { useT } from '../../lib/i18n'
 
 const vaultName = (dir: string | null): string =>
-  dir === null ? getT().shell.vaultNotChosen : (dir.split('/').filter(Boolean).pop() ?? dir)
+  dir === null ? getT().shell.vaultNotChosen : (dir.split(/[\\/]/).filter(Boolean).pop() ?? dir)
 
 type RowButtonProps = {
   id: string
@@ -134,14 +134,11 @@ export const Sidebar = ({
         : engine.auth.loggedIn
           ? t.shell.engineConnected(engine.auth.email ?? null)
           : t.shell.engineLoggedOut
+  // 이름 아래 줄은 확인 중이거나 보관함이 망가졌을 때만 뜬다
   const vaultText =
-    vault === null
+    vault === null || vault.vaultDir === null
       ? t.shell.checking
-      : vault.vaultDir === null
-        ? t.shell.vaultNotChosen
-        : vault.valid
-          ? vault.vaultDir
-          : t.shell.vaultBroken(vault.vaultDir)
+      : t.shell.vaultBroken(vault.vaultDir)
   const hasVault = setup.vault === 'ok'
   const badge = knowledgeBadge(counts)
   // 첫 페이지가 위키에 들어갈 때까지 시작하기를 둔다. 끝난 뒤에도 설정에서 다시 열 수 있으므로,
@@ -171,15 +168,19 @@ export const Sidebar = ({
             className="mt-0"
             tone={vault?.vaultDir ? (vault.valid ? 'ok' : 'warn') : 'idle'}
           />
-          <span className="min-w-0 flex-1 truncate text-callout font-medium text-foreground">
+          <span
+            title={vault?.vaultDir ?? undefined}
+            className="min-w-0 flex-1 truncate text-callout font-medium text-foreground"
+          >
             {vaultName(vaultDir ?? vault?.vaultDir ?? null)}
           </span>
           {/* 바꾸는 단추라는 것이 보여야 한다 — 이름만 있으면 정적 라벨로 읽힌다 */}
           <span className="shrink-0 text-caption text-muted-foreground">{t.shell.change}</span>
           <ChevronDown aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
         </button>
-        {/* 보관함을 고르기 전에는 이름 자리가 이미 "보관함 고르기 전" 이다 — 같은 말을 두 줄로 두지 않는다 */}
-        {vault?.vaultDir !== null && (
+        {/* 보관함을 고르기 전에는 이름 자리가 이미 "보관함 고르기 전" 이다 — 같은 말을 두 줄로 두지 않는다.
+            제대로 열린 보관함의 위치(전체 경로)는 이름에 대면 뜬다 — 늘 보이면 처음 쓰는 사람에게 뜻 없는 글이다 */}
+        {vault?.vaultDir !== null && !vault?.valid && (
           <p
             data-testid="sidebar-vault"
             title={vaultText}

@@ -122,8 +122,8 @@ describe('toggleCheckbox', () => {
     expect(toggleCheckbox('- [ ]붙은 것', 1)).toBeNull()
   })
 
-  it('줄 끝 표식도 뒤집는다 — 글자 없는 항목', () => {
-    expect(toggleCheckbox('- [ ]', 1)).toBe('- [x]')
+  it('글자 없는 항목은 체크박스가 아니다 — 리더가 글자 그대로 그리고 세지도 않는다', () => {
+    expect(toggleCheckbox('- [ ]', 1)).toBeNull()
   })
 })
 

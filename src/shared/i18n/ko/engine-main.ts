@@ -20,8 +20,7 @@ export const engineMain = {
   },
   draft: {
     nothingQueued: '초안으로 만들 자료가 없어요 — 먼저 위키 초안 대기함에 자료를 넣어 주세요',
-    wikiMoved: (branch: string): string =>
-      `위키 초안을 만드는 동안 위키(${branch})가 바뀌어 결과를 쓰지 않았어요 — 다시 만들어 주세요`,
+    wikiMoved: '위키 초안을 만드는 동안 위키가 바뀌어 결과를 쓰지 않았어요 — 다시 만들어 주세요',
     notCollected: 'AI가 위키 초안을 따로 모아 두지 않았어요 — 다시 만들어 주세요',
     noPages: 'AI가 위키 페이지를 하나도 만들지 않았어요 — 진행 기록을 보고 다시 만들어 주세요',
     leftover: (list: string): string =>

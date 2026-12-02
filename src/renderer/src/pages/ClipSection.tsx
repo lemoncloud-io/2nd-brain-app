@@ -75,7 +75,11 @@ export const ClipInputs = (): React.JSX.Element => {
     setUrlBusy(true)
     window.api
       .clipUrl(trimmed)
-      .then((result) => show([{ name: trimmed, result }]))
+      .then((result) => {
+        show([{ name: trimmed, result }])
+        // 넣은 주소는 칸에서 뺀다 — 실패면 고쳐 다시 보낼 수 있게 둔다
+        if (result.ok) setUrl('')
+      })
       .catch((error: unknown) =>
         show([
           {

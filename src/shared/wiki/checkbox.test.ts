@@ -40,6 +40,10 @@ describe('countCheckboxes', () => {
     expect(countCheckboxes('- [ ]x\n')).toEqual({ done: 0, total: 0 })
   })
 
+  it('빈 체크박스는 리더가 글자 그대로 그리므로 세지 않는다', () => {
+    expect(countCheckboxes('- [ ]\n- [x]  \n- [ ] 진짜\n')).toEqual({ done: 0, total: 1 })
+  })
+
   it('번호 목록도 된다', () => {
     expect(countCheckboxes('1. [ ] 첫째\n')).toEqual({ done: 0, total: 1 })
   })

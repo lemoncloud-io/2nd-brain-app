@@ -78,7 +78,9 @@ impl<R: Runtime> TauriWebPort<R> {
         ];
         let [load_tab, title_tab, pop_tab, download_tab] = ids;
         WebviewBuilder::new(label_of(tab), WebviewUrl::External(url.clone()))
-            // 웹 탭끼리 로그인을 나누고 앱 화면과는 섞이지 않는 저장 구역
+            // 웹 탭끼리 로그인을 나누고 앱 화면과는 섞이지 않는 저장 구역.
+            // macOS 13 이하는 따로 둔 구역이 없어 wry 가 기본 구역으로 연다(wry 0.58 wkwebview — 죽지 않는다).
+            // 그때도 사이트끼리는 출처로 갈리고 앱 화면(tauri://)과 저장소를 나누지 않을 뿐이다
             .profile_identifier(WEB_STORE_ID)
             // http(s) 밖으로는 가지 않는다 — file:·vault: 로 가면 보관함에 닿는다
             .on_navigation(|to| {

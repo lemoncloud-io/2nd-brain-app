@@ -344,3 +344,58 @@ fn rename_move_and_trash_refuse_while_the_ai_or_ingest_writes() {
         json!("wiki/x.md")
     );
 }
+
+#[test]
+fn rename_move_and_trash_each_leave_one_commit() {
+    let o = opened();
+    let g = git();
+    let run = |args: &[&str]| g.run(&o.dir, args).unwrap();
+    fs::write(o.dir.join("wiki/a.md"), "# A\n").unwrap();
+    fs::create_dir_all(o.dir.join("private")).unwrap();
+    fs::write(o.dir.join("private/secret.md"), "# 비밀\n").unwrap();
+    fs::write(o.dir.join(".gitignore"), "private/\n").unwrap();
+    run(&["init", "-q", "-b", "main"]);
+    run(&["add", "-A"]);
+    run(&[
+        "-c",
+        "user.name=t",
+        "-c",
+        "user.email=t@example.com",
+        "commit",
+        "-q",
+        "-m",
+        "init",
+    ]);
+    let subjects = || run(&["log", "--format=%s"]);
+    let clean = || run(&["status", "--porcelain"]);
+
+    o.h.call(
+        "vault_rename_entry",
+        json!({ "rel": "wiki/a.md", "name": "b", "nameHasExt": false }),
+    )
+    .unwrap();
+    o.h.call(
+        "vault_create_folder",
+        json!({ "parent": "wiki", "name": "sub", "newFolder": "new" }),
+    )
+    .unwrap();
+    o.h.call(
+        "vault_move_entry",
+        json!({ "rel": "wiki/b.md", "toFolder": "wiki/sub" }),
+    )
+    .unwrap();
+    o.h.call("vault_trash_entry", json!({ "rel": "wiki/sub/b.md" }))
+        .unwrap();
+    // git 이 모르는 자리(무시하는 private/)는 커밋하지 않는다
+    o.h.call(
+        "vault_rename_entry",
+        json!({ "rel": "private/secret.md", "name": "hidden", "nameHasExt": false }),
+    )
+    .unwrap();
+    assert_eq!(
+        subjects(),
+        "edit: delete wiki/sub/b.md\nedit: move wiki/b.md -> wiki/sub/b.md\nedit: rename wiki/a.md -> wiki/b.md\ninit\n"
+    );
+    assert_eq!(clean(), "", "nothing is left for a later save");
+    assert!(o.dir.join("private/hidden.md").exists());
+}
