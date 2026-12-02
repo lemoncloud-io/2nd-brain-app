@@ -171,6 +171,9 @@ describe('Tauri 승인 어댑터', () => {
     expect(reviewFailureText({ kind: 'raw-changed', changes: ['M raw/a.md', 'D raw/b.md'] })).toBe(
       r.rawChanged('M raw/a.md, D raw/b.md')
     )
+    expect(reviewFailureText({ kind: 'edited-reject', pages: ['alpha', 'beta'] })).toBe(
+      r.editedReject('alpha, beta')
+    )
     expect(reviewFailureText({ kind: 'unknown-reject', paths: ['raw/a.md'] })).toBe(
       r.unknownReject('raw/a.md')
     )
@@ -178,10 +181,7 @@ describe('Tauri 승인 어댑터', () => {
       ko.engineMain.notVaultFolder('wiki, raw')
     )
     expect(reviewFailureText({ kind: 'git', step: 'apply', detail: 'boom' })).toBe(
-      r.gitFailure(r.applyFailed, 'boom')
-    )
-    expect(reviewFailureText({ kind: 'git', step: 'unapply', detail: 'boom' })).toBe(
-      r.gitFailure(r.unapplyFailed, 'boom')
+      r.gitFailure('boom')
     )
     expect(reviewFailureText({ kind: 'not-draft' })).toBe(r.notDraft)
     expect(reviewFailureText({ kind: 'no-draft-to-undo' })).toBe(r.noDraftToUndo)

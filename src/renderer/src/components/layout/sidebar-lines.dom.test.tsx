@@ -78,6 +78,15 @@ describe('ShareLine', () => {
     expect(byTestId(container, 'sidebar-share-line')).not.toBeNull()
     expect(byTestId(container, 'sidebar-share-held')).not.toBeNull()
   })
+
+  it('팀 저장소가 없으면 위키 초안 작업 중이어도 보내기 줄을 띄우지 않는다', () => {
+    const container = mount(<ShareLine />, {
+      held: 'app/ingest-2026-12-02',
+      skipped: 'no-remote',
+      aheadFiles: ['wiki/a.md']
+    })
+    expect(byTestId(container, 'sidebar-share-line')).toBeNull()
+  })
 })
 
 describe('SyncLine', () => {
@@ -119,6 +128,14 @@ describe('SyncLine', () => {
     click(action)
     expect(useWorkbench.getState().view).toBe('knowledge')
     expect(useWorkbench.getState().knowledgeSection).toBe('review')
+  })
+
+  it('팀 저장소가 없으면 연결하기가 설정으로 간다 — 안내 문구가 말하는 팀 저장소 묶음으로', () => {
+    useWorkbench.setState({ view: 'doc' })
+    const container = mount(<SyncLine />, { skipped: 'no-remote' })
+    const action = byTestId(container, 'sidebar-sync')!
+    click(action)
+    expect(useWorkbench.getState().view).toBe('settings')
   })
 
   it('로그아웃 상태면 동작 버튼이 설정 GitHub로 간다', () => {

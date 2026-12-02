@@ -1875,6 +1875,8 @@ export type ReviewFailure =
 { kind: "raw-changed"; changes: string[] } | 
 /**  승인 목록에 없는 경로를 거절하려 했다 */
 { kind: "unknown-reject"; paths: string[] } | 
+/**  승인을 기다리는 사이 사람이 고친 페이지를 거절하려 했다 — 거절하면 고친 것까지 사라진다(slug) */
+{ kind: "edited-reject"; pages: string[] } | 
 /**  검증을 돌릴 수 없다(보관함 루트가 아니다) — 있어야 하는 폴더 */
 { kind: "verify-unavailable"; expected: string[] } | 
 /**  git 조작이 예외로 멈췄다 — detail 은 원문 */

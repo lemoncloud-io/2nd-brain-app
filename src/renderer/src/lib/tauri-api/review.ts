@@ -39,13 +39,13 @@ export const reviewFailureText = (f: ReviewFailure): string => {
       return review.rawChanged(f.changes.join(', '))
     case 'unknown-reject':
       return review.unknownReject(f.paths.join(', '))
+    case 'edited-reject':
+      return review.editedReject(f.pages.join(', '))
     case 'verify-unavailable':
       return t.engineMain.notVaultFolder(f.expected.join(', '))
+    // 무엇이 안 됐는지(넣기·되돌리기)는 화면이 앞에 붙인다
     case 'git':
-      return review.gitFailure(
-        f.step === 'apply' ? review.applyFailed : review.unapplyFailed,
-        f.detail
-      )
+      return review.gitFailure(f.detail)
     case 'not-draft':
       return review.notDraft
     case 'no-draft-to-undo':

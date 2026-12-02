@@ -157,8 +157,9 @@ describe('IngestSection', () => {
 
   it('승인 대기가 생겼다가 모두 승인되면 결과 카드를 내린다 — 승인으로 가라는 말이 남지 않게', async () => {
     pendingPages = ['wiki/a.md']
-    const { container, finish } = await mount()
+    const { container, emit, finish } = await mount()
     act(() => byTestId(container, 'ingest-start')!.click())
+    emit({ type: 'phase', label: '위키에 정리하는 중이에요' })
     await finish({ status: 'succeeded', branch: 'app/ingest-2026-10-11' })
     await act(async () => wikiChanged())
     expect(byTestId(container, 'ingest-outcome')).not.toBeNull()
@@ -166,6 +167,8 @@ describe('IngestSection', () => {
     pendingPages = []
     await act(async () => wikiChanged())
     expect(byTestId(container, 'ingest-outcome')).toBeNull()
+    // 지난 기록이 남으면 마지막 단계가 "…하는 중이에요" 로 돌아가 다시 도는 것처럼 읽힌다
+    expect(byTestId(container, 'ingest-events')).toBeNull()
   })
 
   it('실패하면 시작 버튼을 숨기고 카드의 다시 시도 하나만 둔다', async () => {

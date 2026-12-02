@@ -1031,11 +1031,19 @@ impl SyncState {
         self
     }
 
-    /// 승인을 끝내 작업 브랜치를 떠났으면 마지막 받기의 "승인 대기 중" 이 낡는다 — 다음 받기까지 남아 있던 줄을 지운다
+    /// 승인을 끝내 작업 브랜치를 떠났으면 마지막 받기의 "승인 대기 중" 이 낡는다 — 다음 받기까지 남아 있던 줄을 지운다.
+    /// 머물던 곳이 작업 브랜치였으면 그 이름도 낡는다 — 팀 저장소가 없으면 받기가 안 돌아
+    /// "지난번 작업에 머물러 있어요" 가 기본 줄기로 돌아온 뒤에도 남았다(2026-12-02 실기)
     pub fn with_branch(mut self, on_work_branch: bool) -> Self {
-        if self.skipped == Some(SyncSkip::ReviewPending) && !on_work_branch {
-            self.skipped = None;
+        if on_work_branch {
+            return self;
+        }
+        // 승인 대기의 held 는 늘 작업 브랜치다(받기가 작업 브랜치에서만 ReviewPending 을 낸다)
+        if self.held.as_deref().is_some_and(is_work_branch) {
             self.held = None;
+        }
+        if self.skipped == Some(SyncSkip::ReviewPending) {
+            self.skipped = None;
         }
         self
     }
@@ -1100,5 +1108,22 @@ mod tests {
             ..SyncState::default()
         };
         assert_eq!(busy.clone().with_branch(false), busy);
+        // 팀 저장소 없이 작업 브랜치에 머물렀다가 승인으로 돌아오면 머문 곳만 지우고 "연결 안 됨" 은 남긴다
+        let no_remote = SyncState {
+            skipped: Some(SyncSkip::NoRemote),
+            held: Some("app/ingest-2026-12-02".into()),
+            ..SyncState::default()
+        };
+        assert_eq!(no_remote.clone().with_branch(true), no_remote);
+        let home = no_remote.with_branch(false);
+        assert_eq!(home.skipped, Some(SyncSkip::NoRemote));
+        assert_eq!(home.held, None);
+        // 사람이 만든 다른 줄기에 머문 것은 낡지 않는다
+        let own = SyncState {
+            skipped: Some(SyncSkip::NoRemote),
+            held: Some("drafts".into()),
+            ..SyncState::default()
+        };
+        assert_eq!(own.clone().with_branch(false), own);
     }
 }

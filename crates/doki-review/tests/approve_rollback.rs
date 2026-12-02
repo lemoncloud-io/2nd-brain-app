@@ -478,6 +478,31 @@ fn an_edited_original_stops_before_rejecting_anything() {
     assert!(v.exists("wiki/alpha.md"));
 }
 
+/// 승인을 기다리는 사이 앱에서 고친 페이지(`edit:`)·저장 안 한 변경을 거절하면 고친 것까지 사라진다 — 막고 아무것도 바꾸지 않는다
+#[test]
+fn a_page_edited_by_hand_while_waiting_is_not_rejected() {
+    let v = Vault::ingested(Opts::default());
+    v.append("wiki/alpha.md", &["", "내가 더한 줄"]);
+    v.git(&["add", "wiki/alpha.md"]);
+    v.git(&["commit", "-q", "-m", "edit: alpha"]);
+    v.append("wiki/existing.md", &["", "저장 안 한 줄"]);
+    let head = v.git(&["rev-parse", "HEAD"]);
+    assert_eq!(
+        v.finalize(&["wiki/alpha.md", "wiki/beta.md", "wiki/existing.md"]),
+        FinalizeOutcome::Failed {
+            reason: ReviewFailure::EditedReject {
+                pages: vec!["alpha".into(), "existing".into()]
+            }
+        }
+    );
+    assert_eq!(v.git(&["rev-parse", "HEAD"]), head);
+    assert!(v.read("wiki/alpha.md").contains("내가 더한 줄"));
+    assert!(v.read("wiki/existing.md").contains("저장 안 한 줄"));
+    // 고친 페이지를 넣기로 두면 나머지 거절은 그대로 된다
+    assert_eq!(v.finalize(&["wiki/beta.md"]), merged(&["beta"]));
+    assert!(v.read("wiki/alpha.md").contains("내가 더한 줄"));
+}
+
 #[test]
 fn rejecting_a_path_not_in_the_listing_changes_nothing() {
     let v = Vault::ingested(Opts::default());

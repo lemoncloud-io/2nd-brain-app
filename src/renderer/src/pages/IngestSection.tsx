@@ -126,7 +126,11 @@ export const IngestSection = ({
       return
     }
     if (approvals > 0) sawApprovals.current = true
-    else if (sawApprovals.current) setOutcome(null)
+    else if (sawApprovals.current) {
+      // 지난 실행 기록도 같이 내린다 — 결과만 내리면 마지막 단계가 "…하는 중이에요" 로 돌아가 다시 도는 것처럼 읽혔다(2026-12-02 실기)
+      setOutcome(null)
+      setEvents([])
+    }
   }, [outcome, approvals])
 
   // 밖(자료 화면)에서 위키 초안 탭으로 오면 머리글에 초점이 따라간다 — 칸 안 이동은 조용하다

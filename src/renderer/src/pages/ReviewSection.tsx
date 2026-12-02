@@ -48,9 +48,19 @@ type Merged = {
   publishError: string | null
 }
 
-/** 예외 → 메시지. 문장은 무엇이 안 됐는지 말하고 원문은 접어 둔다 */
+/** 예외 → 메시지. 문장은 무엇이 안 됐는지 말하고 원문은 접어 둔다 — 어댑터가 사전 문장으로 준 사유는 reasonMessage */
 const failed = (error: unknown, what: string): Message => ({
   ...toUserError(error, what),
+  ok: false
+})
+
+/**
+ * 어댑터가 사전 문장으로 바꾼 실패 사유 — 무엇이 안 됐는지를 앞에 붙이고 접지 않는다. 사유에 할 일이 들어 있어
+ * 원문처럼 "자세히" 로 접으면 사용자가 다음에 할 일을 못 본다(2026-12-02 실기)
+ */
+const reasonMessage = (reason: string, what: string): Message => ({
+  text: `${what} — ${reason}`,
+  detail: null,
   ok: false
 })
 
@@ -60,7 +70,7 @@ const failureMessage = (outcome: Exclude<FinalizeOutcome, { status: 'merged' }>)
         text: getT().review.verifyFailed(outcome.defects.length),
         ok: false
       }
-    : { ...toUserError(outcome.reason, getT().review.mergeFailed), ok: false }
+    : reasonMessage(outcome.reason, getT().review.mergeFailed)
 
 export const ReviewSection = (): React.JSX.Element => {
   const t = useT()
@@ -88,6 +98,9 @@ export const ReviewSection = (): React.JSX.Element => {
   }, [merged])
   const mergeButton = useRef<HTMLButtonElement>(null)
 
+  const listedBranch = useRef<string | null>(null)
+  // 두 번 누르면 병합이 두 번 돈다 — busy 는 다음 렌더까지 안 바뀌므로 ref 로 막는다
+  const finalizing = useRef(false)
   // 목록만 다시 읽는다. 사라진 페이지(이전 확정이 이미 정리한 것)는 거절 선택에서도 뺀다.
   const refresh = (): Promise<void> =>
     window.api.listReview().then((result) => {
@@ -97,12 +110,15 @@ export const ReviewSection = (): React.JSX.Element => {
         if (result.idle) return
         // 병합 직후엔 작업 브랜치가 없는 게 정상이다 — 성공 표시를 그 사유로 덮지 않는다
         if (!mergedRef.current) {
-          setMessage({ ...toUserError(result.error, getT().review.listFailed), ok: false })
+          setMessage(reasonMessage(result.error, getT().review.listFailed))
         }
         return
       }
       setMerged(null)
       setIdle(false)
+      // 새 위키 초안이면 지난 초안의 검사 결과를 내린다 — 남으면 새 초안의 문제처럼 읽혔다(2026-12-02 실기)
+      if (listedBranch.current !== result.branch) setDefects([])
+      listedBranch.current = result.branch
       setListing(result)
       setRead((prev) =>
         prev.branch === result.branch ? prev : { branch: result.branch, paths: new Set() }
@@ -143,6 +159,22 @@ export const ReviewSection = (): React.JSX.Element => {
     // 탭 진입만 신호로 쓴다 — refresh 는 렌더마다 새로 만들어진다
   }, [view, section])
 
+  // 승인을 연 채로 새 위키 초안이 끝나면 탭 진입이 없다 — 보관함이 바뀔 때도 다시 읽는다(2026-12-02 실기: 지난 초안이 남았다)
+  const refreshRef = useRef(refresh)
+  useEffect(() => {
+    refreshRef.current = refresh
+  })
+  useEffect(
+    () =>
+      window.api.onWikiChanged(() => {
+        const { view, knowledgeSection } = useWorkbench.getState()
+        // 넣기 도중의 변경은 넣기 결과가 정리한다 — 여기서 읽으면 성공 카드를 지난 목록으로 덮는다
+        if (view !== 'knowledge' || knowledgeSection !== 'review' || finalizing.current) return
+        refreshRef.current().catch(console.error)
+      }),
+    []
+  )
+
   // 행의 승인·거절은 양방향 단추 — 체크 해제가 거절이 되는 반전 모델을 쓰지 않는다
   const setDecision = (path: string, approved: boolean): void =>
     setRejected((prev) => {
@@ -161,8 +193,6 @@ export const ReviewSection = (): React.JSX.Element => {
     if (confirming) mergeButton.current?.focus()
   }, [confirming])
 
-  // 두 번 누르면 병합이 두 번 돈다 — busy 는 다음 렌더까지 안 바뀌므로 ref 로 막는다
-  const finalizing = useRef(false)
   const finalizeNow = (): void => {
     if (!listing || finalizing.current) return
     finalizing.current = true
@@ -242,7 +272,7 @@ export const ReviewSection = (): React.JSX.Element => {
       .undoMerge(merged.branch)
       .then((outcome) => {
         if (outcome.status === 'failed') {
-          setMessage({ ...toUserError(outcome.reason, getT().review.undoFailed), ok: false })
+          setMessage(reasonMessage(outcome.reason, getT().review.undoFailed))
           return undefined
         }
         setMerged(null)
