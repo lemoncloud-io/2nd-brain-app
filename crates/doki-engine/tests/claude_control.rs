@@ -413,9 +413,21 @@ async fn a_second_result_in_one_turn_does_not_send_a_second_done() {
     let (claude, mut rx) = started(&fake).await;
     claude.send_user("결과 두 번").await.unwrap();
     until(&mut rx, is_done).await;
+    // 덧붙은 result 는 열린 턴이 없을 때 읽혀 Done 을 내지 않는다 — 다음 질문을 보내기 전에 그 줄을 읽을 틈을 준다
+    // (읽기 전에 다음 턴을 열면 그 result 가 새 턴의 끝으로 읽힌다 — 실제 CLI 는 한 턴에 result 를 한 번만 낸다)
+    let extra = tokio::time::timeout(Duration::from_millis(500), async {
+        loop {
+            match rx.recv().await {
+                Some(e) if is_done(&e) => return Some(e),
+                Some(_) => continue,
+                None => return None,
+            }
+        }
+    })
+    .await;
+    assert!(extra.is_err(), "a second Done arrived: {extra:?}");
     claude.send_user("안녕").await.unwrap();
     let events = until(&mut rx, is_done).await;
-    // 덧붙은 result 가 Done 을 하나 더 냈다면 다음 턴의 글보다 먼저 와 여기서 끊긴다
     assert_eq!(texts(&events), ["답: 안녕"], "{events:?}");
     claude.shutdown().await.unwrap();
 }

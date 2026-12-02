@@ -274,6 +274,7 @@ fn an_untracked_out_of_scope_file_from_before_is_not_deleted_but_reported() {
     assert_eq!(fx.read("raw/dump.txt"), "원본에 덧붙임\n");
 }
 
+#[cfg(unix)]
 #[test]
 fn a_new_file_written_through_a_folder_link_is_judged_where_it_really_is() {
     let fx = fixture();
