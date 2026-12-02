@@ -1,17 +1,23 @@
 // @vitest-environment jsdom
-// "Claude 에 연결" — 누른 대상으로 connectClaude 를 부르고, 도는 동안 잠그고, 성공·실패 문장을 보인다.
+// "다른 AI 에 연결" — AI 마다 지금 연결을 읽어 상태·버튼을 고르고, 누르면 연결·끊기 뒤 다시 읽는다.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { messages } from '../../../../shared/i18n'
-import type { McpConnectResult } from '../../lib/tauri-api/mcp'
+import type { McpConnectResult, McpConnections } from '../../lib/tauri-api/mcp'
 import { McpConnect } from './mcp-connect'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
-const connectClaude = vi.fn<(target: string) => Promise<McpConnectResult>>()
+const connect = vi.fn<(target: string) => Promise<McpConnectResult>>()
+const disconnect = vi.fn<(target: string) => Promise<McpConnectResult>>()
+const connections = vi.fn<() => Promise<McpConnections>>()
 vi.mock('../../lib/tauri-api/mcp', () => ({
-  mcpApi: { connectClaude: (target: string) => connectClaude(target) }
+  mcpApi: {
+    connect: (target: string) => connect(target),
+    disconnect: (target: string) => disconnect(target),
+    connections: () => connections()
+  }
 }))
 
 const ko = messages('ko')
@@ -26,56 +32,93 @@ const mount = async (): Promise<HTMLElement> => {
   return container
 }
 
-const button = (c: HTMLElement, target: string): HTMLButtonElement =>
-  c.querySelector(`[data-testid="mcp-connect:${target}"]`) as HTMLButtonElement
+const q = (c: HTMLElement, id: string): HTMLButtonElement | null =>
+  c.querySelector(`[data-testid="${id}"]`)
+const stateOf = (c: HTMLElement, target: string): string | null | undefined =>
+  q(c, `mcp-link-state:${target}`)?.textContent
 
-beforeEach(() => connectClaude.mockReset())
+beforeEach(() => {
+  connect.mockReset()
+  disconnect.mockReset()
+  connections.mockReset()
+})
 afterEach(async () => {
   for (const root of roots.splice(0)) await act(async () => root.unmount())
   document.body.innerHTML = ''
 })
 
 describe('McpConnect', () => {
-  it('Claude Code 버튼은 claude-code, Claude 앱 버튼은 claude-desktop 으로 부르고 성공 문장을 보인다', async () => {
-    connectClaude.mockResolvedValueOnce({ ok: true, text: ko.mcp.connect.connectedCode })
-    const c = await mount()
-    await act(async () => button(c, 'claude-code').click())
-    expect(connectClaude).toHaveBeenLastCalledWith('claude-code')
-    expect(c.querySelector('[data-testid="mcp-connect-ok"]')?.textContent).toBe(
-      ko.mcp.connect.connectedCode
-    )
-
-    connectClaude.mockResolvedValueOnce({ ok: true, text: ko.mcp.connect.connectedDesktop })
-    await act(async () => button(c, 'claude-desktop').click())
-    expect(connectClaude).toHaveBeenLastCalledWith('claude-desktop')
-    expect(c.querySelector('[data-testid="mcp-connect-ok"]')?.textContent).toBe(
-      ko.mcp.connect.connectedDesktop
-    )
-  })
-
-  it('실패면 실패 문장과 접어 둔 원문을 보인다', async () => {
-    connectClaude.mockResolvedValueOnce({
-      ok: false,
-      error: { text: ko.mcp.connect.badConfig, detail: 'line 1' }
+  it('AI 마다 지금 연결에 맞는 상태와 버튼을 보인다', async () => {
+    connections.mockResolvedValueOnce({
+      'claude-code': { state: 'this' },
+      'claude-desktop': { state: 'other', vault: '/Users/a/Documents/team-vault' },
+      codex: { state: 'not-installed' }
     })
     const c = await mount()
-    await act(async () => button(c, 'claude-desktop').click())
-    const note = c.querySelector('[data-testid="mcp-connect-error"]')
-    expect(note?.textContent).toContain(ko.mcp.connect.badConfig)
-    expect(note?.querySelector('details pre')?.textContent).toBe('line 1')
-    expect(c.querySelector('[data-testid="mcp-connect-ok"]')).toBeNull()
+    expect(stateOf(c, 'claude-code')).toBe(ko.mcp.connect.stateThis)
+    expect(q(c, 'mcp-connect:claude-code')).toBeNull()
+    expect(q(c, 'mcp-disconnect:claude-code')).not.toBeNull()
+
+    expect(stateOf(c, 'claude-desktop')).toBe(ko.mcp.connect.stateOther('team-vault'))
+    expect(q(c, 'mcp-connect:claude-desktop')?.textContent).toBe(ko.mcp.connect.switchButton)
+
+    expect(stateOf(c, 'codex')).toBe(ko.mcp.connect.stateMissing)
+    expect(q(c, 'mcp-connect:codex')).toBeNull()
+    expect(q(c, 'mcp-disconnect:codex')).toBeNull()
   })
 
-  it('도는 동안 두 버튼이 잠기고 끝나면 풀린다', async () => {
-    let done: (r: McpConnectResult) => void = () => undefined
-    connectClaude.mockReturnValueOnce(new Promise((resolve) => (done = resolve)))
+  it('옛 등록은 다시 연결을, 등록이 없거나 못 읽으면 연결을 보인다', async () => {
+    connections.mockResolvedValueOnce({
+      'claude-code': { state: 'other', vault: null },
+      'claude-desktop': { state: 'unreadable', detail: 'x' }
+    })
     const c = await mount()
-    await act(async () => button(c, 'claude-code').click())
-    expect(button(c, 'claude-code').disabled).toBe(true)
-    expect(button(c, 'claude-desktop').disabled).toBe(true)
-    expect(button(c, 'claude-code').textContent).toBe(ko.mcp.connect.connecting)
+    expect(stateOf(c, 'claude-code')).toBe(ko.mcp.connect.stateStale)
+    expect(q(c, 'mcp-connect:claude-code')?.textContent).toBe(ko.mcp.connect.reconnectButton)
+    expect(stateOf(c, 'claude-desktop')).toBe(ko.mcp.connect.stateUnreadable)
+    expect(q(c, 'mcp-connect:claude-desktop')?.textContent).toBe(ko.mcp.connect.connectButton)
+    expect(stateOf(c, 'codex')).toBe(ko.mcp.connect.stateAbsent)
+  })
+
+  it('연결하면 결과 문장을 보이고 상태를 다시 읽는다', async () => {
+    connections
+      .mockResolvedValueOnce({ codex: { state: 'absent' } })
+      .mockResolvedValueOnce({ codex: { state: 'this' } })
+    connect.mockResolvedValueOnce({ ok: true, text: ko.mcp.connect.connected.codex })
+    const c = await mount()
+    await act(async () => q(c, 'mcp-connect:codex')?.click())
+    expect(connect).toHaveBeenLastCalledWith('codex')
+    expect(q(c, 'mcp-connect-ok')?.textContent).toBe(ko.mcp.connect.connected.codex)
+    expect(stateOf(c, 'codex')).toBe(ko.mcp.connect.stateThis)
+    expect(q(c, 'mcp-disconnect:codex')).not.toBeNull()
+  })
+
+  it('끊기 실패면 실패 문장과 접어 둔 원문을 보인다', async () => {
+    connections.mockResolvedValue({ 'claude-code': { state: 'this' } })
+    disconnect.mockResolvedValueOnce({
+      ok: false,
+      error: { text: ko.mcp.connect.cliFailed('Claude Code'), detail: 'exit 1' }
+    })
+    const c = await mount()
+    await act(async () => q(c, 'mcp-disconnect:claude-code')?.click())
+    expect(disconnect).toHaveBeenLastCalledWith('claude-code')
+    const note = q(c, 'mcp-connect-error')
+    expect(note?.textContent).toContain(ko.mcp.connect.cliFailed('Claude Code'))
+    expect(note?.querySelector('details pre')?.textContent).toBe('exit 1')
+    expect(q(c, 'mcp-connect-ok')).toBeNull()
+  })
+
+  it('도는 동안 모든 버튼이 잠기고 끝나면 풀린다', async () => {
+    connections.mockResolvedValue({})
+    let done: (r: McpConnectResult) => void = () => undefined
+    connect.mockReturnValueOnce(new Promise((resolve) => (done = resolve)))
+    const c = await mount()
+    await act(async () => q(c, 'mcp-connect:claude-code')?.click())
+    expect(q(c, 'mcp-connect:claude-code')?.disabled).toBe(true)
+    expect(q(c, 'mcp-connect:claude-desktop')?.disabled).toBe(true)
+    expect(q(c, 'mcp-connect:claude-code')?.textContent).toBe(ko.mcp.connect.connecting)
     await act(async () => done({ ok: true, text: ko.mcp.connect.already }))
-    expect(button(c, 'claude-code').disabled).toBe(false)
-    expect(button(c, 'claude-desktop').disabled).toBe(false)
+    expect(q(c, 'mcp-connect:claude-code')?.disabled).toBe(false)
+    expect(q(c, 'mcp-connect:claude-desktop')?.disabled).toBe(false)
   })
 })

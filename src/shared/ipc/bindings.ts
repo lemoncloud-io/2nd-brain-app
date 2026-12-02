@@ -189,6 +189,10 @@ export const commands = {
 	clipPickFiles: (options?: InvokeOptions) => __TAURI_INVOKE<string[]>("clip_pick_files", undefined, options),
 	clipUrl: (url: string, options?: InvokeOptions) => __TAURI_INVOKE<ClipOutcome>("clip_url", { url }, options),
 	mcpConnect: (target: McpTarget, options?: InvokeOptions) => __TAURI_INVOKE<McpConnectOutcome>("mcp_connect", { target }, options),
+	/**  그 AI 에서 보관함 연결을 뺀다 — 이미 없으면 그대로 성공. 다른 서버 등록은 건드리지 않는다 */
+	mcpDisconnect: (target: McpTarget, options?: InvokeOptions) => __TAURI_INVOKE<McpDisconnectOutcome>("mcp_disconnect", { target }, options),
+	/**  세 AI 에 지금 어떤 보관함이 연결돼 있는지 — 설정 파일·CLI 로 읽기만 한다(아무것도 바꾸지 않는다) */
+	mcpConnections: (options?: InvokeOptions) => __TAURI_INVOKE<McpConnection_Serialize[]>("mcp_connections", undefined, options),
 	/**  저장된 목록 — 못 쓰는 항목은 읽을 때도 버린다 */
 	mcpGetServers: (options?: InvokeOptions) => __TAURI_INVOKE<McpServer[]>("mcp_get_servers", undefined, options),
 	/**
@@ -1405,13 +1409,29 @@ export type McpConnectOutcome =
 /**  `changed` = 설정이 바뀌었다(이미 같은 등록이면 false) */
 { status: "connected"; target: McpTarget; changed: boolean } | { status: "failed"; reason: McpFailure };
 
+export type McpConnection = McpConnection_Serialize | McpConnection_Deserialize;
+
+export type McpConnection_Deserialize = {
+	target: McpTarget,
+	link: McpLink_Deserialize,
+};
+
+export type McpConnection_Serialize = {
+	target: McpTarget,
+	link: McpLink_Serialize,
+};
+
+export type McpDisconnectOutcome = { status: "disconnected"; target: McpTarget } | { status: "failed"; reason: McpFailure };
+
 /**  연결하지 못한 이유 */
 export type McpFailure = { kind: "no-vault" } | 
 /**  앱에 MCP 서버 실행 파일이 없다 */
 { kind: "no-server" } | 
 /**  Claude Code(claude 명령)를 찾지 못했다 */
 { kind: "no-claude" } | 
-/**  이 OS 에서 Claude 데스크톱 설정 자리를 모른다 */
+/**  Codex(codex 명령)를 찾지 못했다 */
+{ kind: "no-codex" } | 
+/**  이 컴퓨터에 Claude 데스크톱이 없다(설정 자리를 모르거나 설정 폴더가 없다) */
 { kind: "no-desktop" } | 
 /**  Claude 설정 파일을 읽지 못했다 — 건드리지 않았다 */
 { kind: "bad-config"; detail: string } | { kind: "write-failed"; detail: string } | { kind: "cli-failed"; detail: string };
@@ -1421,6 +1441,35 @@ export type McpKind =
 "stdio" | 
 /**  주소로 붙는다 */
 "http";
+
+/**  한 AI 의 지금 연결 — 화면이 칸마다 상태와 버튼을 고른다 */
+export type McpLink = McpLink_Serialize | McpLink_Deserialize;
+
+/**  한 AI 의 지금 연결 — 화면이 칸마다 상태와 버튼을 고른다 */
+export type McpLink_Deserialize = 
+/**  그 AI 가 이 컴퓨터에 없다 */
+{ state: "not-installed" } | 
+/**  연결이 없다 */
+{ state: "absent" } | 
+/**  이 보관함으로 연결돼 있다 */
+{ state: "this" } | 
+/**  다른 보관함(또는 옛 실행 파일)으로 연결돼 있다 — `vault` 는 등록에 적힌 보관함 */
+{ state: "other"; vault?: string | null } | 
+/**  설정을 읽지 못했다 */
+{ state: "unreadable"; detail: string };
+
+/**  한 AI 의 지금 연결 — 화면이 칸마다 상태와 버튼을 고른다 */
+export type McpLink_Serialize = 
+/**  그 AI 가 이 컴퓨터에 없다 */
+{ state: "not-installed" } | 
+/**  연결이 없다 */
+{ state: "absent" } | 
+/**  이 보관함으로 연결돼 있다 */
+{ state: "this" } | 
+/**  다른 보관함(또는 옛 실행 파일)으로 연결돼 있다 — `vault` 는 등록에 적힌 보관함 */
+{ state: "other"; vault: string | null } | 
+/**  설정을 읽지 못했다 */
+{ state: "unreadable"; detail: string };
 
 /**  연결 시험 결과 — 문장은 화면이 사전으로 만든다 */
 export type McpProbeOutcome = { status: "ok" } | 
@@ -1439,8 +1488,8 @@ export type McpServer = {
 	url: string,
 };
 
-/**  어느 Claude 에 연결할지 */
-export type McpTarget = "claude-code" | "claude-desktop";
+/**  어느 AI 에 연결할지 */
+export type McpTarget = "claude-code" | "claude-desktop" | "codex";
 
 export type Mention = {
 	rel: string,

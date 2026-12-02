@@ -157,11 +157,16 @@ fn toml(value: &str) -> String {
         .replace('\u{7f}', "\\u007f")
 }
 
-/// codex — `-c mcp_servers.<이름>.<키>=<TOML 값>` 로 config.toml 을 덮는다
+/// codex — `-c mcp_servers.<이름>.<키>=<TOML 값>` 로 config.toml 을 덮는다. 채팅 thread 는 `approvalPolicy never` 라
+/// Codex 가 승인이 필요한 MCP 도구 호출을 거절한다 — `default_tools_approval_mode="approve"` 로 미리 허용한다(모르는 판은 키를 무시한다)
 pub fn codex_mcp_args(servers: &[McpServer]) -> Vec<String> {
     let mut args = Vec::new();
     for s in servers.iter().filter(|s| s.enabled) {
         let key = format!("mcp_servers.{}", s.name);
+        args.extend([
+            "-c".to_string(),
+            format!("{key}.default_tools_approval_mode=\"approve\""),
+        ]);
         match s.kind {
             McpKind::Http => args.extend(["-c".to_string(), format!("{key}.url={}", toml(&s.url))]),
             McpKind::Stdio => {
@@ -229,13 +234,19 @@ mod tests {
             codex_mcp_args(&servers),
             [
                 "-c",
+                r#"mcp_servers.docs.default_tools_approval_mode="approve""#,
+                "-c",
                 r#"mcp_servers.docs.url="https://d.example/mcp""#,
+                "-c",
+                r#"mcp_servers.local.default_tools_approval_mode="approve""#,
                 "-c",
                 r#"mcp_servers.local.command="node""#,
                 "-c",
                 r#"mcp_servers.local.args=["s.js","a\"b"]"#,
                 "-c",
                 r#"mcp_servers.local.env={"K"="v"}"#,
+                "-c",
+                r#"mcp_servers.bare.default_tools_approval_mode="approve""#,
                 "-c",
                 r#"mcp_servers.bare.command="x""#,
                 "-c",

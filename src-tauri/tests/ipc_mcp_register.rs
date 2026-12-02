@@ -96,6 +96,23 @@ impl Harness {
         self.call("mcp_connect", json!({ "target": target }))
     }
 
+    fn disconnect(&self, target: &str) -> Value {
+        self.call("mcp_disconnect", json!({ "target": target }))
+    }
+
+    /// 대상별 연결 상태 — `{target: link}`
+    fn links(&self) -> Value {
+        let list = self.call("mcp_connections", json!({}));
+        let mut out = serde_json::Map::new();
+        for item in list.as_array().unwrap() {
+            out.insert(
+                item["target"].as_str().unwrap().to_string(),
+                item["link"].clone(),
+            );
+        }
+        Value::Object(out)
+    }
+
     fn launcher(&self) -> PathBuf {
         self.root.join("data/mcp/doki-mcp")
     }
@@ -335,5 +352,181 @@ fn the_next_launch_after_an_update_refreshes_the_registered_server() {
     assert_eq!(
         registered["mcpServers"]["doki"]["command"],
         json!(h.launcher().to_string_lossy())
+    );
+}
+
+/// 등록을 파일로 쥐는 가짜 codex — `mcp add` 는 덮어쓰고, `mcp get --json` 은 실제 CLI 모양으로 답한다
+fn fake_codex(dir: &Path) -> (PathBuf, PathBuf) {
+    let log = dir.join("codex-calls.log");
+    let state = dir.join("codex-registered");
+    let codex = dir.join("codex");
+    let script = format!(
+        r#"#!/bin/sh
+if [ "$1" = "--version" ]; then echo "codex-cli 0.172.0"; exit 0; fi
+echo "$@" >> '{log}'
+if [ "$2" = "add" ]; then shift 4; printf '%s\n' "$@" > '{st}'; exit 0; fi
+if [ "$2" = "remove" ]; then rm -f '{st}'; exit 0; fi
+if [ "$2" = "get" ]; then
+  if [ ! -f '{st}' ]; then echo "Error: No MCP server named 'doki' found." >&2; exit 1; fi
+  cmd=$(sed -n 1p '{st}'); flag=$(sed -n 2p '{st}'); vault=$(sed -n 3p '{st}')
+  printf '{{"name":"doki","enabled":true,"transport":{{"type":"stdio","command":"%s","args":["%s","%s"]}}}}\n' "$cmd" "$flag" "$vault"
+  exit 0
+fi
+exit 2
+"#,
+        log = log.display(),
+        st = state.display()
+    );
+    fs::write(&codex, script).unwrap();
+    fs::set_permissions(&codex, fs::Permissions::from_mode(0o755)).unwrap();
+    (codex, log)
+}
+
+#[test]
+fn codex_is_connected_read_and_disconnected_through_its_cli() {
+    let tools = tempfile::tempdir().unwrap();
+    let (codex, log) = fake_codex(tools.path());
+    let h = Harness::new(
+        true,
+        &[("CODEX_CLI_PATH", codex.to_string_lossy().into_owned())],
+    );
+    assert_eq!(h.links()["codex"], json!({ "state": "absent" }));
+
+    let out = h.connect("codex");
+    assert_eq!(
+        out,
+        json!({ "status": "connected", "target": "codex", "changed": true })
+    );
+    let calls = fs::read_to_string(&log).unwrap();
+    assert!(
+        calls.contains(&format!(
+            "mcp add doki -- {} --vault {}",
+            h.launcher().display(),
+            h.vault().display()
+        )),
+        "{calls}"
+    );
+    assert_eq!(h.links()["codex"], json!({ "state": "this" }));
+
+    assert_eq!(
+        h.disconnect("codex"),
+        json!({ "status": "disconnected", "target": "codex" })
+    );
+    assert!(
+        fs::read_to_string(&log)
+            .unwrap()
+            .contains("mcp remove doki")
+    );
+    assert_eq!(h.links()["codex"], json!({ "state": "absent" }));
+}
+
+#[test]
+fn the_connections_tell_this_vault_from_another_and_a_missing_app() {
+    let cfg_dir = tempfile::tempdir().unwrap();
+    let config = desktop(cfg_dir.path());
+    let h = Harness::new(
+        true,
+        &[(
+            "DOKI_CLAUDE_DESKTOP_CONFIG",
+            config.to_string_lossy().into_owned(),
+        )],
+    );
+    // claude·codex 명령이 없다 — 설치 안 됨. 데스크톱은 설정 폴더가 있고 등록이 없다
+    assert_eq!(
+        h.links(),
+        json!({
+            "claude-code": { "state": "not-installed" },
+            "claude-desktop": { "state": "absent" },
+            "codex": { "state": "not-installed" }
+        })
+    );
+    assert_eq!(
+        h.connect("codex"),
+        json!({ "status": "failed", "reason": { "kind": "no-codex" } })
+    );
+
+    h.connect("claude-desktop");
+    assert_eq!(h.links()["claude-desktop"], json!({ "state": "this" }));
+
+    // 다른 보관함으로 등록된 것은 그 보관함을 알려 준다 — 이 보관함으로 바꾸면 다시 this
+    let mut saved: Value = serde_json::from_str(&fs::read_to_string(&config).unwrap()).unwrap();
+    saved["mcpServers"]["doki"]["args"] = json!(["--vault", "/somewhere/else"]);
+    saved["mcpServers"]["other"] = json!({ "command": "/opt/other" });
+    fs::write(&config, saved.to_string()).unwrap();
+    assert_eq!(
+        h.links()["claude-desktop"],
+        json!({ "state": "other", "vault": "/somewhere/else" })
+    );
+    assert_eq!(h.connect("claude-desktop")["changed"], true);
+    assert_eq!(h.links()["claude-desktop"], json!({ "state": "this" }));
+
+    // 끊기는 doki 만 뺀다
+    assert_eq!(
+        h.disconnect("claude-desktop"),
+        json!({ "status": "disconnected", "target": "claude-desktop" })
+    );
+    let after: Value = serde_json::from_str(&fs::read_to_string(&config).unwrap()).unwrap();
+    assert!(after["mcpServers"].get("doki").is_none(), "{after}");
+    assert_eq!(after["mcpServers"]["other"]["command"], "/opt/other");
+    assert_eq!(h.links()["claude-desktop"], json!({ "state": "absent" }));
+
+    // 설정 폴더가 없으면 Claude 앱이 없다 — 연결은 파일을 만들지 않고 거절한다
+    let missing = cfg_dir.path().join("no-claude/claude_desktop_config.json");
+    let h = Harness::new(
+        true,
+        &[(
+            "DOKI_CLAUDE_DESKTOP_CONFIG",
+            missing.to_string_lossy().into_owned(),
+        )],
+    );
+    assert_eq!(
+        h.links()["claude-desktop"],
+        json!({ "state": "not-installed" })
+    );
+    assert_eq!(
+        h.connect("claude-desktop"),
+        json!({ "status": "failed", "reason": { "kind": "no-desktop" } })
+    );
+    assert!(!missing.exists());
+}
+
+#[test]
+fn claude_code_connections_are_read_from_its_user_settings() {
+    let tools = tempfile::tempdir().unwrap();
+    let claude = tools.path().join("claude");
+    fs::write(
+        &claude,
+        "#!/bin/sh
+if [ \"$1\" = \"--version\" ]; then echo \"2.1.0 (Claude Code)\"; exit 0; fi
+if [ \"$2\" = \"remove\" ]; then echo 'No MCP server named \"doki\" in user scope' >&2; exit 1; fi
+exit 0
+",
+    )
+    .unwrap();
+    fs::set_permissions(&claude, fs::Permissions::from_mode(0o755)).unwrap();
+    let h = Harness::new(
+        true,
+        &[("CLAUDE_CLI_PATH", claude.to_string_lossy().into_owned())],
+    );
+    let settings = h.root.join("home/.claude.json");
+    assert_eq!(h.links()["claude-code"], json!({ "state": "absent" }));
+    fs::write(
+        &settings,
+        json!({ "numStartups": 3, "mcpServers": { "doki": {
+            "type": "stdio",
+            "command": h.launcher().to_string_lossy(),
+            "args": ["--vault", h.vault().to_string_lossy()],
+            "env": {}
+        }}})
+        .to_string(),
+    )
+    .unwrap();
+    assert_eq!(h.links()["claude-code"], json!({ "state": "this" }));
+    fs::write(&settings, "{ nope").unwrap();
+    assert_eq!(h.links()["claude-code"]["state"], "unreadable");
+    // 이미 없는 등록을 끊어도 성공이다
+    assert_eq!(
+        h.disconnect("claude-code"),
+        json!({ "status": "disconnected", "target": "claude-code" })
     );
 }

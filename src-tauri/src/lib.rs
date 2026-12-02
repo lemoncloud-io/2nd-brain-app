@@ -193,6 +193,8 @@ pub fn specta_builder<R: Runtime>() -> Builder<R> {
             commands::clip::clip_pick_files,
             commands::clip::clip_url,
             commands::mcp::mcp_connect,
+            commands::mcp::mcp_disconnect,
+            commands::mcp::mcp_connections,
             commands::mcp::mcp_get_servers,
             commands::mcp::mcp_set_servers,
             commands::mcp::mcp_probe_server,

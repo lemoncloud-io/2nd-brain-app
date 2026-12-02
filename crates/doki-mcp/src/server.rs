@@ -77,6 +77,7 @@ impl VaultServer {
 impl VaultServer {
     #[tool(
         name = "search",
+        annotations(read_only_hint = true, open_world_hint = false),
         description = "Search the user's Doki vault (personal wiki and notes) by keywords. Returns matching documents with a path, title and snippet, best first."
     )]
     fn search(&self, Parameters(args): Parameters<SearchArgs>) -> Result<String, ErrorData> {
@@ -102,6 +103,7 @@ impl VaultServer {
 
     #[tool(
         name = "read_document",
+        annotations(read_only_hint = true, open_world_hint = false),
         description = "Read one document of the user's Doki vault in full (markdown with its properties). Use a path from search or list_documents."
     )]
     fn read_document(&self, Parameters(args): Parameters<PathArgs>) -> Result<String, ErrorData> {
@@ -124,6 +126,7 @@ impl VaultServer {
 
     #[tool(
         name = "backlinks",
+        annotations(read_only_hint = true, open_world_hint = false),
         description = "List the documents of the user's Doki vault that link to the given document with [[wiki links]]."
     )]
     fn backlinks(&self, Parameters(args): Parameters<PathArgs>) -> Result<String, ErrorData> {
@@ -154,6 +157,7 @@ impl VaultServer {
 
     #[tool(
         name = "list_documents",
+        annotations(read_only_hint = true, open_world_hint = false),
         description = "List the documents of the user's Doki vault (path and title), optionally under one folder."
     )]
     fn list_documents(&self, Parameters(args): Parameters<ListArgs>) -> Result<String, ErrorData> {

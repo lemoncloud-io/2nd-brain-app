@@ -268,6 +268,12 @@ export const installFakeBackend = (params: URLSearchParams): void => {
     },
 
     mcpGetServers: () => [],
+    // 설정의 "다른 AI 에서 이 보관함 쓰기" 칸 — 셋 다 연결 없음
+    mcpConnections: () =>
+      (['claude-code', 'claude-desktop', 'codex'] as const).map((target) => ({
+        target,
+        link: { state: 'absent' as const }
+      })),
 
     engineGetStatus: () => engineStatus(),
     engineGetSettings: () => ({ engine: 'claude', model: null, draftModel: null }),
