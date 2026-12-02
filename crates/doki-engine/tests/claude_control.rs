@@ -275,6 +275,7 @@ async fn interrupt_ends_the_running_turn_as_canceled() {
     claude.shutdown().await.unwrap();
 }
 
+#[cfg(unix)]
 fn pids(fake: &Fake) -> Vec<u32> {
     fake.read("pid.log")
         .lines()
