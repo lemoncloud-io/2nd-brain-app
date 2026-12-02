@@ -189,9 +189,37 @@ export const installFakeBackend = (params: URLSearchParams): void => {
   const chatEvent = (conversationId: string, event: ChatEvent_Serialize): Promise<void> =>
     emit('chat:event', { conversationId, event })
 
+  /** 승인 카드가 기다리는 답 — 요청 id → 화면이 고른 답을 받는 쪽 */
+  const permissions = new Map<string, (answer: string) => void>()
+
+  /** "고쳐" 가 든 질문은 쓰기 도구를 쓰려 한다 — 진짜 세션처럼 승인 카드를 띄우고 화면의 답을 기다린다 */
+  const askPermission = async (chat: Chat): Promise<string> => {
+    const id = crypto.randomUUID()
+    const answered = new Promise<string>((resolve) => permissions.set(id, resolve))
+    await chatEvent(chat.id, {
+      type: 'permission',
+      id,
+      tool: 'Edit',
+      target: 'wiki/keep-page.md'
+    })
+    return answered
+  }
+
   /** 질문 하나에 답을 흘린다 — 진짜 세션처럼 명령은 먼저 돌아가고 답은 이벤트로 온다 */
   const answer = async (chat: Chat, question: string): Promise<void> => {
     await sleep(50)
+    if (question.includes('고쳐')) {
+      const choice = await askPermission(chat)
+      const text = choice === 'deny' ? '고치지 않았어요.' : 'keep-page 를 고쳤어요.'
+      await chatEvent(chat.id, { type: 'text', text })
+      chat.messages.push(
+        { role: 'user', text: question, refs: [] },
+        { role: 'assistant', text, refs: [] }
+      )
+      chat.updatedAt = Date.now()
+      await chatEvent(chat.id, { type: 'done', ok: true, canceled: false })
+      return
+    }
     const text = 'keep-page 를 보면 웹 e2e 가 여는 위키 페이지예요.'
     await chatEvent(chat.id, { type: 'refs', rels: ['wiki/keep-page.md'] })
     await chatEvent(chat.id, { type: 'text', text })
@@ -453,6 +481,22 @@ export const installFakeBackend = (params: URLSearchParams): void => {
       return { status: 'started', conversationId: id }
     },
     chatStop: () => undefined,
+    chatAnswerPermission: (a) => {
+      const requestId = String(arg(a, 'requestId'))
+      permissions.get(requestId)?.(String(arg(a, 'answer')))
+      permissions.delete(requestId)
+      return null
+    },
+
+    // 주소로 자료 넣기 — 진짜 판은 페이지를 받아 글로 바꾼다. 여기서는 주소의 마지막 조각으로 입력함에 파일 하나
+    clipUrl: (a) => {
+      if (w.vaultDir === null) return { status: 'refused', reason: { kind: 'no-vault' } }
+      const url = new URL(String(arg(a, 'url')))
+      const rel = INBOX + (url.pathname.split('/').filter(Boolean).pop() ?? url.hostname) + '.md'
+      w.files.set(rel, '# ' + url.href + '\n')
+      void wikiChanged([rel])
+      return { status: 'added', path: w.vaultDir + '/' + rel }
+    },
 
     getRemote: () => null,
     githubAuthState: () => ({ loggedIn: false, login: null }),
