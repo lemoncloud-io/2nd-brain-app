@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { vaultFileIndex } from '../../lib/chat-paths'
 import { useWorkbench } from '../../store/workbench'
-import { toUserError } from '../../lib/user-error'
+import { errorLine } from '../../lib/user-error'
 import { useChat } from './chat-context'
 import { useComposerAssist } from './composer-assist'
 import { ChatMessageList } from './chat-message-list'
@@ -129,11 +129,7 @@ export const ChatThread = (): React.JSX.Element => {
       for (const path of paths) {
         const result = await clipPath(path)
         if (result.ok) ok += 1
-        else
-          failure = toUserError(
-            result.reason,
-            getT().chatView.thread.fileFailed(fileName(path))
-          ).text
+        else failure = errorLine(result.reason, getT().chatView.thread.fileFailed(fileName(path)))
       }
     } finally {
       addingRef.current = false
@@ -156,7 +152,7 @@ export const ChatThread = (): React.JSX.Element => {
     const result = await window.api.clipUrl(url).catch(addFailed)
     if (!result.ok) {
       setClipNote({
-        text: toUserError(result.reason, getT().chatView.thread.urlFailed).text,
+        text: errorLine(result.reason, getT().chatView.thread.urlFailed),
         ok: false
       })
       return
@@ -212,7 +208,7 @@ export const ChatThread = (): React.JSX.Element => {
             .pickFiles()
             .then(addPaths)
             .catch((error: unknown) =>
-              setClipNote({ text: toUserError(error, getT().sources.clip.failed).text, ok: false })
+              setClipNote({ text: errorLine(error, getT().sources.clip.failed), ok: false })
             )
         }
         inputRef={inputRef}

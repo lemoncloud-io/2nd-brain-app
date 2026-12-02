@@ -4,7 +4,7 @@ import { Button } from '../ui/button'
 import { ErrorNote } from '../error-note'
 import { saveFirstSample } from '../../lib/first-sample'
 import { useSetup } from '../../hooks/use-setup'
-import { toUserError } from '../../lib/user-error'
+import { errorLine } from '../../lib/user-error'
 import { getT, useT } from '../../lib/i18n'
 
 /**
@@ -30,7 +30,7 @@ export const FirstSample = (): React.JSX.Element => {
         if (result.ok) refreshJourney()
         else setError(result.reason)
       })
-      .catch((e: unknown) => setError(toUserError(e, getT().library.sampleFailed).text))
+      .catch((e: unknown) => setError(errorLine(e, getT().library.sampleFailed)))
       .finally(() => {
         setBusy(false)
         flying.current = false

@@ -21,7 +21,7 @@ import {
 import { Button } from '../components/ui/button'
 import { Checkbox } from '../components/ui/checkbox'
 import { Input } from '../components/ui/input'
-import { toUserError } from '../lib/user-error'
+import { errorLine } from '../lib/user-error'
 import { getT, useT } from '../lib/i18n'
 import { isTauri } from '../lib/tauri-api'
 
@@ -62,7 +62,7 @@ const McpSection = (): React.JSX.Element => {
       .catch((err: unknown) =>
         setProbeResults((prev) => ({
           ...prev,
-          [serverName]: toUserError(err, getT().settings.mcp.probeFailed).text
+          [serverName]: errorLine(err, getT().settings.mcp.probeFailed)
         }))
       )
       .finally(() => setProbing((current) => (current === serverName ? null : current)))
@@ -76,7 +76,7 @@ const McpSection = (): React.JSX.Element => {
       .then(setServers)
       .catch((err: unknown) => {
         setServers([])
-        setError(toUserError(err, getT().settings.mcp.listFailed).text)
+        setError(errorLine(err, getT().settings.mcp.listFailed))
       })
   }, [])
 
@@ -89,7 +89,7 @@ const McpSection = (): React.JSX.Element => {
         setServers(saved)
         after?.()
       })
-      .catch((err: unknown) => setError(toUserError(err, getT().settings.mcp.saveFailed).text))
+      .catch((err: unknown) => setError(errorLine(err, getT().settings.mcp.saveFailed)))
       .finally(() => setSaving(false))
   }
 

@@ -32,6 +32,7 @@ export const review: typeof ko = {
   desc: 'Read the pages the AI made and choose only the ones to add',
   reload: 'Refresh',
   finalize: 'Add to wiki',
+  finalizeCount: (n: number): string => `Add ${n} to wiki`,
   confirmCount: (n: number): string => `Adds ${n} ${n === 1 ? 'page' : 'pages'} to the wiki`,
   confirmNone: 'There are no pages to add. Only the files that come with them are added',
   confirmRejected: (n: number): string => ` · ${n} left out this time`,

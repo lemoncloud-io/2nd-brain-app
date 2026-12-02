@@ -412,6 +412,23 @@ pub fn assemble_pipeline(git: &Git, input: &AssembleInput<'_>) -> Fallible<Assem
         }
     }
 
+    // 링크가 하나도 없는 페이지는 점검에 "다른 곳으로 안 이어지는 페이지" 로 잡힌다 — 주제 페이지로 길을 하나 낸다.
+    // 템플릿(templates/wiki-concept.md)의 `## Connections` 절에 단다
+    for page in pages.iter().filter(|p| !p.topics.is_empty()) {
+        let Some(text) = read_rel(vault, &page.rel) else {
+            continue;
+        };
+        if text[frontmatter_length(&text)..].contains("[[") {
+            continue;
+        }
+        let mut next = text;
+        for topic in &page.topics {
+            let target = format!("topics/{topic}");
+            next = append_link(&next, "## Connections", &link_line(&target, topic), &target);
+        }
+        write_rel(vault, &page.rel, &next)?;
+    }
+
     let mut index = read_rel(vault, "wiki/INDEX.md").unwrap_or_default();
     for page in &pages {
         let slug = slug_of(&page.rel);

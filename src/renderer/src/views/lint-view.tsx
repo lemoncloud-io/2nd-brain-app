@@ -7,7 +7,7 @@ import type { LintFinding, LintReport } from '../../../shared/wiki/lint'
 import { cn } from '../lib/utils'
 import { EmptyState, ViewBody, ViewHeader } from '../components/layout/view'
 import { ErrorNote } from '../components/error-note'
-import { toUserError, type UserError } from '../lib/user-error'
+import { errorLine, toUserError, type UserError } from '../lib/user-error'
 import { describeEvents, isCommandLine } from '../lib/engine-log'
 import { formatElapsed } from '../lib/elapsed'
 import { Button } from '../components/ui/button'
@@ -320,8 +320,7 @@ const UnresolvedLinks = (): React.JSX.Element | null => {
     const slash = target.lastIndexOf('/')
     const folder = slash >= 0 ? `wiki/${target.slice(0, slash)}` : 'wiki'
     void newNote(folder, target.slice(slash + 1)).then((made) => {
-      if ('error' in made)
-        setError(toUserError(made.error, getT().lintView.unresolved.createFailed).text)
+      if ('error' in made) setError(errorLine(made.error, getT().lintView.unresolved.createFailed))
       // 만든 노트는 그 자리에서 연다(newNote 가 openFile 까지 한다) — 어디로 갔는지 한 줄로 알린다
       else setNotice(getT().lintView.unresolved.created(target))
     })
@@ -435,7 +434,19 @@ export const LintView = (): React.JSX.Element => {
 
   return (
     <>
-      <ViewHeader title={t.lintView.title} description={t.lintView.description} />
+      <ViewHeader title={t.lintView.title} description={t.lintView.description}>
+        {/* 고치고 돌아오면 여기서 다시 받는다 — 목록이 길어도 제목 줄에 있어 찾기 쉽다 */}
+        {report && (
+          <Button
+            variant="ghost"
+            size="sm"
+            data-testid="lint-refresh"
+            onClick={() => setAttempt((n) => n + 1)}
+          >
+            {t.lintView.again}
+          </Button>
+        )}
+      </ViewHeader>
       <ViewBody>
         <div className="flex min-h-0 flex-1 flex-col gap-4" data-testid="lint-view">
           <UnresolvedLinks />
@@ -443,6 +454,7 @@ export const LintView = (): React.JSX.Element => {
             <EmptyState
               icon={TriangleAlert}
               title={error.text}
+              detail={error.detail}
               description={t.lintView.failedHint}
               action={{
                 label: t.lintView.again,
@@ -458,14 +470,13 @@ export const LintView = (): React.JSX.Element => {
           )}
           {report && (
             <>
-              {/* 종류별 필터·개수 */}
-              {/* 목록 거르기 — 탭이 아니라 눌린 상태가 있는 버튼 묶음이다 */}
-              <div className="flex flex-wrap items-center gap-2">
+              {/* 목록 거르기 — 탭이 아니라 눌린 상태가 있는 버튼 묶음이다. 찾은 것이 없으면 거를 것도 없다 */}
+              {report.structure.length > 0 && (
                 <div
                   role="group"
                   aria-label={t.lintView.filterGroup}
                   data-testid="lint-filters"
-                  className="flex min-w-0 flex-1 flex-wrap gap-2"
+                  className="flex flex-wrap gap-2"
                 >
                   <button
                     type="button"
@@ -499,17 +510,16 @@ export const LintView = (): React.JSX.Element => {
                     </button>
                   ))}
                 </div>
-                {/* 고치고 돌아오면 목록 아래가 아니라 여기서 다시 받는다 — 오류 때만 있던 길이다 */}
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  data-testid="lint-refresh"
-                  onClick={() => setAttempt((n) => n + 1)}
-                  className="shrink-0"
+              )}
+              {/* 고른 종류가 무엇을 뜻하는지 — 스크린리더만 듣던 설명을 눈으로도 본다 */}
+              {filter !== 'all' && report.structure.length > 0 && (
+                <p
+                  className="-mt-2 text-caption text-muted-foreground"
+                  data-testid="lint-kind-hint"
                 >
-                  {t.lintView.again}
-                </Button>
-              </div>
+                  {t.lintView.kinds[filter].hint}
+                </p>
+              )}
               {report.structure.length === 0 ? (
                 <EmptyState
                   icon={CheckCircle2}

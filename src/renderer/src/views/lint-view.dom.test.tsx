@@ -80,11 +80,27 @@ describe('LintView', () => {
     expect(api.lintWiki).toHaveBeenCalledTimes(1)
   })
 
-  it('필터 뜻은 title이 아니라 읽히는 이름으로 간다', async () => {
+  it('필터 뜻은 title이 아니라 읽히는 이름으로 가고, 고르면 설명이 글로 보인다', async () => {
+    api.lintWiki.mockResolvedValue({
+      structure: [{ kind: 'orphan', rel: 'wiki/a.md' }],
+      verify: { status: 'pass' }
+    })
     await act(async () => root.render(<LintView />))
     const filters = host.querySelector('[data-testid="lint-filters"]')
     expect(filters?.querySelector('[title]')).toBeNull()
     expect(filters?.textContent).toContain('어디에서도 안 열리는 페이지')
+    expect(byTestId('lint-kind-hint')).toBeNull()
+    const orphan = [...(filters?.querySelectorAll('button') ?? [])].find((b) =>
+      b.textContent?.startsWith('어디에서도')
+    )
+    await act(async () => orphan?.click())
+    expect(byTestId('lint-kind-hint')?.textContent).toContain('찾아 들어가기 어려운')
+  })
+
+  it('찾은 것이 없으면 거르는 칩을 숨기고 다시 점검은 제목 줄에 남는다', async () => {
+    await act(async () => root.render(<LintView />))
+    expect(byTestId('lint-filters')).toBeNull()
+    expect(host.querySelector('header [data-testid="lint-refresh"]')).not.toBeNull()
   })
 
   it('중간 등급 배지는 밝은 면에서 읽히는 primary-ink 글자다', async () => {

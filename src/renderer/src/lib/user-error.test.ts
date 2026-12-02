@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { toUserError } from './user-error'
+import { errorLine, toUserError } from './user-error'
 import { DETAIL_MARK } from '../../../shared/engine-failure'
 
 describe('toUserError', () => {
@@ -50,6 +50,18 @@ describe('toUserError', () => {
     const { text, detail } = toUserError(new Error('열린 볼트가 없다'), '위키화를 시작하지 못했다')
     expect(text).toBe('위키화를 시작하지 못했다 — 열린 볼트가 없다')
     expect(detail).toBeNull()
+  })
+
+  it('한국어 화면에서 영어 원문은 문장에 붙이지 않고 접는다', () => {
+    const { text, detail } = toUserError(new Error('dialog failed'), '파일을 고르지 못했다')
+    expect(text).toBe('파일을 고르지 못했다')
+    expect(detail).toBe('dialog failed')
+  })
+
+  it('한 줄만 그리는 자리(errorLine)는 접을 곳이 없어 짧은 원문을 붙인다', () => {
+    expect(errorLine(new Error('dialog failed'), '파일을 고르지 못했다')).toBe(
+      '파일을 고르지 못했다 — dialog failed'
+    )
   })
 
   it('스택이 섞인 긴 원문은 문장 밖으로 접는다', () => {

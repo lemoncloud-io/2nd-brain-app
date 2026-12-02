@@ -21,7 +21,7 @@ import {
 import type { WebState } from '../../../shared/ipc-contract'
 import type { ViewId } from './views'
 import { startDone } from '../lib/start-done'
-import { toUserError } from '../lib/user-error'
+import { errorLine } from '../lib/user-error'
 import { closedInspector } from './inspector'
 import type { WorkbenchState } from './workbench'
 import { getT } from '../lib/i18n'
@@ -299,7 +299,7 @@ export const createDocumentSlice: StateCreator<WorkbenchState, [], [], DocumentS
       try {
         result = await window.api.createVaultNote(folder, name)
       } catch (error) {
-        return { error: toUserError(error, getT().files.createNoteFailed).text }
+        return { error: errorLine(error, getT().files.createNoteFailed) }
       }
       if ('error' in result) return result
       await get().refreshTree()

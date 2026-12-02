@@ -12,7 +12,7 @@ import {
 } from 'lucide-react'
 import { Button } from '../ui/button'
 import { cn } from '../../lib/utils'
-import { toUserError } from '../../lib/user-error'
+import { errorLine } from '../../lib/user-error'
 import {
   buildTree,
   changedFolders,
@@ -225,7 +225,7 @@ export const FileTree = (): React.JSX.Element => {
       setFocusedRel(result.rel)
       return true
     } catch (error) {
-      setActionError(toUserError(error, getT().files.createFolderFailed).text)
+      setActionError(errorLine(error, getT().files.createFolderFailed))
       return false
     }
   }
@@ -259,7 +259,7 @@ export const FileTree = (): React.JSX.Element => {
         requestAnimationFrame(() => document.getElementById(`tree-item-${to}`)?.focus())
       }
     } catch (error) {
-      setActionError(toUserError(error, failText).text)
+      setActionError(errorLine(error, failText))
     }
   }
 

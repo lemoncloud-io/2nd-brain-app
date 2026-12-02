@@ -5,7 +5,7 @@
 import { useState } from 'react'
 import { ExternalLink, LoaderCircle, Send } from 'lucide-react'
 import { useSetup } from '../../hooks/use-setup'
-import { toUserError } from '../../lib/user-error'
+import { errorLine } from '../../lib/user-error'
 import { getT } from '../../lib/i18n'
 import { useT } from '../../lib/i18n'
 
@@ -38,7 +38,7 @@ export const ShareLine = (): React.JSX.Element | null => {
         if (!result.ok) setError(result.reason)
         else setWithNew(false)
       })
-      .catch((e: unknown) => setError(toUserError(e, getT().shell.shareFailed).text))
+      .catch((e: unknown) => setError(errorLine(e, getT().shell.shareFailed)))
       .finally(() => setRunning(false))
   }
 

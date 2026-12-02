@@ -105,8 +105,6 @@ function App(): React.JSX.Element {
   useWorkbenchShortcuts()
   useCloseTabKey()
   useWebEvents()
-  // 좁은 창으로 열면 채팅 칸은 접힌 채로 — 떠 있는 채팅이 문서를 덮고 토글도 덮는다
-  useChatNarrowInit()
 
   // 창이 좁으면 사이드바가 접힌다 — 채팅이 320 까지 먼저 줄고, 그래도 모자랄 때다.
   // 그때는 토글도 잠근다: 펴 봐야 문서가 제 최소 아래로 눌린다. 채팅 칸을 접으면 자리가 나고 풀린다
@@ -119,6 +117,8 @@ function App(): React.JSX.Element {
     return () => window.removeEventListener('resize', onResize)
   }, [])
   const floating = chatFloats(windowWidth)
+  // 좁은 창으로 열거나 좁아지면(화면 확대 포함) 채팅 칸은 접힌다 — 떠 있는 채팅이 문서를 덮고 토글도 덮는다
+  useChatNarrowInit(floating)
   const roomy = fitsSidebar(windowWidth, chatOpen && !floating)
   const sidebarOpen = sidebarShown && roomy
   // 저장은 효과에서 한 번 — 업데이터 안에서 쓰면 StrictMode 개발 빌드가 두 번 쓴다

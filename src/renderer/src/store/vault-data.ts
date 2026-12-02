@@ -3,7 +3,7 @@ import type { StateCreator } from 'zustand'
 import type { VaultDocEntry, VaultTreeEntry, WikiListEntry } from '../../../shared/ipc-contract'
 import { DEFAULT_UI_PREFS, type UiPrefs } from '../../../shared/ui-prefs'
 import type { VaultChangeMap } from '../../../shared/vault-changes'
-import { toUserError } from '../lib/user-error'
+import { errorLine } from '../lib/user-error'
 import { EMPTY_PLACE, emptyTab, webTabIds } from './tabs'
 import { EMPTY_HISTORY } from './history'
 import { closedInspector } from './inspector'
@@ -108,7 +108,7 @@ export const createVaultDataSlice: StateCreator<WorkbenchState, [], [], VaultDat
       if (guarded === null) return
       result = guarded.data
     } catch (error) {
-      set({ tree: null, treeError: toUserError(error, getT().files.treeFailed).text })
+      set({ tree: null, treeError: errorLine(error, getT().files.treeFailed) })
       return
     }
     set(
@@ -124,7 +124,7 @@ export const createVaultDataSlice: StateCreator<WorkbenchState, [], [], VaultDat
       if (guarded === null) return
       result = guarded.data
     } catch (error) {
-      set({ docs: null, docsError: toUserError(error, getT().files.docsFailed).text })
+      set({ docs: null, docsError: errorLine(error, getT().files.docsFailed) })
       return
     }
     set(
@@ -146,7 +146,7 @@ export const createVaultDataSlice: StateCreator<WorkbenchState, [], [], VaultDat
       // 호출부는 전부 void 다 — 여기서 삼키면 트리·Cmd+K·승인 제목이 조용히 "없다" 가 된다
       set({
         pages: null,
-        pagesError: toUserError(error, getT().files.pagesFailed).text
+        pagesError: errorLine(error, getT().files.pagesFailed)
       })
       return
     }

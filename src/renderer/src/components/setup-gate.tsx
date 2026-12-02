@@ -82,6 +82,7 @@ export const SetupGate = ({
         <EmptyState
           icon={Unplug}
           title={setup.error ? setup.error.text : t.shell.gate.slow}
+          detail={setup.error?.detail}
           description={t.shell.gate.slowDetail}
           action={{
             label: t.shell.recheck,

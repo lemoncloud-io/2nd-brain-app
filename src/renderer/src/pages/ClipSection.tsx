@@ -4,7 +4,7 @@ import type { AddResult } from '../../../shared/ipc-contract'
 import { Button } from '../components/ui/button'
 import { Input } from '../components/ui/input'
 import { cn } from '../lib/utils'
-import { toUserError } from '../lib/user-error'
+import { errorLine } from '../lib/user-error'
 import { useWorkbench } from '../store/workbench'
 import { useT } from '../lib/i18n'
 import { DROP_ZONE_ATTR, useDropPaths } from '../lib/drop-paths'
@@ -188,7 +188,7 @@ export const ClipInputs = (): React.JSX.Element => {
                   <span className="min-w-0">
                     {result.ok
                       ? t.sources.clip.added(fileName(result.path))
-                      : `${name} — ${toUserError(result.reason, t.sources.clip.failed).text}`}
+                      : `${name} — ${errorLine(result.reason, t.sources.clip.failed)}`}
                   </span>
                 </li>
               ))}

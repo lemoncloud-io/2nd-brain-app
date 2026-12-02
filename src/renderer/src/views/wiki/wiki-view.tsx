@@ -535,6 +535,7 @@ export const WikiView = (): React.JSX.Element => {
             <EmptyState
               icon={BookOpen}
               title={readError.text}
+              detail={readError.detail}
               description={t.wikiDoc.movedHint}
               action={{ label: t.wikiDoc.reopen, testId: 'wiki-read-retry', onClick: reload }}
             />

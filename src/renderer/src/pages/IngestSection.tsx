@@ -10,7 +10,7 @@ import { useWorkbench } from '../store/workbench'
 import { useSidecarFocus } from '../hooks/use-sidecar-focus'
 import { useSetup } from '../hooks/use-setup'
 import { useElapsed } from '../hooks/use-elapsed'
-import { toUserError } from '../lib/user-error'
+import { errorLine } from '../lib/user-error'
 import { formatElapsed } from '../lib/elapsed'
 import { waitingClippings } from '../lib/clippings'
 import { WaitingClippings } from '../components/waiting-clippings'
@@ -132,7 +132,7 @@ export const IngestSection = ({
       .then((result) => setOutcome(toOutcome(result)))
       .catch((error: unknown) =>
         setOutcome({
-          text: toUserError(error, getT().sources.ingest.startFailed).text,
+          text: errorLine(error, getT().sources.ingest.startFailed),
           ok: false
         })
       )
@@ -175,7 +175,7 @@ export const IngestSection = ({
                   setCanceling(true)
                   window.api.cancelIngest().catch((error: unknown) => {
                     setCanceling(false)
-                    setCancelError(toUserError(error, getT().sources.ingest.cancelFailed).text)
+                    setCancelError(errorLine(error, getT().sources.ingest.cancelFailed))
                   })
                 }}
               >

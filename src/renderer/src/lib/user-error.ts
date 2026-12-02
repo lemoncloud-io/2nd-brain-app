@@ -8,9 +8,13 @@ import {
   DETAIL_MARK
 } from '../../../shared/engine-failure'
 import { noteEngineFailure } from './engine-limit'
-import { getT } from './i18n'
+import { getLanguage, getT } from './i18n'
 
 const LEADING_ERROR = /^Error:\s*/
+const HANGUL = /[\u{AC00}-\u{D7A3}]/u
+
+/** 원문이 화면 언어로 쓰였나 — 한국어 화면에 영어 OS·Rust 원문을 붙이면 사용자는 읽지 못한다 */
+const inScreenLanguage = (text: string): boolean => HANGUL.test(text) === (getLanguage() === 'ko')
 
 export interface UserError {
   /** 사용자가 읽을 한 문장 */
@@ -75,11 +79,7 @@ const cause = (detail: string): string | null => {
   return null
 }
 
-/**
- * `what` 은 안 된 일을 사용자 말로 적은 것("승인 목록을 읽지 못했다").
- * 아는 원인이면 할 일을 덧붙이고, 모르면 원문을 접어 둔 채 `what` 만 보여 준다.
- */
-export const toUserError = (error: unknown, what: string): UserError => {
+const build = (error: unknown, what: string, foldForeign: boolean): UserError => {
   // Rust 원문(영어 경로·OS 오류)은 문장에 붙이지 않는다 — 문장은 호출부, 원문은 "자세히"
   const rejected = commandError(error)
   if (rejected) {
@@ -95,9 +95,27 @@ export const toUserError = (error: unknown, what: string): UserError => {
   if (layered) return layered
   const known = cause(detail)
   if (known) return { text: `${what} — ${known}`, detail: detail || null }
-  // main 이 이미 사용자 말로 쓴 짧은 문구면 그게 가장 정확하다
-  if (detail && detail.length <= 80 && !/[{}]|\bat \w+ \(/.test(detail)) {
+  // 이미 사용자 말로 쓴 짧은 문구면 그게 가장 정확하다
+  if (
+    detail &&
+    detail.length <= 80 &&
+    !/[{}]|\bat \w+ \(/.test(detail) &&
+    (!foldForeign || inScreenLanguage(detail))
+  ) {
     return { text: `${what} — ${detail}`, detail: null }
   }
   return { text: what, detail: detail || null }
 }
+
+/**
+ * `what` 은 안 된 일을 사용자 말로 적은 것("승인 목록을 읽지 못했다").
+ * 아는 원인이면 할 일을 덧붙이고, 모르면 원문을 접어 둔 채 `what` 만 보여 준다.
+ * 화면 언어가 아닌 짧은 원문도 접는다 — 그리는 쪽은 detail 을 "자세히"(ErrorNote)로 보인다.
+ */
+export const toUserError = (error: unknown, what: string): UserError => build(error, what, true)
+
+/**
+ * 문장 한 줄만 그리는 자리용 — 원문을 접어 둘 곳이 없으니 짧은 원문은 언어와 상관없이 문장 뒤에 붙인다.
+ * 원문을 지우면 사용자가 도움을 청할 때 줄 게 없다
+ */
+export const errorLine = (error: unknown, what: string): string => build(error, what, false).text

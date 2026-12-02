@@ -3,7 +3,7 @@ import type { UiPrefs } from '../../../shared/ui-prefs'
 import { SettingsSection } from '../components/layout/settings-section'
 import { Checkbox } from '../components/ui/checkbox'
 import { useWorkbench } from '../store/workbench'
-import { toUserError } from '../lib/user-error'
+import { errorLine } from '../lib/user-error'
 import { getT, useT } from '../lib/i18n'
 
 // 설정 → 고급 표시 — 평소에는 숨겨 두는 표기 둘. 기본은 꺼짐이다(DESIGN.md § AI 한계).
@@ -27,7 +27,7 @@ const AdvancedDisplaySection = (): React.JSX.Element => {
     void saveUiPrefs({ ...useWorkbench.getState().uiPrefs, [key]: on })
       .catch((err: unknown) => {
         // store 는 저장된 값만 담는다 — 실패하면 손잡이가 저절로 제자리다
-        setError(toUserError(err, getT().common.saveSettingFailed).text)
+        setError(errorLine(err, getT().common.saveSettingFailed))
       })
       .finally(() => setSaving(false))
   }

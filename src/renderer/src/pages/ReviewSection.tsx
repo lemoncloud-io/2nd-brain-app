@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Check, CircleCheck, ClipboardCheck, RefreshCw, Undo2 } from 'lucide-react'
+import { BookOpen, Check, CircleCheck, ClipboardCheck, Eye, RefreshCw, Undo2 } from 'lucide-react'
 import type { FinalizeOutcome, ReviewListing, TeamReview } from '../../../shared/ipc-contract'
 import { EmptyState, ViewBody, ViewHeader } from '../components/layout/view'
 import { ErrorNote } from '../components/error-note'
@@ -283,7 +283,8 @@ export const ReviewSection = (): React.JSX.Element => {
             disabled={busy || confirming}
             onClick={() => setConfirming(true)}
           >
-            {t.review.finalize}
+            {/* 몇 개가 들어가는지 누르기 전에 보인다 — 거절한 것은 빠진 수다 */}
+            {approvedCount > 0 ? t.review.finalizeCount(approvedCount) : t.review.finalize}
           </Button>
         )}
       </ViewHeader>
@@ -630,7 +631,12 @@ export const ReviewSection = (): React.JSX.Element => {
                         }
                         onClick={() => openToRead(page.path)}
                       >
-                        {opened && <Check aria-hidden className="size-3.5" />}
+                        {/* 읽음은 책·눈 모양 — 체크는 승인·거절 고르기에만 써서 둘이 같아 보이지 않게 한다 */}
+                        {opened ? (
+                          <Eye aria-hidden className="size-3.5" />
+                        ) : (
+                          <BookOpen aria-hidden className="size-3.5" />
+                        )}
                         {opened ? t.review.readDone : t.review.read}
                       </Button>
                       <div

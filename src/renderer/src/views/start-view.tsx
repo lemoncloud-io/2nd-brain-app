@@ -296,10 +296,11 @@ export const StartView = (): React.JSX.Element => {
       body: <TeamRepo />
     }
   }
+  // 다 마치면 본문 제목이 "준비를 마쳤어요" 라 머리 설명은 남은 것(팀 공유 나중에)만 말한다 — 같은 말을 두 번 하지 않는다
   const description = progress.complete
     ? progress.current === 'publish'
-      ? t.start.descDoneLater(t.onboarding.publishLater)
-      : t.start.descDone
+      ? t.onboarding.publishLater
+      : undefined
     : !firstRun
       ? t.start.descReturning(t.onboarding.publishLater)
       : progress.position !== null

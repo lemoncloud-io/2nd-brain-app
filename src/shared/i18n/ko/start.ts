@@ -11,8 +11,6 @@ export const start = {
   checking: '확인 중…',
   teamRepo: '팀 저장소',
   teamRepoHint: '· 팀원 초대·연결 바꾸기',
-  descDone: '준비를 마쳤어요',
-  descDoneLater: (later: string): string => `준비를 마쳤어요 · ${later}`,
   descReturning: (later: string): string => `준비 2단계면 시작해요 · ${later}`,
   descSteps: (n: number): string => `${n}단계로 시작해요`,
   purpose: {

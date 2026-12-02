@@ -12,8 +12,6 @@ export const start: typeof ko = {
   checking: 'Checking…',
   teamRepo: 'Team repository',
   teamRepoHint: '· invite teammates, change the connection',
-  descDone: "You're all set",
-  descDoneLater: (later: string): string => `You're all set · ${later}`,
   descReturning: (later: string): string => `Two setup steps and you're in · ${later}`,
   descSteps: (n: number): string => `Get started in ${n} steps`,
   purpose: {

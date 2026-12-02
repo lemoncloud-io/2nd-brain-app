@@ -5,7 +5,7 @@ import { AdoptedNote, AdoptOffer } from '../components/start/vault-adopt'
 import { SettingsSection, StatusDot } from '../components/layout/settings-section'
 import { Button } from '../components/ui/button'
 import { useWorkbench } from '../store/workbench'
-import { toUserError } from '../lib/user-error'
+import { errorLine } from '../lib/user-error'
 import { getT, useT } from '../lib/i18n'
 
 const MISSING_LABEL = (missing: string[]): string => {
@@ -58,7 +58,7 @@ function VaultSection(): React.JSX.Element {
   const showError = (err: unknown): void =>
     setVault((prev) => ({
       ...(prev ?? { vaultDir: null, valid: false, missing: [] }),
-      error: toUserError(err, getT().vaultSettings.statusFailed).text
+      error: errorLine(err, getT().vaultSettings.statusFailed)
     }))
 
   const runRestore = (confirmed: boolean): void => {
@@ -71,7 +71,7 @@ function VaultSection(): React.JSX.Element {
           result.status === 'refused'
             ? {
                 kind: 'note',
-                text: toUserError(result.reason, getT().vaultSettings.restoreFailed).text
+                text: errorLine(result.reason, getT().vaultSettings.restoreFailed)
               }
             : result.status === 'confirm'
               ? { kind: 'confirm', carried: result.carried, awaiting: result.awaiting }
@@ -81,7 +81,7 @@ function VaultSection(): React.JSX.Element {
       .catch((err: unknown) =>
         setRestore({
           kind: 'note',
-          text: toUserError(err, getT().vaultSettings.restoreFailed).text
+          text: errorLine(err, getT().vaultSettings.restoreFailed)
         })
       )
       .finally(() => setRestoring(false))

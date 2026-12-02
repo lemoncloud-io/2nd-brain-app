@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReviewItem } from '../../../shared/ipc-contract'
 import { Button } from '../components/ui/button'
 import { useWorkbench } from '../store/workbench'
-import { toUserError } from '../lib/user-error'
+import { errorLine } from '../lib/user-error'
 import { folderLabel } from '../lib/vault-path'
 import { getT, useT } from '../lib/i18n'
 
@@ -37,7 +37,7 @@ export const ReviewItemsSection = ({
         // 다음 목록이 오면 "옮겼어요" 알림은 낡는다 — 미루기 직후의 setMoved(true) 는 이 줄보다 늦게 돈다
         setMoved(false)
       })
-      .catch((err: unknown) => setError(toUserError(err, getT().review.items.readFailed).text))
+      .catch((err: unknown) => setError(errorLine(err, getT().review.items.readFailed)))
     window.api
       .listDismissedReviewItems()
       .then((next) => {
@@ -73,7 +73,7 @@ export const ReviewItemsSection = ({
       .then(() => setMoved(true))
       .catch((err: unknown) => {
         focusNext.current = null
-        setError(toUserError(err, getT().review.items.dismissFailed).text)
+        setError(errorLine(err, getT().review.items.dismissFailed))
       })
   }
 
@@ -90,7 +90,7 @@ export const ReviewItemsSection = ({
     window.api
       .restoreReviewItem(id)
       .then(refresh)
-      .catch((err: unknown) => setError(toUserError(err, getT().review.items.restoreFailed).text))
+      .catch((err: unknown) => setError(errorLine(err, getT().review.items.restoreFailed)))
   }
 
   // 항목이 없으면 옅은 머리글 한 줄로 접는다 — 빈 구역이 페이지 목록 위 ~130px 를 먹었다(2026-10-11).

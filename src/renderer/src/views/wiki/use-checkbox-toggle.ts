@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { WikiReadResult } from '../../../../shared/ipc-contract'
 import { toggleCheckbox } from '../../lib/plan-outline'
-import { toUserError } from '../../lib/user-error'
+import { errorLine } from '../../lib/user-error'
 import { withoutTitleHeading } from './use-wiki-read'
 import { getT } from '../../lib/i18n'
 
@@ -83,7 +83,7 @@ export const useCheckboxToggle = (
         const result = await saveToggle(window.api, current, bodyLine)
         setError('error' in result ? result.error : null)
       } catch (err) {
-        setError(toUserError(err, getT().wikiDoc.checkSaveFailed).text)
+        setError(errorLine(err, getT().wikiDoc.checkSaveFailed))
       }
       // 성공이든 실패든 디스크가 정본이다 — 화면을 그 판으로 맞춘다
       refresh()

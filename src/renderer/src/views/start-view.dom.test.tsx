@@ -394,10 +394,11 @@ describe('GitHub에 올리기 — 원격 없는 준비 완료 보관함', () => 
     expect(container.querySelector('[data-testid="start-team-toggle"]')).toBeNull()
   })
 
-  it('머리에 GitHub에 올리기는 나중에 해도 된다고 말한다 — 준비는 끝났다', async () => {
+  it('머리에 GitHub에 올리기는 나중에 해도 된다고 말한다 — 준비는 끝났다(본문 제목이 한 번만 말한다)', async () => {
     const container = await mountReady(null)
-    expect(container.querySelector('header')!.textContent).toContain('준비를 마쳤어요')
+    expect(container.querySelector('header')!.textContent).not.toContain('준비를 마쳤어요')
     expect(container.querySelector('header')!.textContent).toContain('나중에 해도 돼요')
+    expect(container.textContent!.split('준비를 마쳤어요').length - 1).toBe(1)
   })
 })
 

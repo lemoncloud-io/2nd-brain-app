@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { MiniAppEntry } from '../../../shared/ipc-contract'
 import { Button } from '../components/ui/button'
 import { useWorkbench } from '../store/workbench'
-import { toUserError } from '../lib/user-error'
+import { errorLine } from '../lib/user-error'
 import { getT, useT } from '../lib/i18n'
 import { problemText } from '../lib/mini-app-text'
 
@@ -42,7 +42,7 @@ export const MiniAppSection = (): React.JSX.Element => {
       })
       .catch((err: unknown) => {
         if (ticket !== asked.current) return
-        setError(toUserError(err, getT().miniApp.loadFailed).text)
+        setError(errorLine(err, getT().miniApp.loadFailed))
       })
   }, [])
 
@@ -63,7 +63,7 @@ export const MiniAppSection = (): React.JSX.Element => {
     setError(null)
     window.api
       .openMiniApp(id)
-      .catch((err: unknown) => setError(toUserError(err, getT().miniApp.openFailed).text))
+      .catch((err: unknown) => setError(errorLine(err, getT().miniApp.openFailed)))
       .finally(() => setOpening(null))
   }
 

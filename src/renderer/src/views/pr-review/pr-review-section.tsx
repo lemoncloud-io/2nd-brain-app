@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { PrFiles, PrReviewList } from '../../../../shared/ipc-contract'
 import { Button } from '../../components/ui/button'
 import { useWorkbench } from '../../store/workbench'
-import { toUserError } from '../../lib/user-error'
+import { errorLine } from '../../lib/user-error'
 import { getT, useT } from '../../lib/i18n'
 import { DiffView } from './diff-view'
 import { OPEN_FILES } from './diff-lines'
@@ -33,8 +33,7 @@ export const PrReviewSection = (): React.JSX.Element => {
         setListError(null)
       })
       .catch((err: unknown) => {
-        if (ticket === listAsked.current)
-          setListError(toUserError(err, getT().prReview.failed).text)
+        if (ticket === listAsked.current) setListError(errorLine(err, getT().prReview.failed))
       })
   }, [])
 
@@ -69,7 +68,7 @@ export const PrReviewSection = (): React.JSX.Element => {
       })
       .catch((err: unknown) => {
         if (ticket === fileAsked.current)
-          setShown({ kind: 'error', text: toUserError(err, getT().prReview.failed).text })
+          setShown({ kind: 'error', text: errorLine(err, getT().prReview.failed) })
       })
   }
 

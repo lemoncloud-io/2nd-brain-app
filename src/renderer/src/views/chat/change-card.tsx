@@ -8,6 +8,7 @@ import { useWorkbench } from '../../store/workbench'
 import { useChat } from './chat-context'
 import { HunkReviewPanel } from './hunk-review'
 import { useT } from '../../lib/i18n'
+import { ErrorDetail } from '../../components/error-note'
 
 const FileRow = ({
   file,
@@ -85,7 +86,7 @@ export const ChangeCard = ({ changes }: { changes: ChangeSet }): React.JSX.Eleme
   const t = useT()
   const chat = useChat()
   const undoing = chat.undoing === changes.id
-  const error = chat.undoError?.id === changes.id ? chat.undoError.text : null
+  const error = chat.undoError?.id === changes.id ? chat.undoError : null
   const canUndo = changes.files.length > 0 && !changes.undone && !changes.pruned
   return (
     <section
@@ -149,9 +150,10 @@ export const ChangeCard = ({ changes }: { changes: ChangeSet }): React.JSX.Eleme
           )}
           {error && (
             <span className="pl-2 text-caption text-destructive" role="alert">
-              {error}
+              {error.text}
             </span>
           )}
+          {error && <ErrorDetail detail={error.detail} className="basis-full pl-2" />}
         </div>
       )}
     </section>

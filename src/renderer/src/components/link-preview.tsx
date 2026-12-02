@@ -1,7 +1,7 @@
 // 링크 호버 미리보기 칸의 본문 — 그 페이지를 읽어 앞부분을 그린다. 칸 여닫기는 `lib/use-link-preview`.
 import { useEffect, useState, type ReactNode } from 'react'
 import type { WikiReadResult } from '../../../shared/ipc-contract'
-import { toUserError } from '../lib/user-error'
+import { errorLine } from '../lib/user-error'
 import { previewText } from '../lib/preview-text'
 import { getT } from '../lib/i18n'
 import { useT } from '../lib/i18n'
@@ -27,12 +27,12 @@ export const PreviewBody = ({
         if (stale) return
         setLoaded(
           'error' in result
-            ? { error: toUserError(result.error, getT().shell.linkOpenFailed).text }
+            ? { error: errorLine(result.error, getT().shell.linkOpenFailed) }
             : { read: result }
         )
       })
       .catch((e: unknown) => {
-        if (!stale) setLoaded({ error: toUserError(e, getT().shell.linkOpenFailed).text })
+        if (!stale) setLoaded({ error: errorLine(e, getT().shell.linkOpenFailed) })
       })
     return () => {
       stale = true

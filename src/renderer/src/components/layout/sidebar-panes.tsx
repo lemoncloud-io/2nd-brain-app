@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Files, Hash } from 'lucide-react'
 import { FileTree } from '../tree/file-tree'
 import { useWorkbench, type SidebarPane } from '../../store/workbench'
-import { toUserError } from '../../lib/user-error'
+import { errorLine } from '../../lib/user-error'
 import type { TagEntry } from '../../../../shared/wiki/tags'
 import { cn } from '../../lib/utils'
 import { getT } from '../../lib/i18n'
@@ -36,7 +36,7 @@ const TagPane = (): React.JSX.Element => {
             setTags(result)
           }
         })
-        .catch((e: unknown) => setError(toUserError(e, getT().files.tagsFailed).text))
+        .catch((e: unknown) => setError(errorLine(e, getT().files.tagsFailed)))
     }
     load()
     return window.api.onWikiChanged(load)

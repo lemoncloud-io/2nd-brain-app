@@ -33,6 +33,7 @@ export const review = {
   desc: 'AI가 만든 페이지를 읽고 넣을 것만 골라 주세요',
   reload: '새로고침',
   finalize: '위키에 넣기',
+  finalizeCount: (n: number): string => `위키에 넣기 (${n}개)`,
   confirmCount: (n: number): string => `${n}개 페이지를 위키에 넣어요`,
   confirmNone: '넣을 페이지가 하나도 없어요. 함께 딸린 파일만 넣어요',
   confirmRejected: (n: number): string => ` · ${n}개는 이번에 넣지 않아요`,

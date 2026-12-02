@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { FolderCheck, Sparkles } from 'lucide-react'
 import type { VaultStatus } from '../../../../shared/ipc-contract'
 import { useWorkbench } from '../../store/workbench'
-import { toUserError } from '../../lib/user-error'
+import { errorLine } from '../../lib/user-error'
 import { Button } from '../ui/button'
 import { getT, useT } from '../../lib/i18n'
 
@@ -47,7 +47,7 @@ export const AdoptOffer = ({
     window.api
       .adoptVault()
       .then(onResult)
-      .catch((e: unknown) => setError(toUserError(e, getT().vaultSetup.adoptFailed).text))
+      .catch((e: unknown) => setError(errorLine(e, getT().vaultSetup.adoptFailed)))
       .finally(() => setBusy(false))
   }
 

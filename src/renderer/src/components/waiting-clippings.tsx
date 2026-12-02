@@ -4,7 +4,7 @@
 import { useState } from 'react'
 import { FileText, Trash2 } from 'lucide-react'
 import type { Clipping } from '../lib/clippings'
-import { toUserError } from '../lib/user-error'
+import { errorLine } from '../lib/user-error'
 import { useWorkbench } from '../store/workbench'
 import { TrashDialog } from './tree/tree-entry-menu'
 import { getLocale, getT, useT } from '../lib/i18n'
@@ -37,7 +37,7 @@ export const WaitingClippings = ({
         if ('error' in result) setError(result.error)
         else relocated(rel, null)
       })
-      .catch((e: unknown) => setError(toUserError(e, getT().files.trashFailed).text))
+      .catch((e: unknown) => setError(errorLine(e, getT().files.trashFailed)))
   }
 
   return (

@@ -315,6 +315,40 @@ async fn old_quoted_index_lines_are_unquoted_and_deduplicated() {
     );
 }
 
+// 링크 없는 새 페이지는 점검의 "다른 곳으로 안 이어지는 페이지" 가 된다 — 주제 페이지로 길을 낸다.
+// 이미 링크가 있는 페이지는 건드리지 않는다
+#[tokio::test]
+async fn a_page_without_links_gets_its_topic_under_connections() {
+    let v = Vault::new(&[
+        (
+            "Clippings/memo.md",
+            &clipping("메모", "memo.hwp", "회의 메모."),
+        ),
+        (
+            "Clippings/plan.md",
+            &clipping("계획", "plan.hwp", "계획 메모."),
+        ),
+    ]);
+    let linked = "@@ wiki/plan.md\n---\ntype: concept\ntopics: [agents]\nstatus: stub\n---\n# 계획\n\n## Summary\n\n[[memo|메모]] 를 보고 세운 계획.\n";
+    let runner = Fake::new(
+        &v.path,
+        vec![
+            Reply::Text(page("memo", "메모", "agents")),
+            Reply::Text(linked.to_string()),
+        ],
+    );
+    let (outcome, _, _) = v.run(&runner).await;
+    assert_eq!(outcome, SUCCEEDED("app/ingest-2026-11-30"));
+    let memo = v.read("wiki/memo.md");
+    assert!(
+        memo.ends_with("## Connections\n\n- [[topics/agents|agents]]\n"),
+        "{memo}"
+    );
+    let plan = v.read("wiki/plan.md");
+    assert!(plan.contains("[[memo|메모]]"), "{plan}");
+    assert!(!plan.contains("## Connections"));
+}
+
 #[tokio::test]
 async fn one_clipping_becomes_a_page_on_a_work_branch_and_main_is_untouched() {
     let v = Vault::new(&[(

@@ -182,7 +182,7 @@ describe('ReviewSection', () => {
 
   it('넣기에 실패하면 이유를 live로 말한다 — detail 없는 plain 분기', async () => {
     const container = await mount(null, {
-      finalizeReview: async () => ({ status: 'failed', reason: 'offline' })
+      finalizeReview: async () => ({ status: 'failed', reason: '다른 창에서 고치는 중이에요' })
     })
     click(byTestId(container, 'review-finalize')!)
     await act(async () => {
@@ -191,8 +191,23 @@ describe('ReviewSection', () => {
       )
     })
     const result = byTestId(container, 'review-result')!
-    expect(result.textContent).toContain('위키에 넣지 못했어요')
+    expect(result.textContent).toContain('위키에 넣지 못했어요 — 다른 창에서 고치는 중이에요')
     expect(result.getAttribute('role')).toBe('status')
+  })
+
+  it('영어 원문은 문장에 붙이지 않고 "자세히" 로 접는다', async () => {
+    const container = await mount(null, {
+      finalizeReview: async () => ({ status: 'failed', reason: 'offline' })
+    })
+    click(byTestId(container, 'review-finalize')!)
+    await act(async () => {
+      byTestId(container, 'review-confirm-merge')!.dispatchEvent(
+        new MouseEvent('click', { bubbles: true })
+      )
+    })
+    const note = container.querySelector('[role="alert"]')!
+    expect(note.querySelector('p')?.textContent).toBe('위키에 넣지 못했어요')
+    expect(note.querySelector('details pre')?.textContent).toBe('offline')
   })
 
   const finalizeWith = async (

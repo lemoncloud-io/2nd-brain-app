@@ -14,6 +14,7 @@ import { ActionCards, RefChips, TypingDots } from './chat-message-parts'
 import { PermissionCard } from './permission-card'
 import { ImageZoom } from './image-zoom'
 import { useT } from '../../lib/i18n'
+import { ErrorDetail } from '../../components/error-note'
 import { STOPPED_MARK } from '../../../../shared/chat-turn'
 
 /** 메시지 아래 단추 줄의 아이콘 단추 — 글자 단추와 높이를 맞춘다 */
@@ -228,6 +229,9 @@ export const ChatMessageList = ({
                       >
                         {chat.saveNote.text}
                       </span>
+                    )}
+                    {chat.saveNote && !chat.saveNote.ok && chat.saveNote.index === i && (
+                      <ErrorDetail detail={chat.saveNote.detail} className="basis-full pl-1.5" />
                     )}
                   </div>
                 )}
