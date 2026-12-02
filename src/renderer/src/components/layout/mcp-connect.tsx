@@ -11,14 +11,12 @@ import { Button } from '../ui/button'
 import { ErrorNote } from '../error-note'
 
 // 설정의 "다른 AI 에서 이 보관함 쓰기" 칸 — Claude Code·Claude 앱·Codex 가 이 보관함을 읽게 한다(Tauri 판만, 플랜 s34).
-// AI 마다 한 줄: 지금 연결(이 보관함·다른 보관함·없음·설치 안 됨)과 그에 맞는 버튼. 결과는 한 줄 —
+// AI 마다 한 줄: 이 보관함 연결과 그에 맞는 버튼(보관함마다 따로 달려 다른 보관함 연결은 상관없다). 결과는 한 줄 —
 // 성공은 문장, 실패는 문장 + 접어 둔 원문. 하나가 도는 동안 모든 버튼을 잠근다.
 
 const TARGETS: McpTarget[] = ['claude-code', 'claude-desktop', 'codex']
 
 type Action = 'connect' | 'disconnect'
-
-const folderName = (path: string): string => path.split(/[\\/]/).filter(Boolean).pop() ?? path
 
 /** 한 줄에 보일 것 — 상태 문장, 연결 버튼 문구(없으면 버튼 없음), 끊기 버튼 여부 */
 const view = (
@@ -28,10 +26,8 @@ const view = (
   switch (link?.state) {
     case 'this':
       return { text: t.stateThis, connect: null, disconnect: true }
-    case 'other':
-      return link.vault
-        ? { text: t.stateOther(folderName(link.vault)), connect: t.switchButton, disconnect: true }
-        : { text: t.stateStale, connect: t.reconnectButton, disconnect: true }
+    case 'stale':
+      return { text: t.stateStale, connect: t.reconnectButton, disconnect: true }
     case 'not-installed':
       return { text: t.stateMissing, connect: null, disconnect: false }
     case 'unreadable':
@@ -84,7 +80,6 @@ export const McpConnect = (): React.JSX.Element => {
                 <p
                   className="truncate text-caption text-muted-foreground"
                   data-testid={`mcp-link-state:${target}`}
-                  title={link?.state === 'other' ? (link.vault ?? undefined) : undefined}
                 >
                   {links === null ? t.mcp.connect.checking : shown.text}
                 </p>

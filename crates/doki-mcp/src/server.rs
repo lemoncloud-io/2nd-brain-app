@@ -180,9 +180,25 @@ impl VaultServer {
     }
 }
 
-#[tool_handler(
-    router = self.tool_router,
-    name = "doki",
-    instructions = "Read-only access to the user's Doki vault: a personal wiki and notes in markdown. Search first, then read documents by path."
-)]
-impl ServerHandler for VaultServer {}
+// 보관함마다 따로 등록되니 지시문에 보관함 이름을 실어 AI 가 어느 보관함인지 고르게 한다
+#[tool_handler(router = self.tool_router)]
+impl ServerHandler for VaultServer {
+    fn get_info(&self) -> rmcp::model::ServerConfig {
+        let name = self
+            .vault
+            .file_name()
+            .map_or_else(|| self.vault.to_string_lossy(), |n| n.to_string_lossy());
+        rmcp::model::ServerConfig::new(
+            rmcp::model::ServerCapabilities::builder()
+                .enable_tools()
+                .build(),
+        )
+        .with_server_info(rmcp::model::Implementation::new(
+            "doki",
+            env!("CARGO_PKG_VERSION"),
+        ))
+        .with_instructions(format!(
+            "Read-only access to the user's Doki vault \"{name}\": a personal wiki and notes in markdown. Search first, then read documents by path."
+        ))
+    }
+}

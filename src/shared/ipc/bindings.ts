@@ -189,10 +189,10 @@ export const commands = {
 	clipPickFiles: (options?: InvokeOptions) => __TAURI_INVOKE<string[]>("clip_pick_files", undefined, options),
 	clipUrl: (url: string, options?: InvokeOptions) => __TAURI_INVOKE<ClipOutcome>("clip_url", { url }, options),
 	mcpConnect: (target: McpTarget, options?: InvokeOptions) => __TAURI_INVOKE<McpConnectOutcome>("mcp_connect", { target }, options),
-	/**  그 AI 에서 보관함 연결을 뺀다 — 이미 없으면 그대로 성공. 다른 서버 등록은 건드리지 않는다 */
+	/**  그 AI 에서 이 보관함 연결을 뺀다 — 이미 없으면 그대로 성공. 다른 보관함·다른 서버 등록은 건드리지 않는다 */
 	mcpDisconnect: (target: McpTarget, options?: InvokeOptions) => __TAURI_INVOKE<McpDisconnectOutcome>("mcp_disconnect", { target }, options),
-	/**  세 AI 에 지금 어떤 보관함이 연결돼 있는지 — 설정 파일·CLI 로 읽기만 한다(아무것도 바꾸지 않는다) */
-	mcpConnections: (options?: InvokeOptions) => __TAURI_INVOKE<McpConnection_Serialize[]>("mcp_connections", undefined, options),
+	/**  세 AI 에 이 보관함이 연결돼 있는지 — 설정 파일·CLI 로 읽기만 한다(아무것도 바꾸지 않는다) */
+	mcpConnections: (options?: InvokeOptions) => __TAURI_INVOKE<McpConnection[]>("mcp_connections", undefined, options),
 	/**  저장된 목록 — 못 쓰는 항목은 읽을 때도 버린다 */
 	mcpGetServers: (options?: InvokeOptions) => __TAURI_INVOKE<McpServer[]>("mcp_get_servers", undefined, options),
 	/**
@@ -1409,16 +1409,9 @@ export type McpConnectOutcome =
 /**  `changed` = 설정이 바뀌었다(이미 같은 등록이면 false) */
 { status: "connected"; target: McpTarget; changed: boolean } | { status: "failed"; reason: McpFailure };
 
-export type McpConnection = McpConnection_Serialize | McpConnection_Deserialize;
-
-export type McpConnection_Deserialize = {
+export type McpConnection = {
 	target: McpTarget,
-	link: McpLink_Deserialize,
-};
-
-export type McpConnection_Serialize = {
-	target: McpTarget,
-	link: McpLink_Serialize,
+	link: McpLink,
 };
 
 export type McpDisconnectOutcome = { status: "disconnected"; target: McpTarget } | { status: "failed"; reason: McpFailure };
@@ -1443,31 +1436,15 @@ export type McpKind =
 "http";
 
 /**  한 AI 의 지금 연결 — 화면이 칸마다 상태와 버튼을 고른다 */
-export type McpLink = McpLink_Serialize | McpLink_Deserialize;
-
-/**  한 AI 의 지금 연결 — 화면이 칸마다 상태와 버튼을 고른다 */
-export type McpLink_Deserialize = 
+export type McpLink = 
 /**  그 AI 가 이 컴퓨터에 없다 */
 { state: "not-installed" } | 
 /**  연결이 없다 */
 { state: "absent" } | 
 /**  이 보관함으로 연결돼 있다 */
 { state: "this" } | 
-/**  다른 보관함(또는 옛 실행 파일)으로 연결돼 있다 — `vault` 는 등록에 적힌 보관함 */
-{ state: "other"; vault?: string | null } | 
-/**  설정을 읽지 못했다 */
-{ state: "unreadable"; detail: string };
-
-/**  한 AI 의 지금 연결 — 화면이 칸마다 상태와 버튼을 고른다 */
-export type McpLink_Serialize = 
-/**  그 AI 가 이 컴퓨터에 없다 */
-{ state: "not-installed" } | 
-/**  연결이 없다 */
-{ state: "absent" } | 
-/**  이 보관함으로 연결돼 있다 */
-{ state: "this" } | 
-/**  다른 보관함(또는 옛 실행 파일)으로 연결돼 있다 — `vault` 는 등록에 적힌 보관함 */
-{ state: "other"; vault: string | null } | 
+/**  이 보관함 연결이 옛 실행 파일을 가리킨다 — 다시 연결하면 고친다 */
+{ state: "stale" } | 
 /**  설정을 읽지 못했다 */
 { state: "unreadable"; detail: string };
 

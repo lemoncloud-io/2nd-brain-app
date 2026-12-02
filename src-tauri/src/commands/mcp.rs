@@ -1,5 +1,6 @@
 //! MCP 서버 설정(플랜 s34: 읽기·저장·연결 시험)과 보관함 MCP 서버를 다른 AI 에 연결·해제하고 지금 연결을 읽는 명령(플랜 s30) —
-//! Claude Code(`claude mcp add --scope user`)·Claude 데스크톱 설정·Codex(`codex mcp add`).
+//! Claude Code(`claude mcp add --scope user`)·Claude 데스크톱 설정·Codex(`codex mcp add`). 보관함마다 따로 단다 —
+//! 다른 보관함의 연결은 그대로 두고 이 보관함의 항목만 더하고 뺀다(이름·찾기 = `doki_mcp::register`).
 //! 실패는 종류로 내고 화면 문장은 렌더러 사전(`mcp.*`)이 만든다. 원문은 `detail`.
 //! ui-hangul-ignore: 주석
 
@@ -9,7 +10,7 @@ use doki_engine::mcp::{McpServer, normalize_mcp_servers};
 use doki_engine::mcp_probe::{ProbeFailure, probe_mcp};
 use doki_mcp::register::{
     self, DesktopChange, RegisterError, Registration, install_launcher, launcher_path,
-    register_code, register_codex, register_desktop, server_entry,
+    register_code, register_codex, register_desktop,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -130,9 +131,9 @@ pub async fn mcp_connect(
             let Some(config) = desktop_config(&state) else {
                 return failed(McpFailure::NoDesktop);
             };
-            let entry = server_entry(&launcher, &vault);
             tauri::async_runtime::spawn_blocking(move || {
-                register_desktop(&config, &entry).map(|change| change != DesktopChange::Unchanged)
+                register_desktop(&config, &launcher, &vault)
+                    .map(|change| change != DesktopChange::Unchanged)
             })
             .await
         }
@@ -141,7 +142,7 @@ pub async fn mcp_connect(
                 return failed(McpFailure::NoClaude);
             };
             tauri::async_runtime::spawn_blocking(move || {
-                register_code(&claude, &launcher, &vault, &env).map(|()| true)
+                register_code(&claude, &launcher, &vault, &env)
             })
             .await
         }
@@ -150,7 +151,7 @@ pub async fn mcp_connect(
                 return failed(McpFailure::NoCodex);
             };
             tauri::async_runtime::spawn_blocking(move || {
-                register_codex(&codex, &launcher, &vault, &env).map(|()| true)
+                register_codex(&codex, &launcher, &vault, &env)
             })
             .await
         }
@@ -168,7 +169,7 @@ pub enum McpDisconnectOutcome {
     Failed { reason: McpFailure },
 }
 
-/// 그 AI 에서 보관함 연결을 뺀다 — 이미 없으면 그대로 성공. 다른 서버 등록은 건드리지 않는다
+/// 그 AI 에서 이 보관함 연결을 뺀다 — 이미 없으면 그대로 성공. 다른 보관함·다른 서버 등록은 건드리지 않는다
 #[tauri::command]
 #[specta::specta]
 pub async fn mcp_disconnect(
@@ -176,6 +177,10 @@ pub async fn mcp_disconnect(
     target: McpTarget,
 ) -> Result<McpDisconnectOutcome, CommandError> {
     let gone = |reason: McpFailure| Ok(McpDisconnectOutcome::Failed { reason });
+    let Some(vault) = state.vault_dir() else {
+        return gone(McpFailure::NoVault);
+    };
+    let launcher = launcher_path(state.data_dir());
     let env = state.cli_env();
     let done = match target {
         McpTarget::ClaudeDesktop => {
@@ -183,7 +188,7 @@ pub async fn mcp_disconnect(
                 return gone(McpFailure::NoDesktop);
             };
             tauri::async_runtime::spawn_blocking(move || {
-                register::unregister_desktop(&config).map(|_| ())
+                register::unregister_desktop(&config, &launcher, &vault).map(|_| ())
             })
             .await
         }
@@ -191,15 +196,19 @@ pub async fn mcp_disconnect(
             let Some(claude) = find_cli(&state, EngineKind::Claude).await else {
                 return gone(McpFailure::NoClaude);
             };
-            tauri::async_runtime::spawn_blocking(move || register::unregister_code(&claude, &env))
-                .await
+            tauri::async_runtime::spawn_blocking(move || {
+                register::unregister_code(&claude, &launcher, &vault, &env)
+            })
+            .await
         }
         McpTarget::Codex => {
             let Some(codex) = find_cli(&state, EngineKind::Codex).await else {
                 return gone(McpFailure::NoCodex);
             };
-            tauri::async_runtime::spawn_blocking(move || register::unregister_codex(&codex, &env))
-                .await
+            tauri::async_runtime::spawn_blocking(move || {
+                register::unregister_codex(&codex, &launcher, &vault, &env)
+            })
+            .await
         }
     };
     match done.map_err(blocking_failed)? {
@@ -218,8 +227,8 @@ pub enum McpLink {
     Absent,
     /// 이 보관함으로 연결돼 있다
     This,
-    /// 다른 보관함(또는 옛 실행 파일)으로 연결돼 있다 — `vault` 는 등록에 적힌 보관함
-    Other { vault: Option<String> },
+    /// 이 보관함 연결이 옛 실행 파일을 가리킨다 — 다시 연결하면 고친다
+    Stale,
     /// 설정을 읽지 못했다
     Unreadable { detail: String },
 }
@@ -230,7 +239,7 @@ impl From<Registration> for McpLink {
             Registration::NotInstalled => Self::NotInstalled,
             Registration::Absent => Self::Absent,
             Registration::This => Self::This,
-            Registration::Other { vault } => Self::Other { vault },
+            Registration::Stale => Self::Stale,
             Registration::Unreadable(detail) => Self::Unreadable { detail },
         }
     }
@@ -242,7 +251,7 @@ pub struct McpConnection {
     pub link: McpLink,
 }
 
-/// 세 AI 에 지금 어떤 보관함이 연결돼 있는지 — 설정 파일·CLI 로 읽기만 한다(아무것도 바꾸지 않는다)
+/// 세 AI 에 이 보관함이 연결돼 있는지 — 설정 파일·CLI 로 읽기만 한다(아무것도 바꾸지 않는다)
 #[tauri::command]
 #[specta::specta]
 pub async fn mcp_connections(
@@ -254,29 +263,27 @@ pub async fn mcp_connections(
     let desktop = desktop_config(&state);
     let claude = find_cli(&state, EngineKind::Claude).await;
     let codex = find_cli(&state, EngineKind::Codex).await;
-    // 설정 파일 읽기와 `codex mcp get` 은 막히는 일이라 한 번에 따로 돈다
+    // 설정 파일 읽기와 `codex mcp list` 는 막히는 일이라 한 번에 따로 돈다
     tauri::async_runtime::spawn_blocking(move || {
         let vault = vault.as_deref();
-        let file = |config: Option<PathBuf>| {
-            config.map_or(Registration::Absent, |config| {
-                register::file_registration(&config, &launcher, vault)
-            })
-        };
+        let read = |servers| register::registration(servers, &launcher, vault);
         let found = [
             (
                 McpTarget::ClaudeCode,
                 claude.map_or(Registration::NotInstalled, |_| {
-                    file(register::code_config_path(&env))
+                    read(register::code_servers(&env))
                 }),
             ),
             (
                 McpTarget::ClaudeDesktop,
-                desktop.map_or(Registration::NotInstalled, |config| file(Some(config))),
+                desktop.map_or(Registration::NotInstalled, |config| {
+                    read(register::read_servers(&config))
+                }),
             ),
             (
                 McpTarget::Codex,
                 codex.map_or(Registration::NotInstalled, |codex| {
-                    register::codex_registration(&codex, &launcher, vault, &env)
+                    read(register::codex_servers(&codex, &env))
                 }),
             ),
         ];

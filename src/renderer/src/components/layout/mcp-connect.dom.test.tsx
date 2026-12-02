@@ -51,7 +51,7 @@ describe('McpConnect', () => {
   it('AI 마다 지금 연결에 맞는 상태와 버튼을 보인다', async () => {
     connections.mockResolvedValueOnce({
       'claude-code': { state: 'this' },
-      'claude-desktop': { state: 'other', vault: '/Users/a/Documents/team-vault' },
+      'claude-desktop': { state: 'stale' },
       codex: { state: 'not-installed' }
     })
     const c = await mount()
@@ -59,22 +59,24 @@ describe('McpConnect', () => {
     expect(q(c, 'mcp-connect:claude-code')).toBeNull()
     expect(q(c, 'mcp-disconnect:claude-code')).not.toBeNull()
 
-    expect(stateOf(c, 'claude-desktop')).toBe(ko.mcp.connect.stateOther('team-vault'))
-    expect(q(c, 'mcp-connect:claude-desktop')?.textContent).toBe(ko.mcp.connect.switchButton)
+    expect(stateOf(c, 'claude-desktop')).toBe(ko.mcp.connect.stateStale)
+    expect(q(c, 'mcp-connect:claude-desktop')?.textContent).toBe(ko.mcp.connect.reconnectButton)
+    expect(q(c, 'mcp-disconnect:claude-desktop')).not.toBeNull()
 
     expect(stateOf(c, 'codex')).toBe(ko.mcp.connect.stateMissing)
     expect(q(c, 'mcp-connect:codex')).toBeNull()
     expect(q(c, 'mcp-disconnect:codex')).toBeNull()
   })
 
-  it('옛 등록은 다시 연결을, 등록이 없거나 못 읽으면 연결을 보인다', async () => {
+  it('등록이 없거나 못 읽으면 연결을 보인다', async () => {
     connections.mockResolvedValueOnce({
-      'claude-code': { state: 'other', vault: null },
+      'claude-code': { state: 'absent' },
       'claude-desktop': { state: 'unreadable', detail: 'x' }
     })
     const c = await mount()
-    expect(stateOf(c, 'claude-code')).toBe(ko.mcp.connect.stateStale)
-    expect(q(c, 'mcp-connect:claude-code')?.textContent).toBe(ko.mcp.connect.reconnectButton)
+    expect(stateOf(c, 'claude-code')).toBe(ko.mcp.connect.stateAbsent)
+    expect(q(c, 'mcp-connect:claude-code')?.textContent).toBe(ko.mcp.connect.connectButton)
+    expect(q(c, 'mcp-disconnect:claude-code')).toBeNull()
     expect(stateOf(c, 'claude-desktop')).toBe(ko.mcp.connect.stateUnreadable)
     expect(q(c, 'mcp-connect:claude-desktop')?.textContent).toBe(ko.mcp.connect.connectButton)
     expect(stateOf(c, 'codex')).toBe(ko.mcp.connect.stateAbsent)

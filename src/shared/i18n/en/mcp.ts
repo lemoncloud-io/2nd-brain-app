@@ -11,17 +11,15 @@ export const mcp: typeof ko = {
   connect: {
     title: 'Use this vault from other AI apps',
     intro:
-      'Let Claude Code, the Claude app or Codex search and read the notes in this vault. They only read; they never change anything.',
+      'Let Claude Code, the Claude app or Codex search and read the notes in this vault. They only read; they never change anything. Each vault connects on its own.',
     targets: { 'claude-code': 'Claude Code', 'claude-desktop': 'Claude app', codex: 'Codex' },
     checking: 'Checking…',
     stateThis: 'Connected to this vault',
     stateAbsent: 'Not connected',
-    stateOther: (name: string): string => `Connected to another vault (${name})`,
     stateStale: 'An old connection is left — connect again',
     stateMissing: 'Not installed on this computer',
     stateUnreadable: "Couldn't read its settings",
     connectButton: 'Connect',
-    switchButton: 'Switch to this vault',
     reconnectButton: 'Connect again',
     disconnectButton: 'Disconnect',
     connecting: 'Connecting…',

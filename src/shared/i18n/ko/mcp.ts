@@ -13,17 +13,15 @@ export const mcp = {
   connect: {
     title: '다른 AI에서 이 보관함 쓰기',
     intro:
-      'Claude Code·Claude 앱·Codex가 이 보관함의 글을 찾아 읽을 수 있게 연결해요. 읽기만 하고 고치지는 않아요.',
+      'Claude Code·Claude 앱·Codex가 이 보관함의 글을 찾아 읽을 수 있게 연결해요. 읽기만 하고 고치지는 않아요. 보관함마다 따로 연결돼요.',
     targets: { 'claude-code': 'Claude Code', 'claude-desktop': 'Claude 앱', codex: 'Codex' },
     checking: '확인하는 중…',
     stateThis: '이 보관함과 연결돼 있어요',
     stateAbsent: '연결 안 됨',
-    stateOther: (name: string): string => `다른 보관함(${name})과 연결돼 있어요`,
     stateStale: '예전 연결이 남아 있어요 — 다시 연결해 주세요',
     stateMissing: '이 컴퓨터에 설치돼 있지 않아요',
     stateUnreadable: '설정을 읽지 못했어요',
     connectButton: '연결',
-    switchButton: '이 보관함으로 바꾸기',
     reconnectButton: '다시 연결',
     disconnectButton: '끊기',
     connecting: '연결하는 중…',

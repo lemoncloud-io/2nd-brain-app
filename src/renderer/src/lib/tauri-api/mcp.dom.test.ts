@@ -71,11 +71,11 @@ describe('Tauri 다른 AI 연결 어댑터', () => {
   it('연결 목록은 대상별로 묶고, 읽지 못하면 빈 객체', async () => {
     reply = () => [
       { target: 'claude-code', link: { state: 'this' } },
-      { target: 'codex', link: { state: 'other', vault: '/v/b' } }
+      { target: 'codex', link: { state: 'stale' } }
     ]
     expect(await mcpApi.connections()).toEqual({
       'claude-code': { state: 'this' },
-      codex: { state: 'other', vault: '/v/b' }
+      codex: { state: 'stale' }
     })
     reply = () => {
       throw new Error('boom')

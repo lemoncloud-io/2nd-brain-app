@@ -43,6 +43,14 @@ impl Mcp {
             }),
         );
         assert_eq!(init["result"]["serverInfo"]["name"], "doki", "{init}");
+        // 보관함마다 따로 달리니 AI 가 고를 수 있게 지시문에 보관함 이름이 있다
+        let folder = vault.file_name().unwrap().to_string_lossy();
+        assert!(
+            init["result"]["instructions"]
+                .as_str()
+                .is_some_and(|i| i.contains(folder.as_ref())),
+            "{init}"
+        );
         assert!(
             init["result"]["capabilities"]["tools"].is_object(),
             "{init}"
