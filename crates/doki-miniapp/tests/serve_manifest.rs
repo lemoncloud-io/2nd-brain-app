@@ -5,9 +5,9 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use doki_miniapp::{
-    APPS_DIR, CSP, ManifestProblem, MiniAppEntry, content_type_of, find, list, serve,
-};
+#[cfg(unix)]
+use doki_miniapp::find;
+use doki_miniapp::{APPS_DIR, CSP, ManifestProblem, MiniAppEntry, content_type_of, list, serve};
 use serde_json::json;
 
 fn fixture() -> PathBuf {

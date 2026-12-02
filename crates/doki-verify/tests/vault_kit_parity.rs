@@ -1,5 +1,5 @@
 //! 원본 vault-kit `vault_verify.py` 와 같은 보관함에서 같은 판정·같은 결함 문구를 내는지 나란히 돌려 대조한다(AC-14).
-//! vault-kit 이 바뀌면 여기가 먼저 깨진다. python3(없으면 python)가 필요하다 — 없으면 건너뛰지 않고 실패한다.
+//! vault-kit 이 바뀌면 여기가 먼저 깨진다. python3(없으면 python)와 PyYAML 이 필요하다 — 없으면 건너뛰지 않고 실패한다.
 //! ui-hangul-ignore: 테스트 주석·볼트 데이터
 
 use std::collections::BTreeMap;
@@ -74,17 +74,23 @@ fn commit(git: &Git, dir: &Path, message: &str) {
 
 /// 원본 결과 — 통과면 None, 결함이면 `  - ` 줄들
 fn python(dir: &Path, base: &str, lane: &str) -> Option<Vec<String>> {
-    let run = |bin: &str| {
-        Command::new(bin)
-            .arg(script())
-            .args(["--lane", lane, "--base", base])
-            .current_dir(dir)
-            .env("VAULT_DIR", dir)
-            .output()
-    };
-    let out = run("python3")
-        .or_else(|_| run("python"))
+    let bin = ["python3", "python"]
+        .into_iter()
+        .find(|bin| Command::new(bin).arg("--version").output().is_ok())
         .expect("this parity test needs python3 (or python) on PATH");
+    // 원본은 PyYAML 이 없으면 목록·스칼라 frontmatter 를 못 잡는 다른 길로 간다 — Rust 는 PyYAML 길과 같다
+    let yaml = Command::new(bin).args(["-c", "import yaml"]).output();
+    assert!(
+        yaml.is_ok_and(|o| o.status.success()),
+        "this parity test needs PyYAML for {bin}: {bin} -m pip install pyyaml"
+    );
+    let out = Command::new(bin)
+        .arg(script())
+        .args(["--lane", lane, "--base", base])
+        .current_dir(dir)
+        .env("VAULT_DIR", dir)
+        .output()
+        .unwrap();
     match out.status.code() {
         Some(0) => None,
         Some(1) => Some(

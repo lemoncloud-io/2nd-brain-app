@@ -37,6 +37,12 @@ jobs:
       - run: pnpm build:web
       # doki-git 테스트가 이 PC 타깃의 번들 git 을 쓴다(리소스는 커밋하지 않는다)
       - run: node scripts/fetch-git.mjs
+      # vault_kit_parity 가 원본 vault_verify.py 를 PyYAML 길로 돌린다 — 러너 Python 에는 기본으로 없다
+      - name: PyYAML for the vault-kit parity test
+        shell: bash
+        run: |
+          py=$(command -v python3 || command -v python)
+          "$py" -m pip install --quiet pyyaml || "$py" -m pip install --quiet --break-system-packages pyyaml
       - run: cargo fmt --all --check
       # Windows 에서 doki-web(win.rs, WebView2 캡처)이 여기서 처음 컴파일된다 — 스파이크 D Windows 판정(s29)의 전제
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings

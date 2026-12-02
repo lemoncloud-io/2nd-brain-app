@@ -56,7 +56,8 @@ export const openApp = async (page: Page, world: WorldName): Promise<Watched> =>
     take(m.text())
   })
   await page.goto('/?world=' + world)
-  await expect(page.getByTestId('chat-pane')).toBeAttached()
+  // 첫 열기는 개발 서버가 모듈을 처음 변환하는 몫까지 기다린다 — CI 러너(작업자 2)에서 5초를 넘긴다
+  await expect(page.getByTestId('chat-pane')).toBeAttached({ timeout: 30000 })
   return watched
 }
 
