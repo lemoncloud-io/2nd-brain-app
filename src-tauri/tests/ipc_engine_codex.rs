@@ -79,7 +79,7 @@ impl Harness {
                 cmd: "engine_get_status".into(),
                 callback: CallbackFn(0),
                 error: CallbackFn(1),
-                url: "tauri://localhost".parse().unwrap(),
+                url: doki_lib::nav::APP_ORIGIN.parse().unwrap(),
                 body: InvokeBody::Json(json!({})),
                 headers: Default::default(),
                 invoke_key: INVOKE_KEY.to_string(),

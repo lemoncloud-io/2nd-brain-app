@@ -6,6 +6,14 @@ use tauri::Url;
 /// `vault://` 를 물을 수 있는 웹뷰 — 앱 창만. 웹 탭(자식 웹뷰)은 남의 페이지라 보관함을 못 본다
 pub const APP_WEBVIEW: &str = "main";
 
+/// 이 OS 에서 앱 화면의 출처 — Windows(WebView2)는 `http://tauri.localhost`, 그 밖은 `tauri://localhost`.
+/// Tauri 는 이 출처에서 온 호출만 앱 화면 것으로 보고 capability 를 적용한다(시험이 앱 화면인 척 부를 때 쓴다)
+pub const APP_ORIGIN: &str = if cfg!(windows) {
+    "http://tauri.localhost"
+} else {
+    "tauri://localhost"
+};
+
 /// `vault://` 응답에 CORS 를 열어 줄 요청 출처 — 앱 화면 주소만, 그 출처를 그대로 돌려준다(`*` 를 쓰지 않는다).
 /// 갇힌 iframe(`?page`)·data: 의 `null` 출처와 웹 페이지 출처는 열지 않는다
 pub fn is_app_origin(origin: &str, dev_url: Option<&Url>) -> bool {

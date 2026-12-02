@@ -289,7 +289,7 @@ fn a_mini_app_window_cannot_call_app_commands() {
         let err = h
             .invoke_as(
                 &mini,
-                "tauri://localhost".parse().unwrap(),
+                doki_lib::nav::APP_ORIGIN.parse().unwrap(),
                 cmd,
                 args.clone(),
             )

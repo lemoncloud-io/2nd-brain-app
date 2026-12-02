@@ -46,4 +46,5 @@ jobs:
       - run: cargo fmt --all --check
       # Windows 에서 doki-web(win.rs, WebView2 캡처)이 여기서 처음 컴파일된다 — 스파이크 D Windows 판정(s29)의 전제
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
-      - run: cargo test --workspace --locked
+      # 한 테스트 바이너리가 실패해도 나머지를 다 돌려 한 번에 모든 실패를 본다
+      - run: cargo test --workspace --locked --no-fail-fast
