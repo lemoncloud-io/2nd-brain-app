@@ -2,7 +2,7 @@
 //! 페이지 쓰기·기존 노트 링크·토픽 페이지·INDEX·TOPIC_MAP·run-log·결과 커밋. 본문에는 손대지 않는다.
 //! ui-hangul-ignore: 볼트에 남는 run-log·탈락 사유 문구
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::Path;
 use std::sync::LazyLock;
@@ -181,9 +181,10 @@ fn quote_title(title: &str) -> String {
     title.replace('"', "'")
 }
 
-/// 본문 목록 줄 — 따옴표 친 위키링크는 frontmatter 표기다(VAULT_RULES § Frontmatter links). 본문은 맨 `[[…]]`
-fn link_line(slug: &str, title: &str) -> String {
-    format!("- [[{slug}|{}]]", quote_title(title))
+/// 본문 목록 줄 — 템플릿 꼴 `- [[wiki/<대상>|제목]]`(doki 템플릿 INDEX·TOPIC_MAP·주제 페이지가 이렇게 적는다).
+/// 따옴표 친 위키링크는 frontmatter 표기다(VAULT_RULES § Frontmatter links) — 본문은 맨 `[[…]]`
+fn link_line(target: &str, title: &str) -> String {
+    format!("- [[wiki/{target}|{}]]", quote_title(title))
 }
 
 static PLACEHOLDER_RE: LazyLock<Regex> = LazyLock::new(|| {
@@ -251,6 +252,38 @@ fn append_link(text: &str, section: &str, line: &str, slug: &str) -> String {
     out.join("\n")
 }
 
+/// 링크 대상 — `wiki/` 뒤 경로(확장자 없이). 같은 대상 찾기는 이것으로, 적는 링크는 템플릿 꼴 `[[wiki/…]]` 로
+fn wiki_target(rel: &str) -> String {
+    let path = rel.strip_prefix("wiki/").unwrap_or(rel);
+    path.strip_suffix(".md").unwrap_or(path).to_string()
+}
+
+/// 새 주제 페이지 제목 — 슬러그 `desktop-app` 을 템플릿 주제 꼴 `Desktop App` 으로(영문 낱말 첫 글자만 키운다)
+fn topic_title(slug: &str) -> String {
+    slug.split(['-', '_'])
+        .filter(|w| !w.is_empty())
+        .map(|w| {
+            let mut chars = w.chars();
+            chars
+                .next()
+                .map(|first| first.to_uppercase().chain(chars).collect::<String>())
+                .unwrap_or_default()
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// 주제 링크에 보일 이름 — 주제 페이지의 `# 제목`, 없으면 슬러그에서
+fn topic_label(vault: &Path, slug: &str) -> String {
+    read_rel(vault, &format!("wiki/topics/{slug}.md"))
+        .and_then(|text| {
+            text.lines()
+                .find_map(|l| l.strip_prefix("# ").map(|t| t.trim().to_string()))
+        })
+        .filter(|t| !t.is_empty())
+        .unwrap_or_else(|| topic_title(slug))
+}
+
 fn ensure_topic_page(vault: &Path, slug: &str) -> Fallible<bool> {
     let rel = format!("wiki/topics/{slug}.md");
     if vault.join(&rel).exists() {
@@ -262,7 +295,7 @@ fn ensure_topic_page(vault: &Path, slug: &str) -> Fallible<bool> {
         "up:",
         "---",
         "",
-        &format!("# {slug}"),
+        &format!("# {}", topic_title(slug)),
         "",
         "## Related Notes",
     ]
@@ -398,19 +431,25 @@ pub fn assemble_pipeline(git: &Git, input: &AssembleInput<'_>) -> Fallible<Assem
         ensure_topic_page(vault, slug)?;
         let rel = format!("wiki/topics/{slug}.md");
         for page in pages.iter().filter(|p| p.topics.contains(slug)) {
-            let page_slug = slug_of(&page.rel);
+            let target = wiki_target(&page.rel);
             let current = read_rel(vault, &rel).unwrap_or_default();
-            if !current.contains(&format!("[[{page_slug}")) {
-                let next = append_link(
-                    &current,
-                    "## Related Notes",
-                    &link_line(&page_slug, &page.title),
-                    &page_slug,
-                );
+            let next = append_link(
+                &current,
+                "## Related Notes",
+                &link_line(&target, &page.title),
+                &target,
+            );
+            if next != current {
                 write_rel(vault, &rel, &next)?;
             }
         }
     }
+
+    // 주제 링크에 보일 이름 — 주제마다 한 번 읽는다
+    let labels: HashMap<&str, String> = topics
+        .iter()
+        .map(|slug| (slug.as_str(), topic_label(vault, slug)))
+        .collect();
 
     // 링크가 하나도 없는 페이지는 점검에 "다른 곳으로 안 이어지는 페이지" 로 잡힌다 — 주제 페이지로 길을 하나 낸다.
     // 템플릿(templates/wiki-concept.md)의 `## Connections` 절에 단다
@@ -424,25 +463,29 @@ pub fn assemble_pipeline(git: &Git, input: &AssembleInput<'_>) -> Fallible<Assem
         let mut next = text;
         for topic in &page.topics {
             let target = format!("topics/{topic}");
-            next = append_link(&next, "## Connections", &link_line(&target, topic), &target);
+            let line = link_line(&target, &labels[topic.as_str()]);
+            next = append_link(&next, "## Connections", &line, &target);
         }
         write_rel(vault, &page.rel, &next)?;
     }
 
     let mut index = read_rel(vault, "wiki/INDEX.md").unwrap_or_default();
     for page in &pages {
-        let slug = slug_of(&page.rel);
-        index = append_link(&index, "## Articles", &link_line(&slug, &page.title), &slug);
+        let target = wiki_target(&page.rel);
+        let line = link_line(&target, &page.title);
+        index = append_link(&index, "## Articles", &line, &target);
     }
     for slug in &topics {
         let target = format!("topics/{slug}");
-        index = append_link(&index, "## Topics", &link_line(&target, slug), &target);
+        let line = link_line(&target, &labels[slug.as_str()]);
+        index = append_link(&index, "## Topics", &line, &target);
     }
     write_rel(vault, "wiki/INDEX.md", &index)?;
     let mut map = read_rel(vault, "wiki/TOPIC_MAP.md").unwrap_or_default();
     for slug in &topics {
         let target = format!("topics/{slug}");
-        map = append_link(&map, "## Root Topics", &link_line(&target, slug), &target);
+        let line = link_line(&target, &labels[slug.as_str()]);
+        map = append_link(&map, "## Root Topics", &line, &target);
     }
     write_rel(vault, "wiki/TOPIC_MAP.md", &map)?;
 

@@ -102,6 +102,49 @@ fn remove_link_lines(
     Ok(())
 }
 
+/// 이번 실행이 만든 주제 페이지가 거절로 가리키는 페이지 없이 남으면 지운다 — 그 주제를 가리키는 링크 줄도
+/// (점검이 "연결된 문서가 없는 주제" 로 잡았다, 2026-12-01). 기본 브랜치에 있던 주제 페이지는 비어도 둔다
+fn drop_emptied_new_topics(git: &Git, vault: &Path, default_branch: &str) -> std::io::Result<()> {
+    let Ok(entries) = fs::read_dir(vault.join(TOPICS_DIR)) else {
+        return Ok(());
+    };
+    let mut dropped: Vec<String> = Vec::new();
+    for name in entries
+        .flatten()
+        .filter_map(|e| e.file_name().into_string().ok())
+    {
+        let Some(stem) = name.strip_suffix(".md") else {
+            continue;
+        };
+        let rel = format!("{TOPICS_DIR}{name}");
+        let existed = git
+            .run(
+                vault,
+                &["cat-file", "-e", &format!("{default_branch}:{rel}")],
+            )
+            .is_ok();
+        let text = fs::read_to_string(vault.join(&rel))?;
+        if existed || text[doki_wiki::frontmatter_length(&text)..].contains("[[") {
+            continue;
+        }
+        fs::remove_file(vault.join(&rel))?;
+        dropped.push(stem.to_string());
+    }
+    if dropped.is_empty() {
+        return Ok(());
+    }
+    let pages: Vec<ReviewPage> = dropped
+        .iter()
+        .map(|stem| ReviewPage {
+            path: format!("{TOPICS_DIR}{stem}.md"),
+            slug: format!("topics/{stem}"),
+            status: crate::PageStatus::Added,
+        })
+        .collect();
+    let refs: Vec<&ReviewPage> = pages.iter().collect();
+    remove_link_lines(git, vault, default_branch, &refs)
+}
+
 fn run_log_of(vault: &Path, changes: &[ReviewChange]) -> std::io::Result<Option<String>> {
     for change in changes {
         if (change.status == "A" || change.status == "M")
@@ -313,6 +356,7 @@ fn apply(
             };
         }
         remove_link_lines(git, vault, default_branch, rejected)?;
+        drop_emptied_new_topics(git, vault, default_branch)?;
         if let Some(run_log) = run_log_of(vault, &listing.others)? {
             note_rejections(vault, &run_log, rejected)?;
         }

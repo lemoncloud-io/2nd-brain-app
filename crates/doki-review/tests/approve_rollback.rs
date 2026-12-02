@@ -257,6 +257,29 @@ fn rejecting_a_new_page_drops_it_and_its_links_and_merges_the_rest() {
     );
 }
 
+/// 거절로 가리키는 페이지가 없어진 새 주제 페이지는 지운다 — 주제 목록의 링크 줄도. 원래 있던 주제는 둔다
+#[test]
+fn a_new_topic_left_empty_by_a_rejection_is_dropped_with_its_links() {
+    let v = Vault::ingested(Opts::default());
+    v.put(
+        "wiki/topics/solo.md",
+        "---\ntype: topic\nup:\n---\n\n# Solo\n\n## Related Notes\n\n- [[wiki/alpha|Alpha]]\n",
+    );
+    v.append("wiki/TOPIC_MAP.md", &["- [[wiki/topics/solo|Solo]]"]);
+    v.append("wiki/INDEX.md", &["- [[wiki/topics/solo|Solo]]"]);
+    v.git(&["add", "-A"]);
+    v.git(&["commit", "-q", "-m", "topic"]);
+    assert_eq!(v.finalize(&["wiki/alpha.md"]), merged(&["alpha"]));
+    assert!(!v.exists("wiki/topics/solo.md"));
+    assert!(!v.read("wiki/TOPIC_MAP.md").contains("solo"));
+    assert!(!v.read("wiki/INDEX.md").contains("solo"));
+    assert!(
+        v.exists("wiki/topics/ai.md"),
+        "a topic with other pages stays"
+    );
+    assert!(v.read("wiki/TOPIC_MAP.md").contains("- [[topics/ai]]"));
+}
+
 /// 링크 모양 — #제목·|별칭·표 안의 \\|·하위 폴더 경로·정규식 글자가 든 이름. 다른 이름은 남긴다
 #[test]
 fn rejecting_drops_every_link_shape_to_the_page_and_nothing_else() {

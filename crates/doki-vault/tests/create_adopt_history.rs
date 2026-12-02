@@ -142,6 +142,13 @@ fn creating_copies_the_skeleton_restores_keep_dirs_and_commits_on_main() {
     for keep in ["raw", "Clippings", "outputs/runs", "wiki/topics"] {
         assert!(dir.join(keep).join(".gitkeep").is_file(), "{keep}");
     }
+    // 번들이 .gitignore 를 빼도 개인 노트(private/)는 커밋되지 않는다
+    assert!(
+        fs::read_to_string(dir.join(".gitignore"))
+            .unwrap()
+            .lines()
+            .any(|l| l == "private/")
+    );
     assert_eq!(open_vault(&dir), Ok(VaultKind::Full));
     assert_eq!(run(&git, &dir, &["branch", "--show-current"]), "main");
     assert_eq!(subjects(&git, &dir), ["chore: create vault"]);

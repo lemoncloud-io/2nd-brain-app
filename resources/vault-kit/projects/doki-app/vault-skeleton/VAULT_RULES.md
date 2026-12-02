@@ -16,6 +16,8 @@ file is the contract layer.
 | `wiki/` | Concept articles, one concept per file |
 | `wiki/topics/` | Topic index pages |
 | `outputs/` | Durable answers and reports; per-run logs in `outputs/runs/` |
+| `areas/` | Ongoing areas: `daily/` notes (`YYYY-MM-DD.md`), `weekly/` reports, `ideas/` notes |
+| `private/` | Personal notes (`YYYY-MM-DD.md`). Git-ignored: never committed or shared |
 | `templates/` | Note and output templates |
 | `docs/` | Vault contracts |
 

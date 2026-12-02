@@ -109,6 +109,31 @@ describe('IngestSection', () => {
     )
   })
 
+  it('지난 단계는 체크와 끝난 말로, 지금 단계만 도는 표시 — 성공으로 끝나면 마지막 단계도 끝난 말', async () => {
+    const { container, emit, finish } = await mount()
+    act(() => byTestId(container, 'ingest-start')!.click())
+    emit({ type: 'phase', label: '팀 변경을 받는 중이에요' })
+    emit({ type: 'phase', label: '위키에 정리하는 중이에요' })
+    const states = (): string[] =>
+      [...container.querySelectorAll('[data-testid="ingest-phase"]')].map(
+        (li) => `${li.getAttribute('data-state')}:${li.textContent}`
+      )
+    expect(states()).toEqual(['done:팀 변경을 받았어요', 'current:위키에 정리하는 중이에요'])
+
+    await finish({ status: 'succeeded', branch: 'app/ingest-2026-10-11' })
+    expect(states()).toEqual(['done:팀 변경을 받았어요', 'done:위키에 정리했어요'])
+  })
+
+  it('실패로 멈춘 단계는 끝난 말로 바꾸지 않는다', async () => {
+    const { container, emit, finish } = await mount()
+    act(() => byTestId(container, 'ingest-start')!.click())
+    emit({ type: 'phase', label: 'AI가 초안을 쓰는 중이에요' })
+    await finish({ status: 'failed', reason: '실패했어요' })
+    const li = container.querySelector('[data-testid="ingest-phase"]')!
+    expect(li.getAttribute('data-state')).toBe('stopped')
+    expect(li.textContent).toBe('AI가 초안을 쓰는 중이에요')
+  })
+
   it('끝나면 결과 카드가 시작 버튼보다 위에 오고, 시작은 보조 버튼이 된다', async () => {
     const { container, finish } = await mount()
     act(() => byTestId(container, 'ingest-start')!.click())

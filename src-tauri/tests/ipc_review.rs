@@ -205,8 +205,8 @@ fn approving_one_page_and_rejecting_another_merges_only_the_kept_page_and_undo_r
     assert!(tree.contains("wiki/keep-page.md"), "{tree}");
     assert!(!tree.contains("wiki/drop-page.md"), "{tree}");
     let index = run_git(&git, &dir, &["show", "main:wiki/INDEX.md"]);
-    assert!(index.contains("[[keep-page"), "{index}");
-    assert!(!index.contains("[[drop-page"), "{index}");
+    assert!(index.contains("[[wiki/keep-page"), "{index}");
+    assert!(!index.contains("drop-page"), "{index}");
     // 승인 대기가 끝났으니 목록은 빈 상태
     assert_eq!(
         h.call("review_list", json!({})),

@@ -193,11 +193,27 @@ fn field(fm: &str, key: &str) -> String {
     unquote(&raw).to_string()
 }
 
+/// 출력 계약이 블록을 코드 펜스로 감싸 보여 줘서 AI 가 닫는 펜스까지 따라 쓴다 — 블록 끝의 짝 없는 펜스 줄은
+/// 본문이 아니다(위키 페이지 끝에 `\`\`\`` 한 줄이 남았다, 2026-12-02)
+fn strip_closing_fence(block: &str) -> &str {
+    let fences = block
+        .lines()
+        .filter(|l| l.trim_start().starts_with("```"))
+        .count();
+    if fences % 2 == 0 {
+        return block;
+    }
+    match block.rfind('\n') {
+        Some(cut) if block[cut + 1..].trim().starts_with("```") => block[..cut].trim_end(),
+        _ => block,
+    }
+}
+
 /// `@@ ` 블록을 [`DraftPage`] 로 — 계약 위반은 Err(재시도 사유)
 pub fn parse_draft(output: &str) -> Result<Vec<DraftPage>, String> {
     let blocks: Vec<&str> = BLOCK_SPLIT_RE
         .split(output)
-        .map(str::trim)
+        .map(|b| strip_closing_fence(b.trim()))
         .filter(|b| !b.is_empty() && !b.starts_with("```"))
         .collect();
     if blocks.is_empty() {
@@ -436,4 +452,21 @@ pub fn parse_batch_draft(output: &str, expected: usize) -> Result<Vec<Vec<DraftP
         }
     }
     Ok(per_source)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_closing_fence_the_ai_copies_from_the_contract_is_not_body() {
+        let out = "```\n@@ wiki/a.md\n---\ntype: concept\ntopics: [x]\nstatus: stub\n---\n# 가\n\n## Summary\n\n```sh\nls\n```\n\n본문\n```\n";
+        let pages = parse_draft(out).unwrap();
+        assert!(
+            pages[0].body.trim_end().ends_with("본문"),
+            "{}",
+            pages[0].body
+        );
+        assert!(pages[0].body.contains("```sh\nls\n```"), "inner code stays");
+    }
 }

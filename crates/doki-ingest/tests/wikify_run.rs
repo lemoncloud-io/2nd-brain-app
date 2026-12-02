@@ -281,7 +281,7 @@ async fn a_template_index_keeps_its_topics_and_blank_lines() {
     assert_eq!(outcome, SUCCEEDED("app/ingest-2026-11-30"));
     assert_eq!(
         v.read("wiki/INDEX.md"),
-        "# Wiki Index\n\n## Topics\n\n- [[wiki/topics/agents|Agents]]\n\n## Articles\n\n- [[wiki/old|Old]]\n- [[memo|메모]]\n\n## Vault Hubs\n\n- [[projects/README|Projects]]\n"
+        "# Wiki Index\n\n## Topics\n\n- [[wiki/topics/agents|Agents]]\n\n## Articles\n\n- [[wiki/old|Old]]\n- [[wiki/memo|메모]]\n\n## Vault Hubs\n\n- [[projects/README|Projects]]\n"
     );
     assert_eq!(
         v.read("wiki/TOPIC_MAP.md"),
@@ -289,7 +289,7 @@ async fn a_template_index_keeps_its_topics_and_blank_lines() {
     );
     assert!(
         v.read("wiki/topics/agents.md")
-            .ends_with("## Related Notes\n\n- [[memo|메모]]\n")
+            .ends_with("## Related Notes\n\n- [[wiki/memo|메모]]\n")
     );
 }
 
@@ -311,7 +311,7 @@ async fn old_quoted_index_lines_are_unquoted_and_deduplicated() {
     assert_eq!(outcome, SUCCEEDED("app/ingest-2026-11-30"));
     assert_eq!(
         v.read("wiki/INDEX.md"),
-        "# Wiki Index\n\n## Topics\n\n- [[topics/agents|agents]]\n\n## Articles\n\n- [[old|옛 글]]\n- [[memo|메모]]\n\n## Vault Hubs\n\n- [[projects/README|Projects]]\n"
+        "# Wiki Index\n\n## Topics\n\n- [[topics/agents|agents]]\n\n## Articles\n\n- [[old|옛 글]]\n- [[wiki/memo|메모]]\n\n## Vault Hubs\n\n- [[projects/README|Projects]]\n"
     );
 }
 
@@ -341,7 +341,7 @@ async fn a_page_without_links_gets_its_topic_under_connections() {
     assert_eq!(outcome, SUCCEEDED("app/ingest-2026-11-30"));
     let memo = v.read("wiki/memo.md");
     assert!(
-        memo.ends_with("## Connections\n\n- [[topics/agents|agents]]\n"),
+        memo.ends_with("## Connections\n\n- [[wiki/topics/agents|Agents]]\n"),
         "{memo}"
     );
     let plan = v.read("wiki/plan.md");
@@ -380,7 +380,7 @@ async fn one_clipping_becomes_a_page_on_a_work_branch_and_main_is_untouched() {
     ), "{page}");
     assert!(
         v.read("wiki/INDEX.md")
-            .contains("- [[agent-memory|에이전트 기억]]\n")
+            .contains("- [[wiki/agent-memory|에이전트 기억]]\n")
     );
     assert!(
         !v.read("wiki/INDEX.md")
@@ -388,16 +388,16 @@ async fn one_clipping_becomes_a_page_on_a_work_branch_and_main_is_untouched() {
     );
     assert!(
         v.read("wiki/INDEX.md")
-            .contains("- [[topics/agents|agents]]\n")
+            .contains("- [[wiki/topics/agents|Agents]]\n")
     );
     assert!(
         v.read("wiki/TOPIC_MAP.md")
-            .contains("- [[topics/agents|agents]]\n")
+            .contains("- [[wiki/topics/agents|Agents]]\n")
     );
     // 새 토픽 페이지 — 빈 글머리 없이 링크 한 줄
     assert_eq!(
         v.read("wiki/topics/agents.md"),
-        "---\ntype: topic\nup:\n---\n\n# agents\n\n## Related Notes\n\n- [[agent-memory|에이전트 기억]]\n"
+        "---\ntype: topic\nup:\n---\n\n# Agents\n\n## Related Notes\n\n- [[wiki/agent-memory|에이전트 기억]]\n"
     );
     let log = v.read("outputs/runs/2026-11-30-ingest-test-user.md");
     assert!(

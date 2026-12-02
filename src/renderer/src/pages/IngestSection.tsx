@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowRight, LoaderCircle, Sparkles } from 'lucide-react'
+import { ArrowRight, Check, LoaderCircle, Sparkles } from 'lucide-react'
 import type { EngineEvent, IngestOutcome } from '../../../shared/ipc-contract'
 import { EmptyState } from '../components/layout/view'
 import { Button } from '../components/ui/button'
@@ -23,6 +23,19 @@ const LINE_TONE: Record<LogLine['kind'], string> = {
   step: 'text-caption text-label',
   error: 'text-caption text-destructive',
   done: 'text-caption font-semibold text-label'
+}
+
+/** 끝난 단계 줄의 말 — 진행 중 말("~하는 중이에요")을 끝난 말로. 모르는 줄은 그대로 */
+const pastPhase = (label: string): string => {
+  const t = getT().ingestMain
+  const done: Record<string, string> = {
+    [t.phaseSync]: t.phaseDone.sync,
+    [t.phaseEngine]: t.phaseDone.engine,
+    [t.phaseWrite]: t.phaseDone.write,
+    [t.phaseDraft]: t.phaseDone.draft,
+    [t.phaseAssemble]: t.phaseDone.assemble
+  }
+  return done[label] ?? label
 }
 
 /** detail 은 사용자 말. 브랜치 같은 작업 이름은 화면에 올리지 않는다 */
@@ -76,6 +89,7 @@ export const IngestSection = ({
   // 줄 이름은 사전에서 온다 — 언어가 바뀌면 이미 받은 이벤트도 다시 쓴다
   const lines = useMemo(() => describeEvents(events, vaultDir, t), [events, vaultDir, t])
   const log = useMemo(() => splitIngestLog(lines), [lines])
+  const lastPhase = log.shown.findLastIndex((line) => line.kind === 'phase')
   // 진행 수는 main 이 센 것 — 초안 호출은 도구 없이 돌아 읽기·쓰기 이벤트로는 셀 수 없다
   const progress = useMemo(() => {
     for (let i = events.length - 1; i >= 0; i -= 1) {
@@ -293,11 +307,45 @@ export const IngestSection = ({
               data-testid="ingest-events"
               className="flex flex-col gap-1.5 border-l border-hairline pl-3 select-text"
             >
-              {log.shown.map((line, index) => (
-                <li key={index} className={cn('wrap-anywhere', LINE_TONE[line.kind])}>
-                  {line.label}
-                </li>
-              ))}
+              {log.shown.map((line, index) => {
+                if (line.kind !== 'phase') {
+                  return (
+                    <li key={index} className={cn('wrap-anywhere', LINE_TONE[line.kind])}>
+                      {line.label}
+                    </li>
+                  )
+                }
+                // 단계 줄 — 끝난 단계는 체크와 끝난 말, 지금 단계는 도는 표시. 실패로 멈춘 단계는 표시 없이 둔다
+                const state =
+                  index !== lastPhase || (!running && outcome?.ok === true)
+                    ? 'done'
+                    : running
+                      ? 'current'
+                      : 'stopped'
+                return (
+                  <li
+                    key={index}
+                    data-testid="ingest-phase"
+                    data-state={state}
+                    aria-current={state === 'current' ? 'step' : undefined}
+                    className={cn(
+                      'flex items-start gap-1.5 wrap-anywhere',
+                      state === 'current' ? LINE_TONE.phase : 'text-caption text-muted-foreground'
+                    )}
+                  >
+                    {state === 'current' && (
+                      <LoaderCircle
+                        aria-hidden
+                        className="mt-0.5 size-3.5 shrink-0 animate-spin motion-reduce:animate-none"
+                      />
+                    )}
+                    {state === 'done' && (
+                      <Check aria-hidden className="mt-0.5 size-3.5 shrink-0 text-success" />
+                    )}
+                    <span>{state === 'done' ? pastPhase(line.label) : line.label}</span>
+                  </li>
+                )
+              })}
             </ol>
             {/* 엔진 원문·초안 본문·경로는 접어 둔다 — 평소엔 사람 말만, 도움을 청할 때만 펼친다 */}
             <details data-testid="ingest-raw">

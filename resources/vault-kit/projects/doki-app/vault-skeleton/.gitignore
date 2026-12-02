@@ -2,3 +2,6 @@
 .obsidian/workspace*.json
 .locks/
 __pycache__/
+
+# personal notes — local-only, never committed or shared
+private/

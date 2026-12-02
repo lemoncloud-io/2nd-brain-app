@@ -84,12 +84,25 @@ fn ascii_word(c: Option<char>) -> bool {
     c.is_some_and(|c| c.is_ascii_alphanumeric())
 }
 
+/// 볼트 길잡이 문서 이름(템플릿 `wiki/INDEX.md`·폴더마다 `README.md` …) — 소문자로 적은 "index"·"readme" 는 흔한 말이라
+/// 이 이름들만 대소문자까지 맞춰 찾는다(INDEX 문서에 "링크 없이 이름을 적은 곳" 이 38개 쌓였다, 2026-12-02)
+const HUB_NAMES: [&str; 4] = ["INDEX", "README", "TOPIC_MAP", "VAULT_MEMORY"];
+
+fn exact_case(term: &str) -> bool {
+    HUB_NAMES.contains(&term)
+}
+
 impl Term {
     /// 이름이 너무 길어 정규식이 크기 상한을 넘으면 None — 그 이름으로는 찾지 않는다(속성 블록은 믿을 수 없는 입력)
     fn new(term: &str) -> Option<Self> {
         Some(Self {
             term: term.to_string(),
-            re: Regex::new(&format!("(?i){}", regex::escape(term))).ok()?,
+            re: Regex::new(&format!(
+                "{}{}",
+                if exact_case(term) { "" } else { "(?i)" },
+                regex::escape(term)
+            ))
+            .ok()?,
             lead: ascii_word(term.chars().next()),
             tail: ascii_word(term.chars().next_back()),
         })
@@ -212,6 +225,20 @@ pub fn link_mention(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_hub_name_is_found_only_in_the_same_case() {
+        let docs = [MentionDoc {
+            rel: "wiki/b.md",
+            title: "b",
+            body: "the org index lives here\nsee INDEX first",
+        }];
+        let found = unlinked_mentions("wiki/INDEX.md", "INDEX", "INDEX", &docs, 10);
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].line, 1);
+        let mixed = unlinked_mentions("wiki/x.md", "Wiki Index", "x", &docs, 10);
+        assert!(mixed.is_empty());
+    }
 
     #[test]
     fn a_name_too_long_for_a_pattern_is_skipped_instead_of_panicking() {

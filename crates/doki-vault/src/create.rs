@@ -265,6 +265,21 @@ fn copy_tree(from: &Path, to: &Path) -> io::Result<()> {
     Ok(())
 }
 
+/// 개인 노트 자리 `private/` 는 커밋·공유되지 않아야 한다 — 번들이 점 파일(`.gitignore`)을 빼도 새 보관함이 무시하게 한다
+fn ensure_private_ignored(dir: &Path) -> io::Result<()> {
+    let path = dir.join(".gitignore");
+    let have = fs::read_to_string(&path).unwrap_or_default();
+    if have.lines().any(|l| l.trim() == "private/") {
+        return Ok(());
+    }
+    let lead = if have.is_empty() || have.ends_with('\n') {
+        ""
+    } else {
+        "\n"
+    };
+    fs::write(&path, format!("{have}{lead}private/\n"))
+}
+
 fn keep_dirs(dir: &Path) -> io::Result<()> {
     for keep in KEEP_DIRS {
         let at = join_rel(dir, keep);
@@ -287,6 +302,7 @@ fn seed_vault(
 ) -> Result<(), Failure> {
     copy_tree(skeleton, dir)?;
     keep_dirs(dir)?;
+    ensure_private_ignored(dir)?;
     // 방향성 문서 — 뼈대에 없어도 첫 커밋에 들어가게
     ensure_purpose(dir)?;
     if let Some(template) = template {

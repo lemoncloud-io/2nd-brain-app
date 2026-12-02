@@ -1031,6 +1031,15 @@ impl SyncState {
         self
     }
 
+    /// 승인을 끝내 작업 브랜치를 떠났으면 마지막 받기의 "승인 대기 중" 이 낡는다 — 다음 받기까지 남아 있던 줄을 지운다
+    pub fn with_branch(mut self, on_work_branch: bool) -> Self {
+        if self.skipped == Some(SyncSkip::ReviewPending) && !on_work_branch {
+            self.skipped = None;
+            self.held = None;
+        }
+        self
+    }
+
     /// 받기 결과를 얹는다
     pub fn with_received(mut self, outcome: Result<Received, SyncFailure>, now_ms: f64) -> Self {
         self.running = false;
@@ -1068,5 +1077,28 @@ impl SyncState {
             return Some(crate::PushFailure::Stuck);
         }
         None
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn leaving_the_work_branch_clears_a_stale_review_pending() {
+        let waiting = SyncState {
+            skipped: Some(SyncSkip::ReviewPending),
+            held: Some("app/ingest-2026-12-02".into()),
+            ..SyncState::default()
+        };
+        assert_eq!(waiting.clone().with_branch(true), waiting);
+        let after = waiting.with_branch(false);
+        assert_eq!(after.skipped, None);
+        assert_eq!(after.held, None);
+        let busy = SyncState {
+            skipped: Some(SyncSkip::Busy),
+            ..SyncState::default()
+        };
+        assert_eq!(busy.clone().with_branch(false), busy);
     }
 }

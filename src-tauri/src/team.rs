@@ -148,8 +148,15 @@ impl SyncCtx {
         let slot = self.team.slot(&self.vault);
         let has_remote = doki_github::remote::read_remote(&self.git, &self.vault).is_some();
         let fresh = counts(&self.git, &self.vault);
+        let on_work_branch = self
+            .git
+            .run(&self.vault, &["branch", "--show-current"])
+            .map_or(true, |b| doki_vault::is_work_branch(b.trim()));
         let mut state = lock(&slot.state);
-        *state = state.clone().with_counts(fresh, has_remote);
+        *state = state
+            .clone()
+            .with_counts(fresh, has_remote)
+            .with_branch(on_work_branch);
         state.clone()
     }
 
