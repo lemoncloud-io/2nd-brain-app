@@ -139,6 +139,7 @@ fn drop_emptied_new_topics(git: &Git, vault: &Path, default_branch: &str) -> std
             path: format!("{TOPICS_DIR}{stem}.md"),
             slug: format!("topics/{stem}"),
             status: crate::PageStatus::Added,
+            edited: false,
         })
         .collect();
     let refs: Vec<&ReviewPage> = pages.iter().collect();
@@ -314,18 +315,16 @@ pub fn finalize_with(
         .iter()
         .filter(|p| rejected_paths.contains(&p.path))
         .collect();
-    match edited_by_hand(git, vault, &listing.default_branch, &rejected) {
-        Ok(pages) if !pages.is_empty() => {
-            return FinalizeOutcome::Failed {
-                reason: ReviewFailure::EditedReject { pages },
-            };
-        }
-        Ok(_) => {}
-        Err(err) => {
-            return FinalizeOutcome::Failed {
-                reason: git_failure(GitStep::Apply, err),
-            };
-        }
+    // 목록이 이미 센 표시를 쓴다 — 화면이 잠근 행을 오래된 목록으로 보내도 여기서 막는다
+    let edited: Vec<String> = rejected
+        .iter()
+        .filter(|p| p.edited)
+        .map(|p| p.slug.clone())
+        .collect();
+    if !edited.is_empty() {
+        return FinalizeOutcome::Failed {
+            reason: ReviewFailure::EditedReject { pages: edited },
+        };
     }
     match apply(git, vault, &listing, &rejected, today, verify) {
         Ok(Some(outcome)) => outcome,
@@ -337,52 +336,6 @@ pub fn finalize_with(
             reason: git_failure(GitStep::Apply, detail),
         },
     }
-}
-
-/// 사람이 남기는 커밋의 머리 — 앱 편집·자동 저장·채팅 답 되돌리기(`doki-vault` · `doki-ingest` · `doki-note`).
-/// 그쪽 머리를 바꾸면 여기도 바꾼다 — 안 맞으면 직접 고친 페이지를 거절로 지운다
-const BY_HAND: [&str; 3] = ["edit: ", "save: ", "undo: "];
-
-/// 승인을 기다리는 사이 사람이 고친 페이지(slug) — 거절은 기본 줄기 판으로 되돌리거나 지우므로 AI 가 쓴 것과 함께
-/// 사람이 고친 것까지 사라진다. 그런 페이지는 거절하지 않고 막는다(저장 안 한 변경도 같다)
-fn edited_by_hand(
-    git: &Git,
-    vault: &Path,
-    default_branch: &str,
-    pages: &[&ReviewPage],
-) -> Result<Vec<String>, GitError> {
-    let range = format!("{default_branch}..HEAD");
-    let mut edited = Vec::new();
-    for page in pages {
-        let path = page.path.as_str();
-        let dirty = !git
-            .run(
-                vault,
-                &["--literal-pathspecs", "status", "--porcelain", "--", path],
-            )?
-            .trim()
-            .is_empty();
-        let committed = || -> Result<bool, GitError> {
-            let subjects = git.run(
-                vault,
-                &[
-                    "--literal-pathspecs",
-                    "log",
-                    "--format=%s",
-                    &range,
-                    "--",
-                    path,
-                ],
-            )?;
-            Ok(subjects
-                .lines()
-                .any(|s| BY_HAND.iter().any(|head| s.starts_with(head))))
-        };
-        if dirty || committed()? {
-            edited.push(page.slug.clone());
-        }
-    }
-    Ok(edited)
 }
 
 /// 정리 → 볼륨 줄 → 검증 → 병합. 검증이 막으면 그 결과를 돌려주고, 병합까지 가면 None
@@ -477,6 +430,7 @@ mod tests {
             path: format!("wiki/{slug}.md"),
             slug: slug.into(),
             status: PageStatus::Added,
+            edited: false,
         }
     }
 

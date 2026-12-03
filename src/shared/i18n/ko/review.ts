@@ -67,6 +67,9 @@ export const review = {
   decisionLabel: (title: string): string => `${title} 넣기 선택`,
   approve: '승인',
   reject: '거절',
+  edited: '직접 고침',
+  editedLocked:
+    '승인을 기다리는 동안 직접 고친 페이지예요. 거절하면 고친 내용까지 사라져서 거절할 수 없어요',
   others: (n: number): string => `페이지와 함께 들어가는 파일 ${n}개`,
   emptyTitle: '승인할 페이지가 없어요',
   emptyBody:

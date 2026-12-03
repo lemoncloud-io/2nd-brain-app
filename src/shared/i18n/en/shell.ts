@@ -26,6 +26,7 @@ export const shell: typeof ko = {
   vaultNotChosen: 'No library yet',
   vaultBroken: (dir: string): string => `${dir} — some folders are missing`,
   vaultSettings: 'Open library settings',
+  vaultAt: (dir: string): string => `Library location: ${dir}`,
   change: 'Change',
   backToDoc: 'Back to page',
   knowledgeHint: "Sources, search, graph, checks, approvals — the things you don't use every day",

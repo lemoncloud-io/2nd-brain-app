@@ -3,6 +3,7 @@ import type { RestoreResult, VaultStatus } from '../../../shared/ipc-contract'
 import { VaultCreate } from '../components/start/vault-create'
 import { AdoptedNote, AdoptOffer } from '../components/start/vault-adopt'
 import { SettingsSection, StatusDot } from '../components/layout/settings-section'
+import { VAULT_SECTION } from '../lib/reveal-settings'
 import { Button } from '../components/ui/button'
 import { useWorkbench } from '../store/workbench'
 import { errorLine } from '../lib/user-error'
@@ -133,7 +134,7 @@ function VaultSection(): React.JSX.Element {
 
   if (!vault) {
     return (
-      <SettingsSection title={t.vaultSettings.title}>
+      <SettingsSection id={VAULT_SECTION} title={t.vaultSettings.title}>
         <div className="flex gap-2">
           <StatusDot tone="idle" />
           <p data-testid="vault-status" className="text-callout text-muted-foreground">
@@ -148,7 +149,7 @@ function VaultSection(): React.JSX.Element {
   const recents = (vault?.recentVaults ?? []).filter((dir) => dir !== vault?.vaultDir)
 
   return (
-    <SettingsSection title={t.vaultSettings.title}>
+    <SettingsSection id={VAULT_SECTION} title={t.vaultSettings.title}>
       {vault.vaultDir === null ? (
         <>
           <div className="flex gap-2">

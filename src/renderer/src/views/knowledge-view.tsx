@@ -60,7 +60,8 @@ export const KnowledgeView = (): React.JSX.Element => {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-testid="knowledge-view">
-      <div className="flex h-13 min-w-0 shrink-0 items-center gap-2 overflow-x-auto border-b border-hairline px-4">
+      {/* 좁으면(200% 확대) 돌아가기 단추가 다음 줄로 — 한 줄에 가두면 "처음 2걸음으" 로 잘렸다(2026-12-02) */}
+      <div className="flex min-h-13 min-w-0 shrink-0 flex-wrap items-center gap-2 overflow-x-auto border-b border-hairline px-4 py-1.5">
         <div
           role="tablist"
           aria-label={t.views.knowledge}

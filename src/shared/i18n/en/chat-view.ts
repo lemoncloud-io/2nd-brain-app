@@ -17,7 +17,7 @@ export const chatView: typeof ko = {
   memory: (percent: number): string => `Memory ${percent}%`,
   usageHint: 'Account usage — share used; in brackets, time until it refills',
   usageReread: 'Check usage again',
-  permission: { fold: 'Collapse', more: 'Show all', allow: 'Allow', deny: 'Deny' },
+  permission: { fold: 'Collapse', more: 'Details', allow: 'Allow', deny: 'Deny' },
   hunk: {
     done: "You've looked at every edit",
     line: (n: number): string => `Line ${n}`,
@@ -119,7 +119,8 @@ export const chatView: typeof ko = {
     assistCount: (n: number): string =>
       `${n} ${n === 1 ? 'option' : 'options'} — choose with the up and down arrows`,
     placeholderRunning: 'Answering… press Enter to stop',
-    placeholder: 'Sources, questions — write freely (@ attach a document, / commands)',
+    placeholderWaiting: 'Choose Allow or Deny on the card above',
+    placeholder: 'Sources or questions (@ document, / commands)',
     input: 'Question input',
     attach: 'Add sources',
     attachHint:

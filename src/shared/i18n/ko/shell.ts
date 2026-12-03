@@ -27,6 +27,7 @@ export const shell = {
   vaultNotChosen: '보관함 고르기 전',
   vaultBroken: (dir: string): string => `${dir} — 필요한 폴더가 없어요`,
   vaultSettings: '자료 보관함 설정 열기',
+  vaultAt: (dir: string): string => `보관함 위치: ${dir}`,
   change: '바꾸기',
   backToDoc: '문서로 돌아가기',
   knowledgeHint: '자료·검색·그래프·점검·승인 — 매일 쓰지 않는 것',

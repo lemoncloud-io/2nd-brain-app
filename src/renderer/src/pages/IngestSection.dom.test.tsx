@@ -144,6 +144,33 @@ describe('IngestSection', () => {
     expect(li.textContent).toBe('AI가 초안을 쓰는 중이에요')
   })
 
+  it('끝 줄은 끝난 단계와 같은 꼴 — 체크와 보조 글', async () => {
+    const { container, emit } = await mount()
+    act(() => byTestId(container, 'ingest-start')!.click())
+    emit({ type: 'done', ok: true } as EngineEvent)
+    const done = byTestId(container, 'ingest-done-line')!
+    expect(done.querySelector('svg')).not.toBeNull()
+    expect(done.className).toContain('text-muted-foreground')
+    expect(done.className).not.toContain('font-semibold')
+  })
+
+  it('직접 멈춘 것은 실패 색을 쓰지 않는다', async () => {
+    const { container, finish } = await mount()
+    act(() => byTestId(container, 'ingest-start')!.click())
+    await finish({ status: 'canceled', reason: '멈췄어요' })
+    const text = byTestId(container, 'ingest-outcome')!.querySelector('p')!
+    expect(text.className).not.toContain('text-destructive')
+  })
+
+  it('승인 화면이 열려 있으면 "승인으로" 는 보조 단추 — 주 행동이 둘로 보이지 않게', async () => {
+    const { container, finish } = await mount()
+    act(() => byTestId(container, 'ingest-start')!.click())
+    await finish({ status: 'succeeded', branch: 'app/ingest-2026-10-11' })
+    expect(byTestId(container, 'ingest-to-review')!.className).toContain('bg-primary')
+    act(() => useWorkbench.setState({ view: 'knowledge', knowledgeSection: 'review' }))
+    expect(byTestId(container, 'ingest-to-review')!.className).not.toContain('bg-primary')
+  })
+
   it('끝나면 결과 카드가 시작 버튼보다 위에 오고, 시작은 보조 버튼이 된다', async () => {
     const { container, finish } = await mount()
     act(() => byTestId(container, 'ingest-start')!.click())

@@ -181,6 +181,7 @@ fn page(path: &str, status: PageStatus) -> ReviewPage {
             .trim_end_matches(".md")
             .into(),
         status,
+        edited: false,
     }
 }
 
@@ -487,6 +488,15 @@ fn a_page_edited_by_hand_while_waiting_is_not_rejected() {
     v.git(&["commit", "-q", "-m", "edit: alpha"]);
     v.append("wiki/existing.md", &["", "저장 안 한 줄"]);
     let head = v.git(&["rev-parse", "HEAD"]);
+    // 목록이 먼저 표시한다 — 화면이 그 행의 거절을 잠근다
+    let edited: Vec<String> = list_pages(&v.git, &v.path)
+        .unwrap()
+        .pages
+        .into_iter()
+        .filter(|p| p.edited)
+        .map(|p| p.slug)
+        .collect();
+    assert_eq!(edited, ["alpha", "existing"]);
     assert_eq!(
         v.finalize(&["wiki/alpha.md", "wiki/beta.md", "wiki/existing.md"]),
         FinalizeOutcome::Failed {

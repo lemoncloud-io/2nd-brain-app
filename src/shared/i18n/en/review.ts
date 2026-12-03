@@ -65,6 +65,9 @@ export const review: typeof ko = {
   decisionLabel: (title: string): string => `Choose whether to add ${title}`,
   approve: 'Approve',
   reject: 'Reject',
+  edited: 'Edited by you',
+  editedLocked:
+    'You edited this page while it waited. Rejecting it would erase your edits, so it can’t be rejected',
   others: (n: number): string => `${n} ${n === 1 ? 'file comes' : 'files come'} with the pages`,
   emptyTitle: 'No pages to approve',
   emptyBody:

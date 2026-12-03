@@ -407,8 +407,8 @@ export const installFakeBackend = (params: URLSearchParams): void => {
       w.draft = {
         branch,
         pages: [
-          { path: 'wiki/drop-page.md', slug: 'drop-page', status: 'added' },
-          { path: 'wiki/new-page.md', slug: 'new-page', status: 'added' }
+          { path: 'wiki/drop-page.md', slug: 'drop-page', status: 'added', edited: false },
+          { path: 'wiki/new-page.md', slug: 'new-page', status: 'added', edited: false }
         ],
         texts: new Map([
           ['wiki/drop-page.md', '# Drop page\n'],

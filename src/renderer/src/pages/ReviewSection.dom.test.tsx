@@ -48,7 +48,7 @@ const mount = async (
     listReview: async () => ({
       branch: 'app/ingest-1',
       defaultBranch: 'main',
-      pages: [{ path: 'wiki/a.md', slug: 'a', status: 'added' }],
+      pages: [{ path: 'wiki/a.md', slug: 'a', status: 'added', edited: false }],
       others: []
     }),
     listReviewItems: async () => [],
@@ -92,6 +92,76 @@ const click = (el: HTMLElement): void => {
 }
 
 describe('ReviewSection', () => {
+  it('승인을 기다리는 동안 직접 고친 페이지는 표시하고 거절을 잠근다 — 전체 거절도 그 행은 건너뛴다', async () => {
+    const container = await mount(null, {
+      listReview: async () => ({
+        branch: 'app/ingest-1',
+        defaultBranch: 'main',
+        pages: [
+          { path: 'wiki/a.md', slug: 'a', status: 'added', edited: true },
+          { path: 'wiki/b.md', slug: 'b', status: 'added', edited: false }
+        ],
+        others: []
+      })
+    })
+    expect(byTestId(container, 'review-edited-wiki/a.md')!.textContent).toBe('직접 고침')
+    expect(byTestId(container, 'review-edited-wiki/b.md')).toBeNull()
+    const locked = byTestId(container, 'review-reject-wiki/a.md') as HTMLButtonElement
+    expect(locked.disabled).toBe(true)
+    expect(
+      document.getElementById(locked.getAttribute('aria-describedby')!)!.textContent
+    ).toContain('고친 내용까지 사라져서')
+    click(byTestId(container, 'review-reject-all')!)
+    expect(byTestId(container, 'review-approve-wiki/a.md')!.getAttribute('aria-pressed')).toBe(
+      'true'
+    )
+    expect(byTestId(container, 'review-reject-wiki/b.md')!.getAttribute('aria-pressed')).toBe(
+      'true'
+    )
+    // 고를 수 있는 것을 다 거절했으면 전체 거절은 꺼진다
+    expect((byTestId(container, 'review-reject-all') as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('넣기 확인은 머리 단추 아래에 떠서 목록을 밀지 않고, 바깥을 누르면 닫힌다', async () => {
+    const container = await mount()
+    click(byTestId(container, 'review-finalize')!)
+    const confirm = byTestId(container, 'review-confirm')!
+    expect(container.querySelector('header')!.contains(confirm)).toBe(true)
+    expect(confirm.className).toContain('absolute')
+    // 되돌릴 수 있다는 말은 결과 카드에만 — 확인과 결과에 두 번 나오지 않는다
+    expect(confirm.textContent).not.toContain('되돌릴 수 있어요')
+    act(() => {
+      byTestId(container, 'review-pages')!.dispatchEvent(
+        new PointerEvent('pointerdown', { bubbles: true })
+      )
+    })
+    expect(byTestId(container, 'review-confirm')).toBeNull()
+  })
+
+  it('넣은 뒤 옆 칸에 열어 둔 초안 페이지는 닫는다', async () => {
+    const container = await mount(null, {
+      finalizeReview: async () => ({
+        status: 'merged',
+        branch: 'app/ingest-1',
+        rejected: [],
+        teamReview: null,
+        shareError: null,
+        published: null,
+        publishError: null
+      })
+    })
+    click(byTestId(container, 'review-open-wiki/a.md')!)
+    expect(useWorkbench.getState().peek?.rel).toBe('wiki/a.md')
+    click(byTestId(container, 'review-finalize')!)
+    await act(async () => {
+      byTestId(container, 'review-confirm-merge')!.dispatchEvent(
+        new MouseEvent('click', { bubbles: true })
+      )
+    })
+    expect(byTestId(container, 'review-result')).not.toBeNull()
+    expect(useWorkbench.getState().peek).toBeNull()
+  })
+
   it('행의 거절을 누르면 거절이 되고, 승인을 누르면 돌아온다 — 체크박스는 없다', async () => {
     const container = await mount()
     const approve = byTestId(container, 'review-approve-wiki/a.md')!
@@ -177,8 +247,13 @@ describe('ReviewSection', () => {
       )
     })
     expect(byTestId(container, 'review-undo-window')!.textContent).toContain('되돌릴 수 있어요')
-    // 성공·실패 한 줄은 색이 아니라 live로 — detail 없는 plain 분기
-    expect(byTestId(container, 'review-result')!.getAttribute('role')).toBe('status')
+    // 성공은 색이 아니라 live로 — 결과 카드는 본문만 live 영역이다(단추 이름까지 읽지 않게)
+    expect(byTestId(container, 'review-result')!.querySelector('[role="status"]')).not.toBeNull()
+    expect(
+      byTestId(container, 'review-result')!
+        .querySelector('[role="status"]')!
+        .contains(byTestId(container, 'review-undo'))
+    ).toBe(false)
     click(byTestId(container, 'review-open-wiki')!)
     expect(openFile).toHaveBeenCalledWith('wiki/a.md')
   })

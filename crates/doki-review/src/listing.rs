@@ -1,5 +1,6 @@
 //! 승인 목록 — 작업 브랜치와 기본 브랜치의 차이를 페이지와 부속 변경으로 나눈다
 
+use std::collections::HashSet;
 use std::path::Path;
 
 use doki_git::{Git, GitError};
@@ -49,6 +50,64 @@ pub(crate) fn slug_of(path: &str) -> String {
     base.strip_suffix(".md").unwrap_or(base).to_string()
 }
 
+/// 사람이 남기는 커밋의 머리 — 앱 편집·자동 저장·채팅 답 되돌리기(`doki-vault` · `doki-ingest` · `doki-note`).
+/// 그쪽 머리를 바꾸면 여기도 바꾼다 — 안 맞으면 직접 고친 페이지를 거절로 지운다
+const BY_HAND: [&str; 3] = ["edit: ", "save: ", "undo: "];
+
+/// 승인을 기다리는 사이 사람이 고친 페이지 경로 — 저장 안 한 변경이 있거나 사람 머리 커밋이 건드린 것.
+/// 거절은 기본 줄기 판으로 되돌리거나 지우므로 AI 가 쓴 것과 함께 사람이 고친 것까지 사라진다
+fn edited_by_hand(
+    git: &Git,
+    vault: &Path,
+    range: &str,
+    paths: &[&str],
+) -> Result<HashSet<String>, GitError> {
+    let mut edited = HashSet::new();
+    if paths.is_empty() {
+        return Ok(edited);
+    }
+    let mut args = vec!["--literal-pathspecs", "status", "--porcelain", "-z", "--"];
+    args.extend_from_slice(paths);
+    let status = git.run(vault, &args)?;
+    // "XY 경로" — R/C 는 다음 칸에 원래 경로가 하나 더 온다
+    let mut fields = status.split('\0');
+    while let Some(entry) = fields.next() {
+        if entry.len() < 4 {
+            continue;
+        }
+        edited.insert(entry[3..].to_string());
+        if matches!(entry.as_bytes()[0], b'R' | b'C') {
+            fields.next();
+        }
+    }
+    let mut args = vec![
+        "-c",
+        "core.quotePath=false",
+        "--literal-pathspecs",
+        "log",
+        "--format=%x01%s",
+        "--name-only",
+        range,
+        "--",
+    ];
+    args.extend_from_slice(paths);
+    let log = git.run(vault, &args)?;
+    for commit in log.split('\u{1}').skip(1) {
+        let mut lines = commit.lines();
+        let subject = lines.next().unwrap_or_default();
+        if BY_HAND.iter().any(|head| subject.starts_with(head)) {
+            edited.extend(
+                lines
+                    .map(str::trim)
+                    .filter(|l| !l.is_empty())
+                    .map(String::from),
+            );
+        }
+    }
+    edited.retain(|path| paths.contains(&path.as_str()));
+    Ok(edited)
+}
+
 fn listing(git: &Git, vault: &Path) -> Result<Result<ReviewListing, ReviewFailure>, GitError> {
     let Some(default_branch) = default_branch_of(git, vault)? else {
         return Ok(Err(ReviewFailure::NoDefaultBranch));
@@ -75,12 +134,20 @@ fn listing(git: &Git, vault: &Path) -> Result<Result<ReviewListing, ReviewFailur
                 slug: slug_of(&change.path),
                 path: change.path,
                 status,
+                edited: false,
             }),
             _ => others.push(change),
         }
     }
     let collator = Collator::new();
     pages.sort_by(|a, b| collator.cmp(&a.path, &b.path));
+    let edited = {
+        let paths: Vec<&str> = pages.iter().map(|p| p.path.as_str()).collect();
+        edited_by_hand(git, vault, &format!("{default_branch}..HEAD"), &paths)?
+    };
+    for page in &mut pages {
+        page.edited = edited.contains(&page.path);
+    }
     Ok(Ok(ReviewListing {
         branch,
         default_branch: default_branch.to_string(),

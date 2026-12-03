@@ -3,6 +3,7 @@ import { ArrowRight, Check, LoaderCircle, Sparkles } from 'lucide-react'
 import type { EngineEvent, IngestOutcome } from '../../../shared/ipc-contract'
 import { EmptyState } from '../components/layout/view'
 import { Button } from '../components/ui/button'
+import { ResultCard } from '../components/result-card'
 import { cn } from '../lib/utils'
 import { describeEvents, splitIngestLog, type LogLine } from '../lib/engine-log'
 import { runLabel } from '../lib/ingest-run'
@@ -39,8 +40,14 @@ const pastPhase = (label: string): string => {
   return done[label] ?? label
 }
 
-/** detail 은 사용자 말. 브랜치 같은 작업 이름은 화면에 올리지 않는다 */
-type Outcome = { text: string; detail?: string; ok: boolean; syncNeeded?: boolean }
+/** detail 은 사용자 말. 브랜치 같은 작업 이름은 화면에 올리지 않는다. canceled — 사람이 멈췄다(실패 색을 쓰지 않는다) */
+type Outcome = {
+  text: string
+  detail?: string
+  ok: boolean
+  syncNeeded?: boolean
+  canceled?: boolean
+}
 
 // 취소·실패 사유는 main 이 이미 문장으로 준다 — 앞에 "취소:"·"실패:" 를 또 붙이지 않는다
 const toOutcome = (outcome: IngestOutcome): Outcome =>
@@ -56,7 +63,7 @@ const toOutcome = (outcome: IngestOutcome): Outcome =>
           ok: false,
           syncNeeded: true
         }
-      : { text: outcome.reason, ok: false }
+      : { text: outcome.reason, ok: false, canceled: outcome.status === 'canceled' }
 
 type IngestSectionProps = {
   onOpenReview: () => void
@@ -88,6 +95,8 @@ export const IngestSection = ({
   const clippings = waiting?.length ?? journey?.clippings ?? null
   const setView = useWorkbench((s) => s.setView)
   const openKnowledge = useWorkbench((s) => s.openKnowledge)
+  // 승인 화면이 이미 열려 있으면 "승인으로" 는 보조 — 주 행동(위키에 넣기)이 둘로 보이지 않게
+  const reviewOpen = useWorkbench((s) => s.view === 'knowledge' && s.knowledgeSection === 'review')
   const openSources = (): void =>
     setup.vault === 'ok' ? openKnowledge('sources') : setView('start')
   // 줄 이름은 사전에서 온다 — 언어가 바뀌면 이미 받은 이벤트도 다시 쓴다
@@ -224,59 +233,62 @@ export const IngestSection = ({
           <>
             {/* 끝나면 결과가 맨 위다 — 다음 걸음(승인으로)이 시작 버튼보다 먼저 보인다 */}
             {outcome && (
-              <div
-                data-testid="ingest-outcome"
-                className="rounded-lg border border-hairline bg-elevated p-3 shadow-raised"
+              <ResultCard
+                testId="ingest-outcome"
+                actions={
+                  outcome.ok ? (
+                    <Button
+                      size="sm"
+                      variant={reviewOpen ? 'outline' : 'default'}
+                      data-testid="ingest-to-review"
+                      onClick={onOpenReview}
+                    >
+                      {t.sources.ingest.toReview}
+                      <ArrowRight aria-hidden />
+                    </Button>
+                  ) : outcome.syncNeeded ? (
+                    <>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        data-testid="ingest-proceed-without-sync"
+                        onClick={() => start(true)}
+                      >
+                        {t.sources.ingest.withoutSync}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        data-testid="ingest-retry-sync"
+                        onClick={() => start()}
+                      >
+                        {t.sources.ingest.retrySync}
+                      </Button>
+                    </>
+                  ) : (
+                    <Button size="sm" variant="outline" onClick={() => start()}>
+                      {t.sources.ingest.retry}
+                    </Button>
+                  )
+                }
               >
-                {/* live 영역은 글만 — 단추까지 넣으면 매번 단추 이름까지 읽는다 */}
-                <div role="status">
-                  <p
-                    className={cn(
-                      'wrap-anywhere text-callout',
-                      outcome.ok ? 'text-label' : 'text-destructive'
-                    )}
-                  >
-                    {outcome.text}
-                  </p>
-                  {outcome.detail && (
-                    <p
-                      data-testid="ingest-outcome-run"
-                      className="mt-0.5 text-caption text-muted-foreground wrap-anywhere"
-                    >
-                      {outcome.detail}
-                    </p>
+                <p
+                  className={cn(
+                    'wrap-anywhere text-callout',
+                    outcome.ok || outcome.canceled ? 'text-label' : 'text-destructive'
                   )}
-                </div>
-                {outcome.ok ? (
-                  <Button size="sm" className="mt-2" onClick={onOpenReview}>
-                    {t.sources.ingest.toReview}
-                    <ArrowRight aria-hidden />
-                  </Button>
-                ) : outcome.syncNeeded ? (
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      data-testid="ingest-proceed-without-sync"
-                      onClick={() => start(true)}
-                    >
-                      {t.sources.ingest.withoutSync}
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      data-testid="ingest-retry-sync"
-                      onClick={() => start()}
-                    >
-                      {t.sources.ingest.retrySync}
-                    </Button>
-                  </div>
-                ) : (
-                  <Button size="sm" variant="outline" className="mt-2" onClick={() => start()}>
-                    {t.sources.ingest.retry}
-                  </Button>
+                >
+                  {outcome.text}
+                </p>
+                {outcome.detail && (
+                  <p
+                    data-testid="ingest-outcome-run"
+                    className="mt-0.5 text-caption text-muted-foreground wrap-anywhere"
+                  >
+                    {outcome.detail}
+                  </p>
                 )}
-              </div>
+              </ResultCard>
             )}
             {/* 실패 뒤에는 카드의 "다시 시도" 하나 — 같은 동작 단추를 둘 두지 않는다 */}
             {clippings !== 0 && (outcome === null || outcome.ok) && (
@@ -325,6 +337,19 @@ export const IngestSection = ({
               className="flex flex-col gap-1.5 border-l border-hairline pl-3 select-text"
             >
               {log.shown.map((line, index) => {
+                // 끝 줄은 끝난 단계와 같은 꼴(체크 + 보조 글) — 굵은 글로 따로 놀지 않게
+                if (line.kind === 'done') {
+                  return (
+                    <li
+                      key={index}
+                      data-testid="ingest-done-line"
+                      className="flex items-start gap-1.5 text-caption text-muted-foreground wrap-anywhere"
+                    >
+                      <Check aria-hidden className="mt-0.5 size-3.5 shrink-0 text-success" />
+                      <span>{line.label}</span>
+                    </li>
+                  )
+                }
                 if (line.kind !== 'phase') {
                   return (
                     <li key={index} className={cn('wrap-anywhere', LINE_TONE[line.kind])}>

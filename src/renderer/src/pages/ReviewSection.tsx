@@ -3,6 +3,7 @@ import { BookOpen, Check, CircleCheck, ClipboardCheck, Eye, RefreshCw, Undo2 } f
 import type { FinalizeOutcome, ReviewListing, TeamReview } from '../../../shared/ipc-contract'
 import { EmptyState, ViewBody, ViewHeader } from '../components/layout/view'
 import { ErrorNote } from '../components/error-note'
+import { ResultCard } from '../components/result-card'
 import { Button } from '../components/ui/button'
 import { readDefect } from '../../../shared/wiki/verify-defect'
 import { runLabel } from '../lib/ingest-run'
@@ -185,12 +186,21 @@ export const ReviewSection = (): React.JSX.Element => {
       return next
     })
 
+  // 직접 고친 페이지는 거절하면 고친 내용까지 사라진다 — 고를 수 없게 잠근다(확정도 막는다)
+  const rejectable = listing?.pages.filter((p) => !p.edited) ?? []
   const setAll = (rejectAll: boolean): void =>
-    setRejected(new Set(rejectAll && listing ? listing.pages.map((p) => p.path) : []))
+    setRejected(new Set(rejectAll ? rejectable.map((p) => p.path) : []))
 
-  // 확인 줄이 열리면 병합 버튼으로 초점을 옮긴다 — Enter 로 진행, Escape 로 닫는다
+  // 확인 줄이 열리면 병합 버튼으로 초점을 옮긴다 — Enter 로 진행, Escape·바깥 누르기로 닫는다
+  const confirmWrap = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    if (confirming) mergeButton.current?.focus()
+    if (!confirming) return
+    mergeButton.current?.focus()
+    const outside = (e: PointerEvent): void => {
+      if (!confirmWrap.current?.contains(e.target as Node)) setConfirming(false)
+    }
+    document.addEventListener('pointerdown', outside)
+    return () => document.removeEventListener('pointerdown', outside)
   }, [confirming])
 
   const finalizeNow = (): void => {
@@ -220,6 +230,9 @@ export const ReviewSection = (): React.JSX.Element => {
           publishError: outcome.publishError
         })
         setRejected(new Set())
+        // 옆 칸에 남은 엿보기는 방금 넣은(또는 뺀) 초안 페이지다 — 결정이 끝났으니 닫는다
+        const { peek, closePeek } = useWorkbench.getState()
+        if (peek && listing.pages.some((p) => p.path === peek.rel)) closePeek()
         setListing(null)
         return undefined
       })
@@ -308,186 +321,183 @@ export const ReviewSection = (): React.JSX.Element => {
         </Button>
         {/* 머리는 동작 둘만 — 넷이면 줄이 넘쳐 52px 머리가 두 줄이 됐다. 전체 승인·거절은 목록 위 줄에 */}
         {listing && (
-          <Button
-            data-testid="review-finalize"
-            disabled={busy || confirming}
-            onClick={() => setConfirming(true)}
-          >
-            {/* 몇 개가 들어가는지 누르기 전에 보인다 — 거절한 것은 빠진 수다 */}
-            {approvedCount > 0 ? t.review.finalizeCount(approvedCount) : t.review.finalize}
-          </Button>
+          <div ref={confirmWrap} className="relative">
+            <Button
+              data-testid="review-finalize"
+              disabled={busy || confirming}
+              onClick={() => setConfirming(true)}
+            >
+              {/* 몇 개가 들어가는지 누르기 전에 보인다 — 거절한 것은 빠진 수다 */}
+              {approvedCount > 0 ? t.review.finalizeCount(approvedCount) : t.review.finalize}
+            </Button>
+            {confirming && (
+              <div
+                role="alertdialog"
+                aria-labelledby="review-confirm-title"
+                data-testid="review-confirm"
+                // 머리 단추 아래에 떠서 목록을 밀지 않는다 — 줄로 끼우면 목록이 ~110px 밀렸다(2026-12-02)
+                className="absolute top-full right-0 z-20 mt-2 flex w-[min(26rem,calc(100vw-3rem))] flex-col gap-3 rounded-lg border border-hairline bg-elevated px-4 py-3 text-left shadow-overlay"
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') setConfirming(false)
+                }}
+              >
+                <div className="min-w-0">
+                  <p id="review-confirm-title" className="text-callout text-foreground">
+                    {approvedCount > 0
+                      ? t.review.confirmCount(approvedCount)
+                      : t.review.confirmNone}
+                    {rejected.size > 0 && t.review.confirmRejected(rejected.size)}
+                  </p>
+                  <p
+                    data-testid="review-confirm-read"
+                    className="text-caption text-muted-foreground"
+                  >
+                    {readCountText(readCount, pageCount)}
+                  </p>
+                  {remote && (
+                    <p
+                      data-testid="review-confirm-team"
+                      className="text-caption text-muted-foreground"
+                    >
+                      {t.review.teamReview}
+                    </p>
+                  )}
+                </div>
+                <div className="flex justify-end gap-2">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    data-testid="review-confirm-cancel"
+                    onClick={() => setConfirming(false)}
+                  >
+                    {t.review.cancel}
+                  </Button>
+                  <Button
+                    ref={mergeButton}
+                    size="sm"
+                    data-testid="review-confirm-merge"
+                    disabled={busy}
+                    onClick={finalizeNow}
+                  >
+                    {t.review.merge}
+                  </Button>
+                </div>
+              </div>
+            )}
+          </div>
         )}
       </ViewHeader>
       <ViewBody>
         {/* 고르기를 기다리는 문서가 있으면 그것이 먼저다 — 승인보다 앞선다 */}
         <ConflictPicker />
-        {listing && confirming && (
-          <div
-            role="alertdialog"
-            aria-labelledby="review-confirm-title"
-            data-testid="review-confirm"
-            className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-hairline bg-elevated px-4 py-3 shadow-raised"
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') setConfirming(false)
-            }}
-          >
-            <div className="min-w-0 flex-1">
-              <p id="review-confirm-title" className="text-callout text-foreground">
-                {approvedCount > 0 ? t.review.confirmCount(approvedCount) : t.review.confirmNone}
-                {rejected.size > 0 && t.review.confirmRejected(rejected.size)}
-              </p>
-              <p data-testid="review-confirm-read" className="text-caption text-muted-foreground">
-                {readCountText(readCount, pageCount)}
-              </p>
-              {remote && (
-                <p data-testid="review-confirm-team" className="text-caption text-muted-foreground">
-                  {t.review.teamReview}
-                </p>
-              )}
-              <p className="text-caption text-muted-foreground">{t.review.undoWindow}</p>
-            </div>
-            <div className="flex gap-2">
-              <Button
-                variant="ghost"
-                size="sm"
-                data-testid="review-confirm-cancel"
-                onClick={() => setConfirming(false)}
-              >
-                {t.review.cancel}
-              </Button>
-              <Button
-                ref={mergeButton}
-                size="sm"
-                data-testid="review-confirm-merge"
-                disabled={busy}
-                onClick={finalizeNow}
-              >
-                {t.review.merge}
-              </Button>
-            </div>
-          </div>
-        )}
         {merged && (
-          <div
-            data-testid="review-result"
-            role="status"
-            className="flex flex-wrap items-start gap-x-3 gap-y-2 rounded-lg border border-hairline bg-elevated px-4 py-3 shadow-raised"
-          >
-            <CircleCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-foreground" />
-            <div className="min-w-0 flex-1">
-              <p className="text-callout text-foreground">{t.review.merged(merged.approved)}</p>
-              <p className="wrap-anywhere text-caption text-muted-foreground">
-                {runLabel(merged.branch)}
-                {merged.rejected.length > 0 &&
-                  t.review.mergedRejected(
-                    merged.rejected.map((r) => titles.get(r) ?? r).join(', ')
-                  )}
-              </p>
-              {/* 승인은 이 컴퓨터에서 끝났다 — 팀에 갔는지는 다른 질문이라 여기서 답한다 */}
-              {merged.published !== null ? (
-                <p
-                  data-testid="review-published"
-                  className="mt-1 text-caption text-muted-foreground"
-                >
-                  {t.review.published}
-                  {merged.published !== '' && (
-                    <>
-                      {' · '}
-                      <button
-                        type="button"
-                        ref={publishedOpen}
-                        data-testid="review-published-open"
-                        className="focus-ring rounded-sm text-primary-ink underline-offset-4 hover:underline"
-                        onClick={() => void window.api.openExternal(merged.published!)}
-                      >
-                        {t.review.openGithub}
-                      </button>
-                    </>
-                  )}
-                </p>
-              ) : merged.publishError ? (
-                <p
-                  data-testid="review-publish-error"
-                  className="mt-1 text-caption text-destructive"
-                >
-                  {republishing ? t.review.republishing : publishFailedText(merged.publishError)}
-                </p>
-              ) : merged.teamReview ? (
-                <p data-testid="review-team" className="mt-1 text-caption text-muted-foreground">
-                  {t.review.teamChecking}{' '}
-                  <button
-                    type="button"
-                    data-testid="review-team-open"
-                    className="focus-ring rounded-sm text-primary-ink underline-offset-4 hover:underline"
-                    onClick={() => void window.api.openExternal(merged.teamReview!.url)}
+          <ResultCard
+            testId="review-result"
+            icon={CircleCheck}
+            actions={
+              <>
+                {merged.firstPage && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    data-testid="review-open-wiki"
+                    onClick={() => openFile(merged.firstPage!)}
                   >
-                    {t.review.openTeam}
-                  </button>
-                </p>
-              ) : merged.shareError ? (
-                <p data-testid="review-team" className="mt-1 text-caption text-destructive">
-                  {t.review.shareFailed(merged.shareError)}
-                </p>
-              ) : remote === null ? null : (
-                // 팀 보내기 줄은 원격이 있는 보관함만 — 이 컴퓨터에만 있는 보관함에 "팀" 을 말하지 않는다
-                <p
-                  data-testid="review-unpushed"
-                  className="mt-1 text-caption text-muted-foreground"
+                    {t.review.openWiki}
+                  </Button>
+                )}
+                {merged.publishError && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    data-testid="review-republish"
+                    disabled={busy}
+                    onClick={republish}
+                  >
+                    <RefreshCw aria-hidden className={cn(republishing && 'animate-spin')} />
+                    {t.review.republish}
+                  </Button>
+                )}
+                {merged.published === null && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    data-testid="review-undo"
+                    disabled={busy}
+                    onClick={undo}
+                  >
+                    <Undo2 aria-hidden />
+                    {t.review.undo}
+                  </Button>
+                )}
+              </>
+            }
+          >
+            <p className="text-callout text-foreground">{t.review.merged(merged.approved)}</p>
+            <p className="wrap-anywhere text-caption text-muted-foreground">
+              {runLabel(merged.branch)}
+              {merged.rejected.length > 0 &&
+                t.review.mergedRejected(merged.rejected.map((r) => titles.get(r) ?? r).join(', '))}
+            </p>
+            {/* 승인은 이 컴퓨터에서 끝났다 — 팀에 갔는지는 다른 질문이라 여기서 답한다 */}
+            {merged.published !== null ? (
+              <p data-testid="review-published" className="mt-1 text-caption text-muted-foreground">
+                {t.review.published}
+                {merged.published !== '' && (
+                  <>
+                    {' · '}
+                    <button
+                      type="button"
+                      ref={publishedOpen}
+                      data-testid="review-published-open"
+                      className="focus-ring rounded-sm text-primary-ink underline-offset-4 hover:underline"
+                      onClick={() => void window.api.openExternal(merged.published!)}
+                    >
+                      {t.review.openGithub}
+                    </button>
+                  </>
+                )}
+              </p>
+            ) : merged.publishError ? (
+              <p data-testid="review-publish-error" className="mt-1 text-caption text-destructive">
+                {republishing ? t.review.republishing : publishFailedText(merged.publishError)}
+              </p>
+            ) : merged.teamReview ? (
+              <p data-testid="review-team" className="mt-1 text-caption text-muted-foreground">
+                {t.review.teamChecking}{' '}
+                <button
+                  type="button"
+                  data-testid="review-team-open"
+                  className="focus-ring rounded-sm text-primary-ink underline-offset-4 hover:underline"
+                  onClick={() => void window.api.openExternal(merged.teamReview!.url)}
                 >
-                  {sync.ahead > 0 ? t.review.ahead(sync.ahead) : t.review.nothingAhead}
-                  {aheadFilesText(sync.aheadFiles) && (
-                    <span data-testid="review-unpushed-files" className="block">
-                      {aheadFilesText(sync.aheadFiles)}
-                    </span>
-                  )}
-                </p>
-              )}
-              {merged.published === null && (
-                <p
-                  data-testid="review-undo-window"
-                  className="mt-1 text-caption text-muted-foreground"
-                >
-                  {t.review.undoWindow}
-                </p>
-              )}
-            </div>
-            <div className="flex shrink-0 gap-2">
-              {merged.firstPage && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  data-testid="review-open-wiki"
-                  onClick={() => openFile(merged.firstPage!)}
-                >
-                  {t.review.openWiki}
-                </Button>
-              )}
-              {merged.publishError && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  data-testid="review-republish"
-                  disabled={busy}
-                  onClick={republish}
-                >
-                  <RefreshCw aria-hidden className={cn(republishing && 'animate-spin')} />
-                  {t.review.republish}
-                </Button>
-              )}
-              {merged.published === null && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  data-testid="review-undo"
-                  disabled={busy}
-                  onClick={undo}
-                >
-                  <Undo2 aria-hidden />
-                  {t.review.undo}
-                </Button>
-              )}
-            </div>
-          </div>
+                  {t.review.openTeam}
+                </button>
+              </p>
+            ) : merged.shareError ? (
+              <p data-testid="review-team" className="mt-1 text-caption text-destructive">
+                {t.review.shareFailed(merged.shareError)}
+              </p>
+            ) : remote === null ? null : (
+              // 팀 보내기 줄은 원격이 있는 보관함만 — 이 컴퓨터에만 있는 보관함에 "팀" 을 말하지 않는다
+              <p data-testid="review-unpushed" className="mt-1 text-caption text-muted-foreground">
+                {sync.ahead > 0 ? t.review.ahead(sync.ahead) : t.review.nothingAhead}
+                {aheadFilesText(sync.aheadFiles) && (
+                  <span data-testid="review-unpushed-files" className="block">
+                    {aheadFilesText(sync.aheadFiles)}
+                  </span>
+                )}
+              </p>
+            )}
+            {merged.published === null && (
+              <p
+                data-testid="review-undo-window"
+                className="mt-1 text-caption text-muted-foreground"
+              >
+                {t.review.undoWindow}
+              </p>
+            )}
+          </ResultCard>
         )}
         {message &&
           (message.detail ? (
@@ -516,7 +526,7 @@ export const ReviewSection = (): React.JSX.Element => {
             {defects.map((defect, index) => {
               const { rel, line, fix, message: detail } = readDefect(defect)
               // 승인 목록의 페이지면 여기서 바로 거절할 수 있다 — 볼트 기억 파일 같은 부속 파일은 읽기만
-              const reviewable = rel !== null && !!listing?.pages.some((p) => p.path === rel)
+              const reviewable = rel !== null && rejectable.some((p) => p.path === rel)
               const isRejected = rel !== null && rejected.has(rel)
               return (
                 <li
@@ -599,7 +609,7 @@ export const ReviewSection = (): React.JSX.Element => {
                 variant="ghost"
                 size="sm"
                 data-testid="review-reject-all"
-                disabled={busy || pageCount === 0 || rejected.size === pageCount}
+                disabled={busy || rejectable.length === 0 || rejected.size === rejectable.length}
                 onClick={() => setAll(true)}
               >
                 {t.review.rejectAll}
@@ -626,6 +636,14 @@ export const ReviewSection = (): React.JSX.Element => {
                       >
                         {t.review.status[page.status]}
                       </span>
+                      {page.edited && (
+                        <span
+                          data-testid={`review-edited-${page.path}`}
+                          className="shrink-0 rounded-sm border border-hairline px-1.5 text-caption text-label"
+                        >
+                          {t.review.edited}
+                        </span>
+                      )}
                       {/* 제목이 먼저, 위치는 옅게 — 232페이지 볼트에서 경로만으로는 페이지를 못 알아본다 */}
                       <span className="flex min-w-0 flex-1 items-baseline gap-2" title={page.path}>
                         <span
@@ -695,12 +713,19 @@ export const ReviewSection = (): React.JSX.Element => {
                           className="h-7 gap-1 px-2 text-caption [&_svg]:size-3.5"
                           aria-pressed={!approved}
                           data-testid={`review-reject-${page.path}`}
-                          disabled={busy}
+                          disabled={busy || page.edited}
+                          title={page.edited ? t.review.editedLocked : undefined}
+                          aria-describedby={page.edited ? `review-locked-${page.path}` : undefined}
                           onClick={() => setDecision(page.path, false)}
                         >
                           {!approved && <Check aria-hidden />}
                           {t.review.reject}
                         </Button>
+                        {page.edited && (
+                          <span id={`review-locked-${page.path}`} className="sr-only">
+                            {t.review.editedLocked}
+                          </span>
+                        )}
                       </div>
                     </div>
                   </li>

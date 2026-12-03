@@ -170,8 +170,8 @@ fn approving_one_page_and_rejecting_another_merges_only_the_kept_page_and_undo_r
     assert_eq!(
         listed["listing"]["pages"],
         json!([
-            { "path": "wiki/drop-page.md", "slug": "drop-page", "status": "added" },
-            { "path": "wiki/keep-page.md", "slug": "keep-page", "status": "added" }
+            { "path": "wiki/drop-page.md", "slug": "drop-page", "status": "added", "edited": false },
+            { "path": "wiki/keep-page.md", "slug": "keep-page", "status": "added", "edited": false }
         ])
     );
 
@@ -226,7 +226,7 @@ fn approving_one_page_and_rejecting_another_merges_only_the_kept_page_and_undo_r
     let again = h.call("review_list", json!({}));
     assert_eq!(
         again["listing"]["pages"],
-        json!([{ "path": "wiki/keep-page.md", "slug": "keep-page", "status": "added" }])
+        json!([{ "path": "wiki/keep-page.md", "slug": "keep-page", "status": "added", "edited": false }])
     );
     // 다시 확정하면 병합 하나만 남는다
     assert_eq!(

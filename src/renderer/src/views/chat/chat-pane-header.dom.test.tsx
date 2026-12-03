@@ -225,6 +225,30 @@ describe('좁은 창 채팅 초기 상태', () => {
     expect(useWorkbench.getState().chatOpen).toBe(true)
   })
 
+  it('좁아져서 접은 칸은 다시 넓어지면 연다 — 사람이 닫은 칸은 그대로 둔다', () => {
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const root = createRoot(container)
+    roots.push(root)
+    act(() => root.render(<Probe floating={false} />))
+    act(() => root.render(<Probe floating />))
+    expect(useWorkbench.getState().chatOpen).toBe(false)
+    act(() => root.render(<Probe floating={false} />))
+    expect(useWorkbench.getState().chatOpen).toBe(true)
+    // 넓은 창에서 사람이 닫았으면 좁아졌다 넓어져도 닫힌 채
+    act(() => useWorkbench.setState({ chatOpen: false }))
+    act(() => root.render(<Probe floating />))
+    act(() => root.render(<Probe floating={false} />))
+    expect(useWorkbench.getState().chatOpen).toBe(false)
+    // 좁아져 접힌 뒤 사람이 열었다 닫았으면 그 뜻을 따른다
+    act(() => useWorkbench.setState({ chatOpen: true }))
+    act(() => root.render(<Probe floating />))
+    act(() => useWorkbench.setState({ chatOpen: true }))
+    act(() => useWorkbench.setState({ chatOpen: false }))
+    act(() => root.render(<Probe floating={false} />))
+    expect(useWorkbench.getState().chatOpen).toBe(false)
+  })
+
   it('넓은 창에서는 열린 채로 시작한다', () => {
     setInnerWidth(1280)
     try {

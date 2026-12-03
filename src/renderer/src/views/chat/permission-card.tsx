@@ -1,11 +1,12 @@
 // 승인 카드 — 엔진이 도구를 쓰기 전에 사람에게 묻는다. 스트리밍 답 아래에 둔다.
-// 원문(도구 이름·명령·경로)은 자르더라도 전체를 볼 길을 둔다(CLAUDE.md § 화면 문구).
-import { useState } from 'react'
+// 원문(도구 이름·명령·경로)은 "자세히" 로 접어 두되 전체를 볼 길을 둔다(CLAUDE.md § 화면 문구).
+import { useId, useState } from 'react'
 import type { ChatPermissionAnswer } from '../../../../shared/chat-permission'
-import { sessionAllowLabel, toolActivity } from '../../lib/tool-text'
+import { sessionAllowLabel, sessionAllowScope, toolActivity } from '../../lib/tool-text'
 import { useT } from '../../lib/i18n'
 
-const RAW_FOLD_AT = 80
+const SECONDARY =
+  'focus-ring rounded-md border border-hairline px-2.5 py-1 text-callout text-foreground hover:bg-background'
 
 export const PermissionCard = ({
   tool,
@@ -17,33 +18,40 @@ export const PermissionCard = ({
   onAnswer: (answer: ChatPermissionAnswer) => void
 }): React.JSX.Element => {
   const t = useT()
+  const id = useId()
   const [expanded, setExpanded] = useState(false)
   const raw = `${tool}${target ? ` ${target}` : ''}`.trim()
-  const folded = raw.length > RAW_FOLD_AT && !expanded
   return (
     <div
+      role="group"
+      aria-labelledby={`${id}-title`}
       data-testid="chat-permission-card"
       className="rounded-lg border border-hairline bg-accent px-3 py-2"
     >
-      <p className="text-callout text-label">{t.tools.permissionTitle}</p>
-      <p className="mt-0.5 text-callout text-muted-foreground">{toolActivity(tool, target)}</p>
-      <p
-        data-testid="chat-permission-raw"
-        title={raw}
-        className="mt-1 text-caption break-all text-muted-foreground"
-      >
-        {folded ? `${raw.slice(0, RAW_FOLD_AT)}…` : raw}
+      <p id={`${id}-title`} className="text-callout text-label">
+        {t.tools.permissionTitle}
       </p>
-      {raw.length > RAW_FOLD_AT && (
+      <p className="mt-0.5 text-callout text-muted-foreground">{toolActivity(tool, target)}</p>
+      {raw && (
         <button
           type="button"
           data-testid="chat-permission-more"
           aria-expanded={expanded}
+          aria-controls={`${id}-raw`}
           onClick={() => setExpanded(!expanded)}
           className="focus-ring mt-0.5 rounded text-caption text-muted-foreground hover:text-foreground"
         >
           {expanded ? t.chatView.permission.fold : t.chatView.permission.more}
         </button>
+      )}
+      {expanded && (
+        <p
+          id={`${id}-raw`}
+          data-testid="chat-permission-raw"
+          className="mt-1 text-caption break-all text-muted-foreground"
+        >
+          {raw}
+        </p>
       )}
       <div className="mt-2 flex flex-wrap gap-2">
         <button
@@ -57,8 +65,9 @@ export const PermissionCard = ({
         <button
           type="button"
           data-testid="chat-permission-session"
+          aria-describedby={`${id}-scope`}
           onClick={() => onAnswer('session')}
-          className="focus-ring rounded-md border border-hairline px-2.5 py-1 text-callout"
+          className={SECONDARY}
         >
           {sessionAllowLabel(tool)}
         </button>
@@ -66,11 +75,18 @@ export const PermissionCard = ({
           type="button"
           data-testid="chat-permission-deny"
           onClick={() => onAnswer('deny')}
-          className="focus-ring rounded-md border border-hairline px-2.5 py-1 text-callout text-muted-foreground"
+          className={SECONDARY}
         >
           {t.chatView.permission.deny}
         </button>
       </div>
+      <p
+        id={`${id}-scope`}
+        data-testid="chat-permission-scope"
+        className="mt-1.5 text-caption text-muted-foreground"
+      >
+        {sessionAllowScope(tool)}
+      </p>
     </div>
   )
 }

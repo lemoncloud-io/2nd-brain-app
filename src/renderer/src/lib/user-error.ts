@@ -107,6 +107,10 @@ const build = (error: unknown, what: string, foldForeign: boolean): UserError =>
   return { text: what, detail: detail || null }
 }
 
+/** 어댑터가 칸막이로 "문장 + 원문" 을 실어 보낸 문구 — 앞은 문장, 뒤는 접는다. 칸막이가 없으면 통째로 문장이다 */
+export const fromMessage = (message: string): UserError =>
+  split(message) ?? { text: message, detail: null }
+
 /**
  * `what` 은 안 된 일을 사용자 말로 적은 것("승인 목록을 읽지 못했다").
  * 아는 원인이면 할 일을 덧붙이고, 모르면 원문을 접어 둔 채 `what` 만 보여 준다.

@@ -1,11 +1,11 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { CheckCircle2, FileDown, LoaderCircle, TriangleAlert } from 'lucide-react'
 import type { AddResult } from '../../../shared/ipc-contract'
 import { Button } from '../components/ui/button'
+import { ResultCard } from '../components/result-card'
 import { Input } from '../components/ui/input'
 import { cn } from '../lib/utils'
 import { errorLine } from '../lib/user-error'
-import { useWorkbench } from '../store/workbench'
 import { useT } from '../lib/i18n'
 import { DROP_ZONE_ATTR, useDropPaths } from '../lib/drop-paths'
 import { addFailed, clipPath, fileName } from '../lib/clip-path'
@@ -13,7 +13,6 @@ import { addFailed, clipPath, fileName } from '../lib/clip-path'
 /** 파일 놓기 + URL 붙여넣기 */
 export const ClipInputs = (): React.JSX.Element => {
   const t = useT()
-  const openChat = useWorkbench((s) => s.openChat)
   const [url, setUrl] = useState('')
   const [urlBusy, setUrlBusy] = useState(false)
   const [results, setResults] = useState<{ name: string; result: AddResult }[]>([])
@@ -22,6 +21,9 @@ export const ClipInputs = (): React.JSX.Element => {
   const zone = useRef<HTMLDivElement>(null)
   // 놓기·고르기가 겹치면 늦게 끝난 쪽이 먼저 결과를 지운다 — 렌더 전 두 번 놓기도 막는다
   const addingRef = useRef(false)
+
+  // 위키 초안이 시작되면 넣은 결과를 내린다 — 자료가 초안으로 넘어간 뒤에도 "넣었어요" 가 남아 할 일처럼 읽혔다
+  useEffect(() => window.api.onIngestEvent(() => setResults((now) => (now.length ? [] : now))), [])
 
   const show = useCallback((next: { name: string; result: AddResult }[]): void => {
     setResults(next)
@@ -93,54 +95,7 @@ export const ClipInputs = (): React.JSX.Element => {
 
   return (
     <>
-      <div
-        ref={zone}
-        data-testid="clip-drop"
-        {...{ [DROP_ZONE_ATTR]: '' }}
-        role="button"
-        tabIndex={0}
-        aria-label={t.sources.clip.dropLabel}
-        onKeyDown={(e) => {
-          if (e.key !== 'Enter' && e.key !== ' ') return
-          e.preventDefault()
-          pick()
-        }}
-        onDragOver={(e) => {
-          e.preventDefault()
-          setDragOver(true)
-        }}
-        onDragLeave={() => setDragOver(false)}
-        onDrop={onDrop}
-        className={cn(
-          'tactile flex h-44 flex-col items-center justify-center gap-2 rounded-lg border border-dashed text-callout',
-          dragOver
-            ? 'border-primary bg-primary/10 text-foreground'
-            : 'border-muted-foreground/40 bg-well text-muted-foreground'
-        )}
-      >
-        {adding ? (
-          <LoaderCircle className="size-6 animate-spin" aria-hidden />
-        ) : (
-          <FileDown className="size-6" aria-hidden />
-        )}
-        <span role={adding ? 'status' : undefined}>
-          {adding ? t.sources.clip.adding : t.sources.clip.drop}
-        </span>
-        {/* 종류는 사람 말로 — ".md·.txt" 같은 확장자 나열은 개발자 말이다 */}
-        <span className="text-caption">{t.sources.clip.types}</span>
-        <span className="text-caption">{t.sources.clip.keyboard}</span>
-      </div>
-      <div className="flex gap-2">
-        <Button
-          size="sm"
-          variant="outline"
-          data-testid="clip-pick"
-          disabled={adding}
-          onClick={pick}
-        >
-          {t.sources.clip.pick}
-        </Button>
-      </div>
+      {/* 주 행동은 주소 넣기 — 파일은 아래 놓는 자리 안의 고르기로. 놓는 자리가 화면을 차지하던 것을 줄였다(2026-12-02) */}
       <form
         data-testid="clip-url-form"
         className="flex flex-col gap-1"
@@ -158,7 +113,6 @@ export const ClipInputs = (): React.JSX.Element => {
             onChange={(e) => setUrl(e.target.value)}
           />
           <Button
-            variant="outline"
             type="submit"
             data-testid="clip-url-button"
             disabled={url.trim() === '' || urlBusy}
@@ -170,45 +124,47 @@ export const ClipInputs = (): React.JSX.Element => {
           <p className="text-caption text-muted-foreground">{t.sources.clip.urlHint}</p>
         )}
       </form>
+      {/* 놓는 자리는 단추가 아니다 — 안의 "파일 고르기" 가 키보드 길이라 중첩 상호작용이 없다 */}
+      <div
+        ref={zone}
+        data-testid="clip-drop"
+        {...{ [DROP_ZONE_ATTR]: '' }}
+        onDragOver={(e) => {
+          e.preventDefault()
+          setDragOver(true)
+        }}
+        onDragLeave={() => setDragOver(false)}
+        onDrop={onDrop}
+        className={cn(
+          'flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed px-4 py-5 text-callout',
+          dragOver
+            ? 'border-primary bg-primary/10 text-foreground'
+            : 'border-muted-foreground/40 bg-well text-muted-foreground'
+        )}
+      >
+        <span className="flex items-center gap-2" role={adding ? 'status' : undefined}>
+          {adding ? (
+            <LoaderCircle className="size-4 animate-spin" aria-hidden />
+          ) : (
+            <FileDown className="size-4" aria-hidden />
+          )}
+          {adding ? t.sources.clip.adding : t.sources.clip.drop}
+        </span>
+        <Button
+          size="sm"
+          variant="outline"
+          data-testid="clip-pick"
+          disabled={adding}
+          onClick={pick}
+        >
+          {t.sources.clip.pick}
+        </Button>
+        {/* 종류는 사람 말로 — ".md·.txt" 같은 확장자 나열은 개발자 말이다 */}
+        <span className="text-caption">{t.sources.clip.types}</span>
+      </div>
       {results.length > 0 && (
-        <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
-          {/* live 영역은 글 목록만 — 옆의 단추까지 넣으면 단추 이름까지 읽는다 */}
-          <div role="status" className="flex min-w-0 flex-1 flex-col gap-1">
-            <ul className="flex min-w-0 flex-1 flex-col gap-1">
-              {results.map(({ name, result }, index) => (
-                <li
-                  key={index}
-                  data-testid="clip-result"
-                  className={cn(
-                    'flex min-w-0 items-start gap-1.5 wrap-anywhere text-callout',
-                    result.ok ? 'text-label' : 'text-destructive'
-                  )}
-                >
-                  {result.ok ? (
-                    <CheckCircle2 aria-hidden className="mt-0.5 size-4 shrink-0" />
-                  ) : (
-                    <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
-                  )}
-                  <span className="min-w-0">
-                    {result.ok
-                      ? t.sources.clip.added(fileName(result.path))
-                      : `${name} — ${errorLine(result.reason, t.sources.clip.failed)}`}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div className="flex shrink-0 gap-2">
-            {results.some(({ result }) => result.ok) && (
-              <Button
-                size="sm"
-                variant="outline"
-                data-testid="clip-go-ingest"
-                onClick={() => openChat('ingest', { focus: true })}
-              >
-                {t.sources.goIngest}
-              </Button>
-            )}
+        <ResultCard
+          actions={
             <Button
               size="sm"
               variant="ghost"
@@ -217,8 +173,32 @@ export const ClipInputs = (): React.JSX.Element => {
             >
               {t.sources.clip.clearResults}
             </Button>
-          </div>
-        </div>
+          }
+        >
+          <ul className="flex min-w-0 flex-col gap-1">
+            {results.map(({ name, result }, index) => (
+              <li
+                key={index}
+                data-testid="clip-result"
+                className={cn(
+                  'flex min-w-0 items-start gap-1.5 wrap-anywhere text-callout',
+                  result.ok ? 'text-label' : 'text-destructive'
+                )}
+              >
+                {result.ok ? (
+                  <CheckCircle2 aria-hidden className="mt-0.5 size-4 shrink-0" />
+                ) : (
+                  <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
+                )}
+                <span className="min-w-0">
+                  {result.ok
+                    ? t.sources.clip.added(fileName(result.path))
+                    : `${name} — ${errorLine(result.reason, t.sources.clip.failed)}`}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </ResultCard>
       )}
     </>
   )

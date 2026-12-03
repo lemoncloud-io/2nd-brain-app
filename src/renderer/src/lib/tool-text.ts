@@ -20,3 +20,7 @@ export const toolActivity = (name: string, target: string): string => {
 /** "계속 허용" 단추 — 셸은 그 명령만 기억한다(main `session-allow.ts`). 범위를 단추가 말한다 */
 export const sessionAllowLabel = (tool: string): string =>
   isShellTool(tool) ? getT().tools.allowCommand : getT().tools.allowTool
+
+/** "계속 허용" 이 무엇을 다시 묻지 않는지 — 카드 맨 아래 한 줄 */
+export const sessionAllowScope = (tool: string): string =>
+  isShellTool(tool) ? getT().tools.allowCommandScope : getT().tools.allowToolScope

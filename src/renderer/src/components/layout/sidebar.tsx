@@ -1,4 +1,4 @@
-// 왼쪽 사이드바 — 위에서부터 머리(로고·보관함) · 상태 줄 · 문서 복귀(문서가 아닐 때) · 파일 트리 · 지식 관리 · 설정.
+// 왼쪽 사이드바 — 위에서부터 머리(로고·보관함) · 상태 줄 · 파일 트리 · 문서 복귀(문서가 아닐 때) · 지식 관리 · 설정.
 // 아이콘 레일이 아니라 글자다: 처음 여는 사람이 아이콘 뜻을 배우지 않아도 읽을 수 있어야 한다.
 import { useCallback, useEffect, useState } from 'react'
 import { ArrowLeft, Boxes, ChevronDown, ListChecks, Settings } from 'lucide-react'
@@ -6,6 +6,7 @@ import type { AppInfo, EngineStatus, VaultStatus } from '../../../../shared/ipc-
 import { cn } from '../../lib/utils'
 import { BrandMark } from '../brand-mark'
 import { useWorkbench } from '../../store/workbench'
+import { VAULT_SECTION, revealSettingsSection } from '../../lib/reveal-settings'
 import { useSetup } from '../../hooks/use-setup'
 import { setupComplete } from '../../lib/start-steps'
 import { knowledgeBadge, knowledgeBadgeLabel, useKnowledgeCounts } from '../../lib/knowledge-badge'
@@ -160,7 +161,12 @@ export const Sidebar = ({
           type="button"
           // 이름은 보이는 글("<보관함> 바꾸기")로 둔다 — 다른 aria-label 이면 음성 조작이 안 먹는다(WCAG 2.5.3)
           title={t.shell.vaultSettings}
-          onClick={() => setView('settings')}
+          // 설정 맨 위(AI 연결)가 아니라 보관함 묶음으로 — "바꾸기" 를 눌렀다(2026-12-02)
+          onClick={() => {
+            setView('settings')
+            revealSettingsSection(VAULT_SECTION)
+          }}
+          aria-describedby={vault?.vaultDir ? 'sidebar-vault-path' : undefined}
           className="focus-ring tactile flex w-full items-center gap-1.5 rounded-md px-1.5 py-1 text-left hover:bg-accent"
         >
           <BrandMark size={20} />
@@ -174,6 +180,12 @@ export const Sidebar = ({
           >
             {vaultName(vaultDir ?? vault?.vaultDir ?? null)}
           </span>
+          {/* 위치는 마우스를 올려야 보였다 — 키보드·화면 읽기도 들을 수 있게 단추 설명으로 단다 */}
+          {vault?.vaultDir && (
+            <span id="sidebar-vault-path" className="sr-only">
+              {t.shell.vaultAt(vault.vaultDir)}
+            </span>
+          )}
           {/* 바꾸는 단추라는 것이 보여야 한다 — 이름만 있으면 정적 라벨로 읽힌다 */}
           <span className="shrink-0 text-caption text-muted-foreground">{t.shell.change}</span>
           <ChevronDown aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
@@ -195,10 +207,12 @@ export const Sidebar = ({
       {hasVault && <ShareLine />}
       <UpdateRestart />
 
-      {/* 지식 관리·설정에서 읽던 문서로 돌아오는 길 — 트리에서 파일을 고르지 않아도 제자리다.
-          문서 자리에서는 없다 — 그때는 갈 곳이 없는 단추가 된다 */}
-      {view !== 'doc' && hasVault && (
-        <div className="shrink-0 px-2 pb-1">
+      <SidebarPanes />
+
+      <div className="shrink-0 border-t border-hairline p-1.5">
+        {/* 지식 관리·설정에서 읽던 문서로 돌아오는 길 — 트리에서 파일을 고르지 않아도 제자리다.
+            문서 자리에서는 없다(갈 곳이 없는 단추). 트리 위에 두면 나타날 때마다 트리가 36px 밀려 아래 묶음에 둔다(2026-12-02) */}
+        {view !== 'doc' && hasVault && (
           <button
             type="button"
             data-testid="nav-back-doc"
@@ -208,12 +222,7 @@ export const Sidebar = ({
             <ArrowLeft aria-hidden className="size-4 shrink-0" />
             <span className="min-w-0 flex-1 truncate">{t.shell.backToDoc}</span>
           </button>
-        </div>
-      )}
-
-      <SidebarPanes />
-
-      <div className="shrink-0 border-t border-hairline p-1.5">
+        )}
         {showStart && (
           <RowButton
             id="start"

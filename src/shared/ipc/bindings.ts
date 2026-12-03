@@ -1946,6 +1946,8 @@ export type ReviewPage = {
 	path: string,
 	slug: string,
 	status: PageStatus,
+	/**  승인을 기다리는 사이 사람이 고쳤나 — 거절하면 고친 내용까지 사라져 화면이 거절을 잠그고 확정이 막는다 */
+	edited: boolean,
 };
 
 export type Role = "user" | "assistant";

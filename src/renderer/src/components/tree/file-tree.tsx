@@ -12,7 +12,8 @@ import {
 } from 'lucide-react'
 import { Button } from '../ui/button'
 import { cn } from '../../lib/utils'
-import { errorLine } from '../../lib/user-error'
+import { errorLine, fromMessage } from '../../lib/user-error'
+import { ErrorNote } from '../error-note'
 import {
   buildTree,
   changedFolders,
@@ -70,7 +71,12 @@ export const FileTree = (): React.JSX.Element => {
   const folders = useExpandedFolders(vaultDir, opened)
   const [sort, setSort] = useState<TreeSort>(storedSort)
   const [focusedRel, setFocusedRel] = useState<string | null>(null)
-  const [actionError, setActionError] = useState<string | null>(null)
+  // 실패 문구는 난 자리에만 — 다른 화면·문서로 옮기면 내린다(남으면 지금 일의 실패처럼 읽혔다, 2026-12-02)
+  const here = `${view}:${selectedPage ?? ''}`
+  const [actionError, setActionError] = useState<{ text: string; where: string } | null>(null)
+  const fail = (text: string | null): void =>
+    setActionError(text === null ? null : { text, where: here })
+  const shownError = actionError?.where === here ? fromMessage(actionError.text) : null
   const [renaming, setRenaming] = useState<string | null>(null)
   const [trashTarget, setTrashTarget] = useState<{ rel: string; dir: boolean } | null>(null)
   // 글자 찾기 버퍼 — 0.5초 안에 친 글자는 이어 붙여 그 이름으로 시작하는 행을 찾는다(WAI 트리)
@@ -201,13 +207,13 @@ export const FileTree = (): React.JSX.Element => {
     folder: string,
     name?: string
   ): Promise<boolean> => {
-    setActionError(null)
+    fail(null)
     // 노트를 만들어 열고 이름 칸에 초점을 주는 일은 store 가 한다 — 빈 탭의 "새 노트" 와 같은 길이다.
     // 여기서만 하는 것은 트리의 일이다: 그 폴더를 펴고 초점을 새 파일에 옮긴다
     if (kind === 'note') {
       const made = await newNote(folder, name)
       if ('error' in made) {
-        setActionError(made.error)
+        fail(made.error)
         return false
       }
       if (folder) folders.expand(folder)
@@ -217,7 +223,7 @@ export const FileTree = (): React.JSX.Element => {
     try {
       const result = await window.api.createVaultFolder(folder, name)
       if ('error' in result) {
-        setActionError(result.error)
+        fail(result.error)
         return false
       }
       if (folder) folders.expand(folder)
@@ -225,7 +231,7 @@ export const FileTree = (): React.JSX.Element => {
       setFocusedRel(result.rel)
       return true
     } catch (error) {
-      setActionError(errorLine(error, getT().files.createFolderFailed))
+      fail(errorLine(error, getT().files.createFolderFailed))
       return false
     }
   }
@@ -236,16 +242,16 @@ export const FileTree = (): React.JSX.Element => {
     run: () => Promise<{ rel: string } | { ok: true } | { error: string }>,
     failText: string
   ): Promise<void> => {
-    setActionError(null)
+    fail(null)
     // 쓰던 글이 든 문서를 옮기면 저장이 옛 자리에 새 파일을 만든다
     if (editingRel !== null && (editingRel === rel || editingRel.startsWith(`${rel}/`))) {
-      setActionError(getT().files.saveFirst)
+      fail(getT().files.saveFirst)
       return
     }
     try {
       const result = await run()
       if ('error' in result) {
-        setActionError(result.error)
+        fail(result.error)
         return
       }
       const to = 'rel' in result ? result.rel : null
@@ -259,13 +265,13 @@ export const FileTree = (): React.JSX.Element => {
         requestAnimationFrame(() => document.getElementById(`tree-item-${to}`)?.focus())
       }
     } catch (error) {
-      setActionError(errorLine(error, failText))
+      fail(errorLine(error, failText))
     }
   }
 
   /** 단추·메뉴가 부른다 — 만들 자리를 지금 정하고, 접혀 있으면 펴서 이름 칸이 보이게 한다 */
   const startCreate = (kind: 'note' | 'folder', folder = targetFolder()): void => {
-    setActionError(null)
+    fail(null)
     if (folder) folders.expand(folder)
     // 확장자를 보이는 사람에게는 첫 값에도 보인다 — 고칠 자리가 눈에 있어야 형식을 바꿀 생각을 한다
     const name =
@@ -428,10 +434,8 @@ export const FileTree = (): React.JSX.Element => {
           <ChevronsDownUp aria-hidden />
         </Button>
       </div>
-      {actionError && (
-        <p role="alert" className="px-4 pb-1 text-caption text-destructive">
-          {actionError}
-        </p>
+      {shownError && (
+        <ErrorNote error={shownError} testId="tree-action-error" className="px-4 pb-1" />
       )}
       <div className="scrollbar-thin min-h-0 flex-1 overflow-y-auto px-1.5 pb-2">
         {noVault ? null : treeError ? (
