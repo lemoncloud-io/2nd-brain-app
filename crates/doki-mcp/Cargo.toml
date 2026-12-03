@@ -13,6 +13,7 @@ path = "src/main.rs"
 [dependencies]
 doki-vault = { path = "../doki-vault" }
 doki-wiki = { path = "../doki-wiki" }
+dunce = "1"
 rmcp = { version = "3.12", default-features = false, features = ["macros", "server", "transport-io"] }
 schemars = "1"
 serde = { version = "1", features = ["derive"] }

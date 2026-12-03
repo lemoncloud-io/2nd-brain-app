@@ -48,7 +48,8 @@ struct Vault {
 impl Vault {
     fn new(extra: &[(&str, &str)]) -> Self {
         let dir = tempfile::tempdir().unwrap();
-        let path = fs::canonicalize(dir.path()).unwrap();
+        // Windows 의 `\\?\` 꼴 경로는 `/` 를 구분자로 받지 않는다 — 보통 꼴로 푼다
+        let path = dunce::canonicalize(dir.path()).unwrap();
         let mut files: Vec<(&str, &str)> = vec![
             ("Clippings/.gitkeep", ""),
             ("raw/.gitkeep", ""),

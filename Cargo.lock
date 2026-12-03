@@ -1145,6 +1145,7 @@ dependencies = [
  "doki-vault",
  "doki-verify",
  "doki-wiki",
+ "dunce",
  "jiff 0.2.46",
  "regex",
  "serde",
@@ -1180,6 +1181,7 @@ version = "0.1.0"
 dependencies = [
  "doki-vault",
  "doki-wiki",
+ "dunce",
  "rmcp",
  "schemars 1.2.3",
  "serde",
@@ -1208,6 +1210,7 @@ dependencies = [
  "doki-git",
  "doki-ingest",
  "doki-vault",
+ "dunce",
  "jiff 0.2.46",
  "regex",
  "serde",
@@ -1252,6 +1255,7 @@ version = "0.1.0"
 dependencies = [
  "doki-git",
  "doki-github",
+ "dunce",
  "notify",
  "percent-encoding",
  "regex",

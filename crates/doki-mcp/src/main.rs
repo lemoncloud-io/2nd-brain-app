@@ -24,7 +24,8 @@ fn main() -> ExitCode {
         eprintln!("usage: doki-mcp --vault <folder>");
         return ExitCode::from(2);
     };
-    let Ok(vault) = std::fs::canonicalize(&vault) else {
+    // Windows 에서 `\\?\` 꼴을 피한다 — 도구 답에 그 꼴이 실리지 않게
+    let Ok(vault) = dunce::canonicalize(&vault) else {
         eprintln!(
             "doki-mcp: the vault folder does not exist: {}",
             vault.display()

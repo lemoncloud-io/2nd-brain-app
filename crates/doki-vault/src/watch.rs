@@ -13,6 +13,9 @@ use std::time::Duration;
 
 use notify::{EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 
+/// 묶을 변경이 없어도 이만큼마다 깨어 볼트 폴더가 남았는지 본다 — Windows 는 감시하던 폴더 자체가 지워져도 알리지 않는다
+const ROOT_POLL: Duration = Duration::from_secs(1);
+
 pub struct WatchOpts {
     pub debounce: Duration,
     /// 바뀐 볼트 상대경로 묶음 — 빈 묶음은 "전부 다시 보라"
@@ -153,11 +156,7 @@ pub fn watch_vault(dir: &Path, opts: WatchOpts) -> VaultWatcher {
             on_error();
         };
         loop {
-            let msg = if armed {
-                rx.recv_timeout(debounce)
-            } else {
-                rx.recv().map_err(|_| RecvTimeoutError::Disconnected)
-            };
+            let msg = rx.recv_timeout(if armed { debounce } else { ROOT_POLL });
             match msg {
                 Ok(Msg::Path(path)) => {
                     // 루트 자체가 사라졌다 — 이동·삭제
@@ -195,6 +194,11 @@ pub fn watch_vault(dir: &Path, opts: WatchOpts) -> VaultWatcher {
                     return;
                 }
                 Ok(Msg::Release) | Err(RecvTimeoutError::Timeout) => {
+                    // 하위 파일이 지워지는 알림만 오고 루트가 사라진 알림은 없을 수 있다(Windows) — 보내기 전에 루트를 본다
+                    if !root.exists() {
+                        fail(&*on_error);
+                        return;
+                    }
                     if pending.is_empty() && !committed {
                         armed = false;
                         continue;

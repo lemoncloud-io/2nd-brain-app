@@ -16,6 +16,7 @@ sha2 = "0.10"
 specta = { version = "=2.0.0-rc.28", features = ["derive"] }
 
 [dev-dependencies]
+dunce = "1"
 # 되돌리기 시험 — 팀 받기와 같은 git 길(doki-github 가 doki-vault 를 쓰는 순환은 dev 전용이라 허용된다)
 doki-github = { path = "../doki-github" }
 tempfile = "3"

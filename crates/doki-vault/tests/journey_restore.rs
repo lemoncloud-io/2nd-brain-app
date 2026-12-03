@@ -241,7 +241,8 @@ struct Team {
 /// 팀 저장소 하나(로컬 bare)에 붙은 두 컴퓨터 — 내 보관함과 동료 보관함
 fn team(git: &Git) -> Team {
     let tmp = tempfile::tempdir().unwrap();
-    let root = fs::canonicalize(tmp.path()).unwrap();
+    // Windows 의 `\\?\` 꼴 경로는 git 이 원격 주소로 읽지 못한다 — 보통 꼴로 푼다
+    let root = dunce::canonicalize(tmp.path()).unwrap();
     let bare = root.join("team.git");
     let mine = root.join("mine");
     fs::create_dir_all(&bare).unwrap();

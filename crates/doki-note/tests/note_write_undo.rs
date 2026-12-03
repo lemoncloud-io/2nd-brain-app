@@ -84,7 +84,8 @@ const NOW: i64 = 1_790_000_000_000;
 
 fn fixture() -> Fx {
     let tmp = tempfile::tempdir().unwrap();
-    let root = fs::canonicalize(tmp.path()).unwrap();
+    // Windows 의 `\\?\` 꼴 경로는 git 이 읽지 못한다 — 보통 꼴로 푼다
+    let root = dunce::canonicalize(tmp.path()).unwrap();
     let vault = root.join("vault");
     fs::create_dir(&vault).unwrap();
     let git = Arc::new(git());

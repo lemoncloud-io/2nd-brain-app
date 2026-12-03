@@ -647,13 +647,14 @@ mod tests {
 
     #[test]
     fn a_registration_is_found_by_its_vault_not_its_name() {
-        let launcher = Path::new("/data/mcp/doki-mcp");
+        // Windows 실행 파일 이름은 `.exe` 로 끝난다 — 등록 판정이 그 이름을 본다
+        let launcher = &Path::new("/data/mcp").join(SERVER_FILE);
         let vault = Path::new("/v/mine");
         let servers = |pairs: Value| pairs.as_object().unwrap().clone();
         let state = |s: Value, v: Option<&Path>| registration(Ok(servers(s)), launcher, v);
         assert_eq!(state(json!({}), Some(vault)), Registration::Absent);
         // 옛 판의 `doki` 한 이름도, 새 이름도 이 보관함이면 이 보관함의 것. Claude Code 는 type·env 를 더해 적는다
-        let code = json!({"type": "stdio", "command": "/data/mcp/doki-mcp", "args": ["--vault", "/v/mine"], "env": {}});
+        let code = json!({"type": "stdio", "command": launcher.to_string_lossy(), "args": ["--vault", "/v/mine"], "env": {}});
         assert_eq!(
             state(json!({ "doki": code }), Some(vault)),
             Registration::This
@@ -670,7 +671,7 @@ mod tests {
         assert_eq!(state(other.clone(), Some(vault)), Registration::Absent);
         assert_eq!(state(other, None), Registration::Absent);
         // 같은 보관함인데 실행 파일이 옛 자리면 고칠 등록
-        let old = json!({"doki": {"command": "/old/doki-mcp", "args": ["--vault", "/v/mine/"]}});
+        let old = json!({"doki": {"command": format!("/old/{SERVER_FILE}"), "args": ["--vault", "/v/mine/"]}});
         assert_eq!(state(old.clone(), Some(vault)), Registration::Stale);
         assert_eq!(
             name_to_write(&servers(old), launcher, vault),
@@ -693,7 +694,8 @@ mod tests {
     #[test]
     fn the_desktop_registration_is_per_vault_and_leaves_other_servers() {
         let tmp = tempfile::tempdir().unwrap();
-        let launcher = Path::new("/data/mcp/doki-mcp");
+        // Windows 실행 파일 이름은 `.exe` 로 끝난다 — 등록 판정이 그 이름을 본다
+        let launcher = &Path::new("/data/mcp").join(SERVER_FILE);
         let mine = Path::new("/v/mine");
         let team = Path::new("/v/team");
         let config = tmp.path().join("claude_desktop_config.json");

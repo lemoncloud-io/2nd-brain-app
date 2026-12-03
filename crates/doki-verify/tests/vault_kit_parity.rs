@@ -89,6 +89,8 @@ fn python(dir: &Path, base: &str, lane: &str) -> Option<Vec<String>> {
         .args(["--lane", lane, "--base", base])
         .current_dir(dir)
         .env("VAULT_DIR", dir)
+        // Windows 콘솔 코드 페이지로 쓰면 '—' 같은 글자가 깨진다 — 원본 출력을 UTF-8 로 받는다
+        .env("PYTHONIOENCODING", "utf-8")
         .output()
         .unwrap();
     match out.status.code() {

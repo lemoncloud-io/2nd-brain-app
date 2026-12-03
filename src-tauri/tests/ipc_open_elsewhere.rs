@@ -253,7 +253,10 @@ fn obsidian_opens_the_vault_or_a_page_with_a_percent_encoded_path() {
     let [OpenRequest::Url(url)] = taken.as_slice() else {
         panic!("one url request, got {taken:?}");
     };
-    assert!(url.starts_with("obsidian://open?path=%2F"), "{url}");
+    // 절대 경로의 머리 — POSIX 는 `/`, Windows 는 드라이브(`C:\`)
+    let head = if cfg!(windows) { "%3A%5C" } else { "path=%2F" };
+    assert!(url.starts_with("obsidian://open?path="), "{url}");
+    assert!(url.contains(head), "{url}");
     assert!(
         url.contains("%EB%82%B4%20%EB%B3%B4%EA%B4%80%ED%95%A8%20"),
         "{url}"
@@ -266,7 +269,8 @@ fn obsidian_opens_the_vault_or_a_page_with_a_percent_encoded_path() {
     let [OpenRequest::Url(url)] = taken.as_slice() else {
         panic!("one url request, got {taken:?}");
     };
-    assert!(url.ends_with("%2Fwiki%2FINDEX.md"), "{url}");
+    let sep = if cfg!(windows) { "%5C" } else { "%2F" };
+    assert!(url.ends_with(&format!("{sep}wiki{sep}INDEX.md")), "{url}");
 }
 
 #[test]
