@@ -2,6 +2,7 @@
 import type { ko } from '../ko'
 import { appearance } from './appearance'
 import { bases } from './bases'
+import { blank } from './blank'
 import { chat } from './chat'
 import { chatActions } from './chat-actions'
 import { chatService } from './chat-service'
@@ -29,9 +30,11 @@ import { lintMain } from './lint-main'
 import { lintView } from './lint-view'
 import { mainErrors } from './main-errors'
 import { mcp } from './mcp'
+import { miniApp } from './mini-app'
 import { noteRun } from './note-run'
 import { onboarding } from './onboarding'
 import { preview } from './preview'
+import { prReview } from './pr-review'
 import { review } from './review'
 import { reviewMain } from './review-main'
 import { settings } from './settings'
@@ -42,7 +45,6 @@ import { start } from './start'
 import { sync } from './sync'
 import { syncMain } from './sync-main'
 import { teamRepo } from './team-repo'
-import { today } from './today'
 import { tools } from './tools'
 import { update } from './update'
 import { vaultMain } from './vault-main'
@@ -60,6 +62,7 @@ import { wikiPanes } from './wiki-panes'
 export const en: typeof ko = {
   appearance,
   bases,
+  blank,
   chat,
   chatActions,
   chatService,
@@ -87,9 +90,11 @@ export const en: typeof ko = {
   lintView,
   mainErrors,
   mcp,
+  miniApp,
   noteRun,
   onboarding,
   preview,
+  prReview,
   review,
   reviewMain,
   settings,
@@ -100,7 +105,6 @@ export const en: typeof ko = {
   sync,
   syncMain,
   teamRepo,
-  today,
   tools,
   update,
   vaultMain,

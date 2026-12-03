@@ -3,7 +3,7 @@ name: vault-ingest-agent
 description: >
   사용자의 knowledge vault($VAULT_DIR)의 Clippings 처리를 에이전트 CLI(Claude Code)에
   위임한다. team 레인은 Hermes가 트리거, 동시 실행 방지, 가용성 확인, Hermes-native
-  fallback, 결과 검증, 요약 보고를 맡고 결과를 PR로 남긴다. app 레인은 2nd-brain
+  fallback, 결과 검증, 요약 보고를 맡고 결과를 PR로 남긴다. app 레인은 Doki
   Desktop이 같은 역할을 맡고 에이전트는 작업 브랜치 커밋까지만 한다.
 origin: lemoncloud-io/knowledge@0dd4723:projects/second-brain/config/skills/vault-ingest-claude.md
 ---
@@ -17,7 +17,7 @@ origin: lemoncloud-io/knowledge@0dd4723:projects/second-brain/config/skills/vaul
 | 레인 | 실행 주체 | git 결과 | 절차 |
 | --- | --- | --- | --- |
 | `team` (기본값) | Hermes·cron·대화형 Claude Code | `ingest/<date>-<author-slug>` 브랜치 push + PR | § 절차 · § GitHub PR 워크플로우 |
-| `app` | 2nd-brain Desktop | `app/ingest-<date>` 작업 브랜치 커밋까지. push·PR·머지 없음 | § App 레인 (2nd-brain Desktop) |
+| `app` | Doki | `app/ingest-<date>` 작업 브랜치 커밋까지. push·PR·머지 없음 | § App 레인 (Doki) |
 
 아래 § 절차부터 § GitHub PR 워크플로우까지는 team 레인이다.
 
@@ -99,9 +99,9 @@ Claude가 ingest를 수행할 때는 파일만 고치는 것이 아니라 결과
 - `git push --force`, `git reset --hard`, `git clean`, `rm -rf` 등 파괴적 명령을 쓰지 않는다.
 - 커밋을 --no-verify로 hook을 건너뛰거나 서명을 생략하지 않는다.
 
-## App 레인 (2nd-brain Desktop)
+## App 레인 (Doki)
 
-2nd-brain Desktop이 개인 볼트(뼈대 원본 `projects/2nd-brain-app/vault-skeleton/`)에서 실행하는
+Doki가 개인 볼트(뼈대 원본 `projects/doki-app/vault-skeleton/`)에서 실행하는
 레인이다. 앱은 이 파일을 고정 커밋에서 번들로 가져와, job spec 블록의 `LANE: team` 줄을
 `LANE: app`으로, `ABSOLUTE_VAULT_DIR:` 자리표시자를 볼트 절대경로로 바꿔 넘긴다.
 
@@ -143,7 +143,7 @@ You are processing an Obsidian markdown knowledge vault.
 ABSOLUTE_VAULT_DIR: <resolved absolute vault path>
 
 LANE: app
-(team = shared team vault with the PR workflow. app = personal vault run by 2nd-brain
+(team = shared team vault with the PR workflow. app = personal vault run by Doki
 Desktop, work-branch commits only. The caller replaces this line. Lines tagged [team] or
 [app] apply only to that lane.)
 

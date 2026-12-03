@@ -1,0 +1,65 @@
+{
+  "_comment": "doki-vault VAULT_TEMPLATES 와 src/shared/vault-templates.ts 가 함께 지키는 표 — 양쪽 테스트가 이 파일을 읽는다. ui-hangul-ignore: 픽스처(볼트에 쓰는 토픽 설명)",
+  "templates": [
+    {
+      "id": "research",
+      "topics": [
+        {
+          "slug": "research-questions",
+          "title": "Research Questions",
+          "description": "지금 답을 찾고 있는 질문"
+        },
+        {
+          "slug": "methods",
+          "title": "Methods",
+          "description": "조사·실험에 쓰는 방법과 도구"
+        },
+        {
+          "slug": "findings",
+          "title": "Findings",
+          "description": "자료에서 확인한 결과와 결론"
+        }
+      ]
+    },
+    {
+      "id": "reading",
+      "topics": [
+        {
+          "slug": "books",
+          "title": "Books",
+          "description": "읽었거나 읽는 중인 책"
+        },
+        {
+          "slug": "themes",
+          "title": "Themes",
+          "description": "여러 책에 걸쳐 반복되는 주제"
+        },
+        {
+          "slug": "quotes",
+          "title": "Quotes",
+          "description": "다시 볼 만한 인용과 메모"
+        }
+      ]
+    },
+    {
+      "id": "work",
+      "topics": [
+        {
+          "slug": "projects",
+          "title": "Projects",
+          "description": "진행 중이거나 끝난 프로젝트"
+        },
+        {
+          "slug": "meetings",
+          "title": "Meetings",
+          "description": "회의 기록과 후속 조치"
+        },
+        {
+          "slug": "decisions",
+          "title": "Decisions",
+          "description": "내린 결정과 그 이유"
+        }
+      ]
+    }
+  ]
+}

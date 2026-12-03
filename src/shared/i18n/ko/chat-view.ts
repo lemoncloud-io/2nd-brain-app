@@ -18,7 +18,7 @@ export const chatView = {
   memory: (percent: number): string => `기억 ${percent}%`,
   usageHint: '계정 사용량 — 쓴 비율, 괄호 안은 다시 채워지기까지 남은 시간',
   usageReread: '사용량 다시 보기',
-  permission: { fold: '접기', more: '전체 보기', allow: '허용', deny: '거절' },
+  permission: { fold: '접기', more: '자세히', allow: '허용', deny: '거절' },
   hunk: {
     done: '고친 곳을 다 봤어요',
     line: (n: number): string => `${n}번째 줄`,
@@ -74,16 +74,13 @@ export const chatView = {
     adding: (n: number): string => `${n}개 넣는 중…`,
     fileFailed: (name: string): string => `${josa(name, '을/를')} 넣지 못했어요`,
     added: (n: number): string =>
-      `자료에 ${n}개 담았어요 — 아래 위키 초안 만들기 버튼으로 이어져요`,
+      `자료로 ${n}개 넣었어요 — 아래 위키 초안 만들기 버튼으로 이어져요`,
     fetchingUrl: '주소의 글을 가져오는 중…',
     urlFailed: '그 주소를 넣지 못했어요'
   },
   messages: {
     scroll: '대화 스크롤',
     log: '대화',
-    welcome: '오늘 무엇을 할까요?',
-    welcomeBody:
-      '노트와 계획은 말로 부탁하면 파일로 써 드려요 — 되돌리기는 답 아래 카드에 있어요. 답 아래에는 AI가 읽은 문서를 함께 보여 드려요. 문서를 콕 집어 묻고 싶으면 @ 로 붙여 주세요.',
     edit: '고쳐서 다시 묻기',
     editHint: '입력칸에 올려 고쳐서 다시 물어요',
     copy: '복사',
@@ -119,7 +116,8 @@ export const chatView = {
     retry: '다시 묻기',
     assistCount: (n: number): string => `고를 수 있는 것 ${n}개 — 위아래 화살표로 골라요`,
     placeholderRunning: '답하는 중… Enter를 누르면 멈춰요',
-    placeholder: '오늘 노트·자료·질문 — 편하게 적어 주세요 (@ 문서 붙이기, / 명령)',
+    placeholderWaiting: '위 카드에서 허용이나 거절을 골라 주세요',
+    placeholder: '자료·질문을 적어 주세요 (@ 문서, / 명령)',
     input: '질문 입력',
     attach: '자료 넣기',
     attachHint: '글·문서·메모를 자료로 넣어요 — 파일을 입력칸에 끌어다 놓아도 돼요',

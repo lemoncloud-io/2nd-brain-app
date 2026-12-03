@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // 떠 있는 채팅 머리글 — 좁은 창에서 토글 단추가 pane에 덮여도 머리글 단추로 닫는다.
-// 좁은 창으로 열면 처음부터 접혀 있다(문서 가림 방지). 이후 열기는 존중한다.
+// 좁은 창으로 열거나 좁아지면 접힌다(문서 가림 방지). 좁은 채로 다시 열면 존중한다.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { act, StrictMode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -9,6 +9,7 @@ import { ChatPaneHeader } from './chat-pane-header'
 import { ChatContext } from './chat-context'
 import type { ChatSession } from './use-chat-session'
 import { useChatNarrowInit } from './use-chat-narrow-init'
+import { chatFloats } from '../../components/layout/shell-fit'
 import { applyLanguage } from '../../lib/i18n'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -33,8 +34,12 @@ const mount = (node: React.ReactNode): HTMLElement => {
   return container
 }
 
-const Probe = (): React.JSX.Element => {
-  useChatNarrowInit()
+const Probe = ({
+  floating = chatFloats(window.innerWidth)
+}: {
+  floating?: boolean
+}): React.JSX.Element => {
+  useChatNarrowInit(floating)
   return <></>
 }
 
@@ -204,6 +209,44 @@ describe('좁은 창 채팅 초기 상태', () => {
     } finally {
       setInnerWidth(1024)
     }
+  })
+
+  it('열린 채로 창이 좁아지면(화면 확대) 접고, 좁은 채로 다시 열면 그대로 둔다', () => {
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const root = createRoot(container)
+    roots.push(root)
+    act(() => root.render(<Probe floating={false} />))
+    expect(useWorkbench.getState().chatOpen).toBe(true)
+    act(() => root.render(<Probe floating />))
+    expect(useWorkbench.getState().chatOpen).toBe(false)
+    act(() => useWorkbench.setState({ chatOpen: true }))
+    act(() => root.render(<Probe floating />))
+    expect(useWorkbench.getState().chatOpen).toBe(true)
+  })
+
+  it('좁아져서 접은 칸은 다시 넓어지면 연다 — 사람이 닫은 칸은 그대로 둔다', () => {
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const root = createRoot(container)
+    roots.push(root)
+    act(() => root.render(<Probe floating={false} />))
+    act(() => root.render(<Probe floating />))
+    expect(useWorkbench.getState().chatOpen).toBe(false)
+    act(() => root.render(<Probe floating={false} />))
+    expect(useWorkbench.getState().chatOpen).toBe(true)
+    // 넓은 창에서 사람이 닫았으면 좁아졌다 넓어져도 닫힌 채
+    act(() => useWorkbench.setState({ chatOpen: false }))
+    act(() => root.render(<Probe floating />))
+    act(() => root.render(<Probe floating={false} />))
+    expect(useWorkbench.getState().chatOpen).toBe(false)
+    // 좁아져 접힌 뒤 사람이 열었다 닫았으면 그 뜻을 따른다
+    act(() => useWorkbench.setState({ chatOpen: true }))
+    act(() => root.render(<Probe floating />))
+    act(() => useWorkbench.setState({ chatOpen: true }))
+    act(() => useWorkbench.setState({ chatOpen: false }))
+    act(() => root.render(<Probe floating={false} />))
+    expect(useWorkbench.getState().chatOpen).toBe(false)
   })
 
   it('넓은 창에서는 열린 채로 시작한다', () => {

@@ -56,9 +56,9 @@ const mount = (
         onRequestIngest={() => undefined}
         dragOver={false}
         onDragOver={() => undefined}
-        onDropFiles={() => undefined}
+        onDropPaths={() => undefined}
+        onPickFiles={() => undefined}
         inputRef={createRef()}
-        pickerRef={createRef()}
         showMeters={opts.showMeters ?? false}
         compactAsk={true}
         onCompactAsk={() => undefined}

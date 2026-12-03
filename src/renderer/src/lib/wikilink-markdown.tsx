@@ -15,7 +15,7 @@ import { WIKILINK_RE, createLinkResolver, type PageRef } from '../../../shared/w
 import { foldsIn, isChanged, type Fold, type Marks } from './doc-marks'
 import { closedRanges, outlineOf } from './plan-outline'
 import { CHECKBOX, eachProseLine } from '../../../shared/wiki/checkbox'
-import { fileKind, vaultUrl } from '../../../shared/vault-file-types'
+import { fileKind, vaultUrl, vaultUrlPath } from '../../../shared/vault-file-types'
 import { MediaPreview } from '../components/media-preview'
 import { useLinkPreview, type LinkHover } from './use-link-preview'
 import { MermaidDiagram, MermaidErrorBoundary } from './mermaid-diagram'
@@ -49,8 +49,6 @@ const codeComponents = {
  */
 
 const EMBED_RE = /!\[\[([^[\]]+)\]\]/g
-
-const VAULT_PREFIX = 'vault://local/'
 
 /** 사람이 쓴 주소는 깨져 있을 수 있다 — decode가 던지면 원문 그대로 쓴다(리더에 에러 경계가 없다).
  * vaultUrl 이 조각별 encodeURIComponent 라 %23·%3F 도 풀어야 해서 decodeURI 가 아니라 전체 디코딩이다 */
@@ -431,8 +429,9 @@ const useLinkComponents = (
           }
         }
         // 보관함 파일은 종류대로 그린다 — 소리·영상을 <img> 로 그리면 깨진 그림이 된다
-        if (typeof source === 'string' && source.startsWith(VAULT_PREFIX)) {
-          const rel = decodeVaultRel(source.slice(VAULT_PREFIX.length))
+        const encoded = typeof source === 'string' ? vaultUrlPath(source) : null
+        if (encoded !== null) {
+          const rel = decodeVaultRel(encoded)
           const kind = fileKind(rel)
           if (kind === 'audio' || kind === 'video')
             return <MediaPreview key={rel} rel={rel} kind={kind} compact />

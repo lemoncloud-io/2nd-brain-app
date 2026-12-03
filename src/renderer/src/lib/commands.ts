@@ -1,9 +1,8 @@
 // 명령 표 — 단축키(hooks/use-workbench-shortcuts.ts)와 팔레트 명령 모드(components/palette.tsx)가 같은 표를 읽는다.
 // 여기 없는 단축키는 없다(Escape 만 훅이 직접 — 명령이 아니라 "열린 것 닫기" 다).
 // 팔레트가 떠 있는 동안은 훅이 팔레트 여닫기 말고는 다 막는다 — 여기 `when` 은 팔레트 안 목록에도 쓰이니 팔레트를 보지 않는다.
-// Mod 는 macOS ⌘, 그 밖은 Ctrl. Alt 를 더한 것은 탭 — Mod+T 를 그대로 쓰지 않는 이유는 임자가 있어서다(오늘 노트).
+// Mod 는 macOS ⌘, 그 밖은 Ctrl. Alt 를 더한 것은 탭 — Mod+T 는 어느 명령에도 묶지 않는다.
 // Mod+W 는 이 탭 닫기 — main 이 기본 메뉴의 창 닫기보다 먼저 가로챈다(메뉴에 닫기를 두지 않는다).
-import { todayNotesOf } from '../hooks/use-today'
 import { randomPage } from './random-page'
 import type { WorkbenchState } from '../store/workbench'
 import { getT } from './i18n'
@@ -59,16 +58,6 @@ export const COMMANDS: Command[] = [
     shortcut: { code: 'KeyP' },
     keys: `${MOD}P`,
     run: (s) => (s.paletteOpen ? s.setPaletteOpen(false) : s.openPalette('>'))
-  },
-  {
-    id: 'today',
-    get label() {
-      return getT().commands.today
-    },
-    shortcut: { code: 'KeyT' },
-    keys: `${MOD}T`,
-    when: noEdit,
-    run: (s) => s.openToday(todayNotesOf(s.tree).today?.rel ?? null)
   },
   {
     id: 'random-page',

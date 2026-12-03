@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowRight, BookOpen, Check, MessageCircle } from 'lucide-react'
+import { ArrowRight, Check } from 'lucide-react'
 import { BrandMark } from '../components/brand-mark'
 import { EngineConnect } from '../components/start/engine-connect'
 import { ENGINE_NAME } from '../lib/install-guide'
@@ -18,9 +18,6 @@ import { startDone } from '../lib/start-done'
 import { repoLabel, starterSummary, stepPositionText } from '../lib/onboarding-text'
 import type { VaultStatus } from '../../../shared/ipc-contract'
 import { FIRST_STEPS, firstRunOf, type FirstStepId } from '../lib/first-run'
-import { createTodayPrompt } from '../lib/chat-actions'
-import { useTodayNotes } from '../hooks/use-today'
-import { useChat } from './chat/chat-context'
 import { cn } from '../lib/utils'
 import { useWorkbench } from '../store/workbench'
 import { useT } from '../lib/i18n'
@@ -50,62 +47,24 @@ const StepMarker = ({
 )
 
 /**
- * 처음 3걸음 — 준비가 끝난 뒤 첫 승인까지 가는 길. 준비가 끝났을 때만 마운트된다:
- * 트리·채팅 구독이 숨은 시작하기에서 돌지 않게(보이면 StartView가 이미 visible 게이트를 탄다).
- * 진행은 저장하지 않고 파생만 한다 — 오늘 노트는 트리에서, 자료·위키화·승인은 journey(git)에서.
+ * 처음 2걸음 — 준비가 끝난 뒤 첫 승인까지 가는 길. 준비가 끝났을 때만 마운트된다:
+ * 구독이 숨은 시작하기에서 돌지 않게(보이면 StartView가 이미 visible 게이트를 탄다).
+ * 진행은 저장하지 않고 파생만 한다 — 자료·위키화·승인은 journey(git)에서.
  */
 /** 테스트에서 걸음 상태 전이를 직접 마운트한다 — e2e는 첫 상태와 채우기만 본다. */
 export const FirstSteps = (): React.JSX.Element => {
   const { journey } = useSetup()
-  const tree = useWorkbench((s) => s.tree)
-  const { today } = useTodayNotes()
-  const setView = useWorkbench((s) => s.setView)
   const openKnowledge = useWorkbench((s) => s.openKnowledge)
   const requestIngest = useWorkbench((s) => s.requestIngest)
-  const openToday = useWorkbench((s) => s.openToday)
-  const askChat = useWorkbench((s) => s.askChat)
-  const chat = useChat()
 
-  const todayRel = today?.rel ?? null
   const waiting = journey?.clippings ?? 0
-  const first = firstRunOf(tree, todayRel, journey ?? null)
-  // 채팅이 노트를 쓴다 — 보내지 않고 입력칸에 채우고 초점까지만(구독 과금은 사용자가 Enter로 낸다)
-  const prefillToday = (): void => {
-    chat.setDraft(createTodayPrompt())
-    askChat()
-  }
+  const first = firstRunOf(journey ?? null)
 
   const t = useT()
   const firstSteps: Record<
     FirstStepId,
     { title: string; later: string; summary: string; body: React.ReactNode }
   > = {
-    today: {
-      title: t.start.first.today.title,
-      later: t.start.first.today.later,
-      summary: t.start.first.today.summary,
-      body:
-        todayRel !== null ? (
-          <div className="flex flex-col gap-1.5">
-            {/* 끝난 걸음의 단추는 테두리 — 채움은 지금 걸음 하나만 든다(#9) */}
-            <Button
-              size="sm"
-              variant="outline"
-              data-testid="first-today-open"
-              onClick={() => openToday(todayRel)}
-            >
-              <BookOpen aria-hidden /> {t.start.openToday}
-            </Button>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-1.5">
-            <Button size="sm" data-testid="first-today-chat" onClick={prefillToday}>
-              <MessageCircle aria-hidden /> {t.start.first.today.fromChat}
-            </Button>
-            <p className="text-caption text-muted-foreground">{t.start.first.today.fromChatHint}</p>
-          </div>
-        )
-    },
     clip: {
       title: t.start.first.clip.title,
       later: t.start.first.clip.later,
@@ -157,12 +116,7 @@ export const FirstSteps = (): React.JSX.Element => {
         <p className="mt-1 text-caption text-muted-foreground">{t.start.first.intro}</p>
       </div>
       {first.complete ? (
-        <div className="flex flex-col items-start gap-2">
-          <p className="text-callout text-label">{t.start.first.complete}</p>
-          <Button size="sm" variant="outline" onClick={() => setView('doc')}>
-            <BookOpen aria-hidden /> {t.start.first.toToday}
-          </Button>
-        </div>
+        <p className="text-callout text-label">{t.start.first.complete}</p>
       ) : (
         <ol data-testid="start-first-list" className="flex flex-col">
           {FIRST_STEPS.map((id, index) => {
@@ -196,10 +150,6 @@ export const FirstSteps = (): React.JSX.Element => {
                     </p>
                   </div>
                   {state === 'current' && <div className="mt-3">{step.body}</div>}
-                  {first.checking && id === 'today' && todayRel === null && (
-                    <div className="mt-3">{step.body}</div>
-                  )}
-                  {id === 'today' && state === 'done' && <div className="mt-3">{step.body}</div>}
                 </div>
               </li>
             )
@@ -257,11 +207,6 @@ export const StartView = (): React.JSX.Element => {
     setPublishOpenFor(vaultDir)
   const publishOpen = vaultDir !== null && publishOpenFor === vaultDir
   const name = ENGINE_NAME[engineKind]
-  // 완료 배너의 단추는 처음 3걸음이 다 끝났을 때만 채운다 — 걸음이 남았으면
-  // 채움은 지금 걸음의 단추 하나다(FirstSteps). 계산은 FirstSteps 와 같은 식이다
-  const tree = useWorkbench((s) => s.tree)
-  const { today } = useTodayNotes()
-  const firstComplete = firstRunOf(tree, today?.rel ?? null, setup.journey).complete
   // 설정과 같은 연결·볼트 조작을 담는다 — 숨어 있을 때 그리면 같은 버튼이 두 벌 생기고 폴링도 겹친다
   const visible = useViewVisible()
 
@@ -351,10 +296,11 @@ export const StartView = (): React.JSX.Element => {
       body: <TeamRepo />
     }
   }
+  // 다 마치면 본문 제목이 "준비를 마쳤어요" 라 머리 설명은 남은 것(팀 공유 나중에)만 말한다 — 같은 말을 두 번 하지 않는다
   const description = progress.complete
     ? progress.current === 'publish'
-      ? t.start.descDoneLater(t.onboarding.publishLater)
-      : t.start.descDone
+      ? t.onboarding.publishLater
+      : undefined
     : !firstRun
       ? t.start.descReturning(t.onboarding.publishLater)
       : progress.position !== null
@@ -384,7 +330,7 @@ export const StartView = (): React.JSX.Element => {
       <ViewBody width="reading">
         <div data-testid="start-brand" className="flex items-center gap-3">
           <BrandMark size={40} />
-          <p className="text-title">2nd-brain</p>
+          <p className="text-title">Doki</p>
           <LanguagePicker
             testIdPrefix="start-language"
             onSaved={() => setLanguageError(null)}
@@ -404,13 +350,6 @@ export const StartView = (): React.JSX.Element => {
           <section data-testid="start-complete" className="flex flex-col items-start gap-3">
             <h2 className="text-heading">{t.start.doneTitle}</h2>
             <p className="text-callout text-label">{t.start.doneBody}</p>
-            <Button
-              size="sm"
-              variant={firstComplete ? 'default' : 'outline'}
-              onClick={() => setView('doc')}
-            >
-              <BookOpen aria-hidden /> {t.start.openToday}
-            </Button>
           </section>
         )}
 

@@ -11,13 +11,14 @@ __pycache__/
 # Claude Code·pi 플랜·검증 원장 — 같은 머신 전제 (GUIDE.md § 2.3)
 .claude/
 
-# electron-vite 빌드 산출물
+# 빌드 산출물
 dist
-out
+# 미니앱 예제는 빌드된 dist 째가 픽스처다(docs/mini-app-format.md)
+!test/fixtures/mini-app-hello/dist
 .eslintcache
 *.log*
 
-test-results/
+test-results-web/
 
 # 임베딩 모델은 fetch 스크립트 산출물이다 (슬라이스 07)
 resources/models/
@@ -28,3 +29,11 @@ resources/models/
 
 # playwright-mcp 검증 산출물
 .playwright-mcp/
+
+# Rust 빌드 산출물 · 번들 git(scripts/fetch-git.mjs 가 받는다)
+target/
+src-tauri/resources/git/
+src-tauri/binaries/
+# Tauri 판 렌더러 웹 빌드 · tauri-build 가 만드는 권한 스키마
+dist-web/
+src-tauri/gen/

@@ -1,9 +1,10 @@
-// 승인 탭 "검토 항목"(슬라이스 12) — AI 점검 발견·검증 결함을 모아 열기·무시.
+// 점검 탭 "검토 항목"(슬라이스 12) — AI 점검 발견·검증 결함을 모아 열기·무시.
+// 점검 탭에 둔다 — 사이드바·탭 배지가 이 수를 "점검" 에 붙이는데 목록이 승인에 있으면 눌러 간 곳에 그 수가 없다(2026-12-01)
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReviewItem } from '../../../shared/ipc-contract'
 import { Button } from '../components/ui/button'
 import { useWorkbench } from '../store/workbench'
-import { toUserError } from '../lib/user-error'
+import { errorLine } from '../lib/user-error'
 import { folderLabel } from '../lib/vault-path'
 import { getT, useT } from '../lib/i18n'
 
@@ -36,7 +37,7 @@ export const ReviewItemsSection = ({
         // 다음 목록이 오면 "옮겼어요" 알림은 낡는다 — 미루기 직후의 setMoved(true) 는 이 줄보다 늦게 돈다
         setMoved(false)
       })
-      .catch((err: unknown) => setError(toUserError(err, getT().review.items.readFailed).text))
+      .catch((err: unknown) => setError(errorLine(err, getT().review.items.readFailed)))
     window.api
       .listDismissedReviewItems()
       .then((next) => {
@@ -47,9 +48,9 @@ export const ReviewItemsSection = ({
       .catch(() => setHiddenError(getT().review.items.hiddenFailed))
   }, [])
 
-  // 승인 구역은 숨긴 채 마운트돼 있다 — 구역에 들어올 때(점검·확정 뒤)와 볼트 전환 신호에 다시 읽는다.
+  // 점검 구역은 숨긴 채 마운트돼 있다 — 구역에 들어올 때(AI 점검·확정 뒤)와 볼트 전환 신호에 다시 읽는다.
   // 보고 있는 동안 페이지가 바뀌어도 다시 읽는다 — 그사이 생긴 페이지의 '빠진 페이지' 항목은 목록에서 빠진다
-  const showing = view === 'knowledge' && section === 'review'
+  const showing = view === 'knowledge' && section === 'lint'
   useEffect(() => {
     if (showing) refresh()
   }, [showing, refresh, refreshKey])
@@ -72,7 +73,7 @@ export const ReviewItemsSection = ({
       .then(() => setMoved(true))
       .catch((err: unknown) => {
         focusNext.current = null
-        setError(toUserError(err, getT().review.items.dismissFailed).text)
+        setError(errorLine(err, getT().review.items.dismissFailed))
       })
   }
 
@@ -89,7 +90,7 @@ export const ReviewItemsSection = ({
     window.api
       .restoreReviewItem(id)
       .then(refresh)
-      .catch((err: unknown) => setError(toUserError(err, getT().review.items.restoreFailed).text))
+      .catch((err: unknown) => setError(errorLine(err, getT().review.items.restoreFailed)))
   }
 
   // 항목이 없으면 옅은 머리글 한 줄로 접는다 — 빈 구역이 페이지 목록 위 ~130px 를 먹었다(2026-10-11).
@@ -98,13 +99,13 @@ export const ReviewItemsSection = ({
   return (
     <section data-testid="review-items" data-empty={empty} className="flex flex-col gap-2">
       {/* 다 미루면 여기가 마지막 기착지 — 탭으로 닿지 않아도 코드로 초점을 둘 수 있게 */}
-      <h3
+      <h2
         className={empty ? 'text-caption text-muted-foreground' : 'text-heading'}
         tabIndex={-1}
         data-testid="review-items-heading"
       >
         {empty ? t.review.items.empty : t.review.items.title}
-      </h3>
+      </h2>
       {moved && (
         <p
           role="status"

@@ -13,21 +13,22 @@ import {
   stellarColor,
   fogRange
 } from './graph-3d-look'
+import { LOGO_SHEETS } from './logo'
 
 describe('stellarColor', () => {
-  // 구간 문턱은 레퍼런스 src/ui/layout3d.c stellar_color 에서, 색은 앱의 Spark 띠다
+  // 구간 문턱은 레퍼런스 src/ui/layout3d.c stellar_color 에서, 색은 Coral→Saffron 띠다
   it.each([
-    [0, '#c2531a'],
-    [1, '#c2531a'],
-    [2, '#e06c24'],
-    [3, '#e06c24'],
-    [5, '#ff8b3d'],
-    [8, '#ffa55c'],
-    [12, '#ffbe7d'],
-    [18, '#ffd5a3'],
-    [25, '#ffe7c8'],
-    [35, '#f8efe2'],
-    [50, '#fff9f1'],
+    [0, '#b8442a'],
+    [1, '#b8442a'],
+    [2, '#e0583a'],
+    [3, '#e0583a'],
+    [5, '#ff6b4a'],
+    [8, '#ff8c45'],
+    [12, '#ffa940'],
+    [18, '#ffc43d'],
+    [25, '#ffd77a'],
+    [35, '#fbe9bd'],
+    [50, '#fdf6e8'],
     [51, '#ffffff'],
     [4000, '#ffffff']
   ])('이어진 수 %i 은 %s', (degree, color) => {
@@ -67,6 +68,21 @@ describe('stellarScale', () => {
     expect(bucket('light')).toEqual(bucket('dark'))
   })
 
+  it('낮 팔레트는 종이 바탕 위에서 보이고 등급이 오를수록 진해진다', () => {
+    const lum = (hex: string): number => {
+      const [r, g, b] = [1, 3, 5].map((i) => {
+        const v = parseInt(hex.slice(i, i + 2), 16) / 255
+        return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+      })
+      return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!
+    }
+    const ground = lum(STAGE.light.color)
+    const scale = stellarScale('light').map(lum)
+    // 가장 옅은 칸도 바탕과 1.6:1 이상 — 종이 위에서 연결 적은 점이 묻히지 않는다
+    expect((ground + 0.05) / (scale[0]! + 0.05)).toBeGreaterThan(1.6)
+    scale.slice(1).forEach((l, i) => expect(l).toBeLessThan(scale[i]!))
+  })
+
   it('낮 팔레트는 흰 종이에서 뭉치지 않는다 — 닿는 등급이 모두 다른 색이다', () => {
     expect(new Set(stellarScale('light')).size).toBe(9)
   })
@@ -83,7 +99,7 @@ describe('glowBoost', () => {
   })
 
   it('가장 붉은 점도 타 버릴 만큼은 아니다', () => {
-    // 가장 붉은 등급(불씨 #c2531a) 이 받는 값 — 2 를 넘기면 화면이 흰 구름이 된다
+    // 가장 붉은 등급(불씨 #b8442a) 이 받는 값 — 2 를 넘기면 화면이 흰 구름이 된다
     expect(glowBoost(0.76, 0.33, 0.1)).toBeLessThan(2)
   })
 })
@@ -116,15 +132,14 @@ describe('STAGE', () => {
     expect(STAGE.light.growth.ringAlpha).toBeGreaterThan(STAGE.dark.growth.ringAlpha)
   })
 
-  it('낮 무대의 로고·링은 바탕(흰 종이)과 다른 색이다', () => {
-    const { mark, markSpark, rings, bead } = STAGE.light.growth
-    for (const color of [mark, markSpark, ...rings, bead])
-      expect(color.toLowerCase()).not.toBe('#ffffff')
+  it('낮 무대의 로고·링은 바탕(종이)과 다른 색이다', () => {
+    const { rings, bead } = STAGE.light.growth
+    for (const color of [...LOGO_SHEETS.map((sheet) => sheet.color), ...rings, bead])
+      expect(color.toLowerCase()).not.toBe(STAGE.light.color.toLowerCase())
   })
 
-  it('중앙 로고는 세 조각과 우하단 한 조각의 색이 다르다 — BrandMark 규칙', () => {
-    for (const stage of [STAGE.dark, STAGE.light])
-      expect(stage.growth.mark.toLowerCase()).not.toBe(stage.growth.markSpark.toLowerCase())
+  it('중앙 로고는 세 장이 서로 다른 색이다 — 랜딩 로고 그대로', () => {
+    expect(new Set(LOGO_SHEETS.map((sheet) => sheet.color.toLowerCase())).size).toBe(3)
   })
 })
 

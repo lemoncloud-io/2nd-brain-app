@@ -1,16 +1,28 @@
 {
-  "extends": "@electron-toolkit/tsconfig/tsconfig.node.json",
   "include": [
-    "electron.vite.config.*",
-    "playwright.config.*",
+    "vite.web.config.*",
     "vitest.config.*",
-    "src/main/**/*",
-    "src/preload/**/*",
+    "playwright.web.config.*",
     "src/shared/**/*",
-    "e2e/**/*"
+    "e2e-web/specs/**/*",
+    "e2e-web/*.ts"
   ],
   "compilerOptions": {
     "composite": true,
-    "types": ["electron-vite/node", "node", "@playwright/test"]
+    "target": "esnext",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "types": ["node", "@playwright/test"],
+    "strict": true,
+    "noImplicitAny": false,
+    "noImplicitReturns": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true,
+    "sourceMap": false
   }
 }

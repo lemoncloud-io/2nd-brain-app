@@ -10,13 +10,13 @@ export const vaultMain = {
   notRepoUrl:
     'GitHub 저장소 주소가 아니에요. https://github.com/계정/저장소 모양으로 붙여 넣어 주세요',
   pickCloneParent: '팀 보관함을 받아 둘 곳을 골라 주세요. 그 안에 저장소 이름으로 폴더가 생겨요',
-  pickCreateParent: '자료 보관함을 둘 곳을 골라 주세요. 그 안에 2nd-brain 폴더를 만들어요',
+  pickCreateParent: '자료 보관함을 둘 곳을 골라 주세요. 그 안에 Doki 폴더를 만들어요',
   parentFailed: (dir: string): string => `보관함을 둘 곳을 만들지 못했어요 (${dir})`,
   loginUnchecked:
     'GitHub 로그인을 확인하지 못했어요. 인터넷 연결을 확인하거나 다시 로그인한 뒤 다시 만들어 주세요',
   createFailed: '보관함을 만들지 못했어요. 다시 만들어 주세요',
   pickCreateParentMaybe:
-    '자료 보관함을 둘 곳을 골라 주세요. 비어 있지 않으면 그 안에 2nd-brain 폴더를 만들어요',
+    '자료 보관함을 둘 곳을 골라 주세요. 비어 있지 않으면 그 안에 Doki 폴더를 만들어요',
   noOpenVault: '열린 보관함이 없어요',
   noOwner: '만들 곳을 알 수 없어요. 목록에서 다시 골라 주세요',
   noRepoName: '저장소 이름을 알 수 없어요. 다시 넣어 주세요',
@@ -28,7 +28,7 @@ export const vaultMain = {
   linkFirst: '팀 저장소에 먼저 연결해 주세요',
   enterUsername: 'GitHub 아이디를 넣어 주세요',
   adoptable: (notes: number, dir: string): string =>
-    `고른 폴더는 아직 2nd-brain 보관함이 아니에요. 노트 ${notes}개가 있어요. 아래 버튼으로 노트는 그대로 두고 보관함으로 쓸 수 있어요 (${dir})`,
+    `고른 폴더는 아직 Doki 보관함이 아니에요. 노트 ${notes}개가 있어요. 아래 버튼으로 노트는 그대로 두고 보관함으로 쓸 수 있어요 (${dir})`,
   pickNewWindow: '새 창으로 열 보관함을 골라 주세요. 지금 창은 그대로 둡니다',
   newWindowFailed: '새 창을 열지 못했어요. 다시 시도해 주세요',
   noVaultDir: '보관함 폴더를 알 수 없어요. 목록에서 다시 골라 주세요',
@@ -67,7 +67,6 @@ export const vaultMain = {
   attachTooBig: '20MB보다 큰 파일은 붙일 수 없어요',
   baseInvalid: '이 파일은 열 수 없어요',
   baseMissing: '이 파일을 찾지 못했어요',
-  bookmarksUnreadable: '북마크 파일(.obsidian/bookmarks.json)을 읽지 못해서 고치지 않았어요',
   noFolder: '폴더가 없어요',
   alreadyVault: '이미 자료 보관함이에요. 그대로 열어 주세요',
   adoptFailed:
@@ -75,7 +74,7 @@ export const vaultMain = {
   emptyOnly: '빈 폴더만 새 자료 보관함으로 쓸 수 있어요',
   seedFailed: '자료 보관함을 만들지 못했어요. 폴더는 처음처럼 비워 두었어요. 다시 시도해 주세요',
   readOnlyFolder:
-    '이 폴더는 읽기 중심으로 열려 있어요. 위키 초안 만들기·점검·팀 동기화는 2nd-brain 보관함에서만 돼요. 그대로 쓰려면 보관함으로 쓰기를 눌러 변환해 주세요',
+    '이 폴더는 읽기 중심으로 열려 있어요. 위키 초안 만들기·점검·팀 동기화는 Doki 보관함에서만 돼요. 그대로 쓰려면 보관함으로 쓰기를 눌러 변환해 주세요',
   noSkeleton: (path: string): string => `뼈대가 없어요: ${path}`,
   noFolderAt: (path: string): string => `폴더가 없어요: ${path}`,
   unknownTemplate: (name: string): string => `모르는 템플릿이에요: ${name}`,

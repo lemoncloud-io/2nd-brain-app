@@ -1,7 +1,7 @@
 #!/bin/bash
 # 2nd-brain mac 언인스톨러 — 앱·앱 데이터·앱이 깐 CLI 를 지운다.
 # 경로 목록의 정본은 build/uninstall-targets.json 이다. 이 파일은 그 목록을 리터럴로 옮겨 적었고,
-# src/main/cli/uninstall-targets.test.ts 가 둘을 대조한다(07). 글롭은 쓰지 않는다.
+# 둘을 대조하던 테스트는 지웠다 — 언인스톨 스모크는 Tauri 이행 뒤 다시 만든다. 글롭은 쓰지 않는다.
 #
 #   bash "Uninstall 2nd-brain.command"          확인 프롬프트 뒤 삭제
 #   bash "Uninstall 2nd-brain.command" --yes    묻지 않고 삭제

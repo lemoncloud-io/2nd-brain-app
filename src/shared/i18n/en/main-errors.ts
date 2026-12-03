@@ -5,6 +5,7 @@ export const mainErrors: typeof ko = {
   badName: 'That name is not valid',
   badRequest: "Couldn't handle the request",
   saveFailed: "Couldn't save",
+  appDamaged: 'Some app files are missing — reinstall the app',
   engineUnchecked: "The AI connection hasn't been checked yet. Check it in Settings",
   aiWriting: 'The AI is writing to the library right now. Try again when it finishes',
   ingestWriting: 'A wiki draft is being written to the library. Try again when it finishes',

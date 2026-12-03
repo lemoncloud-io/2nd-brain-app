@@ -5,7 +5,7 @@
 import { useState } from 'react'
 import { ExternalLink, LoaderCircle, Send } from 'lucide-react'
 import { useSetup } from '../../hooks/use-setup'
-import { toUserError } from '../../lib/user-error'
+import { errorLine } from '../../lib/user-error'
 import { getT } from '../../lib/i18n'
 import { useT } from '../../lib/i18n'
 
@@ -16,6 +16,8 @@ export const ShareLine = (): React.JSX.Element | null => {
   const [error, setError] = useState<string | null>(null)
   const [withNew, setWithNew] = useState(false)
 
+  // 팀 저장소가 없으면 보낼 곳이 없다 — 작업 브랜치에 있어 held 가 차도 "팀 확인 중" 은 거짓말이다(2026-12-02 실기)
+  if (sync.skipped === 'no-remote') return null
   const fresh = sync.newDocs
   const shared = sync.shared
   // 막힌 상태(팀 확인 중·승인 대기)에도 줄은 남아 사유를 말한다 — 사라지면 "어디로 갔나"가 된다
@@ -38,7 +40,7 @@ export const ShareLine = (): React.JSX.Element | null => {
         if (!result.ok) setError(result.reason)
         else setWithNew(false)
       })
-      .catch((e: unknown) => setError(toUserError(e, getT().shell.shareFailed).text))
+      .catch((e: unknown) => setError(errorLine(e, getT().shell.shareFailed)))
       .finally(() => setRunning(false))
   }
 

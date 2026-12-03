@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- Doki 앱 아이콘 원본 — 랜딩 favicon(doki-landing-front src/favicon.svg)의 그림을 mac 아이콘 격자(몸체 824, 모서리 185)에 옮겼다.
+       세 장은 종이 위에서 multiply 로 겹친다(로고 원본과 같다). 다시 만들기 = DESIGN.md § 주 색을 쓰는 곳 의 로고 문단 -->
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="#F6EFE2"/>
+  <g transform="translate(512 512) scale(2.2391) translate(-128 -128)">
+    <g style="isolation:isolate">
+      <rect x="36" y="36" width="120" height="120" rx="30" fill="#FF6B4A" style="mix-blend-mode:multiply"/>
+      <rect x="68" y="68" width="120" height="120" rx="30" fill="#FFC43D" style="mix-blend-mode:multiply"/>
+      <rect x="100" y="100" width="120" height="120" rx="30" fill="#2BA5A0" style="mix-blend-mode:multiply"/>
+    </g>
+  </g>
+</svg>

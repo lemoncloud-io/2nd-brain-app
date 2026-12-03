@@ -1,18 +1,8 @@
 import type { TeamReview } from './github'
 
-export const APP_CHANNELS_REVIEW = {
-  listReview: 'review:list',
-  finalizeReview: 'review:finalize',
-  undoMerge: 'review:undo-merge',
-  listReviewItems: 'review-items:list',
-  dismissReviewItem: 'review-items:dismiss',
-  listDismissedReviewItems: 'review-items:list-dismissed',
-  restoreReviewItem: 'review-items:restore'
-} as const
-
 export type ReviewItemSource = 'ai-lint' | 'verify'
 
-/** 승인 탭 검토 항목(슬라이스 12) — AI 점검 발견·확정 검증 결함 */
+/** 점검 탭 검토 항목(슬라이스 12) — AI 점검 발견·확정 검증 결함 */
 export type ReviewItem = {
   /** source·kind·rel·title 해시 — 같은 발견은 같은 id 라 무시 상태가 유지된다 */
   id: string
@@ -25,7 +15,13 @@ export type ReviewItem = {
   dismissed: boolean
 }
 
-export type ReviewPage = { path: string; slug: string; status: 'added' | 'modified' }
+/** edited — 승인을 기다리는 사이 사람이 고쳐서 거절하면 고친 내용까지 사라지는 페이지 */
+export type ReviewPage = {
+  path: string
+  slug: string
+  status: 'added' | 'modified'
+  edited: boolean
+}
 
 /** 페이지가 아닌 변경(INDEX·topics·raw·run-log 등). status 는 git name-status 머리글자, from 은 R/C 의 원래 경로. */
 export type ReviewChange = { path: string; status: string; from?: string }

@@ -171,6 +171,7 @@ export const GraphView = (): React.JSX.Element => {
           <EmptyState
             icon={Waypoints}
             title={error.text}
+            detail={error.detail}
             description={t.graph.failedHint}
             action={{
               label: t.graph.redraw,

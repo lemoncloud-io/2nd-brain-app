@@ -20,7 +20,7 @@ import {
 import { Button } from '../components/ui/button'
 import { Checkbox } from '../components/ui/checkbox'
 import { Input } from '../components/ui/input'
-import { toUserError } from '../lib/user-error'
+import { errorLine } from '../lib/user-error'
 import { getT, useT } from '../lib/i18n'
 
 // 설정 → MCP 서버 — 채팅이 쓸 바깥 도구(Claude 데스크톱·Claudian 의 MCP 와 같은 것). 더하고, 끄고, 지운다.
@@ -60,7 +60,7 @@ const McpSection = (): React.JSX.Element => {
       .catch((err: unknown) =>
         setProbeResults((prev) => ({
           ...prev,
-          [serverName]: toUserError(err, getT().settings.mcp.probeFailed).text
+          [serverName]: errorLine(err, getT().settings.mcp.probeFailed)
         }))
       )
       .finally(() => setProbing((current) => (current === serverName ? null : current)))
@@ -74,7 +74,7 @@ const McpSection = (): React.JSX.Element => {
       .then(setServers)
       .catch((err: unknown) => {
         setServers([])
-        setError(toUserError(err, getT().settings.mcp.listFailed).text)
+        setError(errorLine(err, getT().settings.mcp.listFailed))
       })
   }, [])
 
@@ -87,7 +87,7 @@ const McpSection = (): React.JSX.Element => {
         setServers(saved)
         after?.()
       })
-      .catch((err: unknown) => setError(toUserError(err, getT().settings.mcp.saveFailed).text))
+      .catch((err: unknown) => setError(errorLine(err, getT().settings.mcp.saveFailed)))
       .finally(() => setSaving(false))
   }
 

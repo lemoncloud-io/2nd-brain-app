@@ -1,0 +1,34 @@
+[package]
+name = "doki-web"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+tauri = { version = "2.13", features = ["unstable"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+block2 = "0.6"
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSImage", "NSBitmapImageRep", "NSImageRep"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSData", "NSDictionary", "NSError", "NSThread"] }
+objc2-web-kit = { version = "0.3", default-features = false, features = ["std", "WKWebView", "WKSnapshotConfiguration", "objc2-app-kit"] }
+
+[target.'cfg(windows)'.dependencies]
+webview2-com = "0.39"
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_System_Com", "Win32_UI_Shell"] }
+
+[dev-dependencies]
+serde_json = "1"
+tauri = { version = "2.13", features = ["unstable", "test"] }
+
+# 웹 탭 캡처는 플랫폼 webview(WKWebView·WebView2)를 직접 부른다 — unsafe 는 그 두 모듈에서만 허용한다.
+# 워크스페이스는 unsafe_code = forbid 라 이 크레이트만 deny 로 내려 모듈 단위 allow 가 먹게 한다.
+# 나머지는 루트 Cargo.toml [workspace.lints] 와 같게 둔다 — 워크스페이스 린트를 바꾸면 여기도 같이 고친다.
+[lints.rust]
+unsafe_code = "deny"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }

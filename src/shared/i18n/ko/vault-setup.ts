@@ -14,7 +14,7 @@ export const vaultSetup = {
   startWithNote: '시작용으로 들어가는 파일 몇 개일 뿐이고, 나중에 바꾸거나 지울 수 있어요.',
   shapeLabel: '새 보관함 형태',
   create: '보관함 만들기',
-  creating: '보관함을 만드는 중… 폴더 선택 창에서 고른 곳에 2nd-brain 폴더를 만들고 있어요',
+  creating: '보관함을 만드는 중… 폴더 선택 창에서 고른 곳에 Doki 폴더를 만들고 있어요',
   importing: (time: string): string => `받을 곳을 고르고 받는 중… · ${time} 지남`,
   byAddress: '목록에 없으면 주소로 받기',
   addressIntro: '팀이 쓰는 보관함 저장소 주소를 붙여 넣어 주세요. 받아 둘 곳은 다음 창에서 골라요.',
@@ -24,9 +24,9 @@ export const vaultSetup = {
   receive: '받기',
   signInToReceive: '먼저 위에서 GitHub에 로그인해 주세요. 로그인하면 받기가 열려요.',
   folderNote:
-    '보관함은 위키와 자료를 담는 폴더예요. 폴더 선택 창에서 고른 곳 안에 2nd-brain 폴더가 새로 생겨요. 엉뚱한 곳에 만들었으면 설정의 자료 보관함에서 다른 보관함 열기로 바꾸면 돼요 — 만든 폴더는 그대로 남아요.',
+    '보관함은 위키와 자료를 담는 폴더예요. 폴더 선택 창에서 고른 곳 안에 Doki 폴더가 새로 생겨요. 엉뚱한 곳에 만들었으면 설정의 자료 보관함에서 다른 보관함 열기로 바꾸면 돼요 — 만든 폴더는 그대로 남아요.',
   adoptFailed: '보관함으로 쓰지 못했어요',
-  adoptTitle: '이 폴더를 그대로 두고 2nd-brain 보관함으로 써요',
+  adoptTitle: '이 폴더를 그대로 두고 Doki 보관함으로 써요',
   adoptKeepNotes: (n: number): string => `있던 노트 ${n}개는 한 글자도 바꾸지 않고 옮기지도 않아요`,
   adoptAdds:
     '보관함 규칙 파일과 위키·원본·위키 초안 대기 폴더를 더해요. 이름이 같은 파일이 있으면 그 파일을 그대로 둬요. 더해진 것만 두고 원래 파일은 그대로라서, 마음에 안 들면 더해진 것만 지우면 돼요',

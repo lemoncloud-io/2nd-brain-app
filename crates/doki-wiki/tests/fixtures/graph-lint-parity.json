@@ -1,0 +1,1206 @@
+{
+  "graphPages": [
+    {
+      "rel": "areas/건강.md",
+      "slug": "areas/건강",
+      "frontmatter": null,
+      "links": []
+    },
+    {
+      "rel": "courses/lesson.md",
+      "slug": "courses/lesson",
+      "frontmatter": null,
+      "links": [
+        {
+          "line": 3,
+          "target": "지식관리"
+        },
+        {
+          "line": 3,
+          "target": "유령"
+        },
+        {
+          "line": 3,
+          "target": "없는 강의"
+        }
+      ]
+    },
+    {
+      "rel": "docs/guide.md",
+      "slug": "docs/guide",
+      "frontmatter": null,
+      "links": []
+    },
+    {
+      "rel": "outputs/2026-11-보고서.md",
+      "slug": "outputs/2026-11-보고서",
+      "frontmatter": {
+        "title": "11월 보고서",
+        "tags": ["보고서", "회의"]
+      },
+      "links": [
+        {
+          "line": 6,
+          "target": "지식관리"
+        }
+      ]
+    },
+    {
+      "rel": "private/일기.md",
+      "slug": "private/일기",
+      "frontmatter": null,
+      "links": []
+    },
+    {
+      "rel": "projects/doki/README.md",
+      "slug": "projects/doki/README",
+      "frontmatter": null,
+      "links": []
+    },
+    {
+      "rel": "README.md",
+      "slug": "README",
+      "frontmatter": null,
+      "links": []
+    },
+    {
+      "rel": "wiki/AI.md",
+      "slug": "AI",
+      "frontmatter": null,
+      "links": []
+    },
+    {
+      "rel": "wiki/alias-bomb.md",
+      "slug": "alias-bomb",
+      "frontmatter": null,
+      "links": []
+    },
+    {
+      "rel": "wiki/alias-ok.md",
+      "slug": "alias-ok",
+      "frontmatter": {
+        "base": {
+          "k": 1
+        },
+        "copy": {
+          "k": 1
+        },
+        "list": [
+          {
+            "k": 1
+          },
+          {
+            "k": 1
+          }
+        ]
+      },
+      "links": []
+    },
+    {
+      "rel": "wiki/broken-yaml.md",
+      "slug": "broken-yaml",
+      "frontmatter": null,
+      "links": [
+        {
+          "line": 7,
+          "target": "지식관리"
+        }
+      ]
+    },
+    {
+      "rel": "wiki/crlf-fence.md",
+      "slug": "crlf-fence",
+      "frontmatter": null,
+      "links": [
+        {
+          "line": 7,
+          "target": "지식관리"
+        },
+        {
+          "line": 11,
+          "target": "graph-notes"
+        }
+      ]
+    },
+    {
+      "rel": "wiki/crlf.md",
+      "slug": "crlf",
+      "frontmatter": {
+        "title": "줄바꿈 CRLF"
+      },
+      "links": [
+        {
+          "line": 6,
+          "target": "지식관리"
+        },
+        {
+          "line": 7,
+          "target": "graph-notes"
+        }
+      ]
+    },
+    {
+      "rel": "wiki/dup-keys.md",
+      "slug": "dup-keys",
+      "frontmatter": null,
+      "links": []
+    },
+    {
+      "rel": "wiki/emoji.md",
+      "slug": "emoji",
+      "frontmatter": null,
+      "links": []
+    },
+    {
+      "rel": "wiki/empty-title.md",
+      "slug": "empty-title",
+      "frontmatter": {
+        "title": "  ",
+        "tags": []
+      },
+      "links": []
+    },
+    {
+      "rel": "wiki/graph-notes.md",
+      "slug": "graph-notes",
+      "frontmatter": null,
+      "links": [
+        {
+          "line": 8,
+          "target": "INDEX",
+          "alias": "목차"
+        },
+        {
+          "line": 9,
+          "target": "러스트-소유권",
+          "alias": "소유권"
+        }
+      ]
+    },
+    {
+      "rel": "wiki/INDEX.md",
+      "slug": "INDEX",
+      "frontmatter": {
+        "title": "위키 목차"
+      },
+      "links": [
+        {
+          "line": 6,
+          "target": "지식관리"
+        },
+        {
+          "line": 7,
+          "target": "graph-notes",
+          "alias": "그래프 노트"
+        },
+        {
+          "line": 8,
+          "target": "topics/rust/러스트-소유권",
+          "heading": "빌림",
+          "alias": "빌림 규칙"
+        },
+        {
+          "line": 9,
+          "target": "없는-페이지"
+        },
+        {
+          "line": 10,
+          "target": "projects/doki/README"
+        }
+      ]
+    },
+    {
+      "rel": "wiki/line-ends.md",
+      "slug": "line-ends",
+      "frontmatter": null,
+      "links": []
+    },
+    {
+      "rel": "wiki/mentions.md",
+      "slug": "mentions",
+      "frontmatter": null,
+      "links": [
+        {
+          "line": 4,
+          "target": "AI"
+        }
+      ]
+    },
+    {
+      "rel": "wiki/Mixed Case.md",
+      "slug": "Mixed Case",
+      "frontmatter": null,
+      "links": [
+        {
+          "line": 4,
+          "target": "MIXED CASE"
+        },
+        {
+          "line": 4,
+          "target": "graph-notes.md"
+        },
+        {
+          "line": 4,
+          "target": "Graph-Notes.MD"
+        }
+      ]
+    },
+    {
+      "rel": "wiki/multi-doc.md",
+      "slug": "multi-doc",
+      "frontmatter": {
+        "a": 1
+      },
+      "links": []
+    },
+    {
+      "rel": "wiki/nfd-노트.md",
+      "slug": "nfd-노트",
+      "frontmatter": null,
+      "links": [
+        {
+          "line": 3,
+          "target": "지식관리"
+        },
+        {
+          "line": 3,
+          "target": "INDEX",
+          "alias": "목차"
+        }
+      ]
+    },
+    {
+      "rel": "wiki/no-title.md",
+      "slug": "no-title",
+      "frontmatter": null,
+      "links": []
+    },
+    {
+      "rel": "wiki/not-map.md",
+      "slug": "not-map",
+      "frontmatter": null,
+      "links": [
+        {
+          "line": 7,
+          "target": "graph-notes"
+        }
+      ]
+    },
+    {
+      "rel": "wiki/sources-a.md",
+      "slug": "sources-a",
+      "frontmatter": {
+        "title": "출처 A",
+        "type": "concept",
+        "sources": ["s1", "s2"]
+      },
+      "links": [
+        {
+          "line": 8,
+          "target": "sources-b"
+        }
+      ]
+    },
+    {
+      "rel": "wiki/sources-b.md",
+      "slug": "sources-b",
+      "frontmatter": {
+        "title": "출처 B",
+        "type": "concept",
+        "sources": ["s2"]
+      },
+      "links": [
+        {
+          "line": 8,
+          "target": "sources-a"
+        },
+        {
+          "line": 8,
+          "target": "sources-c"
+        }
+      ]
+    },
+    {
+      "rel": "wiki/sources-c.md",
+      "slug": "sources-c",
+      "frontmatter": {
+        "title": "출처 C",
+        "type": "note",
+        "sources": ["s1", 3]
+      },
+      "links": [
+        {
+          "line": 8,
+          "target": "sources-c"
+        },
+        {
+          "line": 8,
+          "target": "wiki/sources-c"
+        },
+        {
+          "line": 8,
+          "target": "raw/clip"
+        },
+        {
+          "line": 8,
+          "target": "Clippings/x"
+        },
+        {
+          "line": 8,
+          "target": "유령"
+        },
+        {
+          "line": 8,
+          "target": "유령"
+        }
+      ]
+    },
+    {
+      "rel": "wiki/special-case.md",
+      "slug": "special-case",
+      "frontmatter": null,
+      "links": []
+    },
+    {
+      "rel": "wiki/TOPIC_MAP.md",
+      "slug": "TOPIC_MAP",
+      "frontmatter": null,
+      "links": [
+        {
+          "line": 3,
+          "target": "지식관리"
+        }
+      ]
+    },
+    {
+      "rel": "wiki/topics/rust/러스트-소유권.md",
+      "slug": "topics/rust/러스트-소유권",
+      "frontmatter": {
+        "title": "러스트 소유권",
+        "tags": "rust, 언어 memory"
+      },
+      "links": [
+        {
+          "line": 14,
+          "target": "지식관리"
+        },
+        {
+          "line": 14,
+          "target": "graph-notes",
+          "heading": "Graph Notes"
+        }
+      ]
+    },
+    {
+      "rel": "wiki/topics/회의록-2026.md",
+      "slug": "topics/회의록-2026",
+      "frontmatter": {
+        "tags": ["회의", 2026]
+      },
+      "links": []
+    },
+    {
+      "rel": "wiki/VAULT_MEMORY.md",
+      "slug": "VAULT_MEMORY",
+      "frontmatter": null,
+      "links": []
+    },
+    {
+      "rel": "wiki/yaml-keys.md",
+      "slug": "yaml-keys",
+      "frontmatter": {
+        "1": "실수 키",
+        "": "빈 키",
+        "big": null,
+        "nan": null,
+        "tags": [1e21, 0.5, 1.5e-7]
+      },
+      "links": []
+    },
+    {
+      "rel": "wiki/yaml-types.md",
+      "slug": "yaml-types",
+      "frontmatter": {
+        "1": "숫자 키",
+        "yes_word": "yes",
+        "hex": 31,
+        "octal": 15,
+        "exp": 1000,
+        "neg": -2.5,
+        "tilde": null,
+        "when": "2026-11-30T10:00:00Z",
+        "quoted": "작은 따옴표",
+        "block": "여러 줄\n글\n",
+        "nested": {
+          "inner": [1, "two", 3.5],
+          "deep": {
+            "key": "value"
+          }
+        },
+        "true": "불 키"
+      },
+      "links": []
+    },
+    {
+      "rel": "wiki/지식관리.md",
+      "slug": "지식관리",
+      "frontmatter": {
+        "title": "지식 관리",
+        "tags": ["지식", "노트/정리", "PKM"],
+        "aliases": ["[[KM]]", "개인 지식"],
+        "created": "2026-11-30",
+        "rating": 4,
+        "draft": false
+      },
+      "links": [
+        {
+          "line": 12,
+          "target": "graph-notes"
+        },
+        {
+          "line": 19,
+          "target": "러스트-소유권"
+        }
+      ]
+    },
+    {
+      "rel": "wiki/회의록-충돌-내것-2026-11-30.md",
+      "slug": "회의록-충돌-내것-2026-11-30",
+      "frontmatter": null,
+      "links": []
+    }
+  ],
+  "nodes": [
+    {
+      "key": "areas/건강.md",
+      "rel": "areas/건강.md",
+      "label": "areas/건강",
+      "ghost": false
+    },
+    {
+      "key": "courses/lesson.md",
+      "rel": "courses/lesson.md",
+      "label": "courses/lesson",
+      "ghost": false
+    },
+    {
+      "key": "docs/guide.md",
+      "rel": "docs/guide.md",
+      "label": "docs/guide",
+      "ghost": false
+    },
+    {
+      "key": "outputs/2026-11-보고서.md",
+      "rel": "outputs/2026-11-보고서.md",
+      "label": "outputs/2026-11-보고서",
+      "ghost": false
+    },
+    {
+      "key": "private/일기.md",
+      "rel": "private/일기.md",
+      "label": "private/일기",
+      "ghost": false
+    },
+    {
+      "key": "projects/doki/README.md",
+      "rel": "projects/doki/README.md",
+      "label": "projects/doki/README",
+      "ghost": false
+    },
+    {
+      "key": "README.md",
+      "rel": "README.md",
+      "label": "README",
+      "ghost": false
+    },
+    {
+      "key": "wiki/AI.md",
+      "rel": "wiki/AI.md",
+      "label": "AI",
+      "ghost": false
+    },
+    {
+      "key": "wiki/alias-bomb.md",
+      "rel": "wiki/alias-bomb.md",
+      "label": "alias-bomb",
+      "ghost": false
+    },
+    {
+      "key": "wiki/alias-ok.md",
+      "rel": "wiki/alias-ok.md",
+      "label": "alias-ok",
+      "ghost": false
+    },
+    {
+      "key": "wiki/broken-yaml.md",
+      "rel": "wiki/broken-yaml.md",
+      "label": "broken-yaml",
+      "ghost": false
+    },
+    {
+      "key": "wiki/crlf-fence.md",
+      "rel": "wiki/crlf-fence.md",
+      "label": "crlf-fence",
+      "ghost": false
+    },
+    {
+      "key": "wiki/crlf.md",
+      "rel": "wiki/crlf.md",
+      "label": "crlf",
+      "ghost": false
+    },
+    {
+      "key": "wiki/dup-keys.md",
+      "rel": "wiki/dup-keys.md",
+      "label": "dup-keys",
+      "ghost": false
+    },
+    {
+      "key": "wiki/emoji.md",
+      "rel": "wiki/emoji.md",
+      "label": "emoji",
+      "ghost": false
+    },
+    {
+      "key": "wiki/empty-title.md",
+      "rel": "wiki/empty-title.md",
+      "label": "empty-title",
+      "ghost": false
+    },
+    {
+      "key": "wiki/graph-notes.md",
+      "rel": "wiki/graph-notes.md",
+      "label": "graph-notes",
+      "ghost": false
+    },
+    {
+      "key": "wiki/INDEX.md",
+      "rel": "wiki/INDEX.md",
+      "label": "INDEX",
+      "ghost": false
+    },
+    {
+      "key": "wiki/line-ends.md",
+      "rel": "wiki/line-ends.md",
+      "label": "line-ends",
+      "ghost": false
+    },
+    {
+      "key": "wiki/mentions.md",
+      "rel": "wiki/mentions.md",
+      "label": "mentions",
+      "ghost": false
+    },
+    {
+      "key": "wiki/Mixed Case.md",
+      "rel": "wiki/Mixed Case.md",
+      "label": "Mixed Case",
+      "ghost": false
+    },
+    {
+      "key": "wiki/multi-doc.md",
+      "rel": "wiki/multi-doc.md",
+      "label": "multi-doc",
+      "ghost": false
+    },
+    {
+      "key": "wiki/nfd-노트.md",
+      "rel": "wiki/nfd-노트.md",
+      "label": "nfd-노트",
+      "ghost": false
+    },
+    {
+      "key": "wiki/no-title.md",
+      "rel": "wiki/no-title.md",
+      "label": "no-title",
+      "ghost": false
+    },
+    {
+      "key": "wiki/not-map.md",
+      "rel": "wiki/not-map.md",
+      "label": "not-map",
+      "ghost": false
+    },
+    {
+      "key": "wiki/sources-a.md",
+      "rel": "wiki/sources-a.md",
+      "label": "sources-a",
+      "ghost": false
+    },
+    {
+      "key": "wiki/sources-b.md",
+      "rel": "wiki/sources-b.md",
+      "label": "sources-b",
+      "ghost": false
+    },
+    {
+      "key": "wiki/sources-c.md",
+      "rel": "wiki/sources-c.md",
+      "label": "sources-c",
+      "ghost": false
+    },
+    {
+      "key": "wiki/special-case.md",
+      "rel": "wiki/special-case.md",
+      "label": "special-case",
+      "ghost": false
+    },
+    {
+      "key": "wiki/TOPIC_MAP.md",
+      "rel": "wiki/TOPIC_MAP.md",
+      "label": "TOPIC_MAP",
+      "ghost": false
+    },
+    {
+      "key": "wiki/topics/rust/러스트-소유권.md",
+      "rel": "wiki/topics/rust/러스트-소유권.md",
+      "label": "topics/rust/러스트-소유권",
+      "ghost": false
+    },
+    {
+      "key": "wiki/topics/회의록-2026.md",
+      "rel": "wiki/topics/회의록-2026.md",
+      "label": "topics/회의록-2026",
+      "ghost": false
+    },
+    {
+      "key": "wiki/VAULT_MEMORY.md",
+      "rel": "wiki/VAULT_MEMORY.md",
+      "label": "VAULT_MEMORY",
+      "ghost": false
+    },
+    {
+      "key": "wiki/yaml-keys.md",
+      "rel": "wiki/yaml-keys.md",
+      "label": "yaml-keys",
+      "ghost": false
+    },
+    {
+      "key": "wiki/yaml-types.md",
+      "rel": "wiki/yaml-types.md",
+      "label": "yaml-types",
+      "ghost": false
+    },
+    {
+      "key": "wiki/지식관리.md",
+      "rel": "wiki/지식관리.md",
+      "label": "지식관리",
+      "ghost": false
+    },
+    {
+      "key": "wiki/회의록-충돌-내것-2026-11-30.md",
+      "rel": "wiki/회의록-충돌-내것-2026-11-30.md",
+      "label": "회의록-충돌-내것-2026-11-30",
+      "ghost": false
+    },
+    {
+      "key": "ghost:유령",
+      "rel": null,
+      "label": "유령",
+      "ghost": true
+    },
+    {
+      "key": "ghost:없는 강의",
+      "rel": null,
+      "label": "없는 강의",
+      "ghost": true
+    },
+    {
+      "key": "ghost:없는-페이지",
+      "rel": null,
+      "label": "없는-페이지",
+      "ghost": true
+    }
+  ],
+  "edges": [
+    {
+      "source": "courses/lesson.md",
+      "target": "wiki/지식관리.md",
+      "weight": 3,
+      "direct": 1,
+      "sourceOverlap": 0,
+      "adamicAdar": 0,
+      "typeAffinity": 0
+    },
+    {
+      "source": "courses/lesson.md",
+      "target": "ghost:유령",
+      "weight": 3,
+      "direct": 1,
+      "sourceOverlap": 0,
+      "adamicAdar": 0,
+      "typeAffinity": 0
+    },
+    {
+      "source": "courses/lesson.md",
+      "target": "ghost:없는 강의",
+      "weight": 3,
+      "direct": 1,
+      "sourceOverlap": 0,
+      "adamicAdar": 0,
+      "typeAffinity": 0
+    },
+    {
+      "source": "outputs/2026-11-보고서.md",
+      "target": "wiki/지식관리.md",
+      "weight": 3,
+      "direct": 1,
+      "sourceOverlap": 0,
+      "adamicAdar": 0,
+      "typeAffinity": 0
+    },
+    {
+      "source": "wiki/broken-yaml.md",
+      "target": "wiki/지식관리.md",
+      "weight": 3,
+      "direct": 1,
+      "sourceOverlap": 0,
+      "adamicAdar": 0,
+      "typeAffinity": 0
+    },
+    {
+      "source": "wiki/crlf-fence.md",
+      "target": "wiki/지식관리.md",
+      "weight": 3.770847513554626,
+      "direct": 1,
+      "sourceOverlap": 0,
+      "adamicAdar": 0.7708475135546261,
+      "typeAffinity": 0
+    },
+    {
+      "source": "wiki/crlf-fence.md",
+      "target": "wiki/graph-notes.md",
+      "weight": 3.6514417228548774,
+      "direct": 1,
+      "sourceOverlap": 0,
+      "adamicAdar": 0.6514417228548777,
+      "typeAffinity": 0
+    },
+    {
+      "source": "wiki/crlf.md",
+      "target": "wiki/지식관리.md",
+      "weight": 3.770847513554626,
+      "direct": 1,
+      "sourceOverlap": 0,
+      "adamicAdar": 0.7708475135546261,
+      "typeAffinity": 0
+    },
+    {
+      "source": "wiki/crlf.md",
+      "target": "wiki/graph-notes.md",
+      "weight": 3.6514417228548774,
+      "direct": 1,
+      "sourceOverlap": 0,
+      "adamicAdar": 0.6514417228548777,
+      "typeAffinity": 0
+    },
+    {
+      "source": "wiki/graph-notes.md",
+      "target": "wiki/INDEX.md",
+      "weight": 5.016800562795134,
+      "direct": 1,
+      "sourceOverlap": 0,
+      "adamicAdar": 2.016800562795134,
+      "typeAffinity": 0
+    },
+    {
+      "source": "wiki/graph-notes.md",
+      "target": "wiki/topics/rust/러스트-소유권.md",
+      "weight": 4.488607662681749,
+      "direct": 1,
+      "sourceOverlap": 0,
+      "adamicAdar": 1.4886076626817484,
+      "typeAffinity": 0
+    },
+    {
+      "source": "wiki/INDEX.md",
+      "target": "wiki/지식관리.md",
+      "weight": 7.300248914828327,
+      "direct": 1,
+      "sourceOverlap": 0,
+      "adamicAdar": 4.300248914828327,
+      "typeAffinity": 0
+    },
+    {
+      "source": "wiki/INDEX.md",
+      "target": "wiki/topics/rust/러스트-소유권.md",
+      "weight": 4.422289236409504,
+      "direct": 1,
+      "sourceOverlap": 0,
+      "adamicAdar": 1.4222892364095037,
+      "typeAffinity": 0
+    },
+    {
+      "source": "wiki/INDEX.md",
+      "target": "ghost:없는-페이지",
+      "weight": 3,
+      "direct": 1,
+      "sourceOverlap": 0,
+      "adamicAdar": 0,
+      "typeAffinity": 0
+    },
+    {
+      "source": "wiki/INDEX.md",
+      "target": "projects/doki/README.md",
+      "weight": 3,
+      "direct": 1,
+      "sourceOverlap": 0,
+      "adamicAdar": 0,
+      "typeAffinity": 0
+    },
+    {
+      "source": "wiki/mentions.md",
+      "target": "wiki/AI.md",
+      "weight": 3,
+      "direct": 1,
+      "sourceOverlap": 0,
+      "adamicAdar": 0,
+      "typeAffinity": 0
+    },
+    {
+      "source": "wiki/Mixed Case.md",
+      "target": "wiki/graph-notes.md",
+      "weight": 3,
+      "direct": 1,
+      "sourceOverlap": 0,
+      "adamicAdar": 0,
+      "typeAffinity": 0
+    },
+    {
+      "source": "wiki/nfd-노트.md",
+      "target": "wiki/지식관리.md",
+      "weight": 3.8371659398268707,
+      "direct": 1,
+      "sourceOverlap": 0,
+      "adamicAdar": 0.8371659398268708,
+      "typeAffinity": 0
+    },
+    {
+      "source": "wiki/nfd-노트.md",
+      "target": "wiki/INDEX.md",
+      "weight": 3.6514417228548774,
+      "direct": 1,
+      "sourceOverlap": 0,
+      "adamicAdar": 0.6514417228548777,
+      "typeAffinity": 0
+    },
+    {
+      "source": "wiki/not-map.md",
+      "target": "wiki/graph-notes.md",
+      "weight": 3,
+      "direct": 1,
+      "sourceOverlap": 0,
+      "adamicAdar": 0,
+      "typeAffinity": 0
+    },
+    {
+      "source": "wiki/sources-a.md",
+      "target": "wiki/sources-b.md",
+      "weight": 8,
+      "direct": 1,
+      "sourceOverlap": 1,
+      "adamicAdar": 0,
+      "typeAffinity": 1
+    },
+    {
+      "source": "wiki/sources-b.md",
+      "target": "wiki/sources-c.md",
+      "weight": 3,
+      "direct": 1,
+      "sourceOverlap": 0,
+      "adamicAdar": 0,
+      "typeAffinity": 0
+    },
+    {
+      "source": "wiki/sources-c.md",
+      "target": "ghost:유령",
+      "weight": 3,
+      "direct": 1,
+      "sourceOverlap": 0,
+      "adamicAdar": 0,
+      "typeAffinity": 0
+    },
+    {
+      "source": "wiki/TOPIC_MAP.md",
+      "target": "wiki/지식관리.md",
+      "weight": 3,
+      "direct": 1,
+      "sourceOverlap": 0,
+      "adamicAdar": 0,
+      "typeAffinity": 0
+    },
+    {
+      "source": "wiki/topics/rust/러스트-소유권.md",
+      "target": "wiki/지식관리.md",
+      "weight": 4.608013453381497,
+      "direct": 1,
+      "sourceOverlap": 0,
+      "adamicAdar": 1.608013453381497,
+      "typeAffinity": 0
+    },
+    {
+      "source": "wiki/지식관리.md",
+      "target": "wiki/graph-notes.md",
+      "weight": 9.53060990243402,
+      "direct": 1,
+      "sourceOverlap": 0,
+      "adamicAdar": 6.530609902434018,
+      "typeAffinity": 0
+    },
+    {
+      "source": "wiki/sources-a.md",
+      "target": "wiki/sources-c.md",
+      "weight": 6.164042561333445,
+      "direct": 0,
+      "sourceOverlap": 1,
+      "adamicAdar": 2.164042561333445,
+      "typeAffinity": 0
+    }
+  ],
+  "structure": [
+    {
+      "kind": "broken-link",
+      "rel": "wiki/INDEX.md",
+      "line": 9,
+      "target": "없는-페이지"
+    },
+    {
+      "kind": "broken-link",
+      "rel": "wiki/sources-c.md",
+      "line": 8,
+      "target": "raw/clip"
+    },
+    {
+      "kind": "broken-link",
+      "rel": "wiki/sources-c.md",
+      "line": 8,
+      "target": "Clippings/x"
+    },
+    {
+      "kind": "broken-link",
+      "rel": "wiki/sources-c.md",
+      "line": 8,
+      "target": "유령"
+    },
+    {
+      "kind": "broken-link",
+      "rel": "wiki/sources-c.md",
+      "line": 8,
+      "target": "유령"
+    },
+    {
+      "kind": "orphan",
+      "rel": "wiki/.hidden/secret.md"
+    },
+    {
+      "kind": "no-outlinks",
+      "rel": "wiki/.hidden/secret.md"
+    },
+    {
+      "kind": "no-outlinks",
+      "rel": "wiki/AI.md"
+    },
+    {
+      "kind": "orphan",
+      "rel": "wiki/alias-bomb.md"
+    },
+    {
+      "kind": "no-outlinks",
+      "rel": "wiki/alias-bomb.md"
+    },
+    {
+      "kind": "orphan",
+      "rel": "wiki/alias-ok.md"
+    },
+    {
+      "kind": "no-outlinks",
+      "rel": "wiki/alias-ok.md"
+    },
+    {
+      "kind": "orphan",
+      "rel": "wiki/broken-yaml.md"
+    },
+    {
+      "kind": "orphan",
+      "rel": "wiki/crlf-fence.md"
+    },
+    {
+      "kind": "orphan",
+      "rel": "wiki/crlf.md"
+    },
+    {
+      "kind": "orphan",
+      "rel": "wiki/dup-keys.md"
+    },
+    {
+      "kind": "no-outlinks",
+      "rel": "wiki/dup-keys.md"
+    },
+    {
+      "kind": "orphan",
+      "rel": "wiki/emoji.md"
+    },
+    {
+      "kind": "no-outlinks",
+      "rel": "wiki/emoji.md"
+    },
+    {
+      "kind": "orphan",
+      "rel": "wiki/empty-title.md"
+    },
+    {
+      "kind": "no-outlinks",
+      "rel": "wiki/empty-title.md"
+    },
+    {
+      "kind": "orphan",
+      "rel": "wiki/line-ends.md"
+    },
+    {
+      "kind": "no-outlinks",
+      "rel": "wiki/line-ends.md"
+    },
+    {
+      "kind": "orphan",
+      "rel": "wiki/mentions.md"
+    },
+    {
+      "kind": "orphan",
+      "rel": "wiki/multi-doc.md"
+    },
+    {
+      "kind": "no-outlinks",
+      "rel": "wiki/multi-doc.md"
+    },
+    {
+      "kind": "orphan",
+      "rel": "wiki/nfd-노트.md"
+    },
+    {
+      "kind": "orphan",
+      "rel": "wiki/no-title.md"
+    },
+    {
+      "kind": "no-outlinks",
+      "rel": "wiki/no-title.md"
+    },
+    {
+      "kind": "orphan",
+      "rel": "wiki/not-map.md"
+    },
+    {
+      "kind": "orphan",
+      "rel": "wiki/special-case.md"
+    },
+    {
+      "kind": "no-outlinks",
+      "rel": "wiki/special-case.md"
+    },
+    {
+      "kind": "orphan",
+      "rel": "wiki/templates/t.md"
+    },
+    {
+      "kind": "orphan",
+      "rel": "wiki/topics/회의록-2026.md"
+    },
+    {
+      "kind": "no-outlinks",
+      "rel": "wiki/topics/회의록-2026.md"
+    },
+    {
+      "kind": "orphan",
+      "rel": "wiki/yaml-keys.md"
+    },
+    {
+      "kind": "no-outlinks",
+      "rel": "wiki/yaml-keys.md"
+    },
+    {
+      "kind": "orphan",
+      "rel": "wiki/yaml-types.md"
+    },
+    {
+      "kind": "no-outlinks",
+      "rel": "wiki/yaml-types.md"
+    }
+  ],
+  "mentions": [
+    {
+      "rel": "wiki/AI.md",
+      "mentions": [
+        {
+          "rel": "wiki/mentions.md",
+          "title": "언급 모음",
+          "line": 2,
+          "term": "AI",
+          "snippet": "AI 가 쓴 글. MAIL 은 아니다. ai 도 된다."
+        }
+      ]
+    },
+    {
+      "rel": "wiki/graph-notes.md",
+      "mentions": [
+        {
+          "rel": "wiki/mentions.md",
+          "title": "언급 모음",
+          "line": 8,
+          "term": "Graph Notes",
+          "snippet": "출처 A 언급과 Graph Notes 언급, graph-notes 도. graph-notesx 는 아니다."
+        }
+      ]
+    },
+    {
+      "rel": "wiki/sources-a.md",
+      "mentions": [
+        {
+          "rel": "wiki/mentions.md",
+          "title": "언급 모음",
+          "line": 8,
+          "term": "출처 A",
+          "snippet": "출처 A 언급과 Graph Notes 언급, graph-notes 도. graph-notesx 는 아니다."
+        },
+        {
+          "rel": "wiki/sources-b.md",
+          "title": "출처 B",
+          "line": 2,
+          "term": "출처 A",
+          "snippet": "[[sources-a]] [[sources-c]] 출처 A 와 연결."
+        }
+      ]
+    },
+    {
+      "rel": "wiki/지식관리.md",
+      "mentions": [
+        {
+          "rel": "private/일기.md",
+          "title": "일기",
+          "line": 2,
+          "term": "지식 관리",
+          "snippet": "오늘은 지식 관리 앱을 썼다. 검색이 빠르다."
+        },
+        {
+          "rel": "projects/doki/README.md",
+          "title": "Doki 프로젝트",
+          "line": 2,
+          "term": "지식 관리",
+          "snippet": "도키는 개인 지식 관리 앱이다. 위키화와 검색을 한다."
+        },
+        {
+          "rel": "wiki/mentions.md",
+          "title": "언급 모음",
+          "line": 9,
+          "term": "지식 관리",
+          "snippet": "지식 관리 를 적는다."
+        },
+        {
+          "rel": "wiki/sources-a.md",
+          "title": "출처 A",
+          "line": 2,
+          "term": "지식 관리",
+          "snippet": "[[sources-b]] 를 본다. 지식 관리 이야기."
+        }
+      ]
+    }
+  ]
+}

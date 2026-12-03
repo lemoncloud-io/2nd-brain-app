@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { SettingsSection } from '../components/layout/settings-section'
 import { Button } from '../components/ui/button'
-import { toUserError } from '../lib/user-error'
+import { errorLine } from '../lib/user-error'
 import {
   DEFAULT_CHAT_DEFAULTS,
   normalizeChatDefaults,
@@ -26,7 +26,7 @@ const ChatDefaultsSection = (): React.JSX.Element => {
       .catch((err: unknown) => {
         // 못 읽었다고 손잡이를 잠그지 않는다 — 잠기면 다시 시도할 길이 없다
         setCurrent({ ...DEFAULT_CHAT_DEFAULTS })
-        setError(toUserError(err, getT().settings.chat.readFailed).text)
+        setError(errorLine(err, getT().settings.chat.readFailed))
       })
   }, [])
 
@@ -42,7 +42,7 @@ const ChatDefaultsSection = (): React.JSX.Element => {
       .then((saved) => setCurrent(normalizeChatDefaults(saved)))
       .catch((err: unknown) => {
         setCurrent(previous)
-        setError(toUserError(err, getT().settings.chat.saveFailed).text)
+        setError(errorLine(err, getT().settings.chat.saveFailed))
       })
       .finally(() => setSaving(false))
   }

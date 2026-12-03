@@ -19,7 +19,7 @@
   <a href="README.md"><img alt="한국어" src="https://img.shields.io/badge/README-한국어-20242C?labelColor=20242C&color=20242C"></a>
 </p>
 
-**2nd-brain turns what you read into a wiki the AI writes and you approve.** Connect Claude or Codex, drop in material,
+**Doki turns what you read into a wiki the AI writes and you approve.** Connect Claude or Codex, drop in material,
 and the AI writes linked wiki pages that you check one by one.
 
 - **No terminal.** The app installs the Claude or Codex CLI and walks you through sign-in. Nothing else to install first.
@@ -46,7 +46,7 @@ and the AI writes linked wiki pages that you check one by one.
 </p>
 
 File tree, document, chat. Documents are a live-preview editor, so you read and edit in one place, and hovering a `[[link]]` previews that page.
-In the chat on the right you ask for things in plain words ("Create today's note"); answers land as files with an undo card.
+In the chat on the right you ask for things in plain words ("Process my clippings"); answers land as files with an undo card.
 
 ### Find and graph
 
@@ -79,8 +79,7 @@ bigger and brighter; click one to open it beside the graph.
 
 - Live-preview editor — `[[` autocomplete, templates, image paste, AI rewrite of a selection
 - Link previews, backlinks and broken links under each page
-- Tabs, split view, web tabs, tags and bookmarks (same file as Obsidian), ⌘K and ⌘P
-- Today note — open items from earlier notes and today's to-dos in one line
+- Tabs, split view, web tabs, tags, ⌘K and ⌘P
 - Previews for images, PDF, audio, video, Word, PowerPoint and Obsidian Bases
 
 **Find and graph**
@@ -112,11 +111,12 @@ bigger and brighter; click one to open it beside the graph.
 
 ```sh
 pnpm install
-pnpm dev
+pnpm dev                # tauri dev (needs a Rust toolchain)
 pnpm lint
-pnpm test       # vitest
-pnpm test:e2e   # build, then Playwright
-pnpm build:mac  # mac arm64 dmg
+pnpm test               # vitest (renderer, shared)
+pnpm test:e2e           # web e2e: the renderer on a fake backend (Playwright, Chrome)
+cargo test --workspace  # Rust crates and src-tauri
+pnpm exec tauri build   # installers (release steps in docs/RELEASE.md)
 ```
 
 Contributions: [CONTRIBUTING.md](CONTRIBUTING.md). Security reports: [SECURITY.md](SECURITY.md). Architecture notes are in [CLAUDE.md](CLAUDE.md), product assumptions in [PRODUCT.md](PRODUCT.md), design rules in [DESIGN.md](DESIGN.md), and past decisions in [`docs/decisions/`](docs/decisions) (Korean).

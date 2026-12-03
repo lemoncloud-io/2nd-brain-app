@@ -86,7 +86,13 @@ export type ChatSession = {
   activity: string | null
   /** 어느 답을 저장했는지까지 기억한다 — 답마다 그리므로 index 가 없으면 전부에 뜬다 */
   /** 답 남기기 결과 — 남긴 노트의 보관함 경로(`rel`)가 있으면 열 수 있다 */
-  saveNote: { index: number; ok: boolean; text: string; rel?: string } | null
+  saveNote: {
+    index: number
+    ok: boolean
+    text: string
+    detail?: string | null
+    rel?: string
+  } | null
   openConversation: (id: string) => void
   newConversation: () => void
   ask: () => void
@@ -95,7 +101,7 @@ export type ChatSession = {
   /** 변경 카드의 되돌리기 — 진행 중인 카드 id 와 실패 사유를 함께 들고 있다 */
   undoChange: (changeId: string) => void
   undoing: string | null
-  undoError: { id: string; text: string } | null
+  undoError: (UserError & { id: string }) | null
   /** 고친 곳 하나를 되돌린 뒤 main 이 돌려준 카드를 그 답에 입힌다 */
   applyChanges: (changes: ChangeSet) => void
   renameConversation: (id: string, title: string) => void
@@ -198,10 +204,11 @@ export const useChatSession = (): ChatSession => {
     index: number
     ok: boolean
     text: string
+    detail?: string | null
     rel?: string
   } | null>(null)
   const [undoing, setUndoing] = useState<string | null>(null)
-  const [undoError, setUndoError] = useState<{ id: string; text: string } | null>(null)
+  const [undoError, setUndoError] = useState<(UserError & { id: string }) | null>(null)
   const activeIdRef = useRef<string | null>(null)
   /** 아직 화면에 안 올린 토큰 — 프레임당 한 번만 올린다. 대화가 바뀌면 버린다(전환 때 저장소에서 읽는다) */
   const streamPending = useRef<{ id: string; thinking: string; text: string } | null>(null)
@@ -733,7 +740,7 @@ export const useChatSession = (): ChatSession => {
               : {
                   index,
                   ok: false,
-                  text: toUserError(result.reason, getT().chatView.session.saveFailed).text
+                  ...toUserError(result.reason, getT().chatView.session.saveFailed)
                 }
           )
         )
@@ -741,7 +748,7 @@ export const useChatSession = (): ChatSession => {
           setSaveNote({
             index,
             ok: false,
-            text: toUserError(e, getT().chatView.session.saveFailed).text
+            ...toUserError(e, getT().chatView.session.saveFailed)
           })
         )
     },
@@ -764,7 +771,7 @@ export const useChatSession = (): ChatSession => {
           }
           setUndoError({
             id: changeId,
-            text: toUserError(result.reason, getT().chatView.session.undoFailed).text
+            ...toUserError(result.reason, getT().chatView.session.undoFailed)
           })
           // 기록이 지워졌으면 카드가 그 사실을 보이게 main 이 표시해 뒀다 — 다시 읽는다
           window.api
@@ -777,7 +784,7 @@ export const useChatSession = (): ChatSession => {
         .catch((e: unknown) =>
           setUndoError({
             id: changeId,
-            text: toUserError(e, getT().chatView.session.undoFailed).text
+            ...toUserError(e, getT().chatView.session.undoFailed)
           })
         )
         .finally(() => setUndoing(null))

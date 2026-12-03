@@ -1,0 +1,198 @@
+#!/usr/bin/env node
+// fake claude (스파이크 C — control protocol): doki-engine 이 Agent SDK 와 같은 모양으로 답하는지 깐깐하게 본다.
+// 짝짓기는 실제 CLI 처럼 request_id 로만 한다 — 모르는 id 의 응답은 버리고 턴을 붙든다(응답 id 가 틀리면 멈춘다).
+// 모양이 틀린 응답(toolUseID·updatedInput·message 빠짐)은 오류 result 로 끝낸다.
+// 질문 글로 동작을 고른다 — 써 줘 · 모르는 요청 · 깨진 요청 · 깨진 결과 · 결과 두 번 · 취소당함 · 천천히 · 손주 · 죽어 · 그 밖 = 답
+// FAKE_CLAUDE_CONTROL_LOG: 받은 control_request·control_response 를 한 줄씩(JSON)
+// FAKE_CLAUDE_PID_LOG: 자기 프로세스 번호, 손주를 띄우면 `child <번호>`
+const { appendFileSync } = require('node:fs')
+const { spawn } = require('node:child_process')
+const readline = require('node:readline')
+
+const args = process.argv.slice(2)
+if (args[0] === '--version') {
+  console.log('2.1.332 (Claude Code)')
+  process.exit(0)
+}
+const log = (file, line) => {
+  if (file) appendFileSync(file, line + '\n')
+}
+log(process.env.FAKE_CLAUDE_PID_LOG, String(process.pid))
+const out = (obj) => process.stdout.write(JSON.stringify(obj) + '\n')
+// 실제 CLI 도 JSON 이 아닌 줄(경고)을 낼 수 있다 — 엔진은 건너뛰어야 한다
+process.stdout.write('not json: warming up\n')
+
+const session = 'sess-control'
+let turn = null
+let seq = 0
+const waiting = new Map()
+const say = (text) =>
+  out({ type: 'assistant', message: { content: [{ type: 'text', text }] }, session_id: session })
+const finish = (text, isError = false) => {
+  out(
+    isError
+      ? { type: 'result', subtype: 'error_during_execution', is_error: true, errors: [text], session_id: session }
+      : { type: 'result', subtype: 'success', is_error: false, result: text, session_id: session }
+  )
+  if (turn?.timer) clearTimeout(turn.timer)
+  turn = null
+}
+
+// SDK 0.3.309 sdk.mjs 의 성공 응답: {type:'control_response', response:{subtype:'success', request_id, response:{...PermissionResult, toolUseID}}}
+const permissionShape = (body, toolUseId) => {
+  if (body?.subtype !== 'success') return `subtype ${body?.subtype}`
+  const r = body.response ?? {}
+  if (r.toolUseID !== toolUseId) return `toolUseID ${r.toolUseID}`
+  if (r.behavior === 'allow')
+    return typeof r.updatedInput === 'object' && r.updatedInput !== null ? null : 'updatedInput missing'
+  if (r.behavior === 'deny') return typeof r.message === 'string' ? null : 'message missing'
+  return `behavior ${r.behavior}`
+}
+
+const askTool = (tool, input, onAnswer) => {
+  const id = `perm-${++seq}`
+  const toolUseId = `tool-${seq}`
+  out({ type: 'assistant', message: { content: [{ type: 'tool_use', name: tool, input }] }, session_id: session })
+  waiting.set(id, (body) => {
+    const wrong = permissionShape(body, toolUseId)
+    if (wrong) return finish(`모양 틀림: ${wrong}`, true)
+    onAnswer(body.response)
+  })
+  out({
+    type: 'control_request',
+    request_id: id,
+    request: { subtype: 'can_use_tool', tool_name: tool, input, tool_use_id: toolUseId, permission_suggestions: [] }
+  })
+  return id
+}
+
+const startTurn = (prompt) => {
+  turn = { prompt }
+  out({ type: 'system', subtype: 'init', session_id: session, model: 'claude-fake' })
+  if (prompt.includes('써 줘')) {
+    askTool('Write', { file_path: `${process.cwd()}/notes/a.md`, content: 'x' }, (r) => {
+      say(r.behavior === 'allow' ? `허용됨 ${JSON.stringify(r.updatedInput)}` : `거절됨: ${r.message}`)
+      finish(r.behavior)
+    })
+    return
+  }
+  if (prompt.includes('모르는 요청')) {
+    const id = `mystery-${++seq}`
+    waiting.set(id, (body) => {
+      if (body?.subtype === 'error' && typeof body.error === 'string') {
+        say('오류 받음')
+        finish('오류 받음')
+      } else finish(`오류가 아니다: ${JSON.stringify(body)}`, true)
+    })
+    out({ type: 'control_request', request_id: id, request: { subtype: 'mystery_subtype', payload: 1 } })
+    return
+  }
+  if (prompt.includes('취소당함')) {
+    const id = askTool('Write', { file_path: 'notes/c.md' }, () => finish('취소한 요청에 답이 왔다', true))
+    setTimeout(() => {
+      waiting.delete(id)
+      out({ type: 'control_cancel_request', request_id: id })
+      say('취소함')
+      finish('취소함')
+    }, 100)
+    return
+  }
+  if (prompt.includes('깨진 요청')) {
+    // 아는 subtype 인데 tool_name 이 빠졌다 — 엔진이 버리면 이 턴은 영영 기다린다
+    const id = `broken-${++seq}`
+    waiting.set(id, (body) => {
+      if (body?.subtype === 'error' && typeof body.error === 'string') {
+        say('오류 받음')
+        finish('오류 받음')
+      } else finish(`오류가 아니다: ${JSON.stringify(body)}`, true)
+    })
+    out({ type: 'control_request', request_id: id, request: { subtype: 'can_use_tool', input: {} } })
+    return
+  }
+  if (prompt.includes('깨진 결과')) {
+    out({ type: 'result', subtype: 'success', is_error: false, result: 5, session_id: session })
+    turn = null
+    return
+  }
+  if (prompt.includes('결과 두 번')) {
+    say('하나')
+    finish('하나')
+    out({ type: 'result', subtype: 'success', is_error: false, result: '둘', session_id: session })
+    return
+  }
+  if (prompt.includes('죽어')) {
+    process.stderr.write('fake claude crashed\n')
+    process.exit(1)
+  }
+  if (prompt.includes('천천히')) {
+    say('세는 중')
+    turn.timer = setTimeout(() => {
+      say('다 셌다')
+      finish('다 셌다')
+    }, 30000)
+    return
+  }
+  if (prompt.includes('손주')) {
+    // 도구가 띄운 프로세스처럼 — CLI 를 SIGKILL 해도 함께 죽지 않는다
+    const kid = spawn('sleep', ['60'], { stdio: 'ignore' })
+    log(process.env.FAKE_CLAUDE_PID_LOG, `child ${kid.pid}`)
+    say('손주 띄움')
+    turn.timer = setTimeout(() => finish('손주 끝'), 60000)
+    return
+  }
+  say(`답: ${prompt}`)
+  finish(`답: ${prompt}`)
+}
+
+const control = (request_id, response = {}) =>
+  out({ type: 'control_response', response: { subtype: 'success', request_id, response } })
+
+const rl = readline.createInterface({ input: process.stdin })
+rl.on('line', (line) => {
+  let msg
+  try {
+    msg = JSON.parse(line)
+  } catch {
+    return
+  }
+  if (msg.type === 'control_request' || msg.type === 'control_response') {
+    log(process.env.FAKE_CLAUDE_CONTROL_LOG, line)
+  }
+  if (msg.type === 'control_request') {
+    const { subtype } = msg.request ?? {}
+    if (subtype === 'initialize') {
+      return control(msg.request_id, {
+        commands: [{ name: 'compact', description: 'Free up context', argumentHint: '' }],
+        output_style: 'default',
+        models: [],
+        account: {}
+      })
+    }
+    if (subtype === 'interrupt') {
+      if (turn !== null) finish('interrupted', true)
+      return control(msg.request_id)
+    }
+    if (subtype === 'set_model') return control(msg.request_id)
+    return out({
+      type: 'control_response',
+      response: { subtype: 'error', request_id: msg.request_id, error: `Unsupported control request subtype: ${subtype}` }
+    })
+  }
+  if (msg.type === 'control_response') {
+    const id = msg.response?.request_id
+    const done = waiting.get(id)
+    if (done) {
+      waiting.delete(id)
+      done(msg.response)
+    }
+    return
+  }
+  if (msg.type === 'user') {
+    const c = msg.message?.content
+    startTurn(typeof c === 'string' ? c : (c ?? []).map((b) => b.text ?? '').join(' '))
+  }
+})
+// 실제 CLI 처럼 입력이 닫히면 끝낸다 — 단 도는 턴이 있으면 붙든다(멈춘 CLI 흉내, 엔진이 죽여야 한다)
+rl.on('close', () => {
+  if (turn === null) process.exit(0)
+})

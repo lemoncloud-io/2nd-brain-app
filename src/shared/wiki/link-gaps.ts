@@ -35,11 +35,14 @@ export type Mention = { rel: string; title: string; line: number; term: string; 
 
 const escapeRe = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
+/** 볼트 길잡이 문서 이름(INDEX·폴더마다 README …) — 소문자 "index"·"readme" 는 흔한 말이라 이 이름만 대소문자까지 맞춘다 */
+const HUB_NAMES = new Set(['INDEX', 'README', 'TOPIC_MAP', 'VAULT_MEMORY'])
+
 /** 영문·숫자로 끝나는 말은 단어 경계로만 찾는다 — "AI" 가 "MAIL" 안에서 걸리지 않게 */
 const termRe = (term: string): RegExp => {
   const lead = /^[A-Za-z0-9]/.test(term) ? '(?<![A-Za-z0-9])' : ''
   const tail = /[A-Za-z0-9]$/.test(term) ? '(?![A-Za-z0-9])' : ''
-  return new RegExp(`${lead}${escapeRe(term)}${tail}`, 'i')
+  return new RegExp(`${lead}${escapeRe(term)}${tail}`, HUB_NAMES.has(term) ? '' : 'i')
 }
 
 /** 링크·코드·URL 을 같은 길이의 빈칸으로 가린다 — 가린 자리 안의 이름은 언급이 아니다 */

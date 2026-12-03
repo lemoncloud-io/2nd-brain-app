@@ -488,3 +488,21 @@ describe('글 없이 멈춘 답', () => {
     expect(answer()).not.toContain('멈춤')
   })
 })
+
+describe('ChatThread — 자료 넣기', () => {
+  it('📎 는 native picker 가 준 경로로 넣는다 — 옛 파일 칸을 쓰지 않는다', async () => {
+    const clipFile = vi.fn(async () => ({ ok: true as const, path: 'Clippings/a.md' }))
+    window.api = {
+      listChatSkills: vi.fn(async () => []),
+      pickFiles: vi.fn(async () => ['/Users/me/a.md']),
+      clipFile
+    } as unknown as typeof window.api
+    mount(session())
+    expect(document.querySelector('input[type="file"]')).toBeNull()
+    await act(async () => {
+      button('chat-attach')?.click()
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+    expect(clipFile).toHaveBeenCalledWith('/Users/me/a.md')
+  })
+})

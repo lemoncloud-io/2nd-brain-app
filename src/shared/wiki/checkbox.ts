@@ -1,8 +1,11 @@
-// 체크박스를 세는 규칙 한 곳 — 오늘 띠·검토 목차(renderer)와 트리 진행 고리(main)가 같이 쓴다.
+// 체크박스를 세는 규칙 한 곳 — 검토 목차(renderer)와 트리 진행 고리(main)가 같이 쓴다.
 // 두 벌로 세면 같은 문서를 두고 화면마다 다른 수를 말한다.
 
-/** 체크박스는 목록 항목의 머리에만 있다. `]` 뒤에 공백이 없으면 그냥 글이다(CommonMark 와 같다) */
-export const CHECKBOX = /^\s*(?:[-*+]|\d+[.)])\s+\[([ xX])\](?=\s|$)/
+/**
+ * 체크박스는 목록 항목의 머리에만 있다. `]` 뒤에 공백과 글이 와야 한다 — 리더(remark-gfm)는
+ * 빈 `- [ ]` 을 체크박스로 그리지 않으므로 세지도 않는다(셌더니 할 일 0/1 이 떴다, 2026-12-02)
+ */
+export const CHECKBOX = /^\s*(?:[-*+]|\d+[.)])\s+\[([ xX])\](?=[ \t]+\S)/
 export const FENCE = /^\s*(```|~~~)/
 
 export type CheckboxCount = { done: number; total: number }

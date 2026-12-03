@@ -4,7 +4,7 @@ import { SettingsSection } from '../components/layout/settings-section'
 import { Button } from '../components/ui/button'
 import { Input } from '../components/ui/input'
 import { announceEngineSettings, onEngineSettingsChanged } from '../lib/engine-settings-sync'
-import { toUserError } from '../lib/user-error'
+import { errorLine } from '../lib/user-error'
 import { getT, useT } from '../lib/i18n'
 import { ENGINE_NAME } from '../lib/install-guide'
 
@@ -27,7 +27,7 @@ const ModelCustomField = (): React.JSX.Element => {
           setDraft(loaded.model ?? '')
         })
         .catch((err: unknown) =>
-          setStatus({ ok: false, text: toUserError(err, getT().settings.aiReadFailed).text })
+          setStatus({ ok: false, text: errorLine(err, getT().settings.aiReadFailed) })
         )
     }
     load()
@@ -52,7 +52,7 @@ const ModelCustomField = (): React.JSX.Element => {
         announceEngineSettings()
       })
       .catch((err: unknown) =>
-        setStatus({ ok: false, text: toUserError(err, getT().settings.aiSaveFailed).text })
+        setStatus({ ok: false, text: errorLine(err, getT().settings.aiSaveFailed) })
       )
   }
 

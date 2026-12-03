@@ -52,7 +52,7 @@ afterEach(() => {
 
 describe('ReviewItemsSection', () => {
   it('보고 있는 동안 페이지가 생기면 다시 받아, 정리된 빠진 페이지 항목이 사라진다', async () => {
-    useWorkbench.setState({ view: 'knowledge', knowledgeSection: 'review' })
+    useWorkbench.setState({ view: 'knowledge', knowledgeSection: 'lint' })
     api.listReviewItems.mockResolvedValueOnce([missing]).mockResolvedValueOnce([])
     await act(async () => root.render(<ReviewItemsSection />))
     expect(host.textContent).toContain('머신 러닝')
@@ -63,7 +63,7 @@ describe('ReviewItemsSection', () => {
   })
 
   it('다른 화면에 있을 때 페이지가 바뀌면 다시 받지 않는다(들어올 때 받는다)', async () => {
-    useWorkbench.setState({ view: 'doc', knowledgeSection: 'review' })
+    useWorkbench.setState({ view: 'doc', knowledgeSection: 'lint' })
     api.listReviewItems.mockResolvedValue([missing])
     await act(async () => root.render(<ReviewItemsSection />))
     await act(async () => onChanged(['wiki/x.md']))
@@ -75,7 +75,7 @@ describe('ReviewItemsSection', () => {
   })
 
   it('항목이 없으면 제자리에서 옅은 머리글 한 줄로 접히고, 생기면 펼쳐진다', async () => {
-    useWorkbench.setState({ view: 'knowledge', knowledgeSection: 'review' })
+    useWorkbench.setState({ view: 'knowledge', knowledgeSection: 'lint' })
     api.listReviewItems.mockResolvedValueOnce([]).mockResolvedValueOnce([missing])
     await act(async () => root.render(<ReviewItemsSection />))
     const heading = (): HTMLElement =>
@@ -88,7 +88,7 @@ describe('ReviewItemsSection', () => {
   })
 
   it('연결된 문서가 없는 항목은 막힌 단추 대신 이유를 보인다', async () => {
-    useWorkbench.setState({ view: 'knowledge', knowledgeSection: 'review' })
+    useWorkbench.setState({ view: 'knowledge', knowledgeSection: 'lint' })
     api.listReviewItems.mockResolvedValue([
       { ...missing, id: 'r0', rel: null, detail: '두 페이지가 같은 말을 해요' }
     ])
@@ -100,7 +100,7 @@ describe('ReviewItemsSection', () => {
   })
 
   it('읽는 중에는 빈 말 대신 기다림을 보인다', async () => {
-    useWorkbench.setState({ view: 'knowledge', knowledgeSection: 'review' })
+    useWorkbench.setState({ view: 'knowledge', knowledgeSection: 'lint' })
     let resolve: (items: ReviewItem[]) => void = () => undefined
     api.listReviewItems.mockReturnValue(
       new Promise<ReviewItem[]>((r) => {
@@ -115,7 +115,7 @@ describe('ReviewItemsSection', () => {
   })
 
   it('나중에로 보내면 어디로 갔는지 한 줄 알린다', async () => {
-    useWorkbench.setState({ view: 'knowledge', knowledgeSection: 'review' })
+    useWorkbench.setState({ view: 'knowledge', knowledgeSection: 'lint' })
     api.listReviewItems.mockResolvedValue([missing])
     await act(async () => root.render(<ReviewItemsSection />))
     await act(async () => {
@@ -129,7 +129,7 @@ describe('ReviewItemsSection', () => {
 
 describe('ReviewItemsSection 나중에 보기 목록 실패', () => {
   it('되돌리기 목록을 못 읽으면 침묵 대신 작은 실패 한 줄을 보인다', async () => {
-    useWorkbench.setState({ view: 'knowledge', knowledgeSection: 'review' })
+    useWorkbench.setState({ view: 'knowledge', knowledgeSection: 'lint' })
     api.listReviewItems.mockResolvedValueOnce([])
     api.listDismissedReviewItems.mockRejectedValueOnce(new Error('boom'))
     await act(async () => root.render(<ReviewItemsSection />))
@@ -152,7 +152,7 @@ describe('ReviewItemsSection 나중에 보기 목록 실패 — 낡은 목록', 
   }
 
   it('실패해도 이전 목록은 남고 낡음 표시가 붙는다', async () => {
-    useWorkbench.setState({ view: 'knowledge', knowledgeSection: 'review' })
+    useWorkbench.setState({ view: 'knowledge', knowledgeSection: 'lint' })
     api.listReviewItems.mockResolvedValue([])
     api.listDismissedReviewItems
       .mockResolvedValueOnce([hiddenItem])
@@ -167,7 +167,7 @@ describe('ReviewItemsSection 나중에 보기 목록 실패 — 낡은 목록', 
   })
 
   it('나중 성공에 실패 표시가 지워진다', async () => {
-    useWorkbench.setState({ view: 'knowledge', knowledgeSection: 'review' })
+    useWorkbench.setState({ view: 'knowledge', knowledgeSection: 'lint' })
     api.listReviewItems.mockResolvedValue([])
     api.listDismissedReviewItems.mockRejectedValueOnce(new Error('boom')).mockResolvedValueOnce([])
     await act(async () => root.render(<ReviewItemsSection />))

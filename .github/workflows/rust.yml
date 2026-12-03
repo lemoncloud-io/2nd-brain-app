@@ -1,0 +1,50 @@
+name: rust
+
+# Tauri 판(Cargo workspace: crates/* + src-tauri) 검사 — macOS·Windows 두 OS 에서 슬라이스마다 경로·인코딩 차이를 잡는다.
+# 렌더러(TS) 검사·웹 e2e 는 ci.yml 이 본다.
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: rust-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  rust:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      # pnpm·node·의존성 — dist-web 빌드와 가짜 CLI(node)가 쓴다
+      - uses: ./.github/actions/setup-build
+      # rust-toolchain.toml 의 버전·구성 요소(rustfmt·clippy)를 설치한다
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      # tauri::generate_context! 가 dist-web 을 바이너리에 싣는다 — cargo 보다 먼저
+      - run: pnpm build:web
+      # doki-git 테스트가 이 PC 타깃의 번들 git 을 쓴다(리소스는 커밋하지 않는다)
+      - run: node scripts/fetch-git.mjs
+      # vault_kit_parity 가 원본 vault_verify.py 를 PyYAML 길로 돌린다 — 러너 Python 에는 기본으로 없다
+      - name: PyYAML for the vault-kit parity test
+        shell: bash
+        run: |
+          py=$(command -v python3 || command -v python)
+          "$py" -m pip install --quiet pyyaml || "$py" -m pip install --quiet --break-system-packages pyyaml
+      - run: cargo fmt --all --check
+      # Windows 에서 doki-web(win.rs, WebView2 캡처)이 여기서 처음 컴파일된다 — 스파이크 D Windows 판정(s29)의 전제
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      # 한 테스트 바이너리가 실패해도 나머지를 다 돌려 한 번에 모든 실패를 본다
+      - run: cargo test --workspace --locked --no-fail-fast

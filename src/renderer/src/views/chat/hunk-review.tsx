@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Check, Undo2 } from 'lucide-react'
 import type { ChangeHunk, HunkReview } from '../../../../shared/ipc-contract'
-import { toUserError } from '../../lib/user-error'
+import { errorLine } from '../../lib/user-error'
 import { useChat } from './chat-context'
 import { getT, useT } from '../../lib/i18n'
 
@@ -164,7 +164,7 @@ export const HunkReviewPanel = ({
       .changeReview(conversationId, changeId, rel)
       .then(setReview)
       .catch((e: unknown) =>
-        setReview({ unavailable: toUserError(e, getT().chatView.hunk.readFailed).text })
+        setReview({ unavailable: errorLine(e, getT().chatView.hunk.readFailed) })
       )
   }, [conversationId, changeId, rel])
 
@@ -185,7 +185,7 @@ export const HunkReviewPanel = ({
         setError(result.reason)
         load()
       })
-      .catch((e: unknown) => setError(toUserError(e, getT().chatView.hunk.undoFailed).text))
+      .catch((e: unknown) => setError(errorLine(e, getT().chatView.hunk.undoFailed)))
       .finally(() => setBusy(false))
   }
 

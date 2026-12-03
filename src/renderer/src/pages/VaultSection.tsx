@@ -3,9 +3,10 @@ import type { RestoreResult, VaultStatus } from '../../../shared/ipc-contract'
 import { VaultCreate } from '../components/start/vault-create'
 import { AdoptedNote, AdoptOffer } from '../components/start/vault-adopt'
 import { SettingsSection, StatusDot } from '../components/layout/settings-section'
+import { VAULT_SECTION } from '../lib/reveal-settings'
 import { Button } from '../components/ui/button'
 import { useWorkbench } from '../store/workbench'
-import { toUserError } from '../lib/user-error'
+import { errorLine } from '../lib/user-error'
 import { getT, useT } from '../lib/i18n'
 
 const MISSING_LABEL = (missing: string[]): string => {
@@ -58,7 +59,7 @@ function VaultSection(): React.JSX.Element {
   const showError = (err: unknown): void =>
     setVault((prev) => ({
       ...(prev ?? { vaultDir: null, valid: false, missing: [] }),
-      error: toUserError(err, getT().vaultSettings.statusFailed).text
+      error: errorLine(err, getT().vaultSettings.statusFailed)
     }))
 
   const runRestore = (confirmed: boolean): void => {
@@ -71,7 +72,7 @@ function VaultSection(): React.JSX.Element {
           result.status === 'refused'
             ? {
                 kind: 'note',
-                text: toUserError(result.reason, getT().vaultSettings.restoreFailed).text
+                text: errorLine(result.reason, getT().vaultSettings.restoreFailed)
               }
             : result.status === 'confirm'
               ? { kind: 'confirm', carried: result.carried, awaiting: result.awaiting }
@@ -81,7 +82,7 @@ function VaultSection(): React.JSX.Element {
       .catch((err: unknown) =>
         setRestore({
           kind: 'note',
-          text: toUserError(err, getT().vaultSettings.restoreFailed).text
+          text: errorLine(err, getT().vaultSettings.restoreFailed)
         })
       )
       .finally(() => setRestoring(false))
@@ -133,7 +134,7 @@ function VaultSection(): React.JSX.Element {
 
   if (!vault) {
     return (
-      <SettingsSection title={t.vaultSettings.title}>
+      <SettingsSection id={VAULT_SECTION} title={t.vaultSettings.title}>
         <div className="flex gap-2">
           <StatusDot tone="idle" />
           <p data-testid="vault-status" className="text-callout text-muted-foreground">
@@ -148,7 +149,7 @@ function VaultSection(): React.JSX.Element {
   const recents = (vault?.recentVaults ?? []).filter((dir) => dir !== vault?.vaultDir)
 
   return (
-    <SettingsSection title={t.vaultSettings.title}>
+    <SettingsSection id={VAULT_SECTION} title={t.vaultSettings.title}>
       {vault.vaultDir === null ? (
         <>
           <div className="flex gap-2">

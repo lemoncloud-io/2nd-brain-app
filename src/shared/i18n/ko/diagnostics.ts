@@ -18,7 +18,7 @@ export const diagnostics = {
   exportDiagnostics: '진단 정보 내보내기',
   exportTitle: '진단 정보 저장',
   /** 저장 대화상자의 기본 파일 이름 — 사용자에게 보인다 */
-  exportFileName: (stamp: string): string => `2nd-brain-진단-${stamp}.zip`,
+  exportFileName: (stamp: string): string => `Doki-진단-${stamp}.zip`,
   exportDone: (name: string): string => `${name} 파일로 저장했어요`,
   exportFailed: '진단 정보를 내보내지 못했어요',
   // 개발자 모드 — 문제를 찾는 사람(앱을 준 팀)이 쓰는 손잡이

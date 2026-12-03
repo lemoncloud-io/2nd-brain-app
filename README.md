@@ -20,7 +20,7 @@
   <a href="README.en.md"><img alt="English" src="https://img.shields.io/badge/README-English-20242C?labelColor=20242C&color=20242C"></a>
 </p>
 
-**2nd-brain 은 읽은 것을 AI가 위키로 엮고, 사람이 승인한 것만 남기는 개인 위키 앱입니다.** Claude 또는 Codex 를 연결하고
+**Doki 는 읽은 것을 AI가 위키로 엮고, 사람이 승인한 것만 남기는 개인 위키 앱입니다.** Claude 또는 Codex 를 연결하고
 자료를 끌어다 놓으면, AI가 링크로 이어진 위키 페이지를 쓰고 사람이 하나씩 확인합니다.
 
 - **터미널 없이.** Claude·Codex CLI 는 앱이 직접 설치하고 로그인까지 이어 줍니다. 다른 선행 설치가 없어요.
@@ -47,7 +47,7 @@
 </p>
 
 왼쪽 파일 트리, 가운데 문서, 오른쪽 채팅 칸. 문서는 읽으면서 바로 고치는 라이브 미리보기 편집기이고, `[[링크]]` 는 마우스를 올리면 그 페이지 앞부분이 곁에 뜹니다.
-오른쪽 채팅에는 "오늘 노트 만들어줘" 처럼 말로 일을 시킵니다. 답은 되돌리기 카드와 함께 파일로 남아요.
+오른쪽 채팅에는 "클리핑 처리해줘" 처럼 말로 일을 시킵니다. 답은 되돌리기 카드와 함께 파일로 남아요.
 
 ### 찾기와 그래프
 
@@ -66,11 +66,11 @@
 
 **설치본으로** — [Releases](https://github.com/lemoncloud-io/2nd-brain-app/releases) 에서 mac(`.dmg`) 또는 Windows(`setup.exe`)를 받아 설치하세요. 첫 실행은 질문 하나("무엇을 정리하고 싶으세요?"), AI 연결, 보관함 만들기 순으로 안내합니다. GitHub 로그인은 나중에 해도 돼요. 자세한 설치·삭제는 [아래](#설치와-삭제).
 
-**소스에서** — Node 22, pnpm 10.
+**소스에서** — Node 22, pnpm 10, Rust 툴체인(`pnpm dev` 가 `tauri dev` 를 돌린다).
 
 ```sh
 pnpm install
-pnpm dev
+pnpm dev   # tauri dev
 ```
 
 기여는 [CONTRIBUTING.md](CONTRIBUTING.md), 취약점 제보는 [SECURITY.md](SECURITY.md). 사용자·제품 전제는 [PRODUCT.md](PRODUCT.md), 화면 설계는 [DESIGN.md](DESIGN.md), 설계 결정 기록은 [`docs/decisions/`](docs/decisions).
@@ -79,22 +79,22 @@ pnpm dev
 
 **시작과 보관함**
 
-- 첫 실행 다섯 단계 안내 — 무엇을 정리할지, AI 연결(Claude Code·Codex CLI 설치와 로그인을 앱이 대신), GitHub 로그인, 보관함 만들기, GitHub에 올리기
+- 첫 실행 다섯 단계 안내 — 무엇을 정리할지, AI 연결(Claude Code·Codex CLI 설치와 로그인을 앱이 대신), GitHub 로그인, 보관함 만들기, GitHub에 올리기. GitHub 에 로그인했으면 보관함 원본(`lemoncloud-io/doki`)으로 내 비공개 저장소(`doki`, 겹치면 `doki-2`…)까지 만들어 받아 엽니다 — 원본이 안 보이면 앱 뼈대로 만들어 새 비공개 저장소에 올립니다
 - 보관함은 git 저장소 — 모든 변경이 커밋으로 남고, 문서마다 기록 보기·비교·되돌리기
 - 쓰던 Obsidian 폴더를 그대로 열거나, 있던 파일은 건드리지 않고 보관함으로 바꾸기
+- 앱 뼈대도 템플릿처럼 `areas/`(일일 노트·주간 보고·아이디어)와 그 양식을 싣고, 개인 노트 자리 `private/` 는 git 이 무시해 커밋·공유되지 않는다
 
 **자료와 위키화**
 
 - 자료 넣기 — 글·URL·PDF·한글(hwp·hwpx)·워드·엑셀·파워포인트를 글로 바꿔 보관, 웹 탭에서 보던 페이지 바로 담기
-- 위키화 — AI 가 작업 브랜치에 위키 초안을 쓰고, 사람이 페이지마다 읽고 승인한 것만 위키에 들어간다
-- 점검 — 구조 검사와 AI 점검(모순·오래된 내용·빠진 페이지·같은 내용), 같은 내용 두 페이지 합치기
+- 위키화 — AI 가 작업 브랜치에 위키 초안을 쓰고, 사람이 페이지마다 읽고 승인한 것만 위키에 들어간다. 링크가 하나도 없는 새 페이지는 `## Connections` 에 주제 페이지 링크를 달아 점검에 외톨이로 잡히지 않는다. INDEX·주제 목록에는 템플릿 꼴(`[[wiki/…|제목]]`, 새 주제 제목은 `Desktop App` 처럼)으로 적고, 거절로 가리킬 페이지가 없어진 새 주제 페이지는 승인 때 지운다. 승인을 기다리는 동안 사람이 직접 고친 페이지는 거절하면 고친 내용까지 사라지므로 목록에 "직접 고침" 표시를 달고 거절 단추를 잠근다(확정도 막는다). 넣기 확인은 머리 단추 아래에 떠서 목록을 밀지 않고, 넣은 뒤에는 옆 칸에 열어 둔 초안 페이지를 닫는다
+- 점검 — 구조 검사와 AI 점검(모순·오래된 내용·빠진 페이지·같은 내용), 같은 내용 두 페이지 합치기. AI 점검이 찾은 것은 같은 탭의 검토 항목으로 남는다
 
 **읽고 쓰기**
 
 - 라이브 미리보기 편집기 — `[[` 자동완성, 템플릿, 그림 붙여넣기, 고른 글을 AI 로 고치기
-- 링크 미리보기, 여기를 가리키는 페이지·끊긴 링크 모음
-- 탭·좌우 분할·웹 탭, 태그·북마크(Obsidian 과 같은 파일), ⌘K·⌘P 단축키
-- 오늘 노트 — 지난 노트에 남은 일과 오늘 할 일을 한 줄로
+- 링크 미리보기, 여기를 가리키는 페이지·끊긴 링크·링크 없이 이름만 적은 곳 모음(INDEX·README 같은 길잡이 문서 이름은 대소문자까지 같은 곳만)
+- 탭·좌우 분할·웹 탭, 태그, ⌘K·⌘P 단축키
 - 그림·PDF·소리·영상·워드·파워포인트·Obsidian Bases 미리보기
 
 **찾기와 그래프**
@@ -105,17 +105,19 @@ pnpm dev
 **채팅**
 
 - 오른쪽 칸에 늘 열려 있다(⌘J). 대화마다 AI 세션을 켜 두어 앞 대화를 기억한다
-- `@` 로 문서 붙이기, 그림 붙여넣기, GitHub PR·이슈·웹 주소 읽기, `/` 스킬, MCP 서버
+- `@` 로 문서 붙이기, 그림 붙여넣기, GitHub PR·이슈·웹 주소 읽기, `/` 스킬, MCP 서버(켠 서버의 도구는 Claude·Codex 모두 묻지 않고 쓴다)
 - 답이 쓴 파일은 카드에서 검토하고 곳마다 되돌리기, 범위 밖 도구는 승인 카드로 묻기
 
 **팀**
 
 - GitHub 로그인 하나로 팀 보관함 만들기·초대·들어가기
-- 팀 변경 알림과 한 번에 받기, 내 수정은 확인 요청(PR)으로 — 혼자 쓰는 저장소는 바로 올린다
+- 팀 변경 알림과 한 번에 받기(위키화 직전에도 먼저 받고, 못 받으면 받지 않고 진행할지 묻는다), 내 수정은 확인 요청(PR)으로 — 혼자 쓰는 저장소는 바로 올린다
+- 승인한 위키도 GitHub 으로 — 혼자 쓰는 저장소는 받은 뒤 바로 올리고, 팀 저장소는 확인 요청(PR)을 연다. 승인을 되돌리면 그 요청을 닫는다(공개 저장소에는 올리지 않는다)
 - 공개 저장소에는 올리지 않는다
 
 **그 밖**
 
+- 다른 AI 에서 이 보관함 쓰기 — 설정에서 Claude Code·Claude 앱·Codex 에 보관함 읽기 도구(MCP: 검색·문서 읽기·백링크·목록)를 보관함마다 따로 연결하거나 끊고(다른 보관함 연결은 그대로), 이 보관함이 연결돼 있는지 본다
 - 한국어·영어 화면, 라이트·다크 테마, 앱 업데이트, 이 컴퓨터에만 남는 진단 기록과 내보내기
 
 ## 자주 묻는 질문
@@ -160,32 +162,33 @@ Apple Silicon mac(arm64)과 Windows x64 입니다. Intel mac·Linux 설치본은
 
 ## 설치와 삭제
 
-**mac** — dmg 를 열어 앱을 `Applications` 로 옮기세요. 지울 때는 dmg 안의 `Uninstall 2nd-brain.command` 를 터미널에서
-`bash` 로 실행하면 앱, 앱 데이터, 앱이 설치한 CLI 를 확인한 뒤 지웁니다.
+**mac** — dmg 를 열어 앱을 `Applications` 로 옮기세요. 지울 때는 앱을 휴지통으로 옮기면 됩니다.
 
 **Windows** — `setup.exe` 를 실행하세요. 관리자 권한은 필요 없습니다. 아직 코드 서명이 없어서 SmartScreen 경고가 뜨면
 "추가 정보 → 실행" 을 누르세요. 지울 때는 "프로그램 추가/제거" 를 쓰면 됩니다.
 
-Claude·Codex CLI 는 설치본에 들어 있지 않고 첫 화면의 "설치" 버튼으로 받습니다. 어떤 방법으로 지워도 보관함 폴더와
-직접 설치한 CLI 는 건드리지 않습니다. 지우는 대상 목록은 `build/uninstall-targets.json`, 자세한 절차는
-[`docs/INSTALL-TEST.md`](docs/INSTALL-TEST.md) 에 있습니다.
+Claude·Codex CLI 는 설치본에 들어 있지 않고 첫 화면의 "설치" 버튼으로 받습니다. 지워도 보관함 폴더와 직접 설치한 CLI 는
+건드리지 않습니다. 앱이 설치한 CLI 까지 지우는 언인스톨러는 Tauri 판으로 옮기는 중입니다 —
+[`docs/RELEASE.md`](docs/RELEASE.md) § 언인스톨, 옛 절차는 [`docs/INSTALL-TEST.md`](docs/INSTALL-TEST.md).
 
 ## 개발
 
 ```sh
 pnpm install
-pnpm dev        # 개발 창
+pnpm dev                # 개발 창 (tauri dev — Rust 툴체인 필요)
 pnpm lint
 pnpm typecheck
-pnpm test       # vitest
-pnpm test:e2e   # 빌드 후 Playwright
-pnpm build:mac  # mac arm64 dmg (Windows 설치본은 CI 가 만든다)
+pnpm test               # vitest (렌더러·shared)
+pnpm test:e2e           # 렌더러를 가짜 백엔드 위에 띄운 웹 e2e (Playwright, Chrome)
+cargo test --workspace  # Rust 크레이트·src-tauri
+pnpm exec tauri build   # 설치본 (릴리스 절차는 docs/RELEASE.md)
 ```
 
-- **CI** — main 으로 가는 PR 마다 macOS 에서 빌드·lint·vitest·e2e 를 돌립니다. 통과해야 머지됩니다.
-- **e2e** — 테스트마다 앱을 새로 띄웁니다. 앱을 띄우는 spec 은 `@playwright/test` 대신 `e2e/fixtures` 의 `test` 를
-  쓰세요. 테스트가 실패해도 앱과 임시 폴더를 정리해 줍니다.
-- **git·Python 없이 동작** — 앱은 git 을 `dugite` 로 번들하고, 병합 전 검증 스크립트는 TypeScript 로 옮겨
-  `src/main/verify/` 에 있습니다. 개발 PC 의 `python3` 는 원본 스크립트와 결과를 비교하는 테스트에서만 씁니다.
+- **CI** — main 으로 가는 PR 마다 `ci.yml`(macOS: lint·typecheck·vitest·웹 e2e)과 `rust.yml`(macOS·Windows: cargo test)을
+  돌립니다. 통과해야 머지됩니다.
+- **웹 e2e** — 앱 대신 렌더러를 브라우저에 띄우고 백엔드는 `e2e-web/app/fake-backend.ts` 가짜가 맡습니다. 화면 이동은
+  `e2e-web/specs/helpers.ts` 함수로만 합니다.
+- **git·Python 없이 동작** — 앱은 git 을 번들하고(`node scripts/fetch-git.mjs`), 병합 전 검증은 Rust
+  (`crates/doki-verify`)가 합니다. 개발 PC 의 `python3` 는 원본 `vault_verify.py` 와 결과를 비교하는 테스트에서만 씁니다.
 
 더 자세한 구조와 규칙은 [CLAUDE.md](CLAUDE.md) 와 [CONTRIBUTING.md](CONTRIBUTING.md) 를 보세요.

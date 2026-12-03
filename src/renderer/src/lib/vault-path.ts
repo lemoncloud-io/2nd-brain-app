@@ -24,7 +24,7 @@ export const parentLabel = (rel: string): string => foldersOf(rel).join(' · ')
 export const folderName = (rel: string): string | undefined => foldersOf(rel).at(-1)
 
 /**
- * 좁은 자리(칩·사이드바 북마크 줄)용 — 바로 위 폴더와 이름만. 깊은 경로를 다 늘어놓으면 칩 여러 개가 벽이 된다.
+ * 좁은 자리(칩)용 — 바로 위 폴더와 이름만. 깊은 경로를 다 늘어놓으면 칩 여러 개가 벽이 된다.
  * `projects/x/outputs/2026-09-10-review.md` → `outputs · 2026-09-10-review`
  */
 export const shortLabel = (rel: string): string => {

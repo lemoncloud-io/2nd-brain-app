@@ -1,7 +1,6 @@
 // 입력칸과 그 위 알림들 — 질문 초안·첨부·압축 확인. 상태는 컨테이너가 들고 props 로만 받는다.
-import type { RefObject } from 'react'
+import { useRef, type RefObject } from 'react'
 import { ArrowUp, FoldVertical, Info, Paperclip, Square, X } from 'lucide-react'
-import { CLIP_FILE_TYPES } from '../../../../shared/ipc-contract'
 import { Button } from '../../components/ui/button'
 import { ErrorNote } from '../../components/error-note'
 import { cn } from '../../lib/utils'
@@ -21,6 +20,7 @@ import {
   AlertDialogTitle
 } from '../../components/ui/alert-dialog'
 import { useT } from '../../lib/i18n'
+import { DROP_ZONE_ATTR, useDropPaths } from '../../lib/drop-paths'
 
 /**
  * 압축 미리보기 — 요약 대상(지금까지 주고받은 것)과 되돌릴 수 없는 이유를 확정 전에 보인다.
@@ -55,9 +55,9 @@ export const ChatComposer = ({
   onRequestIngest,
   dragOver,
   onDragOver,
-  onDropFiles,
+  onDropPaths,
+  onPickFiles,
   inputRef,
-  pickerRef,
   showMeters,
   compactAsk,
   onCompactAsk
@@ -74,15 +74,18 @@ export const ChatComposer = ({
   onRequestIngest: () => void
   dragOver: boolean
   onDragOver: (over: boolean) => void
-  onDropFiles: (files: File[]) => void
+  onDropPaths: (paths: string[]) => void
+  onPickFiles: () => void
   inputRef: RefObject<HTMLTextAreaElement | null>
-  pickerRef: RefObject<HTMLInputElement | null>
   showMeters: boolean
   compactAsk: boolean
   onCompactAsk: (open: boolean) => void
 }): React.JSX.Element => {
   const t = useT()
   const { running } = chat
+  // 창에 놓인 파일은 Tauri 놓기 이벤트가 경로로 건넨다 — DOM 놓기는 강조만 끈다
+  const dropZone = useRef<HTMLDivElement>(null)
+  useDropPaths(dropZone, onDropPaths)
   return (
     <div className="shrink-0 px-3 pb-5">
       <div>
@@ -199,7 +202,6 @@ export const ChatComposer = ({
           onDrop={(e) => {
             e.preventDefault()
             onDragOver(false)
-            onDropFiles([...e.dataTransfer.files])
           }}
           onMouseDown={(e) => {
             // 단추 줄의 빈 자리를 눌러도 입력칸에 초점이 간다 — 상자 전체가 입력칸처럼 군다
@@ -208,6 +210,8 @@ export const ChatComposer = ({
             e.preventDefault()
             inputRef.current?.focus()
           }}
+          ref={dropZone}
+          {...{ [DROP_ZONE_ATTR]: '' }}
           data-testid="chat-composer"
           className={cn(
             'relative flex cursor-text flex-col gap-1 rounded-2xl border border-input-border bg-background p-1.5 shadow-raised transition-colors focus-within:border-focus-border',
@@ -267,17 +271,21 @@ export const ChatComposer = ({
             }}
             onKeyDown={assist.onKeyDown}
             onSelect={assist.trackCaret}
-            // 답하는 중 Enter 는 멈추기(■와 같음) — 다음 질문은 써 두고 멈춘 뒤 한 번 더 누르면 보낸다
+            // 답하는 중 Enter 는 멈추기(■와 같음) — 다음 질문은 써 두고 멈춘 뒤 한 번 더 누르면 보낸다.
+            // 승인 카드가 떠 있으면 AI 가 아니라 사람 차례다 — 카드를 가리킨다
             placeholder={
-              running ? t.chatView.composer.placeholderRunning : t.chatView.composer.placeholder
+              chat.pendingPermission
+                ? t.chatView.composer.placeholderWaiting
+                : running
+                  ? t.chatView.composer.placeholderRunning
+                  : t.chatView.composer.placeholder
             }
             rows={1}
             enterKeyHint="send"
             aria-label={t.chatView.composer.input}
-            // 고르기 목록은 controls·expanded·activedescendant 로 잇고, 아래 알림 자리가
-            // 목록 개수와 화살표 조작법을 말한다 (textarea에 combobox 역할은 달 수 없어 ARIA in HTML)
+            // 고르기 목록은 controls·activedescendant 로 잇고, 아래 알림 자리가 목록 개수와 화살표
+            // 조작법을 말한다. textarea 에는 combobox 역할도 aria-expanded 도 허용되지 않는다(ARIA in HTML · axe aria-allowed-attr)
             aria-controls={assist.assistOpen ? 'chat-assist-list' : undefined}
-            aria-expanded={assist.assistOpen}
             aria-activedescendant={assist.assistOpen ? assist.assistActiveId : undefined}
             className="field-sizing-content max-h-48 min-h-10 w-full resize-none bg-transparent px-2 py-1.5 text-body caret-primary outline-none placeholder:text-muted-foreground"
             data-testid="chat-input"
@@ -290,23 +298,10 @@ export const ChatComposer = ({
               aria-label={t.chatView.composer.attach}
               title={t.chatView.composer.attachHint}
               data-testid="chat-attach"
-              onClick={() => pickerRef.current?.click()}
+              onClick={onPickFiles}
             >
               <Paperclip />
             </Button>
-            <input
-              ref={pickerRef}
-              type="file"
-              multiple
-              hidden
-              accept={CLIP_FILE_TYPES.join(',')}
-              data-testid="chat-attach-input"
-              onChange={(e) => {
-                const files = [...(e.target.files ?? [])]
-                e.target.value = ''
-                onDropFiles(files)
-              }}
-            />
             {running ? (
               <Button
                 size="icon"

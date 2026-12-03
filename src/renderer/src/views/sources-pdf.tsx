@@ -10,6 +10,7 @@ import { ErrorNote } from '../components/error-note'
 import { Button } from '../components/ui/button'
 import { fileManagerName, usePlatform } from '../hooks/use-platform'
 import { getT, useT } from '../lib/i18n'
+import { vaultUrl } from '../../../shared/vault-file-types'
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl
 
@@ -29,7 +30,7 @@ export const PdfPreview = ({ rel }: { rel: string }): React.JSX.Element => {
     let cancelled = false
     const run = async (): Promise<void> => {
       try {
-        const res = await fetch(`vault://local/${encodeURI(rel)}`)
+        const res = await fetch(vaultUrl(rel))
         if (!res.ok) throw new Error(getT().doc.loadFailed(res.status))
         const doc = await pdfjs.getDocument({ data: await res.arrayBuffer() }).promise
         if (cancelled) {

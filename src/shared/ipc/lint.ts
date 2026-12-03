@@ -2,19 +2,6 @@ import type { LintReport } from '../wiki/lint'
 import type { SearchHit } from '../wiki/search'
 import type { EngineEvent } from './engine'
 
-export const APP_CHANNELS_LINT = {
-  searchWiki: 'wiki:search',
-  lintWiki: 'wiki:lint',
-  lintAiPages: 'lint:ai-pages',
-  lintAiRun: 'lint:ai-run',
-  lintAiCancel: 'lint:ai-cancel',
-  lintAiEvent: 'lint:ai-event',
-  mergePropose: 'merge:propose',
-  mergeCancel: 'merge:cancel',
-  mergeApply: 'merge:apply',
-  mergeUndo: 'merge:undo'
-} as const
-
 // AI 점검(슬라이스 13) — 모델 블록 답변의 파싱 결과
 export type SemanticKind =
   'contradiction' | 'outdated' | 'missing-page' | 'suggestion' | 'duplicate'

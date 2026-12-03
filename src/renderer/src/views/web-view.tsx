@@ -11,6 +11,7 @@ import { useWorkbench } from '../store/workbench'
 import { normalizeWebAddress } from '../../../shared/web-address'
 import { openExternal } from '../lib/open-external'
 import { toUserError } from '../lib/user-error'
+import { addFailed } from '../lib/clip-path'
 import type { AddResult } from '../../../shared/ipc-contract'
 import { WEB_ADDRESS_ID, addressProblem, webErrorText } from '../lib/web-text'
 import { useT } from '../lib/i18n'
@@ -107,10 +108,7 @@ export const WebView = (): React.JSX.Element => {
   const clipPage = async (): Promise<void> => {
     if (tabId === null) return
     setClips((all) => ({ ...all, [tabId]: null }))
-    const result = await window.api.webClip(tabId).catch((cause: unknown): AddResult => ({
-      ok: false,
-      reason: toUserError(cause, t.web.clipFailed).text
-    }))
+    const result = await window.api.webClip(tabId).catch(addFailed)
     setClips((all) => ({ ...all, [tabId]: result }))
   }
   // 담은 자료의 보관함 경로 — main 은 절대 경로를 준다. 담기는 늘 Clippings/ 바로 아래에 쓴다

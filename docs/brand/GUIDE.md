@@ -73,7 +73,7 @@
 | `web/favicon.ico`·`favicon.svg`·`favicon-16/32/48.png` | 브라우저 탭 — 타일째로 써서 밝은·어두운 탭 모두에서 보인다 |
 | `web/apple-touch-icon.png`·`icon-192/512.png`·`maskable-512.png`·`site.webmanifest`·`head-snippet.html` | 웹·PWA |
 
-이 앱(2nd-brain-app)에 넣는 자리: `electron-builder.yml` 의 `buildResources: build` 라서 `build/icon.icns`·`build/icon.ico`·`build/icon.png` 를 같은 이름으로 덮어쓰면 설치본 아이콘이 바뀐다. 리눅스 창 아이콘은 `resources/icon.png`(`src/main/index.ts` 가 읽는다)다. 레포에는 이미 이 키트의 아이콘이 들어가 있다(글자가 없어 이름 변경과 무관).
+이 앱(2nd-brain-app)에 넣는 자리: `src-tauri/tauri.conf.json` 의 `bundle.icon` 이 `src-tauri/icons/` 의 `icon.icns`·`icon.ico`·PNG 를 가리켜, 같은 이름으로 덮어쓰면 설치본 아이콘이 바뀐다. 레포에는 이미 이 키트의 아이콘이 들어가 있다(글자가 없어 이름 변경과 무관).
 
 ## 7. 하지 말 것
 

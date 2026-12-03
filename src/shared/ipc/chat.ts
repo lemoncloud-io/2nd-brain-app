@@ -2,28 +2,6 @@ import type { EngineUsage } from './engine'
 import type { ChatPermissionAnswer, ChatPermissionMode } from '../chat-permission'
 import { currentT } from '../i18n'
 
-export const APP_CHANNELS_CHAT = {
-  askChat: 'chat:ask',
-  stopChat: 'chat:stop',
-  listChatSkills: 'chat:skills',
-  compactChat: 'chat:compact',
-  regenerateChat: 'chat:regenerate',
-  answerChatPermission: 'chat:permission',
-  chatEvent: 'chat:event',
-  listChats: 'chat:list',
-  loadChat: 'chat:load',
-  renameChat: 'chat:rename',
-  removeChat: 'chat:remove',
-  saveChatToWiki: 'chat:save-wiki',
-  saveChatAnswer: 'chat:save-answer',
-  undoNoteChange: 'chat:undo-note',
-  changeReview: 'chat:change-review',
-  rejectChangeHunk: 'chat:reject-hunk',
-  inlineEdit: 'chat:inline-edit',
-  cancelInlineEdit: 'chat:inline-edit-cancel',
-  docChanges: 'note:doc-changes'
-} as const
-
 export type ChatMessage = {
   role: 'user' | 'assistant'
   text: string

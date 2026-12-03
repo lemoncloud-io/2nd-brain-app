@@ -50,6 +50,7 @@ export const lintView: typeof ko = {
       'The AI reads your pages to find contradictions, outdated content and missing pages. It takes a few minutes and uses your subscription.',
     run: 'Run AI check',
     confirm: (n: number): string => `About ${n} ${plural(n, 'page', 'pages')} will be checked`,
+    nothing: 'There are no wiki pages to check yet',
     start: 'Start',
     cancel: 'Cancel',
     reading: (n: number, total: number): string => `Reading page ${n}/${total}`,

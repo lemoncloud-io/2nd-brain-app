@@ -13,6 +13,7 @@ import { WikiEditor } from './wiki-editor'
 import { usePageIndex, useWikiRead, withoutTitleHeading } from './use-wiki-read'
 import { useCheckboxToggle } from './use-checkbox-toggle'
 import { useT } from '../../lib/i18n'
+import { ErrorDetail } from '../../components/error-note'
 
 export const SplitPane = ({ rel }: { rel: string }): React.JSX.Element => {
   const t = useT()
@@ -89,6 +90,7 @@ export const SplitPane = ({ rel }: { rel: string }): React.JSX.Element => {
       {error ? (
         <div className="px-4 py-10" data-testid="split-error">
           <p className="text-heading">{error.text}</p>
+          <ErrorDetail detail={error.detail} />
           <Button size="sm" variant="outline" className="mt-3" onClick={reload}>
             {t.wikiDoc.reopen}
           </Button>

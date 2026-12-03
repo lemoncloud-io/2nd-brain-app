@@ -1,16 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowRight, LoaderCircle, Sparkles } from 'lucide-react'
+import { ArrowRight, Check, LoaderCircle, Sparkles } from 'lucide-react'
 import type { EngineEvent, IngestOutcome } from '../../../shared/ipc-contract'
 import { EmptyState } from '../components/layout/view'
 import { Button } from '../components/ui/button'
+import { ResultCard } from '../components/result-card'
 import { cn } from '../lib/utils'
 import { describeEvents, splitIngestLog, type LogLine } from '../lib/engine-log'
 import { runLabel } from '../lib/ingest-run'
 import { useWorkbench } from '../store/workbench'
 import { useSidecarFocus } from '../hooks/use-sidecar-focus'
 import { useSetup } from '../hooks/use-setup'
+import { useKnowledgeCounts } from '../lib/knowledge-badge'
 import { useElapsed } from '../hooks/use-elapsed'
-import { toUserError } from '../lib/user-error'
+import { errorLine } from '../lib/user-error'
 import { formatElapsed } from '../lib/elapsed'
 import { waitingClippings } from '../lib/clippings'
 import { WaitingClippings } from '../components/waiting-clippings'
@@ -25,8 +27,27 @@ const LINE_TONE: Record<LogLine['kind'], string> = {
   done: 'text-caption font-semibold text-label'
 }
 
-/** detail 은 사용자 말. 브랜치 같은 작업 이름은 화면에 올리지 않는다 */
-type Outcome = { text: string; detail?: string; ok: boolean; syncNeeded?: boolean }
+/** 끝난 단계 줄의 말 — 진행 중 말("~하는 중이에요")을 끝난 말로. 모르는 줄은 그대로 */
+const pastPhase = (label: string): string => {
+  const t = getT().ingestMain
+  const done: Record<string, string> = {
+    [t.phaseSync]: t.phaseDone.sync,
+    [t.phaseEngine]: t.phaseDone.engine,
+    [t.phaseWrite]: t.phaseDone.write,
+    [t.phaseDraft]: t.phaseDone.draft,
+    [t.phaseAssemble]: t.phaseDone.assemble
+  }
+  return done[label] ?? label
+}
+
+/** detail 은 사용자 말. 브랜치 같은 작업 이름은 화면에 올리지 않는다. canceled — 사람이 멈췄다(실패 색을 쓰지 않는다) */
+type Outcome = {
+  text: string
+  detail?: string
+  ok: boolean
+  syncNeeded?: boolean
+  canceled?: boolean
+}
 
 // 취소·실패 사유는 main 이 이미 문장으로 준다 — 앞에 "취소:"·"실패:" 를 또 붙이지 않는다
 const toOutcome = (outcome: IngestOutcome): Outcome =>
@@ -42,7 +63,7 @@ const toOutcome = (outcome: IngestOutcome): Outcome =>
           ok: false,
           syncNeeded: true
         }
-      : { text: outcome.reason, ok: false }
+      : { text: outcome.reason, ok: false, canceled: outcome.status === 'canceled' }
 
 type IngestSectionProps = {
   onOpenReview: () => void
@@ -65,17 +86,23 @@ export const IngestSection = ({
   const logRef = useRef<HTMLDivElement>(null)
   const setup = useSetup()
   const { journey } = setup
+  // 승인을 마치면(대기 0) "승인에서 넣어 주세요" 결과를 내린다 — 다 넣은 뒤에도 남아 할 일이 남은 것처럼 읽혔다
+  const { approvals } = useKnowledgeCounts()
+  const sawApprovals = useRef(false)
   // 무엇이 들어갈지 — 트리가 이미 들고 있는 `Clippings/` 를 쓴다. 트리를 못 읽었을 때만 main 이 센 수로 말한다
   const tree = useWorkbench((s) => s.tree)
   const waiting = useMemo(() => (tree === null ? null : waitingClippings(tree)), [tree])
   const clippings = waiting?.length ?? journey?.clippings ?? null
   const setView = useWorkbench((s) => s.setView)
   const openKnowledge = useWorkbench((s) => s.openKnowledge)
+  // 승인 화면이 이미 열려 있으면 "승인으로" 는 보조 — 주 행동(위키에 넣기)이 둘로 보이지 않게
+  const reviewOpen = useWorkbench((s) => s.view === 'knowledge' && s.knowledgeSection === 'review')
   const openSources = (): void =>
     setup.vault === 'ok' ? openKnowledge('sources') : setView('start')
   // 줄 이름은 사전에서 온다 — 언어가 바뀌면 이미 받은 이벤트도 다시 쓴다
   const lines = useMemo(() => describeEvents(events, vaultDir, t), [events, vaultDir, t])
   const log = useMemo(() => splitIngestLog(lines), [lines])
+  const lastPhase = log.shown.findLastIndex((line) => line.kind === 'phase')
   // 진행 수는 main 이 센 것 — 초안 호출은 도구 없이 돌아 읽기·쓰기 이벤트로는 셀 수 없다
   const progress = useMemo(() => {
     for (let i = events.length - 1; i >= 0; i -= 1) {
@@ -101,6 +128,19 @@ export const IngestSection = ({
   useEffect(() => window.api.onIngestEvent((event) => setEvents((prev) => [...prev, event])), [])
 
   useEffect(() => onRunningChange(running), [running, onRunningChange])
+
+  useEffect(() => {
+    if (!outcome?.ok) {
+      sawApprovals.current = false
+      return
+    }
+    if (approvals > 0) sawApprovals.current = true
+    else if (sawApprovals.current) {
+      // 지난 실행 기록도 같이 내린다 — 결과만 내리면 마지막 단계가 "…하는 중이에요" 로 돌아가 다시 도는 것처럼 읽혔다(2026-12-02 실기)
+      setOutcome(null)
+      setEvents([])
+    }
+  }, [outcome, approvals])
 
   // 밖(자료 화면)에서 위키 초안 탭으로 오면 머리글에 초점이 따라간다 — 칸 안 이동은 조용하다
   const headRef = useRef<HTMLDivElement>(null)
@@ -132,7 +172,7 @@ export const IngestSection = ({
       .then((result) => setOutcome(toOutcome(result)))
       .catch((error: unknown) =>
         setOutcome({
-          text: toUserError(error, getT().sources.ingest.startFailed).text,
+          text: errorLine(error, getT().sources.ingest.startFailed),
           ok: false
         })
       )
@@ -175,7 +215,7 @@ export const IngestSection = ({
                   setCanceling(true)
                   window.api.cancelIngest().catch((error: unknown) => {
                     setCanceling(false)
-                    setCancelError(toUserError(error, getT().sources.ingest.cancelFailed).text)
+                    setCancelError(errorLine(error, getT().sources.ingest.cancelFailed))
                   })
                 }}
               >
@@ -193,59 +233,62 @@ export const IngestSection = ({
           <>
             {/* 끝나면 결과가 맨 위다 — 다음 걸음(승인으로)이 시작 버튼보다 먼저 보인다 */}
             {outcome && (
-              <div
-                data-testid="ingest-outcome"
-                className="rounded-lg border border-hairline bg-elevated p-3 shadow-raised"
+              <ResultCard
+                testId="ingest-outcome"
+                actions={
+                  outcome.ok ? (
+                    <Button
+                      size="sm"
+                      variant={reviewOpen ? 'outline' : 'default'}
+                      data-testid="ingest-to-review"
+                      onClick={onOpenReview}
+                    >
+                      {t.sources.ingest.toReview}
+                      <ArrowRight aria-hidden />
+                    </Button>
+                  ) : outcome.syncNeeded ? (
+                    <>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        data-testid="ingest-proceed-without-sync"
+                        onClick={() => start(true)}
+                      >
+                        {t.sources.ingest.withoutSync}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        data-testid="ingest-retry-sync"
+                        onClick={() => start()}
+                      >
+                        {t.sources.ingest.retrySync}
+                      </Button>
+                    </>
+                  ) : (
+                    <Button size="sm" variant="outline" onClick={() => start()}>
+                      {t.sources.ingest.retry}
+                    </Button>
+                  )
+                }
               >
-                {/* live 영역은 글만 — 단추까지 넣으면 매번 단추 이름까지 읽는다 */}
-                <div role="status">
-                  <p
-                    className={cn(
-                      'wrap-anywhere text-callout',
-                      outcome.ok ? 'text-label' : 'text-destructive'
-                    )}
-                  >
-                    {outcome.text}
-                  </p>
-                  {outcome.detail && (
-                    <p
-                      data-testid="ingest-outcome-run"
-                      className="mt-0.5 text-caption text-muted-foreground wrap-anywhere"
-                    >
-                      {outcome.detail}
-                    </p>
+                <p
+                  className={cn(
+                    'wrap-anywhere text-callout',
+                    outcome.ok || outcome.canceled ? 'text-label' : 'text-destructive'
                   )}
-                </div>
-                {outcome.ok ? (
-                  <Button size="sm" className="mt-2" onClick={onOpenReview}>
-                    {t.sources.ingest.toReview}
-                    <ArrowRight aria-hidden />
-                  </Button>
-                ) : outcome.syncNeeded ? (
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      data-testid="ingest-proceed-without-sync"
-                      onClick={() => start(true)}
-                    >
-                      {t.sources.ingest.withoutSync}
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      data-testid="ingest-retry-sync"
-                      onClick={() => start()}
-                    >
-                      {t.sources.ingest.retrySync}
-                    </Button>
-                  </div>
-                ) : (
-                  <Button size="sm" variant="outline" className="mt-2" onClick={() => start()}>
-                    {t.sources.ingest.retry}
-                  </Button>
+                >
+                  {outcome.text}
+                </p>
+                {outcome.detail && (
+                  <p
+                    data-testid="ingest-outcome-run"
+                    className="mt-0.5 text-caption text-muted-foreground wrap-anywhere"
+                  >
+                    {outcome.detail}
+                  </p>
                 )}
-              </div>
+              </ResultCard>
             )}
             {/* 실패 뒤에는 카드의 "다시 시도" 하나 — 같은 동작 단추를 둘 두지 않는다 */}
             {clippings !== 0 && (outcome === null || outcome.ok) && (
@@ -293,11 +336,58 @@ export const IngestSection = ({
               data-testid="ingest-events"
               className="flex flex-col gap-1.5 border-l border-hairline pl-3 select-text"
             >
-              {log.shown.map((line, index) => (
-                <li key={index} className={cn('wrap-anywhere', LINE_TONE[line.kind])}>
-                  {line.label}
-                </li>
-              ))}
+              {log.shown.map((line, index) => {
+                // 끝 줄은 끝난 단계와 같은 꼴(체크 + 보조 글) — 굵은 글로 따로 놀지 않게
+                if (line.kind === 'done') {
+                  return (
+                    <li
+                      key={index}
+                      data-testid="ingest-done-line"
+                      className="flex items-start gap-1.5 text-caption text-muted-foreground wrap-anywhere"
+                    >
+                      <Check aria-hidden className="mt-0.5 size-3.5 shrink-0 text-success" />
+                      <span>{line.label}</span>
+                    </li>
+                  )
+                }
+                if (line.kind !== 'phase') {
+                  return (
+                    <li key={index} className={cn('wrap-anywhere', LINE_TONE[line.kind])}>
+                      {line.label}
+                    </li>
+                  )
+                }
+                // 단계 줄 — 끝난 단계는 체크와 끝난 말, 지금 단계는 도는 표시. 실패로 멈춘 단계는 표시 없이 둔다
+                const state =
+                  index !== lastPhase || (!running && outcome?.ok === true)
+                    ? 'done'
+                    : running
+                      ? 'current'
+                      : 'stopped'
+                return (
+                  <li
+                    key={index}
+                    data-testid="ingest-phase"
+                    data-state={state}
+                    aria-current={state === 'current' ? 'step' : undefined}
+                    className={cn(
+                      'flex items-start gap-1.5 wrap-anywhere',
+                      state === 'current' ? LINE_TONE.phase : 'text-caption text-muted-foreground'
+                    )}
+                  >
+                    {state === 'current' && (
+                      <LoaderCircle
+                        aria-hidden
+                        className="mt-0.5 size-3.5 shrink-0 animate-spin motion-reduce:animate-none"
+                      />
+                    )}
+                    {state === 'done' && (
+                      <Check aria-hidden className="mt-0.5 size-3.5 shrink-0 text-success" />
+                    )}
+                    <span>{state === 'done' ? pastPhase(line.label) : line.label}</span>
+                  </li>
+                )
+              })}
             </ol>
             {/* 엔진 원문·초안 본문·경로는 접어 둔다 — 평소엔 사람 말만, 도움을 청할 때만 펼친다 */}
             <details data-testid="ingest-raw">
@@ -325,7 +415,8 @@ export const IngestSection = ({
               title={t.sources.ingest.emptyTitle}
               description={t.sources.ingest.emptyBody}
               action={{
-                label: t.sources.title,
+                // 보관함이 없으면 시작하기로 간다 — 단추 이름도 그 목적지를 말한다
+                label: setup.vault === 'ok' ? t.sources.title : t.shell.gate.toStart,
                 onClick: openSources,
                 testId: 'ingest-empty-sources'
               }}

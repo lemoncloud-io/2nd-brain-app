@@ -2,7 +2,7 @@ import type { onboarding as ko } from '../ko/onboarding'
 
 export const onboarding: typeof ko = {
   stepPosition: (position: number, total: number): string => `Step ${position} of ${total}`,
-  purposeQuestion: 'What would you like to organize with 2nd-brain?',
+  purposeQuestion: 'What would you like to organize with Doki?',
   purposePlaceholder: "e.g. I want to gather our team's server operations know-how in one place",
   purposeNote:
     "It's saved in your library's direction page, and the AI refers to it when writing the wiki. You can change it later.",

@@ -42,6 +42,7 @@ import { Palette } from './components/palette'
 import { NavigationGuard } from './components/navigation-guard'
 import { useWorkbenchShortcuts } from './hooks/use-workbench-shortcuts'
 import { useCloseTabKey } from './hooks/use-close-tab-key'
+import { useCloseGuard } from './hooks/use-close-guard'
 import { useWebEvents } from './hooks/use-web-events'
 import { useT } from './lib/i18n'
 
@@ -77,7 +78,7 @@ const rememberSidebarShown = (shown: boolean): void => {
 }
 
 /**
- * 연결과 보관함이 끝난 순간을 한 번 기록한다 — 다음 실행부터 오늘 노트로 연다.
+ * 연결과 보관함이 끝난 순간을 한 번 기록한다 — 다음 실행부터 문서 자리로 연다.
  * 어느 뷰로 여는지는 store 가 이 기록만 보고 정하므로(lib/start-done.ts) 여기서 뷰를 바꾸지 않는다.
  */
 const StartLanding = (): null => {
@@ -100,13 +101,10 @@ function App(): React.JSX.Element {
   const refreshDocs = useWorkbench((s) => s.refreshDocs)
   const refreshTree = useWorkbench((s) => s.refreshTree)
   const refreshChanges = useWorkbench((s) => s.refreshChanges)
-  const refreshBookmarks = useWorkbench((s) => s.refreshBookmarks)
   const [ingestRunning, setIngestRunning] = useState(false)
   useWorkbenchShortcuts()
   useCloseTabKey()
   useWebEvents()
-  // 좁은 창으로 열면 채팅 칸은 접힌 채로 — 떠 있는 채팅이 문서를 덮고 토글도 덮는다
-  useChatNarrowInit()
 
   // 창이 좁으면 사이드바가 접힌다 — 채팅이 320 까지 먼저 줄고, 그래도 모자랄 때다.
   // 그때는 토글도 잠근다: 펴 봐야 문서가 제 최소 아래로 눌린다. 채팅 칸을 접으면 자리가 나고 풀린다
@@ -119,6 +117,8 @@ function App(): React.JSX.Element {
     return () => window.removeEventListener('resize', onResize)
   }, [])
   const floating = chatFloats(windowWidth)
+  // 좁은 창으로 열거나 좁아지면(화면 확대 포함) 채팅 칸은 접힌다 — 떠 있는 채팅이 문서를 덮고 토글도 덮는다
+  useChatNarrowInit(floating)
   const roomy = fitsSidebar(windowWidth, chatOpen && !floating)
   const sidebarOpen = sidebarShown && roomy
   // 저장은 효과에서 한 번 — 업데이터 안에서 쓰면 StrictMode 개발 빌드가 두 번 쓴다
@@ -187,20 +187,8 @@ function App(): React.JSX.Element {
     void useWorkbench.getState().loadUiPrefs()
   }, [])
 
-  // 창을 닫는 것도 편집기를 떠나는 동작이다 — Electron 은 beforeunload 를 막아도 아무것도 띄우지
-  // 않으므로, 여기서 닫기를 취소하고 앱이 쓰는 같은 확인("계속 편집 / 버리기")을 세운다.
-  // 버리기를 고르면 closeWindow 가 창을 destroy 로 닫거나(가드를 다시 타지 않는다), ⌘Q 가 막혔던 거면 종료를 잇는다 —
-  // 그때 이 가드를 다시 타지만 확인(confirmNavigation)이 먼저 editorDirty 를 풀어 두어 통과한다
-  useEffect(() => {
-    const onBeforeUnload = (event: BeforeUnloadEvent): void => {
-      const { editorDirty, leaveEditor } = useWorkbench.getState()
-      if (!editorDirty) return
-      event.preventDefault()
-      leaveEditor(() => void window.api.closeWindow())
-    }
-    window.addEventListener('beforeunload', onBeforeUnload)
-    return () => window.removeEventListener('beforeunload', onBeforeUnload)
-  }, [])
+  // 창 닫기·종료도 편집기를 떠나는 동작이다 — main 이 막고 확인을 세운다
+  useCloseGuard()
 
   // 위키 페이지·보관함 문서·파일 트리 — 트리·Cmd+K·근거 인스펙터·기록이 같이 쓴다.
   // 디스크 변경·볼트 전환(빈 rels)마다 다시 읽는다.
@@ -213,7 +201,6 @@ function App(): React.JSX.Element {
       void refreshTree()
       // 배지는 트리와 같은 신호를 탄다 — 새 푸시 채널도, 감시자 수정도 없다
       void refreshChanges()
-      void refreshBookmarks()
     }
     const refresh = (): void => {
       if (timer !== undefined) clearTimeout(timer)
@@ -225,7 +212,7 @@ function App(): React.JSX.Element {
       if (timer !== undefined) clearTimeout(timer)
       off()
     }
-  }, [refreshPages, refreshDocs, refreshTree, refreshChanges, refreshBookmarks])
+  }, [refreshPages, refreshDocs, refreshTree, refreshChanges])
 
   return (
     <SetupProvider>

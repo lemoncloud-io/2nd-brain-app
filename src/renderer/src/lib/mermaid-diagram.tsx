@@ -1,7 +1,7 @@
 // Mermaid 다이어그램 — 채팅 답과 리더가 같이 쓴다. 코드 블록이 있을 때만 mermaid 를 불러온다.
 // 잘못된 다이어그램은 화면을 깨뜨리지 않고 원문 코드 블록으로 보인다.
 import { Component, useEffect, useId, useState, type ReactNode } from 'react'
-import { toUserError } from './user-error'
+import { errorLine } from './user-error'
 import { useStage } from './use-stage'
 import { getT, useT } from './i18n'
 
@@ -84,7 +84,7 @@ export const MermaidDiagram = ({
       })
       .catch((err: unknown) => {
         if (alive) {
-          setState({ status: 'error', message: toUserError(err, getT().doc.diagramFailed).text })
+          setState({ status: 'error', message: errorLine(err, getT().doc.diagramFailed) })
         }
       })
     return () => {
