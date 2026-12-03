@@ -1145,7 +1145,6 @@ dependencies = [
  "doki-vault",
  "doki-verify",
  "doki-wiki",
- "dunce",
  "jiff 0.2.46",
  "regex",
  "serde",

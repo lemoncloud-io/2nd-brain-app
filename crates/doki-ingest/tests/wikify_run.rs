@@ -48,8 +48,7 @@ struct Vault {
 impl Vault {
     fn new(extra: &[(&str, &str)]) -> Self {
         let dir = tempfile::tempdir().unwrap();
-        // Windows 의 `\\?\` 꼴 경로는 `/` 를 구분자로 받지 않는다 — 보통 꼴로 푼다
-        let path = dunce::canonicalize(dir.path()).unwrap();
+        let path = fs::canonicalize(dir.path()).unwrap();
         let mut files: Vec<(&str, &str)> = vec![
             ("Clippings/.gitkeep", ""),
             ("raw/.gitkeep", ""),
@@ -522,15 +521,18 @@ async fn a_run_that_moves_the_default_branch_fails_the_contract() {
 
 #[tokio::test]
 async fn canceling_puts_the_clippings_back_and_drops_the_work_branch() {
-    let v = Vault::new(&[(
-        "Clippings/My Note?.md",
-        &clipping("가", "https://ex.com/a", "본문"),
-    )]);
+    // 옮길 때 이름을 다듬는 글자(`?`)를 넣는다 — Windows 는 그 글자로 파일을 만들지 못해 다듬을 것 없는 이름으로
+    let clip = if cfg!(windows) {
+        "Clippings/My Note.md"
+    } else {
+        "Clippings/My Note?.md"
+    };
+    let v = Vault::new(&[(clip, &clipping("가", "https://ex.com/a", "본문"))]);
     let runner = Fake::new(&v.path, vec![Reply::Cancel]);
     let (outcome, _, marks) = v.run(&runner).await;
     assert_eq!(outcome, IngestOutcome::Canceled { rewound: true });
     assert_eq!(v.branch(), "main");
-    assert!(v.exists("Clippings/My Note?.md"));
+    assert!(v.exists(clip));
     assert!(!v.exists("raw/My Note.md"));
     assert_eq!(v.git(&["branch", "--list", "app/*"]), "");
     assert_eq!(marks.last().unwrap().1, QueueStatus::Canceled);
