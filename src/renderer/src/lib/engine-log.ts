@@ -1,7 +1,7 @@
 // 위키화 기록 문구 — 엔진이 알린 도구 호출을 비개발자가 읽는 말로 바꾼다.
 // 엔진 원문(도구 이름·명령)은 버리지 않고 raw 로 남겨 툴팁에서 볼 수 있게 한다.
 import type { EngineEvent } from '../../../shared/ipc-contract'
-import { toUserError } from './user-error'
+import { errorLine } from './user-error'
 import type { Messages } from '../../../shared/i18n'
 import { getT } from './i18n'
 
@@ -105,7 +105,7 @@ export const describeEvents = (
         // 엔진 오류는 대개 영어다 — 사용자 말로 바꾸고 원문은 툴팁으로 남긴다
         lines.push({
           kind: 'error',
-          label: toUserError(event.message, t.error).text,
+          label: errorLine(event.message, t.error),
           raw: event.message
         })
         break

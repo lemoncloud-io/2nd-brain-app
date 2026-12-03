@@ -47,7 +47,7 @@ export const teamRepo = {
   uploadsShort: (approveUpload: string): string =>
     `올라가는 것은 승인한 위키와 넣어 둔 원본 자료예요. ${approveUpload}`,
   pasteOpen: '이미 만든 빈 저장소에 연결하기',
-  urlPlaceholder: 'https://github.com/내-계정/2nd-brain',
+  urlPlaceholder: 'https://github.com/내-계정/doki',
   urlLabel: 'GitHub 저장소 주소',
   connectAndUpload: '연결하고 올리기',
   urlHint: '비어 있는 비공개 저장소여야 해요. 연결하면 바로 한 번 올려요',

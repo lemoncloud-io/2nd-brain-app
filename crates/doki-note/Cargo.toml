@@ -1,0 +1,28 @@
+[package]
+name = "doki-note"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+doki-clip = { path = "../doki-clip" }
+doki-engine = { path = "../doki-engine" }
+doki-git = { path = "../doki-git" }
+doki-ingest = { path = "../doki-ingest" }
+doki-vault = { path = "../doki-vault" }
+jiff = "0.2"
+regex = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+specta = { version = "=2.0.0-rc.28", features = ["derive", "serde_json"] }
+uuid = { version = "1", features = ["v4"] }
+
+[dev-dependencies]
+dunce = "1"
+serde_json = "1"
+tempfile = "3"
+
+[lints]
+workspace = true

@@ -21,6 +21,7 @@ import {
   withoutTitleHeading
 } from './use-wiki-read'
 import { useT } from '../../lib/i18n'
+import { ErrorDetail } from '../../components/error-note'
 
 export const PeekPane = (): React.JSX.Element => {
   const t = useT()
@@ -246,6 +247,7 @@ const PeekPaneContent = ({ peek }: { peek: Peek }): React.JSX.Element => {
         {error ? (
           <div className="px-4 py-10" data-testid="wiki-peek-error">
             <p className="text-heading">{error.text}</p>
+            <ErrorDetail detail={error.detail} />
             <p className="mt-1 text-caption text-muted-foreground wrap-anywhere">
               {t.wikiPanes.peek.gone}
             </p>

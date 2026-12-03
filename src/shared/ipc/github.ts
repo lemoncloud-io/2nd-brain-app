@@ -1,12 +1,3 @@
-export const APP_CHANNELS_GITHUB = {
-  githubAuthState: 'github:auth-state',
-  githubAuthStart: 'github:auth-start',
-  githubAuthFinish: 'github:auth-finish',
-  githubSignOut: 'github:sign-out',
-  githubOrgs: 'github:orgs',
-  githubTeamVaults: 'github:team-vaults'
-} as const
-
 /** GitHub 로그인 상태 — 토큰 자체는 화면에 오지 않는다. `login` 은 읽어 두었으면 GitHub 아이디 */
 export type GithubAuthState = { loggedIn: boolean; login?: string }
 

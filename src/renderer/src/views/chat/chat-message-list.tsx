@@ -1,6 +1,6 @@
-// 대화 목록 — 환영·질문·답·맨 아래로 단추. 상태는 컨테이너가 들고 props 로만 받는다.
+// 대화 목록 — 질문·답·맨 아래로 단추. 빈 대화는 비워 둔다(입력칸이 시작점이다). 상태는 컨테이너가 들고 props 로만 받는다.
 import { type RefObject } from 'react'
-import { ArrowDown, BookmarkPlus, CornerDownRight, Pencil, RotateCcw } from 'lucide-react'
+import { ArrowDown, BookmarkPlus, Pencil, RotateCcw } from 'lucide-react'
 import { Button } from '../../components/ui/button'
 import { CopyButton } from '../../components/copy-button'
 import { ChatMarkdown } from '../../lib/chat-markdown'
@@ -14,6 +14,7 @@ import { ActionCards, RefChips, TypingDots } from './chat-message-parts'
 import { PermissionCard } from './permission-card'
 import { ImageZoom } from './image-zoom'
 import { useT } from '../../lib/i18n'
+import { ErrorDetail } from '../../components/error-note'
 import { STOPPED_MARK } from '../../../../shared/chat-turn'
 
 /** 메시지 아래 단추 줄의 아이콘 단추 — 글자 단추와 높이를 맞춘다 */
@@ -68,39 +69,6 @@ export const ChatMessageList = ({
           aria-busy={running}
           className="flex flex-col gap-6 px-3 py-5"
         >
-          {messages.length === 0 && !running && (
-            <div className="flex flex-col gap-1 px-1 pt-8" data-testid="chat-welcome">
-              <p className="animate-in fade-in slide-in-from-bottom-1 text-title duration-200 fill-mode-both">
-                {t.chatView.messages.welcome}
-              </p>
-              <p className="animate-in fade-in slide-in-from-bottom-1 text-callout text-muted-foreground delay-75 duration-200 fill-mode-both">
-                {t.chatView.messages.welcomeBody}
-              </p>
-              {/* 칩은 보내지 않고 입력칸에 채운다 — 보이고, 고칠 수 있고, Enter 한 번이면 간다(DESIGN.md) */}
-              <ul className="mt-4 flex flex-col" data-testid="chat-examples">
-                {t.chatActions.examples.map((example, n) => (
-                  <li
-                    key={example}
-                    className="animate-in fade-in slide-in-from-bottom-2 duration-200 fill-mode-both"
-                    style={{ animationDelay: `${120 + n * 40}ms` }}
-                  >
-                    <button
-                      type="button"
-                      data-testid="chat-example"
-                      onClick={() => onEditQuestion(example)}
-                      className="focus-ring group flex w-full items-center gap-2.5 rounded-md px-2 py-2 text-start text-callout text-label transition-colors hover:bg-accent hover:text-foreground"
-                    >
-                      <CornerDownRight
-                        aria-hidden
-                        className="size-3.5 shrink-0 text-muted-foreground transition-colors group-hover:text-primary-ink"
-                      />
-                      <span className="min-w-0 flex-1 truncate">{example}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
           {messages.map((message, i) => {
             if (message.role === 'user') {
               return (
@@ -261,6 +229,9 @@ export const ChatMessageList = ({
                       >
                         {chat.saveNote.text}
                       </span>
+                    )}
+                    {chat.saveNote && !chat.saveNote.ok && chat.saveNote.index === i && (
+                      <ErrorDetail detail={chat.saveNote.detail} className="basis-full pl-1.5" />
                     )}
                   </div>
                 )}

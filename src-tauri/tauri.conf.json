@@ -1,0 +1,66 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Doki",
+  "version": "0.1.0",
+  "identifier": "io.lemoncloud.doki",
+  "build": {
+    "beforeDevCommand": "pnpm dev:web",
+    "devUrl": "http://localhost:5174",
+    "beforeBuildCommand": "pnpm build:web",
+    "frontendDist": "../dist-web"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Doki",
+        "width": 1200,
+        "height": 800,
+        "minWidth": 1040,
+        "minHeight": 640,
+        "create": false
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["app", "dmg", "nsis"],
+    "createUpdaterArtifacts": true,
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "resources": {
+      "resources/git/": "resources/git/",
+      "../resources/vault-kit/projects/doki-app/vault-skeleton/": "resources/vault-kit/projects/doki-app/vault-skeleton/",
+      "licenses/": "licenses/"
+    },
+    "macOS": {
+      "minimumSystemVersion": "12.0",
+      "hardenedRuntime": true
+    },
+    "windows": {
+      "webviewInstallMode": {
+        "type": "embedBootstrapper"
+      },
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": ["Korean", "English"]
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDMyNDJCMTdDNEZBRjY2QjAKUldTd1pxOVBmTEZDTXFyRWx1TGE4dEg1dUtpSjgvSWNkZW0rSTJjSGREQzlTS2RpRmV3NXlmRWEK",
+      "endpoints": [
+        "https://github.com/lemoncloud-io/doki-app/releases/latest/download/latest.json"
+      ]
+    }
+  }
+}

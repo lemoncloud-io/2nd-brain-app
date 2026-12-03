@@ -1,6 +1,7 @@
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '@renderer/lib/utils'
 import { Button } from '../ui/button'
+import { ErrorDetail } from '../error-note'
 
 type ViewHeaderProps = {
   title: string
@@ -64,6 +65,8 @@ type EmptyStateProps = {
   description: string
   /** 빈 상태를 벗어나는 다음 행동 — 설정으로 가기 등 */
   action?: { label: string; onClick: () => void; testId?: string }
+  /** 실패 빈 상태의 원문 — "자세히" 로 접어 둔다(UserError.detail) */
+  detail?: string | null
 }
 
 // 무채색 글리프 타일 + heading + caption — 빈 상태(없다) 전용. 읽는 중에는 role="status" 줄을 쓴다.
@@ -71,7 +74,8 @@ export const EmptyState = ({
   icon: Icon,
   title,
   description,
-  action
+  action,
+  detail
 }: EmptyStateProps): React.JSX.Element => (
   <div className="flex flex-col items-center gap-3 py-16 text-center">
     <div className="flex size-12 items-center justify-center rounded-xl bg-accent text-muted-foreground">
@@ -82,6 +86,7 @@ export const EmptyState = ({
       <p className="mt-1 max-w-sm text-caption text-balance break-keep text-muted-foreground">
         {description}
       </p>
+      <ErrorDetail detail={detail} className="mx-auto max-w-sm" />
     </div>
     {action && (
       <Button size="sm" data-testid={action.testId} onClick={action.onClick}>

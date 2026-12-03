@@ -12,3 +12,21 @@ export const officeFailure = (status: number): string => {
   if (status === 404) return t.officeNotFound
   return t.officeUnreadable
 }
+const escapeHtml = (text: string): string =>
+  text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+
+/**
+ * Tauri 판 미리보기는 슬라이드를 글자 상한에서 멈추면 `<p class="cut" data-cut-from="N"></p>` 자리만 둔다 —
+ * 화면 말은 사전에 있어 여기서 채운다. Electron 판 HTML 에는 이 자리가 없다(main 이 문장을 넣는다)
+ */
+export const fillPreviewCut = (html: string): string =>
+  html.replace(
+    /<p class="cut" data-cut-from="(\d+)"><\/p>/g,
+    (_, from: string) =>
+      `<p class="cut">${escapeHtml(getT().vaultMain.previewCut(Number(from)))}</p>`
+  )

@@ -1,14 +1,14 @@
 // 대화 컨테이너 — 세션·입력 상태·스크롤·자료 넣기. 그리기는 메시지 목록과 입력칸이 맡는다.
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { AddResult } from '../../../../shared/ipc-contract'
 import { vaultFileIndex } from '../../lib/chat-paths'
 import { useWorkbench } from '../../store/workbench'
-import { toUserError } from '../../lib/user-error'
+import { errorLine } from '../../lib/user-error'
 import { useChat } from './chat-context'
 import { useComposerAssist } from './composer-assist'
 import { ChatMessageList } from './chat-message-list'
 import { ChatComposer } from './chat-composer'
 import { getT } from '../../lib/i18n'
+import { addFailed, clipPath, fileName } from '../../lib/clip-path'
 
 const nearBottom = (el: HTMLElement): boolean =>
   el.scrollHeight - el.scrollTop - el.clientHeight < 48
@@ -39,7 +39,6 @@ export const ChatThread = (): React.JSX.Element => {
     [fileKey]
   )
   const scrollRef = useRef<HTMLDivElement>(null)
-  const picker = useRef<HTMLInputElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const chatFocusAt = useWorkbench((s) => s.chatFocusAt)
   const showMeters = useWorkbench((s) => s.uiPrefs.showChatMeters)
@@ -109,28 +108,31 @@ export const ChatThread = (): React.JSX.Element => {
     inputRef.current?.focus()
   }
 
-  // ⌘J·오늘 띠·다른 화면의 "묻기" 가 부르면 입력칸이 초점을 가져간다. 보이는 쪽만 반응한다
+  // ⌘J·다른 화면의 "묻기" 가 부르면 입력칸이 초점을 가져간다. 보이는 쪽만 반응한다
   useEffect(() => {
     if (chatFocusAt === 0) return
     const el = inputRef.current
     if (el && el.offsetParent !== null) el.focus()
   }, [chatFocusAt])
 
-  // 자료를 넣으려고 대화를 떠나지 않게 한다 — 자료 탭의 clipFile 을 그대로 쓴다
-  const addFiles = async (files: File[]): Promise<void> => {
-    if (files.length === 0) return
-    setClipNote({ text: getT().chatView.thread.adding(files.length), ok: false })
+  // 자료를 넣으려고 대화를 떠나지 않게 한다 — 자료 탭의 clipFile 을 그대로 쓴다.
+  // 경로는 고르기 창이나 창에 놓기에서만 온다 — 웹뷰 파일 객체에는 경로가 없다
+  // 넣는 중에 또 놓으면 두 루프가 알림을 번갈아 덮는다 — 자료 탭처럼 끝날 때까지 한 번만
+  const addingRef = useRef(false)
+  const addPaths = async (paths: string[]): Promise<void> => {
+    if (paths.length === 0 || addingRef.current) return
+    addingRef.current = true
+    setClipNote({ text: getT().chatView.thread.adding(paths.length), ok: false })
     let ok = 0
     let failure: string | null = null
-    for (const file of files) {
-      const result = await window.api
-        .clipFile(window.api.filePathForFile(file))
-        .catch((error: unknown): AddResult => ({
-          ok: false,
-          reason: toUserError(error, getT().sources.clip.failed).text
-        }))
-      if (result.ok) ok += 1
-      else failure = toUserError(result.reason, getT().chatView.thread.fileFailed(file.name)).text
+    try {
+      for (const path of paths) {
+        const result = await clipPath(path)
+        if (result.ok) ok += 1
+        else failure = errorLine(result.reason, getT().chatView.thread.fileFailed(fileName(path)))
+      }
+    } finally {
+      addingRef.current = false
     }
     setClipNote(
       ok > 0
@@ -147,13 +149,10 @@ export const ChatThread = (): React.JSX.Element => {
   const addUrl = async (url: string): Promise<void> => {
     setPastedUrl(null)
     setClipNote({ text: getT().chatView.thread.fetchingUrl, ok: false })
-    const result = await window.api.clipUrl(url).catch((error: unknown): AddResult => ({
-      ok: false,
-      reason: toUserError(error, getT().sources.clip.failed).text
-    }))
+    const result = await window.api.clipUrl(url).catch(addFailed)
     if (!result.ok) {
       setClipNote({
-        text: toUserError(result.reason, getT().chatView.thread.urlFailed).text,
+        text: errorLine(result.reason, getT().chatView.thread.urlFailed),
         ok: false
       })
       return
@@ -203,9 +202,16 @@ export const ChatThread = (): React.JSX.Element => {
         onRequestIngest={requestIngest}
         dragOver={dragOver}
         onDragOver={setDragOver}
-        onDropFiles={(files) => void addFiles(files)}
+        onDropPaths={(paths) => void addPaths(paths)}
+        onPickFiles={() =>
+          void window.api
+            .pickFiles()
+            .then(addPaths)
+            .catch((error: unknown) =>
+              setClipNote({ text: errorLine(error, getT().sources.clip.failed), ok: false })
+            )
+        }
         inputRef={inputRef}
-        pickerRef={picker}
         showMeters={showMeters}
         compactAsk={compactAsk}
         onCompactAsk={setCompactAsk}

@@ -6,6 +6,8 @@ export const tools: typeof ko = {
   permissionTitle: 'The AI wants to use a tool — allow it?',
   allowCommand: 'Always allow this command in this chat',
   allowTool: 'Always allow in this chat',
+  allowCommandScope: 'Always allow stops asking about this same command in this chat',
+  allowToolScope: 'Always allow stops asking about this tool in this chat',
   mode: {
     ask: { label: 'Ask', hint: 'Asks every time for tools outside what is allowed' },
     edits: { label: 'Edit files freely', hint: 'Edits files right away without asking' },

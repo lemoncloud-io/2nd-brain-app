@@ -131,7 +131,7 @@ describe('OutlinePane', () => {
     expect(toggle.classList.contains('h-8')).toBe(true)
   })
 
-  it('밝은 면에서 읽히는 Spark 글자를 쓴다 — 켜진 토글과 끝난 절 n/m 은 primary-ink 다', () => {
+  it('밝은 면에서 읽히는 primary 글자를 쓴다 — 켜진 토글과 끝난 절 n/m 은 primary-ink 다', () => {
     const { container } = mount(NOTE, undefined, reader(), true)
     const toggle = container.querySelector('[data-testid="outline-open-only"]')!
     expect(toggle.classList.contains('text-primary-ink')).toBe(true)

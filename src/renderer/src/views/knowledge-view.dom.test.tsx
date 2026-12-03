@@ -132,7 +132,7 @@ describe('지식 관리', () => {
     expect(useWorkbench.getState().knowledgeSection).toBe('lint')
   })
 
-  it('첫걸음이 남았으면 준비가 끝났어도 처음 3걸음으로 돌아가는 버튼이 있다', () => {
+  it('첫걸음이 남았으면 준비가 끝났어도 처음 2걸음으로 돌아가는 버튼이 있다', () => {
     useWorkbench.setState({ view: 'knowledge', knowledgeSection: 'sources', tree: [] })
     const setup = {
       vault: 'ok',
@@ -156,14 +156,8 @@ describe('지식 관리', () => {
     expect(useWorkbench.getState().view).toBe('start')
   })
 
-  it('첫걸음을 다 끝냈으면 돌아가기 버튼이 없다', async () => {
-    const { dateKey } = await import('../lib/today-note')
-    const today = dateKey(new Date())
-    useWorkbench.setState({
-      view: 'knowledge',
-      knowledgeSection: 'sources',
-      tree: [{ rel: `private/${today}.md`, kind: 'file', ext: '.md', mtimeMs: 1, size: 0 }]
-    })
+  it('첫걸음을 다 끝냈으면 돌아가기 버튼이 없다', () => {
+    useWorkbench.setState({ view: 'knowledge', knowledgeSection: 'sources', tree: [] })
     const setup = {
       vault: 'ok',
       engine: 'ok',

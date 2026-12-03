@@ -5,6 +5,14 @@ export const ingestMain = {
   phaseWrite: 'AI가 자료를 읽고 위키를 쓰는 중이에요',
   phaseDraft: 'AI가 초안을 쓰는 중이에요',
   phaseAssemble: '위키에 정리하는 중이에요',
+  /** 끝난 단계 — 위키 초안 칸의 단계 목록이 끝난 줄을 이 말로 바꾼다 */
+  phaseDone: {
+    sync: '팀 변경을 받았어요',
+    engine: 'AI 엔진을 준비했어요',
+    write: 'AI가 자료를 읽고 위키를 썼어요',
+    draft: 'AI가 초안을 썼어요',
+    assemble: '위키에 정리했어요'
+  },
   stranded: ' — 승인에서 정리한 뒤 다시 만들어 주세요',
   canceled: '위키 초안 만들기를 취소했어요',
   canceledTail: ' — 자료는 위키 초안 대기함에 그대로 있어요',

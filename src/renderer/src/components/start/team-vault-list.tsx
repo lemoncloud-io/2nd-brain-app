@@ -4,7 +4,7 @@ import { useEffect, useId, useState } from 'react'
 import { Download, MailOpen } from 'lucide-react'
 import type { TeamVaults } from '../../../../shared/ipc-contract'
 import { useSetup } from '../../hooks/use-setup'
-import { toUserError } from '../../lib/user-error'
+import { errorLine } from '../../lib/user-error'
 import { Button } from '../ui/button'
 import { ErrorNote } from '../error-note'
 import { getT, useT } from '../../lib/i18n'
@@ -39,7 +39,7 @@ export const TeamVaultList = ({
         if (live) {
           setList({
             ok: false,
-            reason: toUserError(error, getT().vaultSetup.teamListFailed).text
+            reason: errorLine(error, getT().vaultSetup.teamListFailed)
           })
         }
       })

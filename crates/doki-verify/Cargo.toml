@@ -1,0 +1,21 @@
+[package]
+name = "doki-verify"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+doki-git = { path = "../doki-git" }
+doki-wiki = { path = "../doki-wiki" }
+regex = "1"
+serde = { version = "1", features = ["derive"] }
+specta = { version = "=2.0.0-rc.28", features = ["derive"] }
+yaml-rust2 = "0.13"
+
+[dev-dependencies]
+doki-vault = { path = "../doki-vault" }
+tempfile = "3"
+
+[lints]
+workspace = true

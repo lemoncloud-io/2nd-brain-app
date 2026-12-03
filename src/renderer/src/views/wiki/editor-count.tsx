@@ -17,9 +17,11 @@ export const EditorCount = memo(function EditorCount({
   const t = useT()
   const deferredText = useDeferredValue(text)
   const deferredSelected = useDeferredValue(selected)
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- 오탐: countLabel 이 getT() 로 언어를 읽어서 t 가 바뀔 때 다시 세야 한다
   const whole = useMemo(() => countLabel(countText(deferredText)), [deferredText, t])
   const part = useMemo(
     () => (deferredSelected === '' ? null : countLabel(countText(deferredSelected))),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 위와 같다: t 는 언어 바뀜 신호
     [deferredSelected, t]
   )
   return (

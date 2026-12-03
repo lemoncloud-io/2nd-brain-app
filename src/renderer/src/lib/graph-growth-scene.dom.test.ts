@@ -14,6 +14,7 @@ import {
   type Object3D
 } from 'three'
 import { STAGE } from './graph-3d-look'
+import { LOGO_SHEETS } from './logo'
 import { makeGrowthStage, ringFacing } from './graph-growth-scene'
 
 const materials = (root: Object3D): Material[] => {
@@ -35,7 +36,7 @@ HTMLCanvasElement.prototype.getContext = vi.fn(() => ({
 const eye = new Vector3(0, 0, 800)
 
 describe('makeGrowthStage', () => {
-  it('로고 조각 넷·링 둘·빛무리를 하나로 묶어 낸다', () => {
+  it('로고 판 셋·링 둘·빛무리를 하나로 묶어 낸다', () => {
     const stage = makeGrowthStage(STAGE.dark.growth, 200)
     const parts = { mesh: 0, line: 0, sprite: 0 }
     stage.group.traverse((part) => {
@@ -43,26 +44,26 @@ describe('makeGrowthStage', () => {
       else if (part instanceof Sprite) parts.sprite += 1
       else if (part instanceof Mesh) parts.mesh += 1
     })
-    // 로고 조각 4 + 링마다 구슬 1
-    expect(parts).toEqual({ mesh: 6, line: 2, sprite: 1 })
+    // 로고 판 3 + 링마다 구슬 1
+    expect(parts).toEqual({ mesh: 5, line: 2, sprite: 1 })
   })
 
-  it('로고는 한 조각을 돌려 넷 — 우하단 하나만 Spark 색이다', () => {
+  it('로고는 판 셋 — Coral 왼쪽 위에서 Teal 오른쪽 아래로 겹치고 맨 앞이 Teal 이다', () => {
     const stage = makeGrowthStage(STAGE.dark.growth, 200)
     const pieces: Mesh[] = []
     stage.group.traverse((part) => {
       if (part instanceof Mesh && part.geometry.type === 'ExtrudeGeometry') pieces.push(part)
     })
-    expect(pieces).toHaveLength(4)
-    // 지오메트리 하나를 돌려 쓴다
+    expect(pieces).toHaveLength(3)
+    // 지오메트리 하나를 같이 쓴다
     expect(new Set(pieces.map((piece) => piece.geometry)).size).toBe(1)
-    const sparkHex = new Color(STAGE.dark.growth.markSpark).getHex()
-    const sparks = pieces.filter(
-      (piece) => (piece.material as MeshBasicMaterial).color.getHex() === sparkHex
-    )
-    expect(sparks).toHaveLength(1)
-    // 우하단 = 270° 돌린 것
-    expect(sparks[0].rotation.z).toBeCloseTo(-Math.PI / 2)
+    const colors = pieces.map((piece) => (piece.material as MeshBasicMaterial).color.getHex())
+    expect(colors).toEqual(LOGO_SHEETS.map((sheet) => new Color(sheet.color).getHex()))
+    const [coral, saffron, teal] = pieces.map((piece) => piece.position)
+    expect(coral!.x).toBeLessThan(saffron!.x)
+    expect(saffron!.x).toBeLessThan(teal!.x)
+    expect(coral!.y).toBeGreaterThan(teal!.y)
+    expect(teal!.z).toBeGreaterThan(coral!.z)
   })
 
   it('로고는 천천히 자전한다 — 움직임 줄이기면 멈춘다', () => {

@@ -1,3 +1,5 @@
+// window.api 를 어댑터로 채운다 — 아래 어느 모듈보다 먼저
+import './lib/tauri-api/install'
 import './assets/main.css'
 
 import { StrictMode } from 'react'
@@ -10,7 +12,7 @@ import { AppErrorBoundary } from './components/app-error-boundary'
 // 배포본에는 DevTools 가 없다 — 잡히지 않은 오류를 main 기록으로 보낸다. 다른 무엇보다 먼저
 installErrorReporting()
 
-// 첫 페인트 깜빡임 방지 — 렌더 전에 초기 테마를 적용한다(부팅 인자, preload 제공)
+// 첫 페인트 깜빡임 방지 — 렌더 전에 초기 테마를 적용한다(부팅 인자 — Rust 가 창을 만들 때 심는다)
 document.documentElement.classList.toggle('dark', window.api.initialTheme() === 'dark')
 // 언어도 렌더 전에 — 부팅 인자는 창을 띄운 때 값이라 reload 뒤에는 저장된 값으로 한 번 더 맞춘다.
 // 다른 창에서 바꾼 것도 받는다

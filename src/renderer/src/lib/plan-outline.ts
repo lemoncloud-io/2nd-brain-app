@@ -2,7 +2,7 @@ import { CHECKBOX, eachProseLine } from '../../../shared/wiki/checkbox'
 
 // 계획·노트의 뼈대 — 헤딩 트리와 절마다의 체크박스 n/m. 순수 함수다(읽기만 한다).
 //
-// 오늘 띠의 "어제 미결 n"·"오늘 할 일 n/m" 과 검토 리더의 목차가 같은 파서를 쓴다.
+// 검토 리더의 목차·본문 접기·체크박스 토글이 같은 파서를 쓴다.
 // 두 벌로 세면 같은 문서를 두고 화면마다 다른 수를 말한다.
 
 export type OutlineSection = {

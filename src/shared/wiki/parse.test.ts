@@ -42,6 +42,11 @@ describe('parseWikiPage — 링크 추출', () => {
     expect(p.links.map((l) => l.target)).toEqual(['real'])
   })
 
+  it('코드 펜스 뒤 링크의 줄 번호는 펜스 안 줄까지 센다', () => {
+    const p = page('wiki/a.md', '```\n[[fenced]]\n```\n~~~\nx\n~~~\n[[after]]\n')
+    expect(p.links.map((l) => [l.target, l.line])).toEqual([['after', 7]])
+  })
+
   it('표 안 `\\|` 포함 링크', () => {
     const p = page('wiki/a.md', '| a | b |\n|---|---|\n| [[x\\|X표]] | y |\n')
     expect(p.links.map((l) => l.target)).toEqual(['x'])

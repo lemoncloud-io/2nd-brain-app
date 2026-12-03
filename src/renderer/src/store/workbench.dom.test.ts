@@ -179,27 +179,6 @@ describe('back', () => {
   })
 })
 
-describe('openToday', () => {
-  beforeEach(reset)
-
-  it('오늘 노트가 없으면 문서 자리를 리더로 되돌린다 — 미리보기를 보던 중에도 띠에 닿는다', () => {
-    useWorkbench.getState().openFile('raw/note.pdf')
-    useWorkbench.getState().setView('knowledge')
-    useWorkbench.getState().openToday(null)
-    const state = useWorkbench.getState()
-    expect(state.view).toBe('doc')
-    expect(state.docMode).toBe('page')
-  })
-
-  it('노트가 있으면 그 노트를 연다', () => {
-    useWorkbench.getState().openToday('private/2026-09-18.md')
-    const state = useWorkbench.getState()
-    expect(state.view).toBe('doc')
-    expect(state.docMode).toBe('page')
-    expect(state.selectedPage).toBe('private/2026-09-18.md')
-  })
-})
-
 describe('openFile', () => {
   beforeEach(reset)
 

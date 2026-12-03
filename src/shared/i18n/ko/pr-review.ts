@@ -1,0 +1,28 @@
+// PR 리뷰 보기 — 지식 관리 "확인 요청" 구역. 화면에서는 PR 대신 "확인 요청"(DESIGN.md § 화면 말)
+export const prReview = {
+  title: '팀 확인 요청',
+  description: '팀이 보낸 수정을 줄 단위로 봐요 — 승인과 합치기는 GitHub 에서 해요',
+  reload: '새로 불러오기',
+  loading: '확인 요청을 불러오는 중…',
+  loadingFiles: '바뀐 줄을 불러오는 중…',
+  empty: '열린 확인 요청이 없어요',
+  login: 'GitHub 에 로그인하면 볼 수 있어요 — 설정의 팀 저장소 칸에서 로그인해 주세요',
+  notLinked: '이 보관함은 팀 저장소에 이어져 있지 않아요 — 설정에서 팀 저장소를 이어 주세요',
+  badNumber: '그 확인 요청을 찾지 못했어요 — 목록을 새로 불러와 주세요',
+  failed: '확인 요청을 불러오지 못했어요 — 새로 불러와 주세요',
+  back: '목록으로',
+  openOnGithub: 'GitHub 주소 — 복사해 브라우저에서 열어 주세요',
+  byline: (author: string, head: string, base: string): string => `${author} · ${head} → ${base}`,
+  draft: '초안',
+  files: (n: number): string => `바뀐 파일 ${n}개`,
+  truncated: '확인 요청이 너무 커서 앞부분만 보여요 — 나머지는 GitHub 에서 봐 주세요',
+  tooLarge: '줄이 너무 많거나 글이 아닌 파일이라 여기서는 보이지 않아요',
+  cut: '이 파일은 앞부분만 보여요',
+  more: (n: number): string => `줄 더 보기 (${n}줄 남음)`,
+  showFile: '바뀐 줄 펼치기',
+  hideFile: '바뀐 줄 접기',
+  added: '추가',
+  removed: '삭제',
+  counts: (add: number, del: number): string => `추가 ${add}줄 · 삭제 ${del}줄`,
+  status: { added: '새 파일', modified: '수정', removed: '지움', renamed: '이름 바꿈' }
+}

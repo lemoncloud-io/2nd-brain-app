@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// 북마크 칸 — 이름이 같은 문서 둘을 달아도 줄만 보고 어느 문서인지 가릴 수 있는가.
+// 사이드바 칸 — 파일·태그 보기 전환.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -19,7 +19,7 @@ beforeEach(() => {
     listTags: () => Promise.resolve([]),
     onWikiChanged: () => () => {}
   }
-  useWorkbench.setState({ sidebarPane: 'bookmarks', tree: [], bookmarks: [] })
+  useWorkbench.setState({ sidebarPane: 'files', tree: [] })
 })
 
 const mount = (): HTMLElement => {
@@ -31,19 +31,6 @@ const mount = (): HTMLElement => {
   return container
 }
 
-const rows = (container: HTMLElement): string[] =>
-  [...container.querySelectorAll('[data-testid^="bookmark:"]')].map((el) => el.textContent ?? '')
-
-describe('북마크 칸', () => {
-  it('다른 폴더의 같은 이름 문서 둘은 서로 다른 글자로 보인다', () => {
-    useWorkbench.setState({
-      bookmarks: ['projects/dm-leave-rejoin/PLAN.md', 'projects/app-docs-tree/PLAN.md']
-    })
-    const [first, second] = rows(mount())
-    expect(first).not.toBe(second)
-  })
-})
-
 describe('보기 전환', () => {
   const tab = (c: HTMLElement, id: string): HTMLElement | null =>
     c.querySelector(`[data-testid="sidebar-pane-${id}"]`)
@@ -54,11 +41,10 @@ describe('보기 전환', () => {
     })
   }
 
-  it('파일·태그·북마크가 글자로 보인다', () => {
+  it('파일·태그가 글자로 보인다', () => {
     const container = mount()
     expect(tab(container, 'files')?.textContent).toContain('파일')
     expect(tab(container, 'tags')?.textContent).toContain('태그')
-    expect(tab(container, 'bookmarks')?.textContent).toContain('북마크')
   })
 
   it('태그 칸에 친 거르개는 보기를 오가도 남는다', async () => {
@@ -86,14 +72,5 @@ describe('보기 전환', () => {
     expect(container.querySelector<HTMLInputElement>('[data-testid="tag-filter"]')?.value).toBe(
       '회의'
     )
-  })
-
-  it('북마크 지우기는 올려놓지 않아도 보인다', () => {
-    useWorkbench.setState({ bookmarks: ['readme.md'] })
-    const container = mount()
-    const remove = container.querySelector('[data-testid="bookmark-remove:readme.md"]')
-    expect(remove).not.toBeNull()
-    // hover 때만 보이는 투명은 발견 불가 — 터치·키보드도 보여야 한다
-    expect(remove!.className).not.toMatch(/opacity-0/)
   })
 })

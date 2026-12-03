@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { SettingsSection } from '../components/layout/settings-section'
 import { Checkbox } from '../components/ui/checkbox'
-import { toUserError } from '../lib/user-error'
+import { errorLine } from '../lib/user-error'
 import { getT, useT } from '../lib/i18n'
 import { DEFAULT_CHAT_DEFAULTS, normalizeChatDefaults } from '../../../shared/chat-defaults'
 
@@ -19,7 +19,7 @@ const ClaudeUserSettingsSection = (): React.JSX.Element => {
       .then((saved) => setOn(normalizeChatDefaults(saved).userSettings))
       .catch((err: unknown) => {
         setOn(DEFAULT_CHAT_DEFAULTS.userSettings)
-        setError(toUserError(err, getT().settings.claudeUser.readFailed).text)
+        setError(errorLine(err, getT().settings.claudeUser.readFailed))
       })
   }, [])
 
@@ -33,7 +33,7 @@ const ClaudeUserSettingsSection = (): React.JSX.Element => {
       .then((saved) => setOn(normalizeChatDefaults(saved).userSettings))
       .catch((err: unknown) => {
         setOn(previous)
-        setError(toUserError(err, getT().settings.claudeUser.saveFailed).text)
+        setError(errorLine(err, getT().settings.claudeUser.saveFailed))
       })
       .finally(() => setSaving(false))
   }

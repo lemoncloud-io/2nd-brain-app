@@ -53,6 +53,14 @@ describe('unlinkedMentions', () => {
     ])
   })
 
+  it('길잡이 문서 이름(INDEX)은 같은 대소문자로만 찾는다 — 흔한 말 "index" 는 언급이 아니다', () => {
+    const index = { rel: 'wiki/INDEX.md', title: 'Wiki Index', slug: 'INDEX' }
+    const docs = [
+      { rel: 'wiki/a.md', title: 'A', body: 'the org index lives here\nsee INDEX first' }
+    ]
+    expect(unlinkedMentions(index, docs).map((m) => m.line)).toEqual([1])
+  })
+
   it('한 글자 이름은 찾지 않는다', () => {
     expect(mentionTerms({ title: '가', slug: 'a' })).toEqual([])
   })

@@ -15,6 +15,8 @@ export const githubMain = {
   orgBlocked: 'GitHub 조직이 이 앱의 접근을 막아 두었어요. 조직 관리자의 승인이 필요해요',
   noPushRight: (status: number): string =>
     `팀 저장소에 보낼 권한이 없어요. 그 저장소에 쓸 수 있는 계정으로 로그인했는지 확인해 주세요 (${status})`,
+  noReadRight: (status: number): string =>
+    `팀 저장소를 볼 권한이 없어요 (${status}) — 저장소 주인에게 초대를 받아 주세요`,
   repoNotFound: '팀 저장소를 찾지 못했어요. 주소와 접근 권한을 확인해 주세요',
   sendFailed: (status: number): string => `팀에 보내지 못했어요 (${status})`,
   notGithubRepo: '팀 저장소가 GitHub 주소가 아니에요',

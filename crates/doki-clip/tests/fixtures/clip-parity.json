@@ -1,0 +1,469 @@
+{
+  "at": "2026-11-30T12:34:56.789Z",
+  "yaml": [
+    [
+      "plain title",
+      "plain title"
+    ],
+    [
+      "",
+      "\"\""
+    ],
+    [
+      "  spaced  ",
+      "spaced"
+    ],
+    [
+      "line\nbreak\r\nagain",
+      "line break again"
+    ],
+    [
+      "true",
+      "\"true\""
+    ],
+    [
+      "False",
+      "\"False\""
+    ],
+    [
+      "null",
+      "\"null\""
+    ],
+    [
+      "~",
+      "\"~\""
+    ],
+    [
+      "123",
+      "\"123\""
+    ],
+    [
+      "1.5",
+      "\"1.5\""
+    ],
+    [
+      "-7",
+      "\"-7\""
+    ],
+    [
+      "0x1F",
+      "\"0x1F\""
+    ],
+    [
+      "1e3",
+      "\"1e3\""
+    ],
+    [
+      "yes",
+      "yes"
+    ],
+    [
+      "no",
+      "no"
+    ],
+    [
+      "a: b",
+      "\"a: b\""
+    ],
+    [
+      "a:b",
+      "a:b"
+    ],
+    [
+      "ends with colon:",
+      "\"ends with colon:\""
+    ],
+    [
+      "tag #hash",
+      "\"tag #hash\""
+    ],
+    [
+      "tag#hash",
+      "tag#hash"
+    ],
+    [
+      "# heading",
+      "\"# heading\""
+    ],
+    [
+      "- item",
+      "\"- item\""
+    ],
+    [
+      "-item",
+      "-item"
+    ],
+    [
+      "? q",
+      "\"? q\""
+    ],
+    [
+      ":x",
+      ":x"
+    ],
+    [
+      "[link]",
+      "\"[link]\""
+    ],
+    [
+      "{x}",
+      "\"{x}\""
+    ],
+    [
+      "&anchor",
+      "\"&anchor\""
+    ],
+    [
+      "*star",
+      "\"*star\""
+    ],
+    [
+      "!bang",
+      "\"!bang\""
+    ],
+    [
+      "|pipe",
+      "\"|pipe\""
+    ],
+    [
+      ">gt",
+      "\">gt\""
+    ],
+    [
+      "'single'",
+      "\"'single'\""
+    ],
+    [
+      "\"double\"",
+      "'\"double\"'"
+    ],
+    [
+      "%pct",
+      "\"%pct\""
+    ],
+    [
+      "@at",
+      "\"@at\""
+    ],
+    [
+      "`tick",
+      "\"`tick\""
+    ],
+    [
+      "back\\slash",
+      "back\\slash"
+    ],
+    [
+      "quote \" inside",
+      "quote \" inside"
+    ],
+    [
+      "it's",
+      "it's"
+    ],
+    [
+      "tab\there",
+      "tab\there"
+    ],
+    [
+      "한글 제목",
+      "한글 제목"
+    ],
+    [
+      "https://example.com/a?b=c#d",
+      "https://example.com/a?b=c#d"
+    ],
+    [
+      "C:\\path",
+      "C:\\path"
+    ],
+    [
+      "emoji 🚀",
+      "emoji 🚀"
+    ],
+    [
+      "---",
+      "|-\n  ---"
+    ],
+    [
+      "...",
+      "|-\n  ..."
+    ]
+  ],
+  "slug": [
+    [
+      "Back Pressure",
+      "note",
+      "Back-Pressure"
+    ],
+    [
+      "  --hello--  ",
+      "note",
+      "hello"
+    ],
+    [
+      "한글 제목: 부제!",
+      "document",
+      "한글-제목-부제"
+    ],
+    [
+      "🚀🚀",
+      "clipping",
+      "clipping"
+    ],
+    [
+      "",
+      "sheet",
+      "sheet"
+    ],
+    [
+      "a_b.c/d\\e",
+      "note",
+      "a-b-c-d-e"
+    ],
+    [
+      "Ünïcödé 名前 ١٢٣",
+      "note",
+      "Ünïcödé-名前-١٢٣"
+    ],
+    [
+      "tab\tand\nnewline",
+      "note",
+      "tab-and-newline"
+    ]
+  ],
+  "files": [
+    {
+      "input": "corpus/report.docx",
+      "result": {
+        "name": "Clippings/2026-11-30-report.md",
+        "content": "---\ntitle: report\nsource: report.docx\nclipped: 2026-11-30T12:34:56.789Z"
+      }
+    },
+    {
+      "input": "corpus/deck.pptx",
+      "result": {
+        "name": "Clippings/2026-11-30-deck.md",
+        "content": "---\ntitle: deck\nsource: deck.pptx\nclipped: 2026-11-30T12:34:56.789Z"
+      }
+    },
+    {
+      "input": "corpus/budget.xlsx",
+      "result": {
+        "name": "Clippings/2026-11-30-budget.md",
+        "content": "---\ntitle: budget\nsource: budget.xlsx\nclipped: 2026-11-30T12:34:56.789Z"
+      }
+    },
+    {
+      "input": "corpus/weekly.hwpx",
+      "result": {
+        "name": "Clippings/2026-11-30-weekly.md",
+        "content": "---\ntitle: weekly\nsource: weekly.hwpx\nclipped: 2026-11-30T12:34:56.789Z"
+      }
+    },
+    {
+      "input": "corpus/minutes.hwp",
+      "result": {
+        "name": "Clippings/2026-11-30-minutes.md",
+        "content": "---\ntitle: minutes\nsource: minutes.hwp\nclipped: 2026-11-30T12:34:56.789Z"
+      }
+    },
+    {
+      "input": "corpus/plan-ko.pdf",
+      "result": {
+        "name": "Clippings/2026-11-30-plan-ko.md",
+        "content": "---\ntitle: plan-ko\nsource: plan-ko.pdf\nclipped: 2026-11-30T12:34:56.789Z"
+      }
+    },
+    {
+      "input": "corpus/sample.pdf",
+      "result": {
+        "name": "Clippings/2026-11-30-sample.md",
+        "content": "---\ntitle: sample\nsource: sample.pdf\nclipped: 2026-11-30T12:34:56.789Z"
+      }
+    },
+    {
+      "input": "Meeting notes: Q3 #1.txt",
+      "result": {
+        "name": "Clippings/2026-11-30-Meeting-notes-Q3-1.md",
+        "content": "---\ntitle: \"Meeting notes: Q3 #1\"\nsource: \"Meeting notes: Q3 #1.txt\"\nclipped: 2026-11-30T12:34:56.789Z\n---\n\nfirst line\nsecond line\n"
+      }
+    },
+    {
+      "input": "true.txt",
+      "result": {
+        "name": "Clippings/2026-11-30-true.md",
+        "content": "---\ntitle: \"true\"\nsource: true.txt\nclipped: 2026-11-30T12:34:56.789Z\n---\n\nyes\n"
+      }
+    },
+    {
+      "input": "123.txt",
+      "result": {
+        "name": "Clippings/2026-11-30-123.md",
+        "content": "---\ntitle: \"123\"\nsource: 123.txt\nclipped: 2026-11-30T12:34:56.789Z\n---\n\nnumber title\n"
+      }
+    },
+    {
+      "input": "empty.txt",
+      "result": {
+        "name": "Clippings/2026-11-30-empty.md",
+        "content": "---\ntitle: empty\nsource: empty.txt\nclipped: 2026-11-30T12:34:56.789Z\n---\n\n"
+      }
+    },
+    {
+      "input": "dup.txt",
+      "result": {
+        "name": "Clippings/2026-11-30-dup.md",
+        "content": "---\ntitle: dup\nsource: dup.txt\nclipped: 2026-11-30T12:34:56.789Z\n---\n\none\n"
+      }
+    },
+    {
+      "input": "plain.md",
+      "result": {
+        "name": "Clippings/plain.md",
+        "content": "# Plain\n\nbody\n"
+      }
+    },
+    {
+      "input": "노트.markdown",
+      "result": {
+        "name": "Clippings/노트.md",
+        "content": "# 노트\n"
+      }
+    },
+    {
+      "input": ".hidden.md",
+      "result": {
+        "name": "Clippings/.hidden.md",
+        "content": "hidden\n"
+      }
+    },
+    {
+      "input": "old.xls",
+      "result": {
+        "refused": "oldXls"
+      }
+    },
+    {
+      "input": "old.DOC",
+      "result": {
+        "refused": "oldDoc"
+      }
+    },
+    {
+      "input": "image.png",
+      "result": {
+        "refused": "unsupported:.png"
+      }
+    },
+    {
+      "input": "noext",
+      "result": {
+        "refused": "unsupported:"
+      }
+    },
+    {
+      "input": "broken.docx",
+      "result": {
+        "refused": "damaged:word"
+      }
+    },
+    {
+      "input": "broken.pdf",
+      "result": {
+        "refused": "pdfUnreadable"
+      }
+    },
+    {
+      "input": "broken.hwp",
+      "result": {
+        "refused": "damaged:hwp"
+      }
+    },
+    {
+      "input": "broken.xlsx",
+      "result": {
+        "refused": "xlsxUnreadable"
+      }
+    },
+    {
+      "input": "dup.txt",
+      "result": {
+        "name": "Clippings/2026-11-30-dup-1.md",
+        "content": "---\ntitle: dup\nsource: dup.txt\nclipped: 2026-11-30T12:34:56.789Z\n---\n\none\n"
+      }
+    },
+    {
+      "input": "gone.txt",
+      "result": {
+        "refused": "goneAfterDrop"
+      }
+    }
+  ],
+  "urls": [
+    {
+      "path": "/article",
+      "result": {
+        "name": "Clippings/2026-11-30-장마철-텃밭-관리-요령.md",
+        "content": "---\ntitle: 장마철 텃밭 관리 요령\nsource: http://SERVER/article\nclipped: 2026-11-30T12:34:56.789Z\n---\n\n## 장마철 텃밭 관리 요령\n\n비가 길게 이어지는 장마철에는 텃밭 흙이 물을 머금어 뿌리가 숨을 쉬지 못한다. 고랑을 깊게 파서 물길을 미리 내 두면 작물이 훨씬 덜 상한다.\n\n## 물 빠짐부터 챙긴다\n\n두둑은 평소보다 한 뼘쯤 높게 올리고, 고랑 끝은 밭 밖으로 이어지게 판다. 비닐 멀칭은 빗물이 고이지 않게 구멍을 넉넉히 뚫는다.\n\n*   고랑 깊이 20센티미터 이상\n*   두둑 높이 한 뼘 더\n*   멀칭 구멍은 손가락 두 개 크기\n\n## 병해충 살피기\n\n습한 날이 이어지면 잎에 곰팡이가 번지기 쉽다. 아랫잎을 따 주어 바람길을 내고, 병든 잎은 밭 밖으로 가져가 버린다.\n\n작물\n\n주의할 병\n\n대처\n\n토마토\n\n잎곰팡이병\n\n아랫잎 정리\n\n고추\n\n탄저병\n\n병든 열매 바로 따기\n\n장마가 끝나면 웃거름을 조금 주어 지친 작물의 힘을 북돋운다."
+      }
+    },
+    {
+      "path": "/plain",
+      "result": {
+        "name": "Clippings/2026-11-30-127-0-0-1.md",
+        "content": "---\ntitle: 127.0.0.1\nsource: http://SERVER/plain\nclipped: 2026-11-30T12:34:56.789Z\n---\n\n그냥 글\n둘째 줄\n"
+      }
+    },
+    {
+      "path": "/notes.md",
+      "result": {
+        "name": "Clippings/2026-11-30-127-0-0-1-1.md",
+        "content": "---\ntitle: 127.0.0.1\nsource: http://SERVER/notes.md\nclipped: 2026-11-30T12:34:56.789Z\n---\n\n# 메모\n\n- 하나\n"
+      }
+    },
+    {
+      "path": "/image",
+      "result": {
+        "refused": "notText"
+      }
+    },
+    {
+      "path": "/none",
+      "result": {
+        "refused": "notText"
+      }
+    },
+    {
+      "path": "/missing",
+      "result": {
+        "refused": "httpFailed"
+      }
+    },
+    {
+      "path": "/moved",
+      "result": {
+        "name": "Clippings/2026-11-30-127-0-0-1-2.md",
+        "content": "---\ntitle: 127.0.0.1\nsource: http://SERVER/moved\nclipped: 2026-11-30T12:34:56.789Z\n---\n\n그냥 글\n둘째 줄\n"
+      }
+    },
+    {
+      "path": "/loop0",
+      "result": {
+        "refused": "redirects"
+      }
+    },
+    {
+      "path": "ftp://example.com/x",
+      "result": {
+        "refused": "notWebAddress"
+      }
+    },
+    {
+      "path": "not a url",
+      "result": {
+        "refused": "notWebAddress"
+      }
+    }
+  ]
+}

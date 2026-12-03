@@ -50,6 +50,7 @@ export const lintView = {
       '페이지 사이의 모순·오래된 내용·빠진 페이지를 AI가 읽고 찾아요. 몇 분 걸리고 구독 사용량이 들어요.',
     run: 'AI 점검 실행',
     confirm: (n: number): string => `약 ${n}페이지를 점검해요`,
+    nothing: '점검할 위키 페이지가 아직 없어요',
     start: '시작',
     cancel: '취소',
     reading: (n: number, total: number): string => `페이지 ${n}/${total} 읽는 중`,

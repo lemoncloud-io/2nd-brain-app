@@ -12,6 +12,8 @@ import EngineSection from './engine-section'
 import ChatDefaultsSection from './chat-defaults-section'
 import UpdateSection from './update-section'
 import AdvancedSettings from './advanced-settings'
+import { McpConnect } from '../components/layout/mcp-connect'
+import { isTauri } from '../lib/tauri-api'
 import { useT } from '../lib/i18n'
 
 // 설정 — AI 연결·볼트·팀 저장소·엔진 모델·화면을 한 화면에. 처음 준비 순서는 시작하기가 이끈다.
@@ -43,6 +45,12 @@ const SettingsView = (): React.JSX.Element => {
           {/* 묻는 모양은 여기서 정한다 — 입력칸 칩이 아니라 다음 질문부터 따라가는 기본값이다 */}
           <ChatDefaultsSection />
           <VaultSection />
+          {/* 다른 AI 가 이 보관함을 읽는 길 — 채팅이 쓰는 바깥 도구(고급 → MCP 서버)와 방향이 반대라 따로 둔다 */}
+          {isTauri() && (
+            <SettingsSection title={t.mcp.connect.title}>
+              <McpConnect />
+            </SettingsSection>
+          )}
           <SettingsSection id={GITHUB_SECTION} title={t.settings.teamRepo}>
             <TeamRepo />
           </SettingsSection>

@@ -9,15 +9,22 @@ import { LintView } from './lint-view'
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 let changed: ((rels: string[]) => void) | null = null
+const listeners = new Set<(rels: string[]) => void>()
 const api = {
   lintWiki: vi.fn<() => Promise<unknown>>(),
-  lintAiPages: vi.fn<() => Promise<number>>().mockResolvedValue(0),
+  lintAiPages: vi.fn<() => Promise<number>>().mockResolvedValue(3),
   lintAiRun: vi.fn<() => Promise<unknown>>(),
   onLintAiEvent: (): (() => void) => () => undefined,
+  // 검토 항목(AI 점검이 남긴 것)도 점검 탭에 있다
+  listReviewItems: vi.fn<() => Promise<unknown[]>>().mockResolvedValue([]),
+  listDismissedReviewItems: vi.fn<() => Promise<unknown[]>>().mockResolvedValue([]),
+  // 점검 탭 안에서 구조 목록과 검토 항목이 따로 듣는다 — 듣는 쪽 모두에게 보낸다
   onWikiChanged: (listener: (rels: string[]) => void): (() => void) => {
-    changed = listener
+    listeners.add(listener)
+    changed = (rels) => listeners.forEach((l) => l(rels))
     return () => {
-      changed = null
+      listeners.delete(listener)
+      if (listeners.size === 0) changed = null
     }
   }
 }
@@ -73,11 +80,27 @@ describe('LintView', () => {
     expect(api.lintWiki).toHaveBeenCalledTimes(1)
   })
 
-  it('필터 뜻은 title이 아니라 읽히는 이름으로 간다', async () => {
+  it('필터 뜻은 title이 아니라 읽히는 이름으로 가고, 고르면 설명이 글로 보인다', async () => {
+    api.lintWiki.mockResolvedValue({
+      structure: [{ kind: 'orphan', rel: 'wiki/a.md' }],
+      verify: { status: 'pass' }
+    })
     await act(async () => root.render(<LintView />))
     const filters = host.querySelector('[data-testid="lint-filters"]')
     expect(filters?.querySelector('[title]')).toBeNull()
     expect(filters?.textContent).toContain('어디에서도 안 열리는 페이지')
+    expect(byTestId('lint-kind-hint')).toBeNull()
+    const orphan = [...(filters?.querySelectorAll('button') ?? [])].find((b) =>
+      b.textContent?.startsWith('어디에서도')
+    )
+    await act(async () => orphan?.click())
+    expect(byTestId('lint-kind-hint')?.textContent).toContain('찾아 들어가기 어려운')
+  })
+
+  it('찾은 것이 없으면 거르는 칩을 숨기고 다시 점검은 제목 줄에 남는다', async () => {
+    await act(async () => root.render(<LintView />))
+    expect(byTestId('lint-filters')).toBeNull()
+    expect(host.querySelector('header [data-testid="lint-refresh"]')).not.toBeNull()
   })
 
   it('중간 등급 배지는 밝은 면에서 읽히는 primary-ink 글자다', async () => {

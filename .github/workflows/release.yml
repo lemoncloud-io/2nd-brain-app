@@ -1,8 +1,8 @@
 name: release
 
-# v* 태그 → mac·win 설치본을 이 레포의 draft Release 에 올린다. 공개는 사람이 GitHub 에서 draft 를 풀어서 한다.
-# 서명 비밀값이 비어 있으면 서명 없이(mac 은 ad-hoc) 올리고 경고만 남긴다 — 비밀값 목록·절차는 docs/RELEASE.md
-# 순서: 빌드(비밀값 없음) → 패키징·서명(서명 비밀값만) → 누출 검사 → 올리기(GH_TOKEN 만). 검사 전에는 아무것도 올리지 않는다
+# v* 태그 → Tauri 판 mac·win 설치본과 업데이트 목록(latest.json)을 이 레포의 draft Release 에 올린다. 공개는 사람이 draft 를 풀어서 한다.
+# mac 서명 비밀값이 비어 있으면 ad-hoc 서명으로 올리고 경고만 남긴다. 업데이트 서명 키(TAURI_SIGNING_PRIVATE_KEY)가 없으면 멈춘다 —
+# 서명 없는 업데이트 묶음은 앱이 받지 않는다. 비밀값 목록·절차는 docs/RELEASE.md
 on:
   push:
     tags:
@@ -25,12 +25,13 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      # electron-builder 는 package.json version 으로 올릴 릴리스(v<version>)를 찾는다 — 태그와 다르면 엉뚱한 draft 가 생긴다
-      - name: Tag must match package.json version
+      # 설치본 이름·업데이트 목록의 버전은 tauri.conf.json 에서 온다 — package.json 과 태그가 같이 맞아야 한다
+      - name: Tag must match the app version
         run: |
-          version=$(node -p "require('./package.json').version")
-          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
-            echo "::error::tag $GITHUB_REF_NAME does not match package.json version v$version"
+          app=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          pkg=$(node -p "require('./package.json').version")
+          if [ "$GITHUB_REF_NAME" != "v$app" ] || [ "$app" != "$pkg" ]; then
+            echo "::error::tag $GITHUB_REF_NAME, tauri.conf.json v$app and package.json v$pkg must match"
             exit 1
           fi
       # 이미 공개된 릴리스 위에 다시 올리면 조용히 섞인다 — draft 만 이어 쓴다
@@ -54,7 +55,7 @@ jobs:
   macos:
     needs: prepare
     runs-on: macos-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     # 서명 비밀값은 이 environment 에 둔다 — 필수 리뷰어가 승인해야 서명 잡이 돈다(docs/RELEASE.md § 한 번 할 일)
     environment: release
     permissions:
@@ -64,23 +65,27 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-build
-      - run: pnpm build
-      # 서명은 비밀값이 있을 때만 켠다. electron-builder.yml 의 mac.identity 가 null 이라(로컬 키체인 인증서를 안 쓰게)
-      # 인증서 이름을 -c.mac.identity 로 넘겨야 MAC_CSC_LINK 의 인증서로 서명한다. 빈 값은 env 에 넣지 않는다
-      - name: Package and sign when secrets exist
+      - run: rustup toolchain install
+      # 번들 git — 설치본 resources 에 실린다(tauri.conf.json bundle.resources)
+      - run: node scripts/fetch-git.mjs
+      # 보관함 MCP 서버 — tauri.release.conf.json 의 externalBin 으로 앱 실행 파일 옆에 실린다
+      - run: node scripts/stage-mcp.mjs
+      - name: Updater signing key must exist
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            echo "::error::TAURI_SIGNING_PRIVATE_KEY secret missing — update bundles cannot be signed"
+            exit 1
+          fi
+      # 키체인은 직접 만든다 — 번들 git 을 tauri 빌드 전에 같은 인증서로 서명해야 해서 Tauri 의 APPLE_CERTIFICATE 가져오기를 쓰지 않는다
+      - name: Import the signing certificate when secrets exist
         env:
           MAC_CSC_NAME: ${{ secrets.MAC_CSC_NAME }}
           MAC_CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
           MAC_CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
-          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY }}
-          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
-          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
         run: |
-          args=()
           if [ -n "$MAC_CSC_NAME" ] && [ -n "$MAC_CSC_LINK" ]; then
-            # 키체인은 직접 만든다 — electron-builder 26 은 CSC_LINK 로 만든 임시 키체인의 set-key-partition-list 에
-            # 키체인 암호 대신 .p12 암호를 넘겨 "passphrase not correct" 로 멈춘다(app-builder-lib codeSign/macCodeSign importCerts).
-            # CSC_LINK 를 비워 두면 CSC_KEYCHAIN 의 인증서로 서명한다(macPackager)
             keychain="$RUNNER_TEMP/signing.keychain-db"
             p12="$RUNNER_TEMP/signing.p12"
             kpw=$(openssl rand -base64 24)
@@ -93,24 +98,61 @@ jobs:
             security set-key-partition-list -S apple-tool:,apple: -s -k "$kpw" "$keychain" > /dev/null
             security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
             rm -f "$p12"
-            export CSC_KEYCHAIN="$keychain"
-            # electron-builder 는 "Developer ID Application:" 접두어가 붙은 이름을 거절한다 — 비밀값은 키체인에 보이는 전체 이름이어도 된다
-            args+=("-c.mac.identity=${MAC_CSC_NAME#Developer ID Application: }")
-            # @electron/notarize 의 APPLE_API_KEY 는 .p8 파일 경로다 — 비밀값 내용을 나만 읽는 임시 파일로 쓴다
-            if [ -n "$APPLE_API_KEY_P8" ] && [ -n "$APPLE_API_KEY_ID" ] && [ -n "$APPLE_API_ISSUER" ]; then
-              key="$RUNNER_TEMP/AuthKey_$APPLE_API_KEY_ID.p8"
-              (umask 077 && printf '%s' "$APPLE_API_KEY_P8" > "$key")
-              export APPLE_API_KEY="$key"
-            else
-              unset APPLE_API_KEY_ID APPLE_API_ISSUER
-              echo "::warning::APPLE_API_* secrets missing — signed but not notarized"
-            fi
+            # Tauri·codesign 은 키체인에 보이는 전체 이름을 받는다
+            case "$MAC_CSC_NAME" in
+              'Developer ID Application: '*) identity="$MAC_CSC_NAME" ;;
+              *) identity="Developer ID Application: $MAC_CSC_NAME" ;;
+            esac
+            echo "APPLE_SIGNING_IDENTITY=$identity" >> "$GITHUB_ENV"
           else
-            unset APPLE_API_KEY_ID APPLE_API_ISSUER
-            export CSC_IDENTITY_AUTO_DISCOVERY=false
+            # "-" 는 ad-hoc — 공증 없이 Gatekeeper 경고가 뜨는 설치본이다
+            echo "APPLE_SIGNING_IDENTITY=-" >> "$GITHUB_ENV"
             echo "::warning::MAC_CSC_* secrets missing — unsigned (ad-hoc) build"
           fi
-          pnpm exec electron-builder --mac dmg zip --publish never "${args[@]}"
+      # Tauri 는 resources 안 실행 파일을 서명하지 않는다(tauri-bundler macos/app.rs — 본 바이너리·externalBin 만) —
+      # 서명 안 된 git 이 들어 있으면 공증이 거절한다. 빌드 전에 Mach-O 를 전부 hardened runtime 으로 서명해 둔다
+      - name: Sign the bundled git
+        if: env.APPLE_SIGNING_IDENTITY != '-'
+        run: |
+          count=0
+          while IFS= read -r -d '' f; do
+            if file -b "$f" | grep -q 'Mach-O'; then
+              codesign --force --options runtime --timestamp --sign "$APPLE_SIGNING_IDENTITY" "$f"
+              count=$((count + 1))
+            fi
+          done < <(find src-tauri/resources/git/darwin-arm64 -type f -print0)
+          echo "signed $count Mach-O files in the bundled git"
+          test "$count" -gt 0
+      - name: Build, sign and notarize
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+        run: |
+          # Tauri 의 notarization 은 APPLE_API_KEY(키 ID)·APPLE_API_ISSUER·APPLE_API_KEY_PATH(.p8 경로)가 다 있을 때 돈다
+          if [ "$APPLE_SIGNING_IDENTITY" != "-" ] && [ -n "$APPLE_API_KEY_P8" ] && [ -n "$APPLE_API_KEY_ID" ] && [ -n "$APPLE_API_ISSUER" ]; then
+            key="$RUNNER_TEMP/AuthKey_$APPLE_API_KEY_ID.p8"
+            (umask 077 && printf '%s' "$APPLE_API_KEY_P8" > "$key")
+            export APPLE_API_KEY="$APPLE_API_KEY_ID" APPLE_API_KEY_PATH="$key"
+          else
+            unset APPLE_API_ISSUER
+            echo "::warning::APPLE_API_* secrets missing or unsigned build — not notarized"
+          fi
+          pnpm exec tauri build --bundles app,dmg --config src-tauri/tauri.release.conf.json
+      # 번들 git 까지 서명이 맞는지, 공증했으면 앱에 티켓이 붙었는지 본다(Tauri 는 .app 만 공증·스테이플하고 dmg 는 서명만 한다)
+      - name: Verify the signature and notarization
+        if: env.APPLE_SIGNING_IDENTITY != '-'
+        env:
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+        run: |
+          app=target/release/bundle/macos/Doki.app
+          codesign --verify --deep --strict --verbose=2 "$app"
+          if [ -n "$APPLE_API_KEY_ID" ]; then
+            xcrun stapler validate "$app"
+            spctl -a -vv -t exec "$app"
+          fi
       - name: Remove the notarization key and signing keychain
         if: always()
         run: |
@@ -120,13 +162,20 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          version=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          bundle=target/release/bundle
+          cp "$bundle/macos/Doki.app.tar.gz" "Doki_${version}_aarch64.app.tar.gz"
+          cp "$bundle/macos/Doki.app.tar.gz.sig" "Doki_${version}_aarch64.app.tar.gz.sig"
           gh release upload "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --clobber \
-            dist/*.dmg dist/*.dmg.blockmap dist/*-mac.zip dist/*-mac.zip.blockmap dist/latest-mac.yml
+            "$bundle/dmg/Doki_${version}_aarch64.dmg" \
+            "Doki_${version}_aarch64.app.tar.gz" "Doki_${version}_aarch64.app.tar.gz.sig"
 
   windows:
     needs: prepare
     runs-on: windows-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
+    # 업데이트 서명 키는 environment release 비밀값이다 — mac 잡과 같이 필수 리뷰어 승인 뒤에만 읽힌다
+    environment: release
     permissions:
       contents: write
     steps:
@@ -134,32 +183,75 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-build
-      # Windows 서명은 아직 없다 — 인증서 종류(Azure Trusted Signing·클라우드 HSM)를 정한 뒤 붙인다(docs/RELEASE.md)
-      - run: pnpm build:win --publish never
+      - run: rustup toolchain install
+      - run: node scripts/fetch-git.mjs
+      # 보관함 MCP 서버 — tauri.release.conf.json 의 externalBin 으로 앱 실행 파일 옆에 실린다
+      - run: node scripts/stage-mcp.mjs
+      - name: Updater signing key must exist
+        shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            echo "::error::TAURI_SIGNING_PRIVATE_KEY secret missing — update bundles cannot be signed"
+            exit 1
+          fi
+      # Windows 코드 서명은 아직 없다 — 인증서 종류(Azure Trusted Signing·클라우드 HSM)를 정한 뒤 붙인다(docs/RELEASE.md)
+      - name: Build the installer
+        shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: pnpm exec tauri build --bundles nsis --config src-tauri/tauri.release.conf.json
       - name: Upload to the draft
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          version=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          nsis=target/release/bundle/nsis
           gh release upload "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --clobber \
-            dist/*-setup.exe dist/*-setup.exe.blockmap dist/latest.yml
+            "$nsis/Doki_${version}_x64-setup.exe" "$nsis/Doki_${version}_x64-setup.exe.sig"
 
-  # 업데이터가 읽는 것까지 다 올라갔는지 — 하나라도 빠지면 그 OS 의 자동 업데이트가 조용히 멈춘다
-  assets:
+  # 업데이트 목록 — 두 OS 의 서명(.sig 내용)과 받을 주소를 한 파일에 적는다. 하나라도 빠지면 Tauri 가 파일 전체를 거절한다
+  manifest:
     needs: [macos, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Write latest.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          mac="Doki_${version}_aarch64.app.tar.gz"
+          win="Doki_${version}_x64-setup.exe"
+          gh release download "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" -p "$mac.sig" -p "$win.sig"
+          base="https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME"
+          VERSION="$version" BASE="$base" MAC="$mac" WIN="$win" node scripts/updater-manifest.mjs > latest.json
+          cat latest.json
+          gh release upload "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --clobber latest.json
+
+  # 앱이 읽는 것까지 다 올라갔는지 — 하나라도 빠지면 그 OS 의 업데이트가 조용히 멈춘다
+  assets:
+    needs: [manifest]
     runs-on: ubuntu-latest
     # draft 는 쓰기 권한이 있어야 보인다
     permissions:
       contents: write
     steps:
-      - name: Draft has installers and update manifests
+      - name: Draft has installers, update bundles and the manifest
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           names=$(gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --json assets -q '.assets[].name')
           echo "$names"
           missing=0
-          for pattern in '\.dmg$' '-mac\.zip$' '^latest-mac\.yml$' '-setup\.exe$' '^latest\.yml$'; do
+          for pattern in '_aarch64\.dmg$' '_aarch64\.app\.tar\.gz$' '_aarch64\.app\.tar\.gz\.sig$' '_x64-setup\.exe$' '_x64-setup\.exe\.sig$' '^latest\.json$'; do
             if ! grep -Eq -- "$pattern" <<<"$names"; then
               echo "::error::missing release asset matching $pattern"
               missing=1

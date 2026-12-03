@@ -3,14 +3,14 @@ import type { StateCreator } from 'zustand'
 import type { VaultDocEntry, VaultTreeEntry, WikiListEntry } from '../../../shared/ipc-contract'
 import { DEFAULT_UI_PREFS, type UiPrefs } from '../../../shared/ui-prefs'
 import type { VaultChangeMap } from '../../../shared/vault-changes'
-import { toUserError } from '../lib/user-error'
+import { errorLine } from '../lib/user-error'
 import { EMPTY_PLACE, emptyTab, webTabIds } from './tabs'
 import { EMPTY_HISTORY } from './history'
 import { closedInspector } from './inspector'
 import type { WorkbenchState } from './workbench'
 import { getT } from '../lib/i18n'
 
-export type SidebarPane = 'files' | 'tags' | 'bookmarks'
+export type SidebarPane = 'files' | 'tags'
 
 /** 보관함 토큰 — IPC 를 오가는 사이 바뀌었는지 견준다 */
 const vaultToken = async (): Promise<string | null> => {
@@ -53,14 +53,9 @@ export interface VaultDataSlice {
    */
   changes: VaultChangeMap
   refreshChanges: () => Promise<void>
-  /** 사이드바 위 칸 — 파일 트리·태그·북마크(Obsidian 왼쪽 칸의 탭) */
+  /** 사이드바 위 칸 — 파일 트리·태그(Obsidian 왼쪽 칸의 탭) */
   sidebarPane: SidebarPane
   setSidebarPane: (pane: SidebarPane) => void
-  /** 북마크한 문서 — `.obsidian/bookmarks.json`. 트리와 같은 신호에 다시 읽는다 */
-  bookmarks: string[]
-  refreshBookmarks: () => Promise<void>
-  /** 달거나 뗀다 — 실패하면 사유 */
-  toggleBookmark: (rel: string) => Promise<string | null>
   /**
    * 고급 표시 — 트리의 확장자와 채팅 지표. 화면 여러 곳이 같은 값을 봐야 해서 여기 둔다.
    * 못 읽으면 기본값(둘 다 꺼짐) 그대로다 — 보조 표기라 읽기 실패를 화면에 세우지 않는다
@@ -106,27 +101,6 @@ export const createVaultDataSlice: StateCreator<WorkbenchState, [], [], VaultDat
   },
   sidebarPane: 'files',
   setSidebarPane: (sidebarPane) => set({ sidebarPane }),
-  bookmarks: [],
-  refreshBookmarks: async () => {
-    try {
-      const guarded = await guardVault(() => window.api.listBookmarks())
-      if (guarded === null) return
-      set({ bookmarks: guarded.data })
-    } catch {
-      // 북마크는 보조 목록이다 — 못 읽으면 빈 채로 둔다
-      set({ bookmarks: [] })
-    }
-  },
-  toggleBookmark: async (rel) => {
-    try {
-      const result = await window.api.toggleBookmark(rel)
-      if ('error' in result) return result.error
-      set({ bookmarks: result.bookmarks })
-      return null
-    } catch (error) {
-      return toUserError(error, getT().files.bookmarkFailed).text
-    }
-  },
   refreshTree: async () => {
     let result: Awaited<ReturnType<typeof window.api.listVaultTree>>
     try {
@@ -134,7 +108,7 @@ export const createVaultDataSlice: StateCreator<WorkbenchState, [], [], VaultDat
       if (guarded === null) return
       result = guarded.data
     } catch (error) {
-      set({ tree: null, treeError: toUserError(error, getT().files.treeFailed).text })
+      set({ tree: null, treeError: errorLine(error, getT().files.treeFailed) })
       return
     }
     set(
@@ -150,7 +124,7 @@ export const createVaultDataSlice: StateCreator<WorkbenchState, [], [], VaultDat
       if (guarded === null) return
       result = guarded.data
     } catch (error) {
-      set({ docs: null, docsError: toUserError(error, getT().files.docsFailed).text })
+      set({ docs: null, docsError: errorLine(error, getT().files.docsFailed) })
       return
     }
     set(
@@ -172,7 +146,7 @@ export const createVaultDataSlice: StateCreator<WorkbenchState, [], [], VaultDat
       // 호출부는 전부 void 다 — 여기서 삼키면 트리·Cmd+K·승인 제목이 조용히 "없다" 가 된다
       set({
         pages: null,
-        pagesError: toUserError(error, getT().files.pagesFailed).text
+        pagesError: errorLine(error, getT().files.pagesFailed)
       })
       return
     }

@@ -40,6 +40,8 @@ export const clipMain = {
     '주소가 다른 곳으로 너무 여러 번 넘어가요 — 브라우저 주소창의 최종 주소를 붙여 넣어 주세요',
   timeout: '30초 안에 응답이 없었어요 — 잠시 뒤 다시 붙여 넣어 주세요',
   unreachable: '페이지에 연결하지 못했어요 — 주소와 인터넷 연결을 확인해 주세요',
+  inside:
+    '이 주소가 이 컴퓨터나 사내망 주소로 넘어가서 담지 않았어요 — 그 주소를 직접 붙여 넣거나 브라우저에서 본 글을 옮겨 주세요',
   httpFailed: (status: number): string =>
     `페이지를 가져오지 못했어요 (HTTP ${status}) — 주소가 맞는지, 로그인해야 보이는 페이지가 아닌지 확인해 주세요`,
   notText: (type: string): string =>

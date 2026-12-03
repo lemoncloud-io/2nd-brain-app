@@ -11,17 +11,15 @@ export const sources = {
   clip: {
     types: '메모·텍스트와 PDF·한글·오피스 문서',
     failed: '넣지 못했어요',
-    dropLabel: '파일로 넣기 — Enter를 누르면 파일 고르기가 열려요',
     adding: '넣는 중…',
-    drop: '파일을 여기에 끌어다 놓아 주세요',
-    keyboard: '키보드는 Tab으로 와서 Enter를 눌러 주세요',
+    drop: '파일은 여기에 끌어다 놓거나 골라 주세요',
     pick: '파일 고르기',
     urlLabel: '웹 페이지 주소',
     urlPlaceholder: '웹 페이지 주소 https://…',
-    fetching: '가져오는 중…',
-    fetch: '가져오기',
-    urlHint: '주소를 넣으면 가져오기가 켜져요 — Enter를 눌러도 돼요',
-    added: (name: string): string => `자료에 담았어요: ${name}`,
+    fetching: '넣는 중…',
+    fetch: '넣기',
+    urlHint: '주소를 붙여 넣고 Enter나 넣기를 눌러 주세요',
+    added: (name: string): string => `자료로 넣었어요: ${name}`,
     clearResults: '결과 지우기'
   },
   ingest: {

@@ -11,8 +11,8 @@ import { getT } from './i18n'
  * 더하면 선이 바탕에 묻히고 번진 점은 종이에 번진 물감이 된다. 그래서 낮에는 번짐을 끄고
  * 선을 보통 합성으로 깔고 점 색을 잉크 쪽으로 당긴다 — 같은 자료의 낮 그림이다.
  * 점 색도 밤 색을 어둡게 한 것이 아니라 낮 전용 등급표(STELLAR_DAY)를 쓴다.
- * 낮 그림은 앱의 종이·잉크·Spark 로만 그린다(main.css `:root`) — 흰 종이 위에 잉크 농도로
- * 등급을 말하고, 가장 많이 이어진 점만 Spark 로 탄다. 무대에 제 색을 따로 주면 흰 화면
+ * 낮 그림은 앱의 종이·잉크·Saffron·Coral 로만 그린다(main.css `:root`) — 종이 위에 웜톤 농도로
+ * 등급을 말하고, 가장 많이 이어진 점만 Coral 로 탄다. 무대에 제 색을 따로 주면 종이 화면
  * 한가운데에 색 판이 박힌다.
  */
 export type Stage = 'dark' | 'light'
@@ -52,17 +52,14 @@ export type StageLook = {
 
 /**
  * 성장 연출 무대 색. 밤은 가운데 빛무리를 더해(가산 합성) 번짐과 함께 태운다. 낮은 흰 종이라 빛을
- * 더하면 묻힌다 — 잉크 로고를 깔고, 빛무리 대신 옅은 Spark 물든 자리를 둔다.
- * 중앙 로고는 BrandMark 규칙 그대로 — 세 조각은 글자색, 오른쪽 아래 하나만 primary.
+ * 더하면 묻힌다 — 빛무리 대신 옅은 Saffron 물든 자리를 둔다.
+ * 중앙 로고는 두 무대 모두 로고 그대로 세 장(Coral·Saffron·Teal, `lib/logo.ts`) — 무대 색표에 두지 않는다.
  * 링은 두 무대 모두 무채색이다 — 링이 옆으로 누우면 곧은 선이 되는데, 색이 있으면 가장 진한
  * 그래프 선으로 읽힌다(없는 연결을 보이는 셈이다). 색은 링 위 구슬에만 둔다
  */
 export type GrowthLook = {
   /** 빛무리를 가산 합성할지 — 낮 무대는 늘 거짓. 로고·링은 두 무대 모두 보통 합성이다 */
   additive: boolean
-  /** 중앙 로고(사분원 네 조각 압출) — 세 조각 색과 오른쪽 아래 한 조각 색 */
-  mark: string
-  markSpark: string
   /** 두 궤도 링의 색과 진하기, 링 위를 도는 구슬 색 */
   rings: [string, string]
   ringAlpha: number
@@ -74,51 +71,47 @@ export type GrowthLook = {
 
 export const STAGE: Record<Stage, StageLook> = {
   dark: {
-    color: '#181b21',
+    color: '#0c0d0c',
     canvas: '#000001',
     bloom: true,
     glow: true,
-    link: '#a85c26',
+    link: '#9a7428',
     linkAlpha: { direct: 0.25, inferred: 0.06 },
-    label: '#ddd7ce',
+    label: '#e6e0d5',
     labelStroke: 'rgba(0,0,0,0.9)',
     fog: false,
-    backdropEdge: '#0d0f12',
-    // Spark 와 Paper — 앱의 빛 두 가지로만. 로고는 BrandMark 규칙(세 조각 글자색 + 우하단 primary)
+    backdropEdge: '#060706',
+    // Saffron 과 Paper — 앱의 빛 두 가지로만. 가운데 로고는 세 장 그대로(lib/logo.ts)
     growth: {
       additive: true,
-      mark: '#ddd7ce',
-      markSpark: '#ff8b3d',
       rings: ['#f6efe2', '#ddd7ce'],
       ringAlpha: 0.14,
-      bead: '#ffd5a3',
-      halo: '#ff8b3d',
+      bead: '#ffe2a0',
+      halo: '#ffc43d',
       haloAlpha: 0.32
     }
   },
   light: {
-    color: '#ffffff',
-    canvas: '#ffffff',
+    color: '#f6efe2',
+    canvas: '#f6efe2',
     bloom: false,
     glow: false,
     // 잉크를 옅게 탄 회색 — 보통 합성은 겹칠수록 선 색으로 수렴하므로, 잉크 그대로 깔면
     // 선이 몰린 가운데가 검은 덩어리가 된다. 옅은 색이면 아무리 겹쳐도 이 회색에서 멈춘다.
     // 점이 읽히게 낮 등급을 진하게 한 뒤라 선도 한 단 진하게 맞춘다
-    link: '#7f8694',
+    link: '#857f73',
     linkAlpha: { direct: 0.28, inferred: 0.08 },
-    label: '#20242c',
-    labelStroke: 'rgba(255,255,255,0.92)',
+    label: '#161716',
+    labelStroke: 'rgba(246,239,226,0.92)',
     fog: true,
-    backdropEdge: '#f0f1f3',
-    // 잉크 로고, 옅은 잉크 링과 primary-ink(밝은 면 위 Spark 글자색) 구슬, 옅은 Spark 물든 자리
+    backdropEdge: '#ebe3d4',
+    // 옅은 잉크 링과 primary-ink(밝은 면 위 Saffron 글자색) 구슬, 옅은 Saffron 물든 자리
     growth: {
       additive: false,
-      mark: '#20242c',
-      markSpark: '#f2671a',
-      rings: ['#717886', '#9da3ae'],
+      rings: ['#7a756b', '#a39d91'],
       ringAlpha: 0.42,
-      bead: '#b34b0f',
-      halo: '#ff8b3d',
+      bead: '#8a5a00',
+      halo: '#ffc43d',
       haloAlpha: 0.14
     }
   }
@@ -180,46 +173,46 @@ export const DIM_FACTOR = 0.12
 export const maxLabels = (count: number): number => (count <= 60 ? 60 : count <= 150 ? 30 : 16)
 
 /**
- * 별 등급 색 — 이어진 수가 많을수록 희고 크게 빛난다. 불씨(짙은 Spark) → Spark → 금빛 →
- * 흰빛으로 달궈지는 한 색상의 띠다: 앱의 색은 Spark 하나라 푸른 별을 두면 무대만 딴 색이 된다.
+ * 별 등급 색 — 이어진 수가 많을수록 희고 크게 빛난다. 불씨(짙은 Coral) → Coral → Saffron →
+ * 종이 흰빛으로 달궈지는 한 웜톤 띠다(로고의 두 장, 랜딩 밤 무대의 빛): 푸른 별을 두면 무대만 딴 색이 된다.
  * 구간 문턱은 레퍼런스(codebase-memory-mcp `src/ui/layout3d.c` 의 `stellar_color`)에서 옮겼다 —
  * 인용으로 받은 표라 원본과 직접 대조하지는 못했다(미검증). 색은 우리 것이다.
  */
 const STELLAR: { upTo: number; color: string }[] = [
-  { upTo: 1, color: '#c2531a' },
-  { upTo: 3, color: '#e06c24' },
-  { upTo: 5, color: '#ff8b3d' },
-  { upTo: 8, color: '#ffa55c' },
-  { upTo: 12, color: '#ffbe7d' },
-  { upTo: 18, color: '#ffd5a3' },
-  { upTo: 25, color: '#ffe7c8' },
-  { upTo: 35, color: '#f8efe2' },
-  { upTo: 50, color: '#fff9f1' }
+  { upTo: 1, color: '#b8442a' },
+  { upTo: 3, color: '#e0583a' },
+  { upTo: 5, color: '#ff6b4a' },
+  { upTo: 8, color: '#ff8c45' },
+  { upTo: 12, color: '#ffa940' },
+  { upTo: 18, color: '#ffc43d' },
+  { upTo: 25, color: '#ffd77a' },
+  { upTo: 35, color: '#fbe9bd' },
+  { upTo: 50, color: '#fdf6e8' }
 ]
 const WHITE_GIANT = '#ffffff'
 
 /**
  * 낮 무대의 등급 색 — 밤 색을 어둡게 당기는 것으로는 안 된다. 밤 팔레트는 위로 갈수록
  * 흰색에 가까워지는데(흰 별이 가장 세다), 흰 종이에서는 그 위쪽 네 등급이 한 색으로 뭉친다.
- * 그래서 낮은 밝기 대신 하나의 웜톤 family로 등급을 말한다 — 형광펜에서 Spark를 거쳐
- * deep 오렌지까지 단조롭게 진해진다. 회색 덩이와 주황 덩이를 붙이면 중간에 탁한 띠가
+ * 그래서 낮은 밝기 대신 하나의 웜톤 family로 등급을 말한다 — 옅은 종이색에서 Saffron 빛 호박색을
+ * 거쳐 Coral 글자색까지 단조롭게 진해진다. 가장 옅은 칸도 종이 바탕 위 1.6:1 은 넘긴다. 회색 덩이와 주황 덩이를 붙이면 중간에 탁한 띠가
  * 생긴다(2026-10-12) — 밤이 불씨에서 흰빛까지 한 색상인 것과 같은 이치다. 잉크 원색까지
  * 가면 큰 점이 검은 덩어리로 화면을 누른다 — 가장 짙은 칸도 한 단 옅은 먹색에서 멈춘다. 색상을
  * 등급마다 돌리면 점 색이 중심이 아니라 종류로 읽힌다. 구간 문턱은 밤과 같아 같은 그래프가
  * 같은 이야기를 한다.
  */
 const STELLAR_DAY: { upTo: number; color: string }[] = [
-  { upTo: 1, color: '#dbd5cc' },
-  { upTo: 3, color: '#e9cba6' },
-  { upTo: 5, color: '#f4bd8b' },
-  { upTo: 8, color: '#ffab70' },
-  { upTo: 12, color: '#FF9C5D' },
-  { upTo: 18, color: '#FF8A3D' },
-  { upTo: 25, color: '#F4792D' },
-  { upTo: 35, color: '#E9691F' },
-  { upTo: Infinity, color: '#DF590C' }
+  { upTo: 1, color: '#c9bba2' },
+  { upTo: 3, color: '#d2b47c' },
+  { upTo: 5, color: '#deaa4a' },
+  { upTo: 8, color: '#eaa032' },
+  { upTo: 12, color: '#eb9634' },
+  { upTo: 18, color: '#e27c36' },
+  { upTo: 25, color: '#d66238' },
+  { upTo: 35, color: '#c84b33' },
+  { upTo: Infinity, color: '#b93a1b' }
 ]
-const DAY_GIANT = '#b93f06'
+const DAY_GIANT = '#9c2f15'
 
 const table = (stage: Stage): { steps: { upTo: number; color: string }[]; giant: string } =>
   stage === 'light'
@@ -265,7 +258,7 @@ export const stellarMost = (maxDegree: number): string =>
 /**
  * 점을 얼마나 더 밝게 태울지 — 붉은 기가 셀수록 더.
  * 번짐(bloom)은 밝기 문턱을 넘은 곳만 먹는다. 흰 점은 제 밝기로 이미 문턱을 넘지만
- * 불씨·Spark 색 점은 그대로면 못 넘어 저 혼자 안 빛난다 — 붉은 만큼 밀어 올린다.
+ * 불씨·Coral 색 점은 그대로면 못 넘어 저 혼자 안 빛난다 — 붉은 만큼 밀어 올린다.
  * (레퍼런스 density.ts nodeGlowBoost 의 red 항 0.9 — 우리 점은 화면에서 훨씬 크게 잡혀
  * 그 값이면 전부 타 버려 낮췄다)
  */

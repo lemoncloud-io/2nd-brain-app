@@ -32,6 +32,7 @@ export const review: typeof ko = {
   desc: 'Read the pages the AI made and choose only the ones to add',
   reload: 'Refresh',
   finalize: 'Add to wiki',
+  finalizeCount: (n: number): string => `Add ${n} to wiki`,
   confirmCount: (n: number): string => `Adds ${n} ${n === 1 ? 'page' : 'pages'} to the wiki`,
   confirmNone: 'There are no pages to add. Only the files that come with them are added',
   confirmRejected: (n: number): string => ` · ${n} left out this time`,
@@ -58,11 +59,15 @@ export const review: typeof ko = {
   rejectUndo: 'Undo reject',
   rejectPage: 'Reject this page',
   approveAll: 'Approve all',
+  allApproved: 'All pages are set to go in',
   rejectAll: 'Reject all',
   source: (source: string): string => `Source ${source}`,
   decisionLabel: (title: string): string => `Choose whether to add ${title}`,
   approve: 'Approve',
   reject: 'Reject',
+  edited: 'Edited by you',
+  editedLocked:
+    'You edited this page while it waited. Rejecting it would erase your edits, so it can’t be rejected',
   others: (n: number): string => `${n} ${n === 1 ? 'file comes' : 'files come'} with the pages`,
   emptyTitle: 'No pages to approve',
   emptyBody:

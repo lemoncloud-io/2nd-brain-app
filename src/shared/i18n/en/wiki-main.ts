@@ -16,8 +16,6 @@ export const wikiMain: typeof ko = {
   attachFailed: "Couldn't add the attachment",
   mentionsFailed: "Couldn't read the mentions",
   tagsFailed: "Couldn't read the tags",
-  bookmarkOnlyVault: 'Only documents in your library can be bookmarked',
-  bookmarkFailed: "Couldn't change the bookmark",
   badPages: 'The page format is not valid',
   proposeBusy: 'Another library is making a merge suggestion. Press again when it finishes',
   proposeStopped: 'Stopped the merge suggestion',

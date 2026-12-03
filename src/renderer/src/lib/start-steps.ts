@@ -24,7 +24,7 @@ export type StartProgress = {
   current: StartStepId | null
   /** 지금 단계가 몇 번째인지(1부터). current 가 없으면 null */
   position: number | null
-  /** 연결과 보관함이 끝났다 — 시작하기를 치우고 오늘 노트로 연다 */
+  /** 연결과 보관함이 끝났다 — 시작하기를 치우고 문서 자리로 연다 */
   complete: boolean
   checking: boolean
 }

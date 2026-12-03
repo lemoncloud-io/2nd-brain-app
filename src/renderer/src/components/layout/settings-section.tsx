@@ -26,7 +26,7 @@ export const SettingsSection = ({
 )
 
 const DOT_TONE = {
-  ok: 'bg-primary',
+  ok: 'bg-success',
   warn: 'bg-warning',
   idle: 'bg-muted-foreground'
 } as const

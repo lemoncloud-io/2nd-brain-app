@@ -1,0 +1,7 @@
+{
+  "manifestVersion": 1,
+  "id": "hello",
+  "title": "Hello mini app",
+  "entry": "index.html",
+  "permissions": []
+}

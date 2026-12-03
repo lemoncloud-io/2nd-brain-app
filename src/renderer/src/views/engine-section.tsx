@@ -14,12 +14,12 @@ import {
   onEngineSettingsChanged,
   switchEngine
 } from '../lib/engine-settings-sync'
-import { toUserError } from '../lib/user-error'
+import { errorLine } from '../lib/user-error'
 import { getT, useT } from '../lib/i18n'
 import { ENGINE_NAME } from '../lib/install-guide'
 
-const readFailed = (err: unknown): string => toUserError(err, getT().settings.aiReadFailed).text
-const saveFailed = (err: unknown): string => toUserError(err, getT().settings.aiSaveFailed).text
+const readFailed = (err: unknown): string => errorLine(err, getT().settings.aiReadFailed)
+const saveFailed = (err: unknown): string => errorLine(err, getT().settings.aiSaveFailed)
 
 // 설정 → AI 설정 — 엔진 CLI 와 모델 하나. 채팅·위키화·AI 점검이 모두 이 모델을 쓴다.
 // 위키 초안만 고급의 draftModel 로 따로 둘 수 있다(없으면 이 모델).

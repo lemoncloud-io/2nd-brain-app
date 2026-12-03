@@ -16,7 +16,7 @@ export const web = {
   clip: '담기',
   clipHint: '지금 보이는 페이지를 자료에 담아요 — 로그인해야 보이는 글도 담겨요',
   clipping: '담는 중…',
-  clipped: '자료에 담았어요',
+  clipped: '자료로 넣었어요',
   openClipped: '열기',
   clipFailed: '이 페이지를 담지 못했어요',
   badScheme: '앱 안에서 열 수 없는 주소예요',

@@ -3,7 +3,7 @@
 // 명령은 src/shared/cli-install.ts 가 정본이다(앱이 직접 돌리는 설치와 같은 표). 명령·문서 주소·증상 문구는 2026-09-16 에 각 벤더 문서를 열어 그대로 옮겼다:
 //   Claude  https://code.claude.com/docs/en/setup (Native Install 탭, 증상 문구는 같은 절의 PowerShell/CMD 구분 안내)
 //   Codex   https://github.com/openai/codex (README 설치 절 — 설치 스크립트 방식은 Node.js 를 요구하지 않는다)
-// 설치 경로(~/.local/bin, %LOCALAPPDATA%\Programs\OpenAI\Codex\bin)는 src/main/cli/resolve-cli.ts 가 찾는 곳과 맞춘다.
+// 설치 경로(~/.local/bin, %LOCALAPPDATA%\Programs\OpenAI\Codex\bin)는 crates/doki-cli/src/resolve.rs 가 찾는 곳과 맞춘다.
 import type { EngineKind } from '../../../shared/engine-settings'
 import { cliInstallDisplay } from '../../../shared/cli-install'
 import { getT } from './i18n'

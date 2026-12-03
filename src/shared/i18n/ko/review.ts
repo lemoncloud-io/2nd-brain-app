@@ -33,6 +33,7 @@ export const review = {
   desc: 'AI가 만든 페이지를 읽고 넣을 것만 골라 주세요',
   reload: '새로고침',
   finalize: '위키에 넣기',
+  finalizeCount: (n: number): string => `위키에 넣기 (${n}개)`,
   confirmCount: (n: number): string => `${n}개 페이지를 위키에 넣어요`,
   confirmNone: '넣을 페이지가 하나도 없어요. 함께 딸린 파일만 넣어요',
   confirmRejected: (n: number): string => ` · ${n}개는 이번에 넣지 않아요`,
@@ -59,11 +60,16 @@ export const review = {
   rejectUndo: '거절 취소',
   rejectPage: '이 페이지 거절',
   approveAll: '전체 승인',
+  /** 거절한 것이 없을 때 "전체 승인" 단추 대신 — 지금 상태 */
+  allApproved: '모두 넣기로 골랐어요',
   rejectAll: '전체 거절',
   source: (source: string): string => `출처 ${source}`,
   decisionLabel: (title: string): string => `${title} 넣기 선택`,
   approve: '승인',
   reject: '거절',
+  edited: '직접 고침',
+  editedLocked:
+    '승인을 기다리는 동안 직접 고친 페이지예요. 거절하면 고친 내용까지 사라져서 거절할 수 없어요',
   others: (n: number): string => `페이지와 함께 들어가는 파일 ${n}개`,
   emptyTitle: '승인할 페이지가 없어요',
   emptyBody:

@@ -7,7 +7,7 @@ import type { LintFinding, LintReport } from '../../../shared/wiki/lint'
 import { cn } from '../lib/utils'
 import { EmptyState, ViewBody, ViewHeader } from '../components/layout/view'
 import { ErrorNote } from '../components/error-note'
-import { toUserError, type UserError } from '../lib/user-error'
+import { errorLine, toUserError, type UserError } from '../lib/user-error'
 import { describeEvents, isCommandLine } from '../lib/engine-log'
 import { formatElapsed } from '../lib/elapsed'
 import { Button } from '../components/ui/button'
@@ -19,6 +19,7 @@ import { readDefect } from '../../../shared/wiki/verify-defect'
 import { unresolvedLinks } from '../../../shared/wiki/link-gaps'
 import type { EngineEvent, SemanticLintResult } from '../../../shared/ipc-contract'
 import { MergeDialog } from './merge-dialog'
+import { ReviewItemsSection } from './review-items-section'
 import { getT, useT } from '../lib/i18n'
 
 // 이름·설명은 사전(lintView.kinds)에 — 그래프 용어가 아니라 사용자가 겪는 일로 쓴다
@@ -67,7 +68,7 @@ const SeverityBadge = ({ severity }: { severity: string }): React.JSX.Element =>
 }
 
 // AI 점검(슬라이스 13) — 확인(RISK) → 진행(취소 가능) → 결과 3 상태
-const AiLintSection = (): React.JSX.Element => {
+const AiLintSection = ({ onDone }: { onDone: () => void }): React.JSX.Element => {
   const t = useT()
   const [phase, setPhase] = useState<'idle' | 'confirm' | 'running' | 'done'>('idle')
   const [pageCount, setPageCount] = useState(0)
@@ -121,6 +122,8 @@ const AiLintSection = (): React.JSX.Element => {
         runningRef.current = false
         setResult(r)
         setPhase('done')
+        // 찾은 것은 검토 항목으로도 남는다(record_lint_result) — 아래 목록을 다시 읽힌다
+        onDone()
       })
       .catch((e: unknown) => {
         if (!runningRef.current) return
@@ -151,8 +154,17 @@ const AiLintSection = (): React.JSX.Element => {
       {error && <ErrorNote error={error} testId="lint-ai-error" className="mt-2" />}
       {phase === 'confirm' && (
         <div className="flex items-center gap-2" data-testid="lint-ai-confirm">
-          <span className="text-caption">{t.lintView.ai.confirm(pageCount)}</span>
-          <Button variant="default" size="sm" data-testid="lint-ai-go" onClick={start}>
+          {/* 위키 페이지가 없으면 돌릴 것이 없다 — "약 0페이지를 점검해요" 대신 그 사실을 말하고 시작을 막는다 */}
+          <span className="text-caption">
+            {pageCount > 0 ? t.lintView.ai.confirm(pageCount) : t.lintView.ai.nothing}
+          </span>
+          <Button
+            variant="default"
+            size="sm"
+            data-testid="lint-ai-go"
+            disabled={pageCount === 0}
+            onClick={start}
+          >
             {t.lintView.ai.start}
           </Button>
           <Button
@@ -308,8 +320,7 @@ const UnresolvedLinks = (): React.JSX.Element | null => {
     const slash = target.lastIndexOf('/')
     const folder = slash >= 0 ? `wiki/${target.slice(0, slash)}` : 'wiki'
     void newNote(folder, target.slice(slash + 1)).then((made) => {
-      if ('error' in made)
-        setError(toUserError(made.error, getT().lintView.unresolved.createFailed).text)
+      if ('error' in made) setError(errorLine(made.error, getT().lintView.unresolved.createFailed))
       // 만든 노트는 그 자리에서 연다(newNote 가 openFile 까지 한다) — 어디로 갔는지 한 줄로 알린다
       else setNotice(getT().lintView.unresolved.created(target))
     })
@@ -375,6 +386,8 @@ export const LintView = (): React.JSX.Element => {
   const [error, setError] = useState<UserError | null>(null)
   const [filter, setFilter] = useState<LintKind | 'all'>('all')
   const [attempt, setAttempt] = useState(0)
+  // AI 점검이 끝나면 검토 항목을 다시 읽는다
+  const [itemsKey, setItemsKey] = useState(0)
   // 구역을 다시 열 때마다 다시 점검한다 — 볼트가 바뀌어도 최신 상태를 보여 주기 위해
   const active = useWorkbench((s) => s.view === 'knowledge' && s.knowledgeSection === 'lint')
 
@@ -421,7 +434,19 @@ export const LintView = (): React.JSX.Element => {
 
   return (
     <>
-      <ViewHeader title={t.lintView.title} description={t.lintView.description} />
+      <ViewHeader title={t.lintView.title} description={t.lintView.description}>
+        {/* 고치고 돌아오면 여기서 다시 받는다 — 목록이 길어도 제목 줄에 있어 찾기 쉽다 */}
+        {report && (
+          <Button
+            variant="ghost"
+            size="sm"
+            data-testid="lint-refresh"
+            onClick={() => setAttempt((n) => n + 1)}
+          >
+            {t.lintView.again}
+          </Button>
+        )}
+      </ViewHeader>
       <ViewBody>
         <div className="flex min-h-0 flex-1 flex-col gap-4" data-testid="lint-view">
           <UnresolvedLinks />
@@ -429,6 +454,7 @@ export const LintView = (): React.JSX.Element => {
             <EmptyState
               icon={TriangleAlert}
               title={error.text}
+              detail={error.detail}
               description={t.lintView.failedHint}
               action={{
                 label: t.lintView.again,
@@ -444,14 +470,13 @@ export const LintView = (): React.JSX.Element => {
           )}
           {report && (
             <>
-              {/* 종류별 필터·개수 */}
-              {/* 목록 거르기 — 탭이 아니라 눌린 상태가 있는 버튼 묶음이다 */}
-              <div className="flex flex-wrap items-center gap-2">
+              {/* 목록 거르기 — 탭이 아니라 눌린 상태가 있는 버튼 묶음이다. 찾은 것이 없으면 거를 것도 없다 */}
+              {report.structure.length > 0 && (
                 <div
                   role="group"
                   aria-label={t.lintView.filterGroup}
                   data-testid="lint-filters"
-                  className="flex min-w-0 flex-1 flex-wrap gap-2"
+                  className="flex flex-wrap gap-2"
                 >
                   <button
                     type="button"
@@ -485,17 +510,16 @@ export const LintView = (): React.JSX.Element => {
                     </button>
                   ))}
                 </div>
-                {/* 고치고 돌아오면 목록 아래가 아니라 여기서 다시 받는다 — 오류 때만 있던 길이다 */}
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  data-testid="lint-refresh"
-                  onClick={() => setAttempt((n) => n + 1)}
-                  className="shrink-0"
+              )}
+              {/* 고른 종류가 무엇을 뜻하는지 — 스크린리더만 듣던 설명을 눈으로도 본다 */}
+              {filter !== 'all' && report.structure.length > 0 && (
+                <p
+                  className="-mt-2 text-caption text-muted-foreground"
+                  data-testid="lint-kind-hint"
                 >
-                  {t.lintView.again}
-                </Button>
-              </div>
+                  {t.lintView.kinds[filter].hint}
+                </p>
+              )}
               {report.structure.length === 0 ? (
                 <EmptyState
                   icon={CheckCircle2}
@@ -563,7 +587,8 @@ export const LintView = (): React.JSX.Element => {
                   </p>
                 )}
               </div>
-              <AiLintSection />
+              <AiLintSection onDone={() => setItemsKey((key) => key + 1)} />
+              <ReviewItemsSection refreshKey={itemsKey} />
             </>
           )}
         </div>

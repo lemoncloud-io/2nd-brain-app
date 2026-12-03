@@ -1,7 +1,7 @@
 // 첫 실행 시작하기 — 질문 → AI 연결 → GitHub → 보관함(renderer lib/onboarding-text.ts). 저장 구조 이름(vault·repo·push)은 내지 않는다
 export const onboarding = {
   stepPosition: (position: number, total: number): string => `${total}단계 중 ${position}단계`,
-  purposeQuestion: '2nd-brain으로 무엇을 정리하고 싶으세요?',
+  purposeQuestion: 'Doki로 무엇을 정리하고 싶으세요?',
   purposePlaceholder: '예: 우리 팀 서버 운영 지식을 한곳에 모으고 싶어요',
   purposeNote: '보관함의 방향 문서에 적어 두고, AI가 위키를 쓸 때 참고해요. 나중에 바꿀 수 있어요.',
   githubPrivateNote: '내 GitHub 계정의 비공개 저장소에 올라가요 · 원본 자료도 같이',

@@ -1,15 +1,5 @@
 import type { EngineKind, EngineSettings } from '../engine-settings'
 
-export const APP_CHANNELS_ENGINE = {
-  startEngineLogin: 'engine:start-login',
-  installEngine: 'engine:install',
-  installEvent: 'engine:install-event',
-  logoutEngine: 'engine:logout',
-  getEngineSettings: 'engine:get-settings',
-  getEngineStatus: 'engine:get-status',
-  setEngineSettings: 'engine:set-settings'
-} as const
-
 export type ClaudeCliInfo = { path: string; version: string } | { missing: true; reason: string }
 
 /**

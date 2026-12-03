@@ -14,6 +14,10 @@ import { applyLanguage } from '../lib/i18n'
 
 const VAULT = '/v'
 const roots: Root[] = []
+/** 승인 대기 페이지 수 — 위키가 바뀌었다는 알림(`wikiChanged`)이 오면 다시 센다 */
+let pendingPages: string[] = []
+const wikiListeners: ((rels: string[]) => void)[] = []
+const wikiChanged = (): void => wikiListeners.forEach((listener) => listener([]))
 
 const setup = (): SetupState =>
   ({
@@ -39,7 +43,12 @@ const mount = async (): Promise<Mounted> => {
   let resolve: (outcome: IngestOutcome) => void = () => undefined
   ;(window as unknown as { api: unknown }).api = {
     getVaultStatus: async () => ({ vaultDir: VAULT }),
-    onWikiChanged: () => () => undefined,
+    onWikiChanged: (next: (rels: string[]) => void) => {
+      wikiListeners.push(next)
+      return () => wikiListeners.splice(wikiListeners.indexOf(next), 1)
+    },
+    listReview: async () => ({ pages: pendingPages }),
+    listReviewItems: async () => [],
     onIngestEvent: (next: (event: EngineEvent) => void) => {
       listener = next
       return () => undefined
@@ -73,6 +82,7 @@ afterEach(() => {
   for (const root of roots.splice(0)) act(() => root.unmount())
   document.body.innerHTML = ''
   delete (window as unknown as { api?: unknown }).api
+  pendingPages = []
   useWorkbench.setState(useWorkbench.getInitialState())
 })
 
@@ -109,6 +119,58 @@ describe('IngestSection', () => {
     )
   })
 
+  it('지난 단계는 체크와 끝난 말로, 지금 단계만 도는 표시 — 성공으로 끝나면 마지막 단계도 끝난 말', async () => {
+    const { container, emit, finish } = await mount()
+    act(() => byTestId(container, 'ingest-start')!.click())
+    emit({ type: 'phase', label: '팀 변경을 받는 중이에요' })
+    emit({ type: 'phase', label: '위키에 정리하는 중이에요' })
+    const states = (): string[] =>
+      [...container.querySelectorAll('[data-testid="ingest-phase"]')].map(
+        (li) => `${li.getAttribute('data-state')}:${li.textContent}`
+      )
+    expect(states()).toEqual(['done:팀 변경을 받았어요', 'current:위키에 정리하는 중이에요'])
+
+    await finish({ status: 'succeeded', branch: 'app/ingest-2026-10-11' })
+    expect(states()).toEqual(['done:팀 변경을 받았어요', 'done:위키에 정리했어요'])
+  })
+
+  it('실패로 멈춘 단계는 끝난 말로 바꾸지 않는다', async () => {
+    const { container, emit, finish } = await mount()
+    act(() => byTestId(container, 'ingest-start')!.click())
+    emit({ type: 'phase', label: 'AI가 초안을 쓰는 중이에요' })
+    await finish({ status: 'failed', reason: '실패했어요' })
+    const li = container.querySelector('[data-testid="ingest-phase"]')!
+    expect(li.getAttribute('data-state')).toBe('stopped')
+    expect(li.textContent).toBe('AI가 초안을 쓰는 중이에요')
+  })
+
+  it('끝 줄은 끝난 단계와 같은 꼴 — 체크와 보조 글', async () => {
+    const { container, emit } = await mount()
+    act(() => byTestId(container, 'ingest-start')!.click())
+    emit({ type: 'done', ok: true } as EngineEvent)
+    const done = byTestId(container, 'ingest-done-line')!
+    expect(done.querySelector('svg')).not.toBeNull()
+    expect(done.className).toContain('text-muted-foreground')
+    expect(done.className).not.toContain('font-semibold')
+  })
+
+  it('직접 멈춘 것은 실패 색을 쓰지 않는다', async () => {
+    const { container, finish } = await mount()
+    act(() => byTestId(container, 'ingest-start')!.click())
+    await finish({ status: 'canceled', reason: '멈췄어요' })
+    const text = byTestId(container, 'ingest-outcome')!.querySelector('p')!
+    expect(text.className).not.toContain('text-destructive')
+  })
+
+  it('승인 화면이 열려 있으면 "승인으로" 는 보조 단추 — 주 행동이 둘로 보이지 않게', async () => {
+    const { container, finish } = await mount()
+    act(() => byTestId(container, 'ingest-start')!.click())
+    await finish({ status: 'succeeded', branch: 'app/ingest-2026-10-11' })
+    expect(byTestId(container, 'ingest-to-review')!.className).toContain('bg-primary')
+    act(() => useWorkbench.setState({ view: 'knowledge', knowledgeSection: 'review' }))
+    expect(byTestId(container, 'ingest-to-review')!.className).not.toContain('bg-primary')
+  })
+
   it('끝나면 결과 카드가 시작 버튼보다 위에 오고, 시작은 보조 버튼이 된다', async () => {
     const { container, finish } = await mount()
     act(() => byTestId(container, 'ingest-start')!.click())
@@ -118,6 +180,22 @@ describe('IngestSection', () => {
     const start = byTestId(container, 'ingest-start')!
     expect(outcome.compareDocumentPosition(start) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(start.className).not.toContain('bg-primary')
+  })
+
+  it('승인 대기가 생겼다가 모두 승인되면 결과 카드를 내린다 — 승인으로 가라는 말이 남지 않게', async () => {
+    pendingPages = ['wiki/a.md']
+    const { container, emit, finish } = await mount()
+    act(() => byTestId(container, 'ingest-start')!.click())
+    emit({ type: 'phase', label: '위키에 정리하는 중이에요' })
+    await finish({ status: 'succeeded', branch: 'app/ingest-2026-10-11' })
+    await act(async () => wikiChanged())
+    expect(byTestId(container, 'ingest-outcome')).not.toBeNull()
+
+    pendingPages = []
+    await act(async () => wikiChanged())
+    expect(byTestId(container, 'ingest-outcome')).toBeNull()
+    // 지난 기록이 남으면 마지막 단계가 "…하는 중이에요" 로 돌아가 다시 도는 것처럼 읽힌다
+    expect(byTestId(container, 'ingest-events')).toBeNull()
   })
 
   it('실패하면 시작 버튼을 숨기고 카드의 다시 시도 하나만 둔다', async () => {

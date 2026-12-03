@@ -59,9 +59,9 @@ const lineOf = (starts: number[], index: number): number => {
 
 function extractLinks(text: string): WikiLink[] {
   const links: WikiLink[] = []
-  // 펜스·인라인 코드를 placeholder로 치환한 뒤 링크를 찾는다
+  // 펜스·인라인 코드를 placeholder로 치환한 뒤 링크를 찾는다 — 펜스 안 줄 바꿈은 남겨 그 뒤 링크의 줄 번호가 맞게
   const masked = text
-    .replace(/```[\s\S]*?```|~~~[\s\S]*?~~~/g, (m) => '\u0000'.repeat(m.length))
+    .replace(/```[\s\S]*?```|~~~[\s\S]*?~~~/g, (m) => m.replace(/[^\n]/g, '\u0000'))
     .replace(/`[^`\n]*`/g, (m) => '\u0000'.repeat(m.length))
   // 줄 시작 오프셋표 — 링크마다 앞부분을 잘라 세면 링크 수에 비례해 앞을 반복 재주사한다
   const lineStarts = lineStartsOf(masked)

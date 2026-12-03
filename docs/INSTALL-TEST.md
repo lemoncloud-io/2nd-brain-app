@@ -1,23 +1,29 @@
 # 설치·삭제 테스트 (mac · Windows)
 
+> **보류 — Electron 판 설치본 기준 절차다.** Electron 을 지우면서 이 문서가 쓰던 빌드(`pnpm build:mac`·electron-builder·
+> `scripts/after-pack.mjs`)와 설치 스모크 워크플로(지움), 언인스톨러 경로 대조 테스트
+> (`uninstall-targets.test.ts`)가 사라졌다. `build/` 의 언인스톨러·`scripts/installer-test/` 는 Tauri 판 경로
+> (`io.lemoncloud.doki`)·NSIS 훅으로 옮길 때까지 참고용으로 남겨 둔 것이다(`docs/RELEASE.md` § 언인스톨).
+> Tauri 설치본은 `release.yml` 이 만든다(`pnpm exec tauri build`).
+
 테스트용 **비서명** 빌드의 설치본을 클린 환경에서 설치하고, 첫 실행 마법사로 CLI 를 깔고, 언인스톨한 뒤 잔여물이
-0 인지 확인하는 절차. 자동 판정은 `.github/workflows/installer.yml`(windows-latest · macos-latest) 이 하고, 이 문서는
+0 인지 확인하는 절차. 자동 판정은 아직 없다 — 언인스톨 스모크는 Tauri 이행 뒤 다시 만든다. 이 문서는
 사람이 도는 매트릭스와 CI 가 못 보는 것(Gatekeeper·SmartScreen·실제 벤더 설치기·앱 실행 중 삭제)을 맡는다.
 
 삭제 대상 경로의 정본은 `build/uninstall-targets.json` 이다. 언인스톨러(`build/uninstall-mac.command` ·
 `build/installer.nsh`)와 잔여물 검사(`.command --check` · `scripts/installer-test/check-residue.ps1`)가 그 목록을
-따르고, `src/main/cli/uninstall-targets.test.ts` 가 세 파일을 정본과 대조한다.
+따랐다(세 파일을 정본과 대조하던 `uninstall-targets.test.ts` 는 Electron 판과 함께 지웠다).
 
 ## 산출물
 
 |             | mac (arm64)                                                                                        | Windows (x64)                                                                                                                                        |
 | ----------- | -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 만들기      | `pnpm build:mac` → `dist/2nd-brain-app-<ver>-arm64.dmg`                                            | Windows 에서만: Actions `installer` 의 `windows-installer` 아티팩트(`2nd-brain-app-<ver>-setup.exe`). mac 크로스 빌드는 mac 용 git 을 번들해 못 쓴다 |
+| 만들기      | (Electron 판) `pnpm build:mac` → `dist/2nd-brain-app-<ver>-arm64.dmg`                              | Windows 에서만: Actions `installer` 의 `windows-installer` 아티팩트(`2nd-brain-app-<ver>-setup.exe`). mac 크로스 빌드는 mac 용 git 을 번들해 못 쓴다 |
 | 서명        | ad-hoc(`codesign -s -`, `scripts/after-pack.mjs`) — notarize 없음. 서명·공증본은 `docs/RELEASE.md` | 없음 — 인증서 종류 결정 대기(`docs/RELEASE.md` § Windows 서명)                                                                                       |
-| 설치 위치   | `/Applications/2nd-brain.app`                                                              | `%LOCALAPPDATA%\Programs\2nd-brain-app` (per-user 원클릭, 관리자 권한 없음)                                                                          |
+| 설치 위치   | `/Applications/2nd-brain.app`                                                                      | `%LOCALAPPDATA%\Programs\2nd-brain-app` (per-user 원클릭, 관리자 권한 없음)                                                                          |
 | 앱 데이터   | `~/Library/Application Support/2nd-brain-app`                                                      | `%APPDATA%\2nd-brain-app` (+ `%LOCALAPPDATA%\2nd-brain-app-updater`)                                                                                 |
-| 언인스톨러  | dmg 루트와 `Contents/Resources/` 의 `Uninstall 2nd-brain.command`                          | `Uninstall 2nd-brain.exe`(설치 폴더) · 프로그램 추가/제거                                                                                    |
-| 잔여물 검사 | `bash "Uninstall 2nd-brain.command" --check` (남은 개수 = exit code)                       | `powershell -ExecutionPolicy Bypass -File scripts\installer-test\check-residue.ps1` (`$LASTEXITCODE` = 남은 개수, 64 = 스크립트 오류)                |
+| 언인스톨러  | dmg 루트와 `Contents/Resources/` 의 `Uninstall 2nd-brain.command`                                  | `Uninstall 2nd-brain.exe`(설치 폴더) · 프로그램 추가/제거                                                                                            |
+| 잔여물 검사 | `bash "Uninstall 2nd-brain.command" --check` (남은 개수 = exit code)                               | `powershell -ExecutionPolicy Bypass -File scripts\installer-test\check-residue.ps1` (`$LASTEXITCODE` = 남은 개수, 64 = 스크립트 오류)                |
 
 ## 클린 환경 만들기
 
@@ -25,7 +31,7 @@
   같은 머신의 `/Applications` 는 공유되므로 T5·T8 은 앱을 먼저 지운 상태에서 시작한다. 완전 격리는
   [tart](https://github.com/cirruslabs/tart) 또는 UTM 의 macOS VM.
 - **Windows**: [Evaluation Center](https://www.microsoft.com/evalcenter/) 의 Windows 11 ISO 로 VM(Hyper-V·VMware·UTM),
-  또는 실기기의 새 로컬 계정. `winget`·PowerShell 5.1 만 있으면 된다 — Node·Git 은 필요 없다(앱은 dugite 번들 git 을 쓴다).
+  또는 실기기의 새 로컬 계정. `winget`·PowerShell 5.1 만 있으면 된다 — Node·Git 은 필요 없다(앱은 번들 git 을 쓴다).
 - 잔여물 검사 스크립트는 레포가 없는 PC 로 `build/uninstall-targets.json` 과 함께 복사한다(`check-residue.ps1 -Targets <json 경로>`).
 
 ## 비서명 빌드 우회 절차
@@ -61,7 +67,7 @@ Windows 대화형 언인스톨은 앱이 깐 CLI 가 있으면 한 번 묻는다
 
 ## CI 가 판정하는 것
 
-`installer.yml` 은 `electron-builder.yml`·`build/**`·`scripts/after-pack.mjs`·`scripts/installer-test/**`·자기 자신이 바뀔 때와 수동 실행에서 돈다.
+자동 판정 워크플로(`installer.yml`)는 지웠다 — 언인스톨 스모크는 Tauri 이행 뒤 다시 만든다(위 보류 안내). 아래는 옛 판정 내용이다.
 
 - **windows-latest**: nsis 빌드 → `/S` 설치 → 기동 10초 → 가짜 CLI 트리·마커 심기(정본 win 경로 그대로, Codex bin 은 정션) →
   `--updated` 언인스톨(CLI·앱 데이터 생존) → 재설치 → `/S` 언인스톨 → `check-residue.ps1` 로 판정. 마커는 `codex.config` 만
@@ -87,5 +93,5 @@ Windows 대화형 언인스톨은 앱이 깐 CLI 가 있으면 한 번 묻는다
 - **Windows 정션**: 언인스톨러는 최상위 경로가 정션·심링크면 링크만 뗀다(대상 트리는 남는다). Codex 의 `Programs\OpenAI\Codex\bin` 은
   실체(`~\.codex\packages\standalone`)를 먼저 지운 뒤 부모를 지우므로 따라갈 곳이 없다.
 - **잠긴 파일**(실행 중인 `claude.exe`)은 재부팅 때 지워진다(`/REBOOTOK`) — 그때까지 잔여물 검사에 잡힌다.
-- **개발 머신**: `pnpm dev` 도 `~/Library/Application Support/2nd-brain-app` 을 같이 쓴다 — 언인스톨러가 그 데이터도 지운다.
+- **개발 머신**: 개발용 `pnpm dev`(Electron 판) 도 `~/Library/Application Support/2nd-brain-app` 을 같이 썼다 — 언인스톨러가 그 데이터도 지운다.
   `uninstall-mac.command` 를 직접 돌릴 때는 `HOME=<임시>` `SECOND_BRAIN_APPLICATIONS_DIR=<임시>` 로 격리한다(`--check` 는 안전).

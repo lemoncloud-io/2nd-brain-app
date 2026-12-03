@@ -48,7 +48,7 @@ export const teamRepo: typeof ko = {
   uploadsShort: (approveUpload: string): string =>
     `What gets uploaded is your approved wiki and the original sources you added. ${approveUpload}`,
   pasteOpen: 'Connect an empty repository you already made',
-  urlPlaceholder: 'https://github.com/my-account/2nd-brain',
+  urlPlaceholder: 'https://github.com/my-account/doki',
   urlLabel: 'GitHub repository address',
   connectAndUpload: 'Connect and upload',
   urlHint: 'It must be an empty private repository. Connecting uploads once right away',

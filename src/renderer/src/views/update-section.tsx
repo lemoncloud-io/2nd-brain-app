@@ -32,7 +32,7 @@ const UpdateSection = (): React.JSX.Element => {
         <div className="flex flex-col gap-2" data-testid="update-section" data-state={state?.kind}>
           <div className="flex items-center gap-2">
             <BrandMark size={20} />
-            <span className="text-callout font-medium">2nd-brain</span>
+            <span className="text-callout font-medium">Doki</span>
           </div>
           <div className="flex items-start gap-2">
             <StatusDot tone={line.tone} />

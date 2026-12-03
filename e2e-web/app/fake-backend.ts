@@ -1,0 +1,549 @@
+// 가짜 백엔드 — Rust 명령 대신 답한다. 답의 모양은 bindings 의 commands 반환 타입에 묶여 있어(Handlers) 바인딩이 바뀌면
+// typecheck 가 여기서 깨진다(플랜 s24 Review Focus: 가짜 백엔드가 실제 바인딩 모양과 어긋남).
+// 모르는 명령은 기록하고 거절한다 — spec 이 window.__fake.unknown 으로 본다.
+// 상태는 메모리의 작은 세계(World) 하나다: 주소의 ?world= 로 첫 실행(fresh)·준비 끝(ready) 중에서 시작한다.
+import { mockIPC, mockWindows } from '@tauri-apps/api/mocks'
+import { emit } from '@tauri-apps/api/event'
+import type {
+  ChatEvent_Serialize,
+  ChatMessage_Serialize,
+  commands,
+  EngineEvent_Serialize,
+  EngineStatus_Serialize,
+  ReviewPage,
+  TreeEntry,
+  VaultStatus_Serialize,
+  WikiListEntry_Serialize
+} from '../../src/shared/ipc/bindings'
+
+type Commands = typeof commands
+type Reply<K extends keyof Commands> = Awaited<ReturnType<Commands[K]>>
+/** 명령 이름(camelCase) → 답. 인자는 bindings 가 보내는 그대로(객체) */
+export type Handlers = {
+  [K in keyof Commands]?: (args: Record<string, unknown>) => Reply<K> | Promise<Reply<K>>
+}
+
+/** spec 이 고르는 첫 상태 — fresh: AI 프로그램이 없는 첫 실행, ready: 연결·보관함이 끝나 위키화를 기다리는 자료 하나 */
+export type WorldName = 'fresh' | 'ready'
+
+interface Chat {
+  id: string
+  title: string
+  updatedAt: number
+  messages: ChatMessage_Serialize[]
+}
+
+interface World {
+  engine: 'missing' | 'logged-out' | 'ok'
+  purpose: string | null
+  vaultDir: string | null
+  files: Map<string, string>
+  /** 위키화가 만든 초안 — 승인 전 */
+  draft: { branch: string; pages: ReviewPage[]; texts: Map<string, string> } | null
+  chats: Chat[]
+}
+
+export interface FakeControl {
+  world: WorldName
+  calls: { cmd: string; args: unknown }[]
+  unknown: string[]
+  /** 핸들러가 찾은 인자가 없던 호출(명령 이름.인자 이름) — 바인딩의 인자 이름이 바뀌면 여기 남는다 */
+  badArgs: string[]
+  /** 렌더러가 diagnostics 로 보고한 오류 — spec 이 0 을 본다 */
+  reported: string[]
+  emit: (event: string, payload: unknown) => Promise<void>
+}
+
+declare global {
+  interface Window {
+    __fake: FakeControl
+  }
+}
+
+export const VAULT_DIR = '/Users/e2e/Documents/Doki'
+const EMAIL = 'e2e@example.com'
+const START_DONE_KEY = 'second-brain.start.done'
+/** 위키화를 기다리는 자료가 놓이는 곳(renderer lib/clippings.ts INBOX) */
+const INBOX = 'Clippings/'
+
+const SEED: [string, string][] = [
+  ['AGENTS.md', '# 보관함 안내\n'],
+  ['wiki/INDEX.md', '# INDEX\n\n- [[keep-page]]\n'],
+  ['wiki/keep-page.md', '# Keep page\n\n웹 e2e 가 여는 위키 페이지.\n'],
+  ['Clippings/note.md', '# e2e clipping\n\nbody\n']
+]
+
+const freshWorld = (): World => ({
+  engine: 'missing',
+  purpose: null,
+  vaultDir: null,
+  files: new Map(),
+  draft: null,
+  chats: []
+})
+
+const readyWorld = (): World => ({
+  engine: 'ok',
+  purpose: null,
+  vaultDir: VAULT_DIR,
+  files: new Map(SEED),
+  draft: null,
+  chats: []
+})
+
+/** 편집 충돌 검사용 값 — 진짜 sha256 일 필요는 없고 글마다 달라지면 된다 */
+const hashOf = (text: string): string => {
+  let h = 0
+  for (let i = 0; i < text.length; i += 1) h = (h * 31 + text.charCodeAt(i)) | 0
+  return (h >>> 0).toString(16).padStart(8, '0')
+}
+
+const titleOf = (rel: string, text: string): string =>
+  /^# (.+)$/m.exec(text)?.[1] ?? rel.split('/').at(-1)!.replace(/\.md$/, '')
+
+const camel = (snake: string): string =>
+  snake.replace(/_([a-z0-9])/g, (_, c: string) => c.toUpperCase())
+
+const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
+
+export const installFakeBackend = (params: URLSearchParams): void => {
+  const worldName: WorldName = params.get('world') === 'ready' ? 'ready' : 'fresh'
+  const w = worldName === 'ready' ? readyWorld() : freshWorld()
+  // 준비가 끝난 사람은 시작하기가 아니라 문서 자리로 연다 — 앱이 그 힌트를 localStorage 에서 읽는다(lib/start-done.ts)
+  if (worldName === 'ready') localStorage.setItem(START_DONE_KEY, '1')
+
+  const control: FakeControl = {
+    world: worldName,
+    calls: [],
+    unknown: [],
+    badArgs: [],
+    reported: [],
+    emit: (event, payload) => emit(event, payload)
+  }
+  window.__fake = control
+
+  const engineStatus = (): EngineStatus_Serialize => ({
+    engine: 'claude',
+    cli:
+      w.engine === 'missing'
+        ? { missing: true, kind: 'not-installed', label: 'claude', detail: '' }
+        : { path: '/usr/local/bin/claude', version: '2.0.0' },
+    auth: {
+      loggedIn: w.engine === 'ok',
+      email: w.engine === 'ok' ? EMAIL : null,
+      authMethod: null,
+      unknown: false
+    }
+  })
+
+  const vaultStatus = (starter: boolean): VaultStatus_Serialize => ({
+    vaultDir: w.vaultDir,
+    valid: w.vaultDir !== null,
+    missing: [],
+    kind: w.vaultDir === null ? null : 'full',
+    recentVaults: w.vaultDir === null ? [] : [w.vaultDir],
+    error: null,
+    adopted: null,
+    starter: starter ? { via: 'local' } : null
+  })
+
+  const tree = (): TreeEntry[] => {
+    const dirs = new Set<string>()
+    const out: TreeEntry[] = []
+    for (const [rel, text] of w.files) {
+      const parts = rel.split('/')
+      for (let i = 1; i < parts.length; i += 1) dirs.add(parts.slice(0, i).join('/'))
+      out.push({
+        rel,
+        kind: 'file',
+        // Rust 와 같은 꼴 — 점 포함 소문자(".md"), 확장자 없으면 빈 문자열
+        ext: rel.includes('.') ? `.${rel.split('.').at(-1)!.toLowerCase()}` : '',
+        mtimeMs: 0,
+        size: text.length
+      })
+    }
+    for (const rel of dirs) out.push({ rel, kind: 'dir', ext: '', mtimeMs: 0, size: 0 })
+    return out.sort((a, b) => a.rel.localeCompare(b.rel))
+  }
+
+  const wikiPages = (): WikiListEntry_Serialize[] =>
+    [...w.files]
+      .filter(([rel]) => rel.startsWith('wiki/') && rel.endsWith('.md'))
+      .map(([rel, text]) => ({
+        rel,
+        slug: rel.slice('wiki/'.length, -'.md'.length),
+        title: titleOf(rel, text),
+        frontmatter: null,
+        links: [...text.matchAll(/\[\[([^\]|#]+)/g)].map((m) => ({ target: m[1]! })),
+        mtimeMs: 0,
+        size: text.length
+      }))
+
+  const waiting = (): string[] =>
+    [...w.files.keys()].filter(
+      (rel) => rel.startsWith(INBOX) && !rel.slice(INBOX.length).includes('/')
+    )
+
+  const wikiChanged = (rels: string[]): Promise<void> => emit('wiki:changed', rels)
+  const ingestEvent = (e: EngineEvent_Serialize): Promise<void> => emit('ingest:event', e)
+  const chatEvent = (conversationId: string, event: ChatEvent_Serialize): Promise<void> =>
+    emit('chat:event', { conversationId, event })
+
+  /** 승인 카드가 기다리는 답 — 요청 id → 화면이 고른 답을 받는 쪽 */
+  const permissions = new Map<string, (answer: string) => void>()
+
+  /** "고쳐" 가 든 질문은 쓰기 도구를 쓰려 한다 — 진짜 세션처럼 승인 카드를 띄우고 화면의 답을 기다린다 */
+  const askPermission = async (chat: Chat): Promise<string> => {
+    const id = crypto.randomUUID()
+    const answered = new Promise<string>((resolve) => permissions.set(id, resolve))
+    await chatEvent(chat.id, {
+      type: 'permission',
+      id,
+      tool: 'Edit',
+      target: 'wiki/keep-page.md'
+    })
+    return answered
+  }
+
+  /** 질문 하나에 답을 흘린다 — 진짜 세션처럼 명령은 먼저 돌아가고 답은 이벤트로 온다 */
+  const answer = async (chat: Chat, question: string): Promise<void> => {
+    await sleep(50)
+    if (question.includes('고쳐')) {
+      const choice = await askPermission(chat)
+      const text = choice === 'deny' ? '고치지 않았어요.' : 'keep-page 를 고쳤어요.'
+      await chatEvent(chat.id, { type: 'text', text })
+      chat.messages.push(
+        { role: 'user', text: question, refs: [] },
+        { role: 'assistant', text, refs: [] }
+      )
+      chat.updatedAt = Date.now()
+      await chatEvent(chat.id, { type: 'done', ok: true, canceled: false })
+      return
+    }
+    const text = 'keep-page 를 보면 웹 e2e 가 여는 위키 페이지예요.'
+    await chatEvent(chat.id, { type: 'refs', rels: ['wiki/keep-page.md'] })
+    await chatEvent(chat.id, { type: 'text', text })
+    chat.messages.push(
+      { role: 'user', text: question, refs: [] },
+      { role: 'assistant', text, refs: ['wiki/keep-page.md'] }
+    )
+    chat.updatedAt = Date.now()
+    await chatEvent(chat.id, { type: 'done', ok: true, canceled: false })
+  }
+
+  // bindings 는 인자를 늘 이름 있는 객체로 보낸다(선택 인자는 null) — 핸들러가 찾는 이름이 없으면 바인딩과 어긋난 것이다
+  let current = ''
+  const arg = (a: Record<string, unknown>, key: string): unknown => {
+    if (!(key in a)) {
+      control.badArgs.push(current + '.' + key)
+      throw new Error('fake backend: ' + current + ' has no argument ' + key)
+    }
+    return a[key]
+  }
+
+  const handlers: Handlers = {
+    appGetInfo: () => ({
+      version: '0.0.0-web-e2e',
+      platform: 'darwin',
+      runtimeVersion: 'web e2e'
+    }),
+    settingsGetLanguage: () => 'ko',
+    settingsSetLanguage: (a) => {
+      const language = arg(a, 'language') === 'en' ? 'en' : 'ko'
+      void emit('app:language-changed', language)
+      return language
+    },
+    settingsSetTheme: (a) => (arg(a, 'theme') === 'dark' ? 'dark' : 'light'),
+    settingsGetUiPrefs: () => ({ showFileExtensions: false, showChatMeters: false }),
+    settingsSetUiPrefs: (a) => {
+      const p = arg(a, 'prefs') as { showFileExtensions?: boolean; showChatMeters?: boolean }
+      return {
+        showFileExtensions: p.showFileExtensions ?? false,
+        showChatMeters: p.showChatMeters ?? false
+      }
+    },
+    settingsGetChatDefaults: () => ({ permissionMode: 'ask', userSettings: true }),
+    settingsGetOnboardingPurpose: () => w.purpose,
+    settingsSetOnboardingPurpose: (a) => {
+      w.purpose = String(arg(a, 'text') ?? '') || null
+      return w.purpose
+    },
+    openExternal: () => undefined,
+    openInBrowser: () => undefined,
+    revealInFinder: () => undefined,
+    openInObsidian: () => ({ via: 'obsidian' as const }),
+    closeWindow: () => undefined,
+    appSetEditorDirty: () => undefined,
+    // 웹 탭 — 웹 e2e 에는 자식 webview 가 없다. 열면 아무것도 뜨지 않고, 담기·캡처는 못 한다고 답한다
+    webEnsure: () => null,
+    webNavigate: () => true,
+    webSetBounds: () => null,
+    webClose: () => null,
+    webBack: () => null,
+    webForward: () => null,
+    webReload: () => null,
+    webStop: () => null,
+    webClip: () => ({ status: 'refused' as const, reason: { kind: 'page-unreadable' as const } }),
+    webCapture: () => null,
+    // 웹 e2e 는 업데이트를 받지 않는 빌드다 — 화면이 업데이트 칸을 감춘다
+    updateGetState: () => ({ kind: 'off' as const }),
+    updateCheck: () => undefined,
+    updateInstall: () => false,
+    diagnosticsGetState: () => ({ developerMode: false, traceStartedAt: null }),
+    diagnosticsReportError: (a) => {
+      control.reported.push(JSON.stringify(arg(a, 'report')))
+      return undefined
+    },
+
+    mcpGetServers: () => [],
+    // 설정의 "다른 AI 에서 이 보관함 쓰기" 칸 — 셋 다 연결 없음
+    mcpConnections: () =>
+      (['claude-code', 'claude-desktop', 'codex'] as const).map((target) => ({
+        target,
+        link: { state: 'absent' as const }
+      })),
+
+    engineGetStatus: () => engineStatus(),
+    engineGetSettings: () => ({ engine: 'claude', model: null, draftModel: null }),
+    engineInstall: async () => {
+      await emit('engine:install-event', 'Downloading claude…')
+      await sleep(100)
+      w.engine = 'logged-out'
+      return { ok: true, version: '2.0.0', reason: null, detail: '' }
+    },
+    // 브라우저 로그인은 앱 밖에서 끝난다 — 화면은 2초마다 다시 묻는다(engine-connect LOGIN_POLL)
+    engineStartLogin: () => {
+      setTimeout(() => {
+        w.engine = 'ok'
+      }, 200)
+      return null
+    },
+    engineLogout: () => {
+      w.engine = 'logged-out'
+      return engineStatus()
+    },
+
+    vaultGetStatus: () => vaultStatus(false),
+    vaultCreateStarter: async () => {
+      await sleep(50)
+      w.vaultDir = VAULT_DIR
+      w.files = new Map(SEED.filter(([rel]) => !rel.startsWith(INBOX)))
+      void wikiChanged([])
+      return vaultStatus(true)
+    },
+    vaultListTree: () => tree(),
+    // 시작 체크리스트·트리 배지·되돌리기·새 창 — 보관함 기록이 없는 가짜라 진행 없음·배지 없음·할 일 없음
+    vaultGetJourney: () =>
+      w.vaultDir === null
+        ? null
+        : {
+            clippings: [...w.files.keys()].filter((rel) => rel.startsWith(INBOX)).length,
+            ingested: false,
+            merged: false
+          },
+    vaultGetChanges: () => ({}),
+    vaultRestore: () =>
+      w.vaultDir === null
+        ? { status: 'refused', reason: { kind: 'no-vault' } }
+        : { status: 'done', carried: [], awaiting: [] },
+    vaultOpenInNewWindow: () => ({ status: 'cancelled' }),
+    vaultListDocs: () =>
+      [...w.files]
+        .filter(([rel]) => rel.endsWith('.md'))
+        .map(([rel, text]) => ({ rel, title: titleOf(rel, text) })),
+    wikiListPages: () => wikiPages(),
+    wikiListGraphPages: () =>
+      wikiPages().map(({ rel, slug, frontmatter, links }) => ({ rel, slug, frontmatter, links })),
+    wikiListTags: () => [],
+    wikiCheckboxCounts: () => ({}),
+    wikiReadPage: (a) => {
+      const text = w.files.get(String(arg(a, 'rel'))) ?? ''
+      return { text, hash: hashOf(text) }
+    },
+    wikiGetEditLock: () => null,
+    wikiLint: () => ({ structure: [], verify: { status: 'pass' } }),
+    lintAiPages: () => [...w.files.keys()].filter((rel) => rel.startsWith('wiki/')).length,
+    wikiDocHistory: () => ({
+      versions: [],
+      recorded: true,
+      truncated: false,
+      labelsPartial: false
+    }),
+    wikiUnlinkedMentions: () => [],
+    searchWiki: (a) => {
+      const q = String(arg(a, 'query') ?? '').toLowerCase()
+      return wikiPages()
+        .filter((p) => p.title.toLowerCase().includes(q) || p.slug.includes(q))
+        .map((p) => ({ rel: p.rel, title: p.title, score: 1, snippet: p.title }))
+    },
+
+    ingestQueue: () =>
+      waiting().map((rel) => ({
+        clippingName: rel.slice(INBOX.length),
+        rawName: rel.slice(INBOX.length),
+        sha: hashOf(rel),
+        status: 'pending',
+        attempts: 0,
+        updatedAt: 0
+      })),
+    ingestStart: async () => {
+      const clips = waiting()
+      if (clips.length === 0) return { status: 'failed', reason: { kind: 'nothing-queued' } }
+      await emit('activity:changed', true)
+      await ingestEvent({ type: 'phase', phase: 'engine', progress: null })
+      await sleep(50)
+      await ingestEvent({ type: 'text', text: 'e2e ingest done' })
+      await ingestEvent({
+        type: 'phase',
+        phase: 'assemble',
+        progress: { done: clips.length, total: clips.length, pages: 2 }
+      })
+      // 자료는 raw/ 로 옮겨 간다 — 위키화가 끝난 자료는 기다리는 목록에서 빠진다
+      for (const rel of clips) {
+        w.files.set('raw/' + rel.slice(INBOX.length), w.files.get(rel) ?? '')
+        w.files.delete(rel)
+      }
+      const branch = 'app/ingest-2026-12-01'
+      w.draft = {
+        branch,
+        pages: [
+          { path: 'wiki/drop-page.md', slug: 'drop-page', status: 'added', edited: false },
+          { path: 'wiki/new-page.md', slug: 'new-page', status: 'added', edited: false }
+        ],
+        texts: new Map([
+          ['wiki/drop-page.md', '# Drop page\n'],
+          ['wiki/new-page.md', '# New page\n']
+        ])
+      }
+      await ingestEvent({ type: 'done', ok: true, canceled: false })
+      void wikiChanged([...clips, ...clips.map((rel) => 'raw/' + rel.slice(INBOX.length))])
+      await emit('activity:changed', false)
+      return { status: 'succeeded', branch }
+    },
+    ingestCancel: () => undefined,
+
+    reviewList: () =>
+      w.draft === null
+        ? { status: 'failed', reason: { kind: 'idle' } }
+        : {
+            status: 'ready',
+            listing: {
+              branch: w.draft.branch,
+              defaultBranch: 'main',
+              pages: w.draft.pages,
+              others: []
+            }
+          },
+    reviewFinalize: async (a) => {
+      const draft = w.draft
+      if (draft === null) return { status: 'failed', reason: { kind: 'idle' } }
+      const rejected = arg(a, 'rejected') as string[]
+      // Rust 는 목록에 없는 거절 경로를 unknown-reject 로 거절한다(doki-review finalize.rs)
+      const unknown = rejected.filter((rel) => !draft.pages.some((p) => p.path === rel))
+      if (unknown.length > 0)
+        return { status: 'failed', reason: { kind: 'unknown-reject', paths: unknown } }
+      for (const [rel, text] of draft.texts) if (!rejected.includes(rel)) w.files.set(rel, text)
+      w.draft = null
+      void wikiChanged([...draft.texts.keys()].filter((rel) => !rejected.includes(rel)))
+      // Rust 는 거절한 페이지를 경로가 아니라 slug 로 돌려준다(doki-review finalize.rs)
+      const slugs = draft.pages.filter((p) => rejected.includes(p.path)).map((p) => p.slug)
+      // 가짜 보관함에는 팀 저장소가 없다 — GitHub 쪽 칸은 비어 있다
+      return {
+        status: 'merged',
+        branch: draft.branch,
+        rejected: slugs,
+        teamReview: null,
+        shareError: null,
+        published: null,
+        publishError: null
+      }
+    },
+    reviewItemsList: () => [],
+    reviewItemsListDismissed: () => [],
+
+    chatList: () => w.chats.map((c) => ({ id: c.id, title: c.title, updatedAt: c.updatedAt })),
+    chatLoad: (a) => {
+      const chat = w.chats.find((c) => c.id === arg(a, 'conversationId'))
+      return chat ? { messages: chat.messages, permission: null } : null
+    },
+    chatSkills: () => ({ status: 'ready', skills: [] }),
+    chatAsk: (a) => {
+      if (w.vaultDir === null) return { status: 'failed', reason: { kind: 'no-vault' } }
+      const question = String(arg(a, 'question') ?? '')
+      const given = arg(a, 'conversationId')
+      const id = typeof given === 'string' ? given : crypto.randomUUID()
+      let chat = w.chats.find((c) => c.id === id)
+      if (!chat) {
+        chat = { id, title: question.slice(0, 40), updatedAt: Date.now(), messages: [] }
+        w.chats.unshift(chat)
+      }
+      void answer(chat, question)
+      return { status: 'started', conversationId: id }
+    },
+    chatStop: () => undefined,
+    chatAnswerPermission: (a) => {
+      const requestId = String(arg(a, 'requestId'))
+      permissions.get(requestId)?.(String(arg(a, 'answer')))
+      permissions.delete(requestId)
+      return null
+    },
+
+    // 주소로 자료 넣기 — 진짜 판은 페이지를 받아 글로 바꾼다. 여기서는 주소의 마지막 조각으로 입력함에 파일 하나
+    clipUrl: (a) => {
+      if (w.vaultDir === null) return { status: 'refused', reason: { kind: 'no-vault' } }
+      const url = new URL(String(arg(a, 'url')))
+      const rel = INBOX + (url.pathname.split('/').filter(Boolean).pop() ?? url.hostname) + '.md'
+      w.files.set(rel, '# ' + url.href + '\n')
+      void wikiChanged([rel])
+      return { status: 'added', path: w.vaultDir + '/' + rel }
+    },
+
+    getRemote: () => null,
+    githubAuthState: () => ({ loggedIn: false, login: null }),
+    // 팀 저장소 — 로그인하지 않은 세계: GitHub 로 가는 명령은 로그인부터 하라고 답한다(Rust 도 요청 없이 그렇게 답한다)
+    githubOrgs: () => ({ status: 'failed', failure: { why: { kind: 'login' } } }),
+    githubTeamVaults: () => ({ status: 'failed', failure: { why: { kind: 'login' } } }),
+    createTeamRepo: () => ({
+      status: 'failed',
+      failure: { kind: 'github', failure: { why: { kind: 'login' } } }
+    }),
+    inviteMember: () => ({ status: 'failed', failure: { kind: 'link-first' } }),
+    vaultImport: () => ({ ...vaultStatus(false), error: { code: 'need-login' } }),
+    vaultJoinTeam: () => ({ ...vaultStatus(false), error: { code: 'need-login' } }),
+    getSyncState: () => ({
+      received: 0,
+      conflicts: [],
+      at: null,
+      error: null,
+      running: false,
+      ahead: 0,
+      aheadFiles: [],
+      newDocs: [],
+      behind: 0,
+      shared: null,
+      skipped: null,
+      held: null,
+      via: null
+    }),
+    miniappList: () => []
+  }
+
+  mockIPC(
+    (cmd, args) => {
+      const name = camel(cmd)
+      control.calls.push({ cmd: name, args })
+      const handler = (
+        handlers as Record<string, ((a: Record<string, unknown>) => unknown) | undefined>
+      )[name]
+      if (!handler) {
+        control.unknown.push(name)
+        throw new Error(`fake backend: ${cmd} is not faked`)
+      }
+      current = name
+      return handler((args ?? {}) as Record<string, unknown>)
+    },
+    { shouldMockEvents: true }
+  )
+  // 창·웹뷰 정보 — 어댑터가 창에 놓인 파일을 듣는다(getCurrentWebview)
+  mockWindows('main')
+}

@@ -21,7 +21,7 @@ export interface SidecarSlice {
   chatFocusAt: number
   /** 밖에서 옆 칸 탭을 열 때 울리는 신호 — 칸 안 탭 이동은 조용하다. 패널 제목이 받아 초점을 옮긴다 */
   sidecarFocusAt: number
-  /** 옆 칸이 열려 있다 — 기본은 열림. 하루 루프의 일은 이 칸에 시킨다(DESIGN.md § 하루는 오늘 노트에서 돈다) */
+  /** 옆 칸이 열려 있다 — 기본은 열림. 일은 이 칸에 시킨다 */
   chatOpen: boolean
   chatTab: ChatTab
   /** 옆 칸을 그 탭으로 연다. `focus` 는 밖에서 연 것만 — 탭 줄 이동은 조용하다 */

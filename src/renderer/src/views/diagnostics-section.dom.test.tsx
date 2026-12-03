@@ -52,12 +52,12 @@ describe('DiagnosticsSection', () => {
 
   it('저장하면 파일 이름을 알리고 전체 경로는 툴팁에 둔다', async () => {
     const el = await mount({
-      exportDiagnostics: () => Promise.resolve('/Users/me/Downloads/2nd-brain-진단-1.zip')
+      exportDiagnostics: () => Promise.resolve('/Users/me/Downloads/Doki-진단-1.zip')
     })
     await click(el, 'diagnostics-export')
     const note = el.querySelector('[data-testid="diagnostics-note"]')
-    expect(note?.textContent).toBe('2nd-brain-진단-1.zip 파일로 저장했어요')
-    expect(note?.getAttribute('title')).toBe('/Users/me/Downloads/2nd-brain-진단-1.zip')
+    expect(note?.textContent).toBe('Doki-진단-1.zip 파일로 저장했어요')
+    expect(note?.getAttribute('title')).toBe('/Users/me/Downloads/Doki-진단-1.zip')
   })
 
   it('저장을 취소하면 아무것도 알리지 않는다', async () => {

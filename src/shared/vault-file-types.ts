@@ -148,7 +148,21 @@ export const isStreamed = (path: string): boolean => {
   return kind === 'audio' || kind === 'video'
 }
 
+/**
+ * 보관함 파일 주소의 앞부분 — Electron 판은 `vault://local`. Tauri 판은 창을 만들 때 Rust 가 이 OS 의 꼴을 심는다
+ * (mac `vault://localhost`, Windows WebView2 `http://vault.localhost` — src-tauri state.rs `vault_origin`)
+ */
+export const vaultOrigin = (): string =>
+  (globalThis as { __DOKI_BOOT__?: { vaultOrigin?: string } }).__DOKI_BOOT__?.vaultOrigin ??
+  'vault://local'
+
 /** 보관함 파일을 읽는 주소 — 만드는 법은 한 곳이다(호스트는 무시되고 경로만 본다).
  * encodeURI 는 `#`·`?` 를 살려 프래그먼트·쿼리로 잘리므로 조각별로 인코딩한다 */
 export const vaultUrl = (rel: string): string =>
-  `vault://local/${rel.split('/').map(encodeURIComponent).join('/')}`
+  `${vaultOrigin()}/${rel.split('/').map(encodeURIComponent).join('/')}`
+
+/** `vaultUrl` 로 만든 주소면 인코딩된 상대경로 부분, 아니면 null */
+export const vaultUrlPath = (url: string): string | null => {
+  const prefix = `${vaultOrigin()}/`
+  return url.startsWith(prefix) ? url.slice(prefix.length) : null
+}

@@ -1,4 +1,4 @@
-// 시작하기 화면 — 준비 걸음과 처음 3걸음(renderer views/start-view.tsx)
+// 시작하기 화면 — 준비 걸음과 처음 2걸음(renderer views/start-view.tsx)
 export const start = {
   title: '시작하기',
   backToSettings: '설정으로 돌아가기',
@@ -6,14 +6,11 @@ export const start = {
     '보관함은 내 문서가 담기는 폴더, AI 연결은 내 AI 구독으로 쓰는 일이에요. 위키 초안 만들기는 AI가 자료를 읽고 위키 초안을 쓰는 일이라서, 구독 사용량이 들어요.',
   doneTitle: '준비를 마쳤어요',
   doneBody:
-    '이제 채팅에 말해서 오늘 노트를 쓰고, 그 옆에서 문서를 읽을 수 있어요. 넣어 둔 자료를 위키로 만드는 일은 지식 관리에서 해요.',
-  openToday: '오늘 노트 열기',
+    '이제 채팅에 말로 부탁하고, 그 옆에서 문서를 읽을 수 있어요. 넣어 둔 자료를 위키로 만드는 일은 지식 관리에서 해요.',
   stepsLabel: '시작 단계',
   checking: '확인 중…',
   teamRepo: '팀 저장소',
   teamRepoHint: '· 팀원 초대·연결 바꾸기',
-  descDone: '준비를 마쳤어요',
-  descDoneLater: (later: string): string => `준비를 마쳤어요 · ${later}`,
   descReturning: (later: string): string => `준비 2단계면 시작해요 · ${later}`,
   descSteps: (n: number): string => `${n}단계로 시작해요`,
   purpose: {
@@ -43,21 +40,12 @@ export const start = {
     later: '선택 · 승인한 위키와 넣은 자료를 내 GitHub에 올려 둬요'
   },
   first: {
-    label: '처음 3걸음',
-    heading: '처음 3걸음이면 내 위키가 생겨요',
+    label: '처음 2걸음',
+    heading: '처음 2걸음이면 내 위키가 생겨요',
     headingHint: '· 10분이면 충분해요',
-    intro:
-      '하나씩 눌러 따라오세요. 매일 쓰는 일은 아니라서, 이 걸음을 건너뛰고 오늘 노트만 써도 돼요.',
-    complete: '첫 위키를 마쳤어요. 이제 매일은 오늘 노트와 채팅으로 지내세요.',
-    toToday: '오늘 노트로 가기',
+    intro: '하나씩 눌러 따라오세요. 매일 쓰는 일은 아니라서, 이 걸음을 건너뛰고 채팅만 써도 돼요.',
+    complete: '첫 위키를 마쳤어요. 이제 채팅에 말로 부탁하면 돼요.',
     checking: '걸음 확인 중…',
-    today: {
-      title: '오늘 노트 쓰기',
-      later: '하루는 오늘 노트에서 시작해요',
-      summary: '오늘 노트 준비됨',
-      fromChat: '채팅에서 오늘 노트 만들기',
-      fromChatHint: '채팅 입력칸에 문장이 채워져요. 읽어 보고 Enter를 눌러 주세요'
-    },
     clip: {
       title: '자료 넣고 위키 초안 만들기',
       later: '넣은 자료를 위키 초안으로 바꿔요',

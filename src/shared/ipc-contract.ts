@@ -1,16 +1,18 @@
-import { APP_CHANNELS_APP, type AppApiApp } from './ipc/app'
-import { APP_CHANNELS_CHAT, type AppApiChat } from './ipc/chat'
-import { APP_CHANNELS_CLIP_INGEST, type AppApiClipIngest } from './ipc/clip-ingest'
-import { APP_CHANNELS_DIAGNOSTICS, type AppApiDiagnostics } from './ipc/diagnostics'
-import { APP_CHANNELS_ENGINE, type AppApiEngine } from './ipc/engine'
-import { APP_CHANNELS_GITHUB, type AppApiGithub } from './ipc/github'
-import { APP_CHANNELS_LINT, type AppApiLint } from './ipc/lint'
-import { APP_CHANNELS_REVIEW, type AppApiReview } from './ipc/review'
-import { APP_CHANNELS_SETTINGS, type AppApiSettings } from './ipc/settings'
-import { APP_CHANNELS_SYNC, type AppApiSync } from './ipc/sync'
-import { APP_CHANNELS_VAULT, type AppApiVault } from './ipc/vault'
-import { APP_CHANNELS_WEB, type AppApiWeb } from './ipc/web'
-import { APP_CHANNELS_WIKI, type AppApiWiki } from './ipc/wiki'
+import type { AppApiApp } from './ipc/app'
+import type { AppApiChat } from './ipc/chat'
+import type { AppApiClipIngest } from './ipc/clip-ingest'
+import type { AppApiDiagnostics } from './ipc/diagnostics'
+import type { AppApiEngine } from './ipc/engine'
+import type { AppApiGithub } from './ipc/github'
+import type { AppApiLint } from './ipc/lint'
+import type { AppApiMiniApp } from './ipc/mini-app'
+import type { AppApiPrReview } from './ipc/pr-review'
+import type { AppApiReview } from './ipc/review'
+import type { AppApiSettings } from './ipc/settings'
+import type { AppApiSync } from './ipc/sync'
+import type { AppApiVault } from './ipc/vault'
+import type { AppApiWeb } from './ipc/web'
+import type { AppApiWiki } from './ipc/wiki'
 
 export * from './ipc/app'
 export * from './ipc/chat'
@@ -19,6 +21,8 @@ export * from './ipc/diagnostics'
 export * from './ipc/engine'
 export * from './ipc/github'
 export * from './ipc/lint'
+export * from './ipc/mini-app'
+export * from './ipc/pr-review'
 export * from './ipc/review'
 export * from './ipc/settings'
 export * from './ipc/sync'
@@ -27,25 +31,10 @@ export * from './ipc/web'
 export * from './ipc/wiki'
 export type { ThemeSetting } from './theme'
 
-export const APP_CHANNELS = {
-  ...APP_CHANNELS_APP,
-  ...APP_CHANNELS_ENGINE,
-  ...APP_CHANNELS_VAULT,
-  ...APP_CHANNELS_SYNC,
-  ...APP_CHANNELS_GITHUB,
-  ...APP_CHANNELS_CLIP_INGEST,
-  ...APP_CHANNELS_REVIEW,
-  ...APP_CHANNELS_WIKI,
-  ...APP_CHANNELS_CHAT,
-  ...APP_CHANNELS_LINT,
-  ...APP_CHANNELS_SETTINGS,
-  ...APP_CHANNELS_WEB,
-  ...APP_CHANNELS_DIAGNOSTICS
-} as const
-
 /**
- * main↔renderer 계약. preload·handlers·renderer가 같은 타입을 쓴다.
- * renderer는 `window.api`(preload typed bridge)만 사용한다.
+ * 렌더러가 보는 계약 — 화면은 `window.api` 만 쓴다. 구현은 lib/tauri-api 어댑터(`createTauriApi`)가 맡고,
+ * 이 타입에 `satisfies` 로 맞춘다. 생성 바인딩(shared/ipc/bindings.ts)에서 파생하지 않는다 — 어댑터는 Rust 의
+ * 실패 종류(kind)를 화면 문장으로 바꾸는 층이라 두 타입의 모양이 같지 않다.
  */
 export type AppApi = AppApiApp &
   AppApiEngine &
@@ -59,4 +48,6 @@ export type AppApi = AppApiApp &
   AppApiLint &
   AppApiSettings &
   AppApiWeb &
-  AppApiDiagnostics
+  AppApiDiagnostics &
+  AppApiMiniApp &
+  AppApiPrReview

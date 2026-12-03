@@ -2,22 +2,6 @@
 // 렌더러는 자리(사각형)·주소·명령만 보낸다. 탭 id 는 렌더러 탭의 id 다(`store/tabs.ts`).
 import type { AddResult } from './clip-ingest'
 
-export const APP_CHANNELS_WEB = {
-  webEnsure: 'web:ensure',
-  webNavigate: 'web:navigate',
-  webSetBounds: 'web:set-bounds',
-  webClose: 'web:close',
-  webBack: 'web:back',
-  webForward: 'web:forward',
-  webReload: 'web:reload',
-  webStop: 'web:stop',
-  webClip: 'web:clip',
-  webCapture: 'web:capture',
-  webState: 'web:state',
-  webOpenRequest: 'web:open-request',
-  webShortcut: 'web:shortcut'
-} as const
-
 /** 렌더러 CSS px 기준 사각형 — main 이 창의 확대 배율을 곱한다 */
 export interface WebRect {
   x: number
@@ -64,7 +48,7 @@ export interface AppApiWeb {
   webStop(tabId: string): Promise<void>
   /** 지금 그려진 페이지를 자료(Clippings)로 담는다 — 서버에서 다시 받지 않아 로그인 뒤 페이지도 담긴다 */
   webClip(tabId: string): Promise<AddResult>
-  /** 지금 보이는 페이지 모습(JPEG data URL) — 앱 창이 페이지를 덮는 동안 view 대신 깐다. 못 찍으면 null */
+  /** 지금 보이는 페이지 모습(이미지 data URL — PNG) — 앱 창이 페이지를 덮는 동안 view 대신 깐다. 못 찍으면 null */
   webCapture(tabId: string): Promise<string | null>
   onWebState(listener: (state: WebState) => void): () => void
   /** 페이지가 새 창을 열려 했다 — 창 대신 그 주소의 새 웹 탭을 연다 */

@@ -17,7 +17,7 @@ import type {
   PushResult
 } from '../../../../shared/ipc-contract'
 import { githubUrlHint } from '../../../../shared/github-url'
-import { toUserError } from '../../lib/user-error'
+import { errorLine } from '../../lib/user-error'
 import { cn } from '../../lib/utils'
 import { useSetup } from '../../hooks/use-setup'
 import { aheadFilesText } from '../../lib/sync-text'
@@ -61,7 +61,7 @@ const CreateRepo = ({
   const [orgs, setOrgs] = useState<GithubOrgs | null>(null)
   // '' = 내 계정
   const [owner, setOwner] = useState('')
-  const [name, setName] = useState('2nd-brain')
+  const [name, setName] = useState('doki')
   const [create, setCreate] = useState<Create>({ kind: 'idle' })
   // 조직 목록 다시 읽기 — 일시적인 실패 뒤 사람이 누른다
   const [orgsTry, setOrgsTry] = useState(0)
@@ -78,8 +78,7 @@ const CreateRepo = ({
         if (live) setOrgs(result)
       })
       .catch((error: unknown) => {
-        if (live)
-          setOrgs({ ok: false, reason: toUserError(error, getT().teamRepo.orgsFailed).text })
+        if (live) setOrgs({ ok: false, reason: errorLine(error, getT().teamRepo.orgsFailed) })
       })
     return () => {
       live = false
@@ -104,7 +103,7 @@ const CreateRepo = ({
         // 어디까지 됐는지 모른다 — 문구는 부모의 올리기 상태 줄에 둔다. 연결됐으면 연결됨 화면으로 넘어가도
         // 문구가 남고, 아니면 이 폼 아래에 그대로 보인다
         setCreate({ kind: 'idle' })
-        onCreated(toUserError(error, getT().teamRepo.createUnfinished).text)
+        onCreated(errorLine(error, getT().teamRepo.createUnfinished))
       })
   }
 
@@ -239,7 +238,7 @@ const InviteMember = (): React.JSX.Element => {
         setInvite({
           kind: 'done',
           who,
-          result: { ok: false, reason: toUserError(error, getT().teamRepo.inviteFailed).text }
+          result: { ok: false, reason: errorLine(error, getT().teamRepo.inviteFailed) }
         })
       )
   }
@@ -322,7 +321,7 @@ const RepoConnection = (): React.JSX.Element => {
       .catch((error: unknown) =>
         setPush({
           state: 'done',
-          result: { ok: false, reason: toUserError(error, getT().teamRepo.disconnectFailed).text }
+          result: { ok: false, reason: errorLine(error, getT().teamRepo.disconnectFailed) }
         })
       )
       .finally(() => {
@@ -338,7 +337,7 @@ const RepoConnection = (): React.JSX.Element => {
       .catch((error: unknown) =>
         setPush({
           state: 'done',
-          result: { ok: false, reason: toUserError(error, getT().teamRepo.pushFailed).text }
+          result: { ok: false, reason: errorLine(error, getT().teamRepo.pushFailed) }
         })
       )
       .finally(refreshJourney)

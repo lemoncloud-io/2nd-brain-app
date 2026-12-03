@@ -21,7 +21,8 @@ export const SyncLine = (): React.JSX.Element => {
   // GitHub 로그인이 없으면 받아도 같은 줄이다 — 누르면 설정의 GitHub 묶음(로그인 칸)으로 간다
   const signedOut = sync.skipped === 'signed-out' && !sync.running
   const goPicking = (): void => openKnowledge('review')
-  const goSignIn = (): void => {
+  // 로그인·연결 둘 다 설정의 팀 저장소(GitHub) 묶음에서 한다 — 설정 맨 위(AI 연결)에 두면 찾아 내려가야 했다
+  const goTeamRepo = (): void => {
     setView('settings')
     revealSettingsSection(GITHUB_SECTION)
   }
@@ -39,11 +40,11 @@ export const SyncLine = (): React.JSX.Element => {
     : picking
       ? { label: t.shell.syncPick, run: goPicking }
       : signedOut
-        ? { label: t.shell.syncSignIn, run: goSignIn }
+        ? { label: t.shell.syncSignIn, run: goTeamRepo }
         : blocked
           ? null
           : noRemote
-            ? { label: t.shell.syncConnect, run: () => setView('settings') }
+            ? { label: t.shell.syncConnect, run: goTeamRepo }
             : sync.error
               ? { label: t.shell.syncRetry, run: setup.receiveTeamChanges }
               : sync.behind > 0
@@ -103,13 +104,14 @@ export const SyncLine = (): React.JSX.Element => {
           <button
             type="button"
             data-testid="sidebar-sync"
-            aria-label={
+            // 보이는 글로 시작한다 — 음성 조작은 보이는 글로 단추를 부른다(WCAG 2.5.3)
+            aria-label={`${action.label} · ${
               picking
                 ? t.shell.syncPickLabel
                 : signedOut
                   ? t.shell.syncSignInLabel
                   : t.shell.syncReceiveLabel
-            }
+            }`}
             onClick={action.run}
             className="focus-ring tactile mt-0.5 min-h-6 shrink-0 rounded-md px-1.5 py-0.5 text-caption font-medium text-primary-ink hover:bg-accent"
           >

@@ -9,7 +9,7 @@ import type {
 } from '../../../shared/ipc-contract'
 import type { EngineKind } from '../../../shared/engine-settings'
 import { useWorkbench } from '../store/workbench'
-import { toUserError, type UserError } from '../lib/user-error'
+import { errorLine, toUserError, type UserError } from '../lib/user-error'
 import { getT } from '../lib/i18n'
 
 export type VaultReadiness = 'checking' | 'none' | 'invalid' | 'ok'
@@ -114,7 +114,7 @@ export const useSetupStateSource = (): SetupState => {
 
   // 받기 줄 실패는 조용히 넘기지 않는다 — SyncState.error 가 그 자리다(running 은 main 푸시가 주인이다)
   const failSync = useCallback((error: unknown, what: string): void => {
-    const text = toUserError(error, what).text
+    const text = errorLine(error, what)
     setSync((prev) => (prev.error === text ? prev : { ...prev, error: text }))
   }, [])
 

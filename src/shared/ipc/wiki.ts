@@ -1,32 +1,5 @@
 import type { VaultDocEntry } from './vault'
 
-export const APP_CHANNELS_WIKI = {
-  listWikiPages: 'wiki:list-pages',
-  listGraphPages: 'wiki:list-graph-pages',
-  listVaultDocs: 'vault:list-docs',
-  listVaultTree: 'vault:list-tree',
-  createVaultNote: 'vault:create-note',
-  createVaultFolder: 'vault:create-folder',
-  renameVaultEntry: 'vault:rename-entry',
-  moveVaultEntry: 'vault:move-entry',
-  trashVaultEntry: 'vault:trash-entry',
-  readBase: 'vault:read-base',
-  readWikiPage: 'wiki:read-page',
-  checkboxCounts: 'wiki:checkbox-counts',
-  writeWikiPage: 'wiki:write-page',
-  writeTextFile: 'vault:write-text',
-  docHistory: 'wiki:doc-history',
-  docAt: 'wiki:doc-at',
-  saveAttachment: 'wiki:save-attachment',
-  listTemplates: 'wiki:list-templates',
-  listTags: 'wiki:list-tags',
-  unlinkedMentions: 'wiki:unlinked-mentions',
-  listBookmarks: 'vault:list-bookmarks',
-  toggleBookmark: 'vault:toggle-bookmark',
-  getEditLock: 'wiki:get-edit-lock',
-  wikiChanged: 'wiki:changed'
-} as const
-
 /** 파일 트리 한 줄 — 평면 목록으로 오고 중첩은 화면이 만든다. `ext` 는 점 포함 소문자(`.md`), 폴더는 빈 문자열 */
 export type VaultTreeEntry = {
   rel: string
@@ -135,10 +108,6 @@ export interface AppApiWiki {
   unlinkedMentions(rel: string): Promise<import('../wiki/link-gaps').Mention[] | { error: string }>
   /** 태그 패널 — 문서 루트 전체의 태그(많이 쓴 순) */
   listTags(): Promise<import('../wiki/tags').TagEntry[] | { error: string }>
-  /** 북마크한 문서 경로 — Obsidian 과 같은 `.obsidian/bookmarks.json` */
-  listBookmarks(): Promise<string[]>
-  /** 북마크를 달거나 뗀다 — 바뀐 목록을 돌려준다 */
-  toggleBookmark(rel: string): Promise<{ bookmarks: string[] } | { error: string }>
   /** 보관함 `templates/` 의 마크다운 — 편집기의 "템플릿 넣기" 목록 */
   listTemplates(): Promise<{ rel: string; name: string }[]>
   /** 편집 잠금 사유(위키화·확정·lock 파일). null이면 저장 가능 */
