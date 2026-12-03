@@ -4,7 +4,7 @@
 //! main 스레드의 페이지 이벤트는 이 잠금을 쥐려 한다). ui-hangul-ignore: 개발자 주석
 
 use std::collections::{HashMap, HashSet};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::Instant;
 
 use serde::Serialize;
@@ -129,7 +129,41 @@ pub struct Tabs {
     making: Mutex<()>,
     /// 자리 계산부터 `place` 까지를 한 줄로 — 연달아 온 set_bounds 가 풀 스레드에서 뒤바뀌지 않게.
     /// 잠금 순서는 making → placing, inner 는 항상 마지막이며 port 를 부를 때 inner 를 쥐지 않는다
-    placing: Mutex<()>,
+    placing: Turns,
+}
+
+/// 들어온 순서대로 차례를 주는 잠금 — `Mutex` 는 기다린 순서를 지키지 않아, 앞 호출이 `place` 하는 동안
+/// 줄 선 자리들이 아무 순서로나 풀려 view 가 마지막이 아닌 자리에 남는다
+#[derive(Default)]
+struct Turns {
+    /// (다음 번호표, 지금 차례)
+    numbers: Mutex<(u64, u64)>,
+    next: Condvar,
+}
+
+/// 쥐고 있는 차례 — 놓으면(패닉으로 풀려도) 다음 번호로 넘긴다
+struct Turn<'a>(&'a Turns);
+
+impl Turns {
+    fn take(&self) -> Turn<'_> {
+        let mut numbers = locked(&self.numbers);
+        let ticket = numbers.0;
+        numbers.0 += 1;
+        while numbers.1 != ticket {
+            numbers = self
+                .next
+                .wait(numbers)
+                .unwrap_or_else(PoisonError::into_inner);
+        }
+        Turn(self)
+    }
+}
+
+impl Drop for Turn<'_> {
+    fn drop(&mut self) {
+        locked(&self.0.numbers).1 += 1;
+        self.0.next.notify_all();
+    }
 }
 
 fn locked<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -160,7 +194,7 @@ impl Tabs {
             now: Arc::new(Instant::now),
             inner: Arc::default(),
             making: Mutex::new(()),
-            placing: Mutex::new(()),
+            placing: Turns::default(),
         }
     }
 
@@ -204,7 +238,7 @@ impl Tabs {
             locked(&self.inner).views.remove(tab);
             return false;
         }
-        let _placing = locked(&self.placing);
+        let _placing = self.placing.take();
         let waiting = {
             let mut inner = locked(&self.inner);
             let Some(view) = inner.views.get_mut(tab) else {
@@ -267,7 +301,7 @@ impl Tabs {
         if !is_tab_id(tab) || rect.is_some_and(|r| !r.is_valid()) {
             return;
         }
-        let _placing = locked(&self.placing);
+        let _placing = self.placing.take();
         let mut hide = Vec::new();
         let mut show = None;
         {
