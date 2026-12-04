@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { useWorkbench } from '../../store/workbench'
+import { useReviewDecisions } from '../../store/review-decisions'
 import { PeekPane } from './peek-pane'
 
 vi.mock('./use-wiki-read', () => ({
@@ -37,6 +38,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount())
   host.remove()
+  useReviewDecisions.setState(useReviewDecisions.getInitialState())
 })
 
 const byTestId = (id: string): HTMLElement | null => host.querySelector(`[data-testid="${id}"]`)
@@ -97,5 +99,38 @@ describe('PeekPane', () => {
     await act(async () => root.render(<PeekPane />))
     expect(document.activeElement).toBe(input)
     input.remove()
+  })
+
+  it('승인을 기다리는 초안이면 읽는 자리에서 승인·거절을 고르고, 아니면 단추가 없다', async () => {
+    useReviewDecisions.setState({
+      pages: [{ path: 'wiki/a.md', slug: 'a', status: 'added', edited: false }]
+    })
+    act(() => useWorkbench.getState().openPeek('wiki/a.md'))
+    await act(async () => root.render(<PeekPane />))
+    const approve = byTestId('wiki-peek-approve')!
+    expect(approve.getAttribute('aria-pressed')).toBe('true')
+    expect(byTestId('wiki-peek-decision')!.querySelector('[role="group"]')!.ariaLabel).toBe(
+      'A 문서 넣기 선택'
+    )
+    act(() => byTestId('wiki-peek-reject')!.click())
+    expect([...useReviewDecisions.getState().rejected]).toEqual(['wiki/a.md'])
+    expect(byTestId('wiki-peek-reject')!.getAttribute('aria-pressed')).toBe('true')
+    act(() => byTestId('wiki-peek-approve')!.click())
+    expect(useReviewDecisions.getState().rejected.size).toBe(0)
+
+    act(() => useWorkbench.getState().openPeek('wiki/other.md'))
+    expect(byTestId('wiki-peek-decision')).toBeNull()
+  })
+
+  it('직접 고친 초안은 옆 칸에서도 거절을 잠그고, 넣는 동안에는 둘 다 잠근다', async () => {
+    useReviewDecisions.setState({
+      pages: [{ path: 'wiki/a.md', slug: 'a', status: 'added', edited: true }]
+    })
+    act(() => useWorkbench.getState().openPeek('wiki/a.md'))
+    await act(async () => root.render(<PeekPane />))
+    expect((byTestId('wiki-peek-reject') as HTMLButtonElement).disabled).toBe(true)
+    expect((byTestId('wiki-peek-approve') as HTMLButtonElement).disabled).toBe(false)
+    act(() => useReviewDecisions.setState({ busy: true }))
+    expect((byTestId('wiki-peek-approve') as HTMLButtonElement).disabled).toBe(true)
   })
 })

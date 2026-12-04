@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import type { VaultTreeEntry } from '../../../../shared/ipc-contract'
+import { DETAIL_MARK } from '../../../../shared/engine-failure'
 import { useWorkbench } from '../../store/workbench'
 import { FileTree } from './file-tree'
 
@@ -403,5 +404,30 @@ describe('FileTree — 달라진 파일 배지', () => {
     })
 
     expect(container.querySelectorAll('[data-testid^="tree-change:"]')).toHaveLength(0)
+  })
+})
+
+describe('FileTree — 새 항목 실패', () => {
+  const at = (c: HTMLElement, id: string): HTMLElement | null =>
+    c.querySelector(`[data-testid="${id}"]`)
+
+  it('문장과 원문을 나눠 보이고, 다른 화면으로 가면 내린다', async () => {
+    window.api = {
+      ...window.api,
+      createVaultFolder: () =>
+        Promise.resolve({ error: `폴더를 만들지 못했어요${DETAIL_MARK}Error: EEXIST` })
+    } as unknown as typeof window.api
+    const container = mount()
+    act(() => at(container, 'tree-new-folder')!.click())
+    const input = container.querySelector<HTMLInputElement>('[data-testid="file-tree"] input')!
+    await act(async () => {
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    })
+    const note = at(container, 'tree-action-error')!
+    expect(note.textContent).toContain('폴더를 만들지 못했어요')
+    expect(note.textContent).not.toContain('못했어요Error')
+    expect(note.querySelector('details')?.textContent).toContain('Error: EEXIST')
+    act(() => useWorkbench.setState({ view: 'knowledge' } as never))
+    expect(at(container, 'tree-action-error')).toBeNull()
   })
 })

@@ -9,7 +9,9 @@ import { WikilinkMarkdown } from '../../lib/wikilink-markdown'
 import { openExternal } from '../../lib/open-external'
 
 import { useWorkbench, type Peek } from '../../store/workbench'
+import { useReviewDecisions } from '../../store/review-decisions'
 import { CHAT_TABS } from '../chat/chat-tabs'
+import { ReviewDecision } from '../review-decision'
 import { cn } from '../../lib/utils'
 import { FrontmatterPanel } from './frontmatter-panel'
 import { folderLabel, parentLabel } from '../../lib/vault-path'
@@ -133,6 +135,8 @@ const PeekPaneContent = ({ peek }: { peek: Peek }): React.JSX.Element => {
   const peekFrom = useWorkbench((s) => s.peekFrom)
   const back = CHAT_TABS.find((t) => t.id === peekFrom)
   const navigate = useWorkbench((s) => s.navigate)
+  // 승인을 기다리는 초안이면 읽은 자리에서 고른다 — 결정하려고 가운데 목록으로 시선을 옮기지 않게
+  const draft = useReviewDecisions((s) => s.pages.find((p) => p.path === peek.rel))
   const [connectionsOpen, setConnectionsOpen] = useState(false)
   const index = usePageIndex()
   const { read, error, reload } = useWikiRead(peek.rel)
@@ -243,6 +247,22 @@ const PeekPaneContent = ({ peek }: { peek: Peek }): React.JSX.Element => {
           <X aria-hidden />
         </Button>
       </div>
+      {draft && (
+        <div
+          data-testid="wiki-peek-decision"
+          className="flex min-h-9 shrink-0 flex-wrap items-center justify-end gap-2 border-b border-hairline px-2 py-1"
+        >
+          <span className="min-w-0 flex-1 truncate text-caption text-muted-foreground">
+            {t.review.status[draft.status]}
+          </span>
+          <ReviewDecision
+            path={draft.path}
+            title={read?.page.title ?? draft.slug}
+            edited={draft.edited}
+            testId={(kind) => `wiki-peek-${kind}`}
+          />
+        </div>
+      )}
       <div ref={scrollRef} className="scrollbar-thin min-h-0 flex-1 overflow-y-auto">
         {error ? (
           <div className="px-4 py-10" data-testid="wiki-peek-error">

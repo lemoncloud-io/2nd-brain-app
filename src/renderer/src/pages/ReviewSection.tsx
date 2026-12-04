@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { BookOpen, Check, CircleCheck, ClipboardCheck, Eye, RefreshCw, Undo2 } from 'lucide-react'
+import { BookOpen, CircleCheck, ClipboardCheck, Eye, RefreshCw, Undo2 } from 'lucide-react'
 import type { FinalizeOutcome, ReviewListing, TeamReview } from '../../../shared/ipc-contract'
 import { EmptyState, ViewBody, ViewHeader } from '../components/layout/view'
 import { ErrorNote } from '../components/error-note'
@@ -11,6 +11,8 @@ import { toUserError } from '../lib/user-error'
 import { cn } from '../lib/utils'
 import { ConflictPicker } from '../views/conflict-picker'
 import { useWorkbench } from '../store/workbench'
+import { useReviewDecisions } from '../store/review-decisions'
+import { ReviewDecision } from '../views/review-decision'
 import { useNextStep } from '../hooks/use-next-step'
 import { useSetup } from '../hooks/use-setup'
 import { aheadFilesText } from '../lib/sync-text'
@@ -73,18 +75,24 @@ const failureMessage = (outcome: Exclude<FinalizeOutcome, { status: 'merged' }>)
       }
     : reasonMessage(outcome.reason, getT().review.mergeFailed)
 
+const { setRejected, decide } = useReviewDecisions.getState()
+const setBusy = (busy: boolean): void => useReviewDecisions.setState({ busy })
+
 export const ReviewSection = (): React.JSX.Element => {
   const t = useT()
   const [listing, setListing] = useState<ReviewListing | null>(null)
-  const [rejected, setRejected] = useState<Set<string>>(new Set())
+  const rejected = useReviewDecisions((s) => s.rejected)
   const [message, setMessage] = useState<Message | null>(null)
   const [defects, setDefects] = useState<string[]>([])
-  const [busy, setBusy] = useState(false)
+  const busy = useReviewDecisions((s) => s.busy)
   // 확정은 되돌리기 전까지 기본 브랜치를 바꾼다 — 누르면 무엇이 병합·원복되는지 먼저 보인다
   const [confirming, setConfirming] = useState(false)
   const [merged, setMerged] = useState<Merged | null>(null)
   // 위키화 결과가 없다 — 빨간 오류 대신 다음 행동이 있는 빈 상태
   const [idle, setIdle] = useState(false)
+  // 옆 칸에서 읽는 페이지도 같은 고르기를 쓴다 — 목록을 싣고, 이 화면이 사라지면 비운다
+  useEffect(() => useReviewDecisions.setState({ pages: listing?.pages ?? [] }), [listing])
+  useEffect(() => () => useReviewDecisions.setState(useReviewDecisions.getInitialState()), [])
   // 이번 승인에서 `읽기` 로 열어 본 페이지 — 위키 초안이 바뀌면 처음부터 센다
   const [read, setRead] = useState<{ branch: string | null; paths: Set<string> }>({
     branch: null,
@@ -118,14 +126,19 @@ export const ReviewSection = (): React.JSX.Element => {
       setMerged(null)
       setIdle(false)
       // 새 위키 초안이면 지난 초안의 검사 결과를 내린다 — 남으면 새 초안의 문제처럼 읽혔다(2026-12-02 실기)
-      if (listedBranch.current !== result.branch) setDefects([])
+      const sameDraft = listedBranch.current === result.branch
+      if (!sameDraft) setDefects([])
       listedBranch.current = result.branch
       setListing(result)
       setRead((prev) =>
         prev.branch === result.branch ? prev : { branch: result.branch, paths: new Set() }
       )
+      // 새 위키 초안의 같은 이름 페이지가 지난 거절을 물려받지 않게 한다
       setRejected(
-        (prev) => new Set([...prev].filter((path) => result.pages.some((p) => p.path === path)))
+        (prev) =>
+          new Set(
+            [...prev].filter((path) => sameDraft && result.pages.some((p) => p.path === path))
+          )
       )
     })
 
@@ -176,20 +189,10 @@ export const ReviewSection = (): React.JSX.Element => {
     []
   )
 
-  // 행의 승인·거절은 양방향 단추 — 체크 해제가 거절이 되는 반전 모델을 쓰지 않는다
-  const setDecision = (path: string, approved: boolean): void =>
-    setRejected((prev) => {
-      if (prev.has(path) === !approved) return prev
-      const next = new Set(prev)
-      if (approved) next.delete(path)
-      else next.add(path)
-      return next
-    })
-
   // 직접 고친 페이지는 거절하면 고친 내용까지 사라진다 — 고를 수 없게 잠근다(확정도 막는다)
   const rejectable = listing?.pages.filter((p) => !p.edited) ?? []
   const setAll = (rejectAll: boolean): void =>
-    setRejected(new Set(rejectAll ? rejectable.map((p) => p.path) : []))
+    setRejected(() => new Set(rejectAll ? rejectable.map((p) => p.path) : []))
 
   // 확인 줄이 열리면 병합 버튼으로 초점을 옮긴다 — Enter 로 진행, Escape·바깥 누르기로 닫는다
   const confirmWrap = useRef<HTMLDivElement>(null)
@@ -206,6 +209,8 @@ export const ReviewSection = (): React.JSX.Element => {
   const finalizeNow = (): void => {
     if (!listing || finalizing.current) return
     finalizing.current = true
+    // 옆 칸에서 방금 바꾼 결정이 아직 안 그려졌어도 그 결정으로 넣는다
+    const { rejected } = useReviewDecisions.getState()
     const approved = listing.pages.length - rejected.size
     const firstPage = listing.pages.find((p) => !rejected.has(p.path))?.path ?? null
     setConfirming(false)
@@ -229,7 +234,7 @@ export const ReviewSection = (): React.JSX.Element => {
           published: outcome.published,
           publishError: outcome.publishError
         })
-        setRejected(new Set())
+        setRejected(() => new Set())
         // 옆 칸에 남은 엿보기는 방금 넣은(또는 뺀) 초안 페이지다 — 결정이 끝났으니 닫는다
         const { peek, closePeek } = useWorkbench.getState()
         if (peek && listing.pages.some((p) => p.path === peek.rel)) closePeek()
@@ -564,7 +569,7 @@ export const ReviewSection = (): React.JSX.Element => {
                           aria-pressed={isRejected}
                           data-testid={`review-defect-reject-${index}`}
                           disabled={busy}
-                          onClick={() => setDecision(rel, isRejected)}
+                          onClick={() => decide(rel, isRejected)}
                         >
                           {isRejected ? t.review.rejectUndo : t.review.rejectPage}
                         </Button>
@@ -688,45 +693,12 @@ export const ReviewSection = (): React.JSX.Element => {
                         )}
                         {opened ? t.review.readDone : t.review.read}
                       </Button>
-                      <div
-                        role="group"
-                        aria-label={t.review.decisionLabel(title)}
-                        className="flex shrink-0 gap-1.5"
-                      >
-                        {/* 고른 쪽은 중립 채움 + 체크 — 주황 채움은 머리의 "위키에 넣기" 하나뿐이다.
-                            기본이 승인이라 주황이면 행마다 아무것도 안 한 상태가 주 행동처럼 보였다 */}
-                        <Button
-                          variant={approved ? 'secondary' : 'outline'}
-                          size="sm"
-                          className="h-7 gap-1 px-2 text-caption [&_svg]:size-3.5"
-                          aria-pressed={approved}
-                          data-testid={`review-approve-${page.path}`}
-                          disabled={busy}
-                          onClick={() => setDecision(page.path, true)}
-                        >
-                          {approved && <Check aria-hidden />}
-                          {t.review.approve}
-                        </Button>
-                        <Button
-                          variant={approved ? 'outline' : 'secondary'}
-                          size="sm"
-                          className="h-7 gap-1 px-2 text-caption [&_svg]:size-3.5"
-                          aria-pressed={!approved}
-                          data-testid={`review-reject-${page.path}`}
-                          disabled={busy || page.edited}
-                          title={page.edited ? t.review.editedLocked : undefined}
-                          aria-describedby={page.edited ? `review-locked-${page.path}` : undefined}
-                          onClick={() => setDecision(page.path, false)}
-                        >
-                          {!approved && <Check aria-hidden />}
-                          {t.review.reject}
-                        </Button>
-                        {page.edited && (
-                          <span id={`review-locked-${page.path}`} className="sr-only">
-                            {t.review.editedLocked}
-                          </span>
-                        )}
-                      </div>
+                      <ReviewDecision
+                        path={page.path}
+                        title={title}
+                        edited={page.edited}
+                        testId={(kind) => `review-${kind}-${page.path}`}
+                      />
                     </div>
                   </li>
                 )

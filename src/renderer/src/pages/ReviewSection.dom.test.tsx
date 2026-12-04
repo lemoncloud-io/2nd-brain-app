@@ -7,6 +7,7 @@ import type { WikiListEntry } from '../../../shared/ipc-contract'
 import { SetupContext } from '../hooks/use-setup'
 import type { SetupState } from '../hooks/use-setup-state'
 import { useWorkbench } from '../store/workbench'
+import { useReviewDecisions } from '../store/review-decisions'
 import { ReviewSection } from './ReviewSection'
 import { messages } from '../../../shared/i18n'
 
@@ -390,5 +391,75 @@ describe('ReviewSection', () => {
     expect(byTestId(container, 'review-published')!.textContent).toContain('GitHub에 올렸어요')
     expect(byTestId(container, 'review-republish')).toBeNull()
     expect(document.activeElement).toBe(byTestId(container, 'review-published-open'))
+  })
+
+  it('되돌리지 못하면 사유와 다음 할 일이 접히지 않고 보인다', async () => {
+    const container = await mount(null, {
+      finalizeReview: async () => ({
+        status: 'merged',
+        branch: 'app/ingest-1',
+        rejected: [],
+        teamReview: null,
+        shareError: null,
+        published: null,
+        publishError: null
+      }),
+      undoMerge: async () => ({
+        status: 'failed',
+        reason: '넣은 뒤 다른 편집이 있어요. 기록에서 하나씩 되돌려 주세요'
+      })
+    })
+    click(byTestId(container, 'review-finalize')!)
+    await act(async () => byTestId(container, 'review-confirm-merge')!.click())
+    await act(async () => byTestId(container, 'review-undo')!.click())
+    const text = '되돌리지 못했어요 — 넣은 뒤 다른 편집이 있어요. 기록에서 하나씩 되돌려 주세요'
+    expect(container.textContent).toContain(text)
+    const folded = [...container.querySelectorAll('details')].map((d) => d.textContent)
+    expect(folded.some((d) => d?.includes('기록에서 하나씩'))).toBe(false)
+  })
+
+  it('옆 칸에서 고른 결정이 목록에도 보이고, 초안이 사라지면 옆 칸의 목록도 빈다', async () => {
+    const container = await mount()
+    expect(useReviewDecisions.getState().pages.map((p) => p.path)).toEqual(['wiki/a.md'])
+    act(() => useReviewDecisions.getState().decide('wiki/a.md', false))
+    expect(byTestId(container, 'review-reject-wiki/a.md')!.getAttribute('aria-pressed')).toBe(
+      'true'
+    )
+    act(() => roots.splice(0).forEach((root) => root.unmount()))
+    expect(useReviewDecisions.getState().pages).toEqual([])
+    expect(useReviewDecisions.getState().rejected.size).toBe(0)
+  })
+
+  it('넣는 동안 옆 칸의 고르기도 잠기고, 끝나면 풀린다', async () => {
+    let finish = (): void => undefined
+    const container = await mount(null, {
+      finalizeReview: () =>
+        new Promise((resolve) => {
+          finish = () => resolve({ status: 'failed', reason: '저장 공간이 부족해요' })
+        })
+    })
+    click(byTestId(container, 'review-finalize')!)
+    await act(async () => byTestId(container, 'review-confirm-merge')!.click())
+    expect(useReviewDecisions.getState().busy).toBe(true)
+    await act(async () => finish())
+    expect(useReviewDecisions.getState().busy).toBe(false)
+  })
+
+  it('새 위키 초안의 같은 이름 페이지는 지난 초안의 거절을 물려받지 않는다', async () => {
+    let branch = 'app/ingest-1'
+    const container = await mount(null, {
+      listReview: async () => ({
+        branch,
+        defaultBranch: 'main',
+        pages: [{ path: 'wiki/a.md', slug: 'a', status: 'added', edited: false }],
+        others: []
+      })
+    })
+    act(() => useReviewDecisions.getState().decide('wiki/a.md', false))
+    await act(async () => byTestId(container, 'review-load')!.click())
+    expect(useReviewDecisions.getState().rejected.has('wiki/a.md')).toBe(true)
+    branch = 'app/ingest-2'
+    await act(async () => byTestId(container, 'review-load')!.click())
+    expect(useReviewDecisions.getState().rejected.size).toBe(0)
   })
 })
