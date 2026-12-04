@@ -35,7 +35,11 @@ const assist = {
 
 const mount = (
   messages: ChatSession['messages'],
-  opts: { usage?: ChatSession['usage']; showMeters?: boolean } = {}
+  opts: {
+    usage?: ChatSession['usage']
+    showMeters?: boolean
+    over?: Record<string, unknown>
+  } = {}
 ): void => {
   const container = document.createElement('div')
   document.body.appendChild(container)
@@ -44,7 +48,7 @@ const mount = (
   act(() => {
     root.render(
       <ChatComposer
-        chat={chat(messages, opts.usage ?? null)}
+        chat={{ ...chat(messages, opts.usage ?? null), ...opts.over }}
         assist={assist as never}
         heavy={false}
         newConversation={() => undefined}
@@ -121,5 +125,27 @@ describe('ChatComposer — 압축 옆 사용량', () => {
     })
     expect(document.querySelector('[data-testid="chat-compact-usage"]')).toBeNull()
     expect(document.querySelector('[data-testid="chat-status-bar"]')).not.toBeNull()
+  })
+})
+
+describe('ChatComposer — 입력칸 안내', () => {
+  const placeholder = (): string | null =>
+    document.querySelector('[data-testid="chat-input"]')!.getAttribute('placeholder')
+
+  it('승인 카드를 기다리는 동안은 답하는 중이 아니라 카드를 가리킨다', () => {
+    mount([], { over: { running: true, pendingPermission: { tool: 'WebFetch', target: '' } } })
+    expect(placeholder()).toBe('위 카드에서 허용이나 거절을 골라 주세요')
+  })
+
+  it('답하는 중에는 멈추는 법을 말한다', () => {
+    mount([], { over: { running: true } })
+    expect(placeholder()).toBe('답하는 중… Enter를 누르면 멈춰요')
+  })
+
+  // 칸의 가장 좁은 폭(320)에서 둘째 줄로 넘어가던 안내 — 짧게 둔다
+  it('평소 안내는 한 줄에 드는 길이다', () => {
+    mount([])
+    expect(placeholder()).toBe('자료·질문을 적어 주세요 (@ 문서, / 명령)')
+    expect(placeholder()!.length).toBeLessThanOrEqual(28)
   })
 })

@@ -193,4 +193,14 @@ describe('지식 관리', () => {
     })
     expect(container.querySelector('[data-testid="knowledge-back-start"]')).toBeNull()
   })
+
+  it('머리는 좁으면 줄을 바꾼다 — 돌아가기 단추가 잘리지 않는다', async () => {
+    useWorkbench.setState({ view: 'knowledge', knowledgeSection: 'sources' })
+    const container = mount()
+    await act(async () => undefined)
+    const head = container.querySelector('[role="tablist"]')!.parentElement!
+    expect(head.classList.contains('flex-wrap')).toBe(true)
+    // 높이를 못 박으면 줄을 바꿔도 잘린다
+    expect([...head.classList].some((c) => /^h-/.test(c))).toBe(false)
+  })
 })
