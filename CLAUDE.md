@@ -25,6 +25,7 @@ pnpm gen:bindings     # Rust 명령 → src/shared/ipc/bindings.ts 생성(tauri-
 pnpm check:bindings   # 생성물이 최신인지 — 명령·타입을 바꾼 PR 은 gen:bindings 결과를 같이 커밋한다
 node scripts/fetch-git.mjs   # 번들 git 받기(src-tauri/resources/git, 커밋하지 않는다) — Rust 테스트 전에
 cargo test --workspace       # 크레이트·src-tauri 테스트
+cargo run --release -p doki-wiki --example search_bench   # 검색·문서 목록 측정(합성 보관함 1,000·3,000문서)
 cargo clippy --workspace --all-targets -- -D warnings && cargo fmt --all --check
 pnpm exec tauri build        # 설치본 — 릴리스 절차는 docs/RELEASE.md
 ```

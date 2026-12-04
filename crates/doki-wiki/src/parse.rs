@@ -2,6 +2,7 @@
 //! 링크는 코드 펜스·인라인 코드 밖만, 속성 블록 안의 `[[이름]]` 은 링크가 아니다. 비교는 NFC 로 맞춘다.
 //! ui-hangul-ignore: 개발자 주석
 
+use std::borrow::Cow;
 use std::sync::LazyLock;
 
 use regex::Regex;
@@ -80,18 +81,22 @@ pub fn frontmatter_length(text: &str) -> usize {
 }
 
 /// 코드 안을 NUL 로 가린다 — 줄 바꿈은 남겨 링크 줄 번호가 코드 블록 뒤에서도 맞게
-fn mask(text: &str, re: &Regex) -> String {
+fn mask<'a>(text: &'a str, re: &Regex) -> Cow<'a, str> {
     re.replace_all(text, |caps: &regex::Captures<'_>| {
         caps[0]
             .chars()
             .map(|c| if c == '\n' { '\n' } else { '\0' })
             .collect::<String>()
     })
-    .into_owned()
 }
 
 fn extract_links(text: &str) -> Vec<WikiLink> {
-    let masked = mask(&mask(text, &FENCE_RE), &INLINE_CODE_RE);
+    // 링크가 없는 글은 코드를 가릴 것도 없다
+    if !text.contains("[[") {
+        return Vec::new();
+    }
+    let fenced = mask(text, &FENCE_RE);
+    let masked = mask(&fenced, &INLINE_CODE_RE);
     let mut line = 1u32;
     let mut counted = 0usize;
     WIKILINK_RE

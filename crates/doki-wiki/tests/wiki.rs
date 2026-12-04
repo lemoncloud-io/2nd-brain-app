@@ -2,11 +2,13 @@
 //! ui-hangul-ignore: 테스트 주석
 
 use std::fs;
+use std::path::Path;
 use std::time::Instant;
 
 use doki_wiki::{
-    FrontmatterError, LinkResolver, PageCache, PageRef, frontmatter_length, is_vault_doc,
-    list_docs, list_wiki, parse_wiki_page, search_vault, tokenize_query,
+    Collator, FrontmatterError, LinkResolver, PageCache, PageRef, SearchablePage,
+    frontmatter_length, is_vault_doc, list_doc_titles, list_docs, list_wiki, parse_wiki_page,
+    search_docs, search_vault, tokenize_query,
 };
 
 #[test]
@@ -228,4 +230,205 @@ fn hundreds_of_pages_index_and_search_quickly() {
     // 디버그 빌드 기준 넉넉한 상한 — 막힘(끝나지 않음)을 잡는다
     assert!(cold.as_secs() < 20, "cold {cold:?}");
     assert!(warm.as_secs() < 20, "warm {warm:?}");
+}
+
+fn searched(cache: &PageCache, vault: &Path, query: &str) -> Vec<String> {
+    search_docs(cache, vault, query, None)
+        .unwrap()
+        .into_iter()
+        .map(|h| h.rel)
+        .collect()
+}
+
+#[test]
+fn a_change_shows_in_the_very_next_search() {
+    let tmp = tempfile::tempdir().unwrap();
+    let vault = tmp.path();
+    fs::create_dir_all(vault.join("wiki")).unwrap();
+    fs::write(vault.join("wiki/a.md"), "# 가\n\n사과\n").unwrap();
+    // 나눠 읽는 길도 지나게 넉넉히
+    for i in 0..200 {
+        fs::write(vault.join(format!("wiki/z{i}.md")), "# 채움\n").unwrap();
+    }
+    let cache = PageCache::default();
+    assert_eq!(searched(&cache, vault, "사과"), ["wiki/a.md"]);
+    fs::write(vault.join("wiki/a.md"), "# 가\n\n바나나\n").unwrap();
+    assert!(searched(&cache, vault, "사과").is_empty());
+    assert_eq!(searched(&cache, vault, "바나나"), ["wiki/a.md"]);
+    fs::write(vault.join("wiki/b.md"), "# 나\n\n포도\n").unwrap();
+    assert_eq!(searched(&cache, vault, "포도"), ["wiki/b.md"]);
+    fs::rename(vault.join("wiki/b.md"), vault.join("wiki/0.md")).unwrap();
+    assert_eq!(searched(&cache, vault, "포도"), ["wiki/0.md"]);
+    fs::remove_file(vault.join("wiki/0.md")).unwrap();
+    assert!(searched(&cache, vault, "포도").is_empty());
+    let titles: Vec<String> = list_doc_titles(&cache, vault)
+        .unwrap()
+        .into_iter()
+        .map(|d| d.rel)
+        .collect();
+    let docs: Vec<String> = list_docs(&cache, vault)
+        .unwrap()
+        .into_iter()
+        .map(|d| d.page.rel)
+        .collect();
+    assert_eq!(titles, docs);
+}
+
+/// 원래 식을 그대로 옮긴 대조판 — `search_docs`·`search_vault` 는 이 답과 점수까지 같아야 한다
+fn reference(pages: &[SearchablePage], query: &str, limit: usize) -> Vec<(String, u64)> {
+    let phrase = query.trim().to_lowercase();
+    let mut terms: Vec<String> = Vec::new();
+    for t in tokenize_query(&phrase).into_iter().chain([phrase]) {
+        if !terms.contains(&t) {
+            terms.push(t);
+        }
+    }
+    let docs: Vec<(String, String)> = pages
+        .iter()
+        .map(|p| {
+            (
+                format!("{} {}", p.title, p.slug).to_lowercase(),
+                p.body.to_lowercase(),
+            )
+        })
+        .collect();
+    let len = |s: &str| s.encode_utf16().count();
+    let n = docs.len() as f64;
+    let avg_title = docs.iter().map(|d| len(&d.0)).sum::<usize>() as f64 / n;
+    let avg_body = docs.iter().map(|d| len(&d.1)).sum::<usize>() as f64 / n;
+    let weight = |tf: usize, length: usize, avg: f64| {
+        if tf == 0 {
+            return 0.0;
+        }
+        let tf = tf as f64;
+        (tf * 2.2) / (tf + 1.2 * (1.0 - 0.75 + (0.75 * length as f64) / avg))
+    };
+    let idf: Vec<f64> = terms
+        .iter()
+        .map(|t| {
+            let df = docs
+                .iter()
+                .filter(|(title, body)| title.contains(t.as_str()) || body.contains(t.as_str()))
+                .count() as f64;
+            ((n - df + 0.5) / (df + 0.5) + 1.0).ln()
+        })
+        .collect();
+    let mut scored: Vec<(String, f64)> = Vec::new();
+    for (page, (title, body)) in pages.iter().zip(&docs) {
+        let mut score = 0.0;
+        for (t, idf) in terms.iter().zip(&idf) {
+            score += idf
+                * (3.0 * weight(title.matches(t.as_str()).count(), len(title), avg_title)
+                    + weight(body.matches(t.as_str()).count(), len(body), avg_body));
+        }
+        if score > 0.0 {
+            scored.push((page.rel.clone(), score));
+        }
+    }
+    let collator = Collator::new();
+    scored.sort_by(|a, b| b.1.total_cmp(&a.1).then_with(|| collator.cmp(&a.0, &b.0)));
+    scored
+        .into_iter()
+        .take(limit)
+        .map(|(rel, score)| (rel, score.to_bits()))
+        .collect()
+}
+
+#[test]
+fn search_docs_matches_search_vault() {
+    let tmp = tempfile::tempdir().unwrap();
+    let vault = tmp.path();
+    let words = [
+        "지식",
+        "관리",
+        "검색",
+        "Graph",
+        "c++",
+        "ㅋㅋㅋㅋ",
+        "aaaa",
+        "İstanbul",
+        "회의록",
+    ];
+    for i in 0..300usize {
+        let dir = vault.join(["wiki", "docs", "projects/나"][i % 3]);
+        fs::create_dir_all(&dir).unwrap();
+        let mut body = format!(
+            "---\ntitle: {} {i}\ntags: [태그{}]\n---\n",
+            words[i % 9],
+            i % 4
+        );
+        for n in 0..(i % 40) {
+            body.push_str(words[(i * 7 + n * 5) % 9]);
+            body.push_str(if n % 3 == 0 { "" } else { " " });
+        }
+        fs::write(dir.join(format!("{}.md", i % 100)), body).unwrap();
+    }
+    let cache = PageCache::default();
+    let pages: Vec<_> = list_docs(&cache, vault)
+        .unwrap()
+        .into_iter()
+        .map(|d| d.page)
+        .collect();
+    let queries = [
+        "지식 관리",
+        "ㅋㅋ",
+        "aa",
+        "c++",
+        "istanbul",
+        "회의록",
+        "graph 검색",
+        "지식관리",
+        "없는낱말",
+    ];
+    for query in queries {
+        for limit in [1, 7, 20, 1000] {
+            let hits = search_docs(&cache, vault, query, Some(limit)).unwrap();
+            assert_eq!(
+                hits,
+                search_vault(&pages, query, Some(limit)),
+                "{query} {limit}"
+            );
+            let got: Vec<(String, u64)> = hits
+                .iter()
+                .map(|h| (h.rel.clone(), h.score.to_bits()))
+                .collect();
+            assert_eq!(got, reference(&pages, query, limit), "{query} {limit}");
+        }
+    }
+    for query in ["#태그1", "#태그1 graph", "#태그2 #태그3", "  "] {
+        assert_eq!(
+            search_docs(&cache, vault, query, None).unwrap(),
+            search_vault(&pages, query, None),
+            "{query}"
+        );
+    }
+}
+
+#[test]
+fn a_vault_larger_than_the_cache_cap_is_not_parsed_again() {
+    let tmp = tempfile::tempdir().unwrap();
+    let vault = tmp.path();
+    fs::create_dir_all(vault.join("wiki")).unwrap();
+    for i in 0..5200 {
+        fs::write(vault.join(format!("wiki/{i:05}.md")), "# 가\n").unwrap();
+    }
+    let cache = PageCache::default();
+    let title = || list_doc_titles(&cache, vault).unwrap()[100].title.clone();
+    assert_eq!(title(), "가");
+    // 같은 크기·시각으로 몰래 바꾼 글 — 캐시에 남아 있으면 옛 제목 그대로다
+    let path = vault.join("wiki/00100.md");
+    let stamp = fs::metadata(&path).unwrap().modified().unwrap();
+    fs::write(&path, "# 나\n").unwrap();
+    fs::File::options()
+        .write(true)
+        .open(&path)
+        .unwrap()
+        .set_modified(stamp)
+        .unwrap();
+    assert_eq!(title(), "가");
+    // 그 사이 다른 문서 하나를 읽어도 밀려나지 않는다
+    fs::create_dir_all(vault.join("templates")).unwrap();
+    fs::write(vault.join("templates/t.md"), "# 양식\n").unwrap();
+    doki_wiki::read_page(&cache, vault, "templates/t.md").unwrap();
+    assert_eq!(title(), "가");
 }

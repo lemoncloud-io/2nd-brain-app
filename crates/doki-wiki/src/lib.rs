@@ -9,6 +9,7 @@ mod docs;
 mod graph;
 mod lint;
 mod mentions;
+mod par;
 mod parse;
 mod search;
 mod tags;
@@ -17,9 +18,9 @@ pub use base::{BASE_NOTE_LIMIT, BaseNoteInput, BaseSource, BaseTruncated, base_s
 pub use checkbox::{CHECKBOX_BATCH, CheckboxCount, checkbox_counts, count_checkboxes};
 pub use collate::Collator;
 pub use docs::{
-    DOC_ROOTS, GraphPageInput, LinkedPage, PageCache, VaultDoc, WikiListEntry, graph_paths,
-    is_vault_doc, list_docs, list_graph_pages, list_wiki, mark_vault_file_links, read_page,
-    vault_doc_paths, vault_mentions, wiki_pages,
+    DOC_ROOTS, DocTitle, GraphPageInput, LinkedPage, PageCache, VaultDoc, WikiListEntry,
+    graph_paths, is_vault_doc, list_doc_titles, list_docs, list_graph_pages, list_wiki,
+    mark_vault_file_links, read_page, search_docs, vault_doc_paths, vault_mentions, wiki_pages,
 };
 pub use graph::{GraphEdge, GraphNode, WikiGraph, build_graph};
 pub use lint::{LINT_EXEMPT, LintFinding, lint_structure};

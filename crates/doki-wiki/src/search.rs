@@ -4,11 +4,13 @@
 
 use std::sync::LazyLock;
 
+use memchr::memmem::Finder;
 use regex::Regex;
 use serde::Serialize;
 use specta::Type;
 
 use crate::collate::Collator;
+use crate::par::par_map;
 
 const K1: f64 = 1.2;
 const B: f64 = 0.75;
@@ -205,11 +207,11 @@ pub fn tokenize_query(query: &str) -> Vec<String> {
 }
 
 /// 리터럴(정규식 아님) 겹치지 않는 출현 횟수
-fn count_literal(haystack: &str, needle: &str) -> u32 {
-    if needle.is_empty() {
+fn count_literal(haystack: &str, needle: &Finder<'_>) -> u32 {
+    if needle.needle().is_empty() {
         return 0;
     }
-    u32::try_from(haystack.matches(needle).count()).unwrap_or(u32::MAX)
+    u32::try_from(needle.find_iter(haystack.as_bytes()).count()).unwrap_or(u32::MAX)
 }
 
 /// BM25 tf 항 — 길이는 글자 수(UTF-16)로 정규화한다(한중일 본문은 단어 경계가 없다)
@@ -264,8 +266,62 @@ fn snippet(body: &str, phrase: &str, terms: &[String]) -> String {
     slice16(&units, start, end)
 }
 
+/// 세는 글 — 소문자 제목(+파일 이름)·본문과 그 길이. 문서가 바뀌지 않으면 다시 만들지 않는다
+pub(crate) struct SearchText {
+    title: String,
+    body: String,
+    title_len: usize,
+    body_len: usize,
+}
+
+impl SearchText {
+    pub(crate) fn new(title: &str, slug: &str, body: &str) -> Self {
+        let title = format!("{title} {slug}").to_lowercase();
+        let body = body.to_lowercase();
+        Self {
+            title_len: utf16_len(&title),
+            body_len: utf16_len(&body),
+            title,
+            body,
+        }
+    }
+}
+
+/// 검색이 보는 문서 하나 — 글은 빌려 온다
+pub(crate) struct SearchEntry<'a> {
+    pub rel: &'a str,
+    pub title: &'a str,
+    pub body: &'a str,
+    pub tags: &'a [String],
+    pub text: &'a SearchText,
+}
+
+fn texts_of(pages: &[SearchablePage]) -> Vec<SearchText> {
+    par_map(pages, |p| SearchText::new(&p.title, &p.slug, &p.body))
+}
+
+fn entries_of<'a>(pages: &'a [SearchablePage], texts: &'a [SearchText]) -> Vec<SearchEntry<'a>> {
+    pages
+        .iter()
+        .zip(texts)
+        .map(|(p, text)| SearchEntry {
+            rel: &p.rel,
+            title: &p.title,
+            body: &p.body,
+            tags: &p.tags,
+            text,
+        })
+        .collect()
+}
+
 /// 검색 — 빈 질의·불용어만 쓴 질의는 0건. 점수 순, 같으면 경로 순
 pub fn search_pages(pages: &[SearchablePage], query: &str, limit: usize) -> Vec<SearchHit> {
+    let texts = texts_of(pages);
+    let entries = entries_of(pages, &texts);
+    rank(&entries.iter().collect::<Vec<_>>(), query, limit)
+}
+
+fn rank(entries: &[&SearchEntry<'_>], query: &str, limit: usize) -> Vec<SearchHit> {
     let phrase = query.trim().to_lowercase();
     if phrase.is_empty() || limit == 0 {
         return Vec::new();
@@ -281,36 +337,26 @@ pub fn search_pages(pages: &[SearchablePage], query: &str, limit: usize) -> Vec<
             terms.push(t);
         }
     }
-    let docs: Vec<(String, String)> = pages
-        .iter()
-        .map(|p| {
-            (
-                format!("{} {}", p.title, p.slug).to_lowercase(),
-                p.body.to_lowercase(),
-            )
-        })
-        .collect();
-    let lens: Vec<(usize, usize)> = docs
-        .iter()
-        .map(|(t, b)| (utf16_len(t), utf16_len(b)))
-        .collect();
+    let finders: Vec<Finder<'_>> = terms.iter().map(|t| Finder::new(t.as_str())).collect();
     #[allow(clippy::cast_precision_loss)]
-    let count = docs.len().max(1) as f64;
+    let count = entries.len().max(1) as f64;
     #[allow(clippy::cast_precision_loss)]
-    let avg_title = lens.iter().map(|l| l.0).sum::<usize>() as f64 / count;
+    let avg_title = entries.iter().map(|e| e.text.title_len).sum::<usize>() as f64 / count;
     #[allow(clippy::cast_precision_loss)]
-    let avg_body = lens.iter().map(|l| l.1).sum::<usize>() as f64 / count;
-    let tf: Vec<Vec<(u32, u32)>> = docs
-        .iter()
-        .map(|(title, body)| {
-            terms
-                .iter()
-                .map(|t| (count_literal(title, t), count_literal(body, t)))
-                .collect()
-        })
-        .collect();
+    let avg_body = entries.iter().map(|e| e.text.body_len).sum::<usize>() as f64 / count;
+    let tf: Vec<Vec<(u32, u32)>> = par_map(entries, |entry| {
+        finders
+            .iter()
+            .map(|t| {
+                (
+                    count_literal(&entry.text.title, t),
+                    count_literal(&entry.text.body, t),
+                )
+            })
+            .collect()
+    });
     #[allow(clippy::cast_precision_loss)]
-    let n_docs = docs.len() as f64;
+    let n_docs = entries.len() as f64;
     let idf: Vec<f64> = (0..terms.len())
         .map(|ti| {
             #[allow(clippy::cast_precision_loss)]
@@ -320,32 +366,40 @@ pub fn search_pages(pages: &[SearchablePage], query: &str, limit: usize) -> Vec<
         .collect();
     let mut scored: Vec<(usize, f64)> = Vec::new();
     for (di, row) in tf.iter().enumerate() {
+        let text = entries[di].text;
         let mut score = 0.0;
         for (ti, (title_tf, body_tf)) in row.iter().enumerate() {
             score += idf[ti]
-                * (TITLE_BOOST * term_weight(*title_tf, lens[di].0, avg_title)
-                    + term_weight(*body_tf, lens[di].1, avg_body));
+                * (TITLE_BOOST * term_weight(*title_tf, text.title_len, avg_title)
+                    + term_weight(*body_tf, text.body_len, avg_body));
         }
         if score > 0.0 {
             scored.push((di, score));
         }
     }
     let collator = Collator::new();
-    scored.sort_by(|a, b| {
+    let order = |a: &(usize, f64), b: &(usize, f64)| {
         b.1.partial_cmp(&a.1)
             .unwrap_or(std::cmp::Ordering::Equal)
-            .then_with(|| collator.cmp(&pages[a.0].rel, &pages[b.0].rel))
-    });
+            .then_with(|| collator.cmp(entries[a.0].rel, entries[b.0].rel))
+            // 같은 경로가 둘이면 준 순서(안정 정렬과 같은 답)
+            .then_with(|| a.0.cmp(&b.0))
+    };
+    // 보일 것만 줄 세운다 — 걸린 문서 전부를 정렬하지 않는다
+    if scored.len() > limit {
+        scored.select_nth_unstable_by(limit - 1, order);
+        scored.truncate(limit);
+    }
+    scored.sort_unstable_by(order);
     scored
         .into_iter()
-        .take(limit)
         .map(|(di, score)| {
-            let page = &pages[di];
+            let entry = entries[di];
             SearchHit {
-                rel: page.rel.clone(),
-                title: page.title.clone(),
+                rel: entry.rel.to_string(),
+                title: entry.title.to_string(),
                 score,
-                snippet: snippet(&plain_text(&page.body), &phrase, &terms),
+                snippet: snippet(&plain_text(entry.body), &phrase, &terms),
             }
         })
         .collect()
@@ -356,29 +410,33 @@ pub const DEFAULT_LIMIT: usize = 20;
 
 /// 보관함 검색 한 번 — `#태그` 는 거르개(모두 가진 문서만), 남은 글로 그 안에서 찾는다. 태그만이면 제목순
 pub fn search_vault(pages: &[SearchablePage], query: &str, limit: Option<usize>) -> Vec<SearchHit> {
+    let texts = texts_of(pages);
+    search_entries(&entries_of(pages, &texts), query, limit)
+}
+
+pub(crate) fn search_entries(
+    entries: &[SearchEntry<'_>],
+    query: &str,
+    limit: Option<usize>,
+) -> Vec<SearchHit> {
     if query.trim().is_empty() {
         return Vec::new();
     }
     let n = limit.filter(|n| *n > 0).unwrap_or(DEFAULT_LIMIT);
     let (tags, rest) = crate::tags::split_tag_query(query);
-    let filtered: Vec<SearchablePage> = if tags.is_empty() {
-        pages.to_vec()
-    } else {
-        pages
-            .iter()
-            .filter(|p| tags.iter().all(|tag| crate::tags::has_tag(&p.tags, tag)))
-            .cloned()
-            .collect()
-    };
+    let filtered: Vec<&SearchEntry<'_>> = entries
+        .iter()
+        .filter(|e| tags.iter().all(|tag| crate::tags::has_tag(e.tags, tag)))
+        .collect();
     if !tags.is_empty() && rest.is_empty() {
         let collator = Collator::new();
-        let mut sorted: Vec<&SearchablePage> = filtered.iter().collect();
-        sorted.sort_by(|a, b| collator.cmp(&a.title, &b.title));
+        let mut sorted = filtered;
+        sorted.sort_by(|a, b| collator.cmp(a.title, b.title));
         return sorted
             .into_iter()
             .take(n)
-            .map(|page| {
-                let line = page
+            .map(|entry| {
+                let line = entry
                     .body
                     .split('\n')
                     .find(|l| {
@@ -387,14 +445,13 @@ pub fn search_vault(pages: &[SearchablePage], query: &str, limit: Option<usize>)
                     })
                     .unwrap_or("");
                 SearchHit {
-                    rel: page.rel.clone(),
-                    title: page.title.clone(),
+                    rel: entry.rel.to_string(),
+                    title: entry.title.to_string(),
                     score: 1.0,
                     snippet: line.trim().to_string(),
                 }
             })
             .collect();
     }
-    let text = if tags.is_empty() { query } else { &rest };
-    search_pages(&filtered, text, n)
+    rank(&filtered, if tags.is_empty() { query } else { &rest }, n)
 }
