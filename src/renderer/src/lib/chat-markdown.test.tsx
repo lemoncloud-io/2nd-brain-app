@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { ChatMarkdown } from './chat-markdown'
@@ -16,6 +17,15 @@ describe('ChatMarkdown', () => {
     const html = render('넓이는 $\\pi r^2$ 이다\n\n$$\n\\int_0^1 x\\,dx\n$$')
     expect(html).toContain('class="katex"')
     expect(html).toContain('katex-display')
+  })
+
+  it('수식 HTML 과 KaTeX CSS 가 같은 판이다 — 판이 갈리면 클래스 이름이 어긋나 첨자 크기가 풀린다', () => {
+    const html = render('$$\nx^2 + \\boxed{y}\n$$')
+    const names = [...html.matchAll(/class="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/))
+    const layout = [...new Set(names.filter((n) => /(^|-)(base|strut|sizing)$/.test(n)))]
+    expect(layout).toHaveLength(3)
+    const css = readFileSync('node_modules/katex/dist/katex.min.css', 'utf8')
+    for (const name of layout) expect(css).toMatch(new RegExp(`\\.${name}[^\\w-]`))
   })
 
   it('mermaid 코드 블록은 그리기 전까지 원문 코드를 보인다 — 다른 언어 코드 블록은 그대로다', () => {

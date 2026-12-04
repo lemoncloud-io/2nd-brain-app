@@ -109,6 +109,8 @@ MCP 서버(`doki-mcp`)와 웹 도구는 채팅 세션과 선택 영역 고치기
 
 **패키지 자리** — 렌더러·시험만 쓰므로 npm 패키지는 모두 `devDependencies` 다(vite 가 `dist-web/` 로 묶는다). `dependencies` 는 없다.
 `pnpm.onlyBuiltDependencies` 는 `esbuild` 하나.
+`pnpm.overrides` 는 부모 범위 밖의 보안 수정 둘이다 — katex(HTML 을 만드는 `rehype-katex`·`mermaid` 와 CSS 의 판이 같아야 한다. 올릴 때 `package.json` 의
+`katex` 와 같이 바꾼다, `chat-markdown.test.tsx` 가 본다)와 typescript-estree 의 minimatch. 부모가 새 판을 받으면 지운다.
 
 ## 테스트 인프라
 
