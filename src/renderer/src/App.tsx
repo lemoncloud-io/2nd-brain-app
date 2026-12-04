@@ -25,13 +25,7 @@ import { setupComplete } from './lib/start-steps'
 import { markStartDone } from './lib/start-done'
 import { IngestSection } from './pages/IngestSection'
 import { useWorkbench, type ViewId } from './store/workbench'
-import SettingsView from './views/settings-view'
-import { StartView } from './views/start-view'
-import { KnowledgeView } from './views/knowledge-view'
-import { DocView } from './views/doc-view'
-import { WebView } from './views/web-view'
-import { PeekPane } from './views/wiki/peek-pane'
-import { HistoryPane } from './views/wiki/history-pane'
+import { lazyPart } from './components/lazy-part'
 import { ChatPanel } from './views/chat/chat-panel'
 import { CHAT_TABS } from './views/chat/chat-tabs'
 import { ChatPaneHeader } from './views/chat/chat-pane-header'
@@ -46,9 +40,19 @@ import { useCloseGuard } from './hooks/use-close-guard'
 import { useWebEvents } from './hooks/use-web-events'
 import { useT } from './lib/i18n'
 
-// 중앙은 한 번 마운트하면 숨기기만 한다 — 오가도 입력·선택·스크롤이 남는다.
+// 첫 화면에 안 쓰는 화면은 처음 볼 때 받는다
+const StartView = lazyPart(() => import('./views/start-view').then((m) => m.StartView))
+const DocView = lazyPart(() => import('./views/doc-view').then((m) => m.DocView))
+const WebView = lazyPart(() => import('./views/web-view').then((m) => m.WebView))
+const KnowledgeView = lazyPart(() => import('./views/knowledge-view').then((m) => m.KnowledgeView))
+const SettingsView = lazyPart(() => import('./views/settings-view').then((m) => m.default))
+const PeekPane = lazyPart(() => import('./views/wiki/peek-pane').then((m) => m.PeekPane))
+const HistoryPane = lazyPart(() => import('./views/wiki/history-pane').then((m) => m.HistoryPane))
+
+// 중앙은 처음 볼 때 마운트하고 그 뒤로는 숨기기만 한다 — 오가도 입력·선택·스크롤이 남는다.
+// 안 본 화면까지 미리 마운트하면 숨은 그래프가 3D 를 받아 돌린다(2026-12-04 실측: 시작할 때 1.4MB)
 // needs 가 끝나기 전에는 SetupGate 가 내용 대신 설정으로 가는 버튼을 보여 준다.
-const VIEWS: { id: ViewId; needs: SetupNeed[]; Content: () => React.JSX.Element | null }[] = [
+const VIEWS: { id: ViewId; needs: SetupNeed[]; Content: React.ComponentType }[] = [
   { id: 'start', needs: [], Content: StartView },
   { id: 'doc', needs: ['vault'], Content: DocView },
   // 웹 탭은 보관함 없이도 연다 — 담기만 보관함을 쓴다
@@ -90,11 +94,22 @@ const StartLanding = (): null => {
   return null
 }
 
+/** 한 번이라도 고른 값들 — 고른 적 없는 화면은 아직 마운트하지 않는다 */
+const useSeen = <T,>(current: T): ReadonlySet<T> => {
+  const [seen, setSeen] = useState<ReadonlySet<T>>(() => new Set([current]))
+  if (seen.has(current)) return seen
+  const next = new Set([...seen, current])
+  setSeen(next)
+  return next
+}
+
 function App(): React.JSX.Element {
   const t = useT()
   const view = useWorkbench((s) => s.view)
   const chatOpen = useWorkbench((s) => s.chatOpen)
   const chatTab = useWorkbench((s) => s.chatTab)
+  const seenViews = useSeen(view)
+  const seenTabs = useSeen(chatTab)
   const toggleChat = useWorkbench((s) => s.toggleChat)
   const openKnowledge = useWorkbench((s) => s.openKnowledge)
   const refreshPages = useWorkbench((s) => s.refreshPages)
@@ -268,7 +283,7 @@ function App(): React.JSX.Element {
                 >
                   <ViewIdProvider id={id}>
                     <SetupGate id={id} needs={needs}>
-                      <Content />
+                      {seenViews.has(id) && <Content />}
                     </SetupGate>
                   </ViewIdProvider>
                 </div>
@@ -307,14 +322,14 @@ function App(): React.JSX.Element {
                   )}
                 >
                   {tab.id === 'chat' && <ChatPanel />}
-                  {tab.id === 'peek' && <PeekPane />}
+                  {tab.id === 'peek' && seenTabs.has('peek') && <PeekPane />}
                   {tab.id === 'ingest' && (
                     <IngestSection
                       onOpenReview={() => openKnowledge('review')}
                       onRunningChange={setIngestRunning}
                     />
                   )}
-                  {tab.id === 'history' && <HistoryPane />}
+                  {tab.id === 'history' && seenTabs.has('history') && <HistoryPane />}
                 </div>
               ))}
               <PanelResizeHandle label={t.shell.chatPaneWidth} panel={chatPanel} />

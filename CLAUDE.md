@@ -19,6 +19,7 @@ pnpm typecheck        # tsconfig.node.json(shared·e2e-web specs·설정 파일)
 pnpm test             # vitest — src/**/*.test.ts(x)
 pnpm build:web        # 렌더러 웹 빌드 dist-web/ — cargo build -p doki 전에(tauri::generate_context! 가 싣는다)
 pnpm build            # typecheck + build:web
+pnpm check:entry      # 첫 화면이 받는 JS 상한(scripts/entry-size.mjs — build:web 뒤에)
 pnpm test:e2e         # 웹 e2e — 렌더러를 브라우저(Chrome)에서 가짜 백엔드 위에 띄운다(playwright.web.config.ts, e2e-web/)
 pnpm test:e2e:stray   # 스위트 뒤 남은 e2e dev 서버 수 — 0 이어야 한다
 pnpm gen:bindings     # Rust 명령 → src/shared/ipc/bindings.ts 생성(tauri-specta)
@@ -105,7 +106,8 @@ MCP 서버(`doki-mcp`)와 웹 도구는 채팅 세션과 선택 영역 고치기
 
 **렌더러** — 셸은 왼쪽 사이드바 · 가운데 문서 자리(탭·좌우 분할) · 오른쪽 채팅 칸. 탭·기록·화면 상태는
 `renderer/src/store/`(zustand), 화면은 `views/`, 순수 로직은 `lib/`(대부분 테스트 동반). 편집기는 CodeMirror 6
-라이브 미리보기(`lib/live-preview.ts`). 웹 탭은 문서 자리 위에 겹친 Tauri 자식 webview(`doki-web`)다.
+라이브 미리보기(`lib/live-preview.ts`). 첫 화면에 안 쓰는 화면·큰 라이브러리는 `components/lazy-part.tsx` 의 `lazyPart` 로 처음 쓸 때 받고
+(받는 중·못 받음 화면이 딸려 있다), 중앙 화면은 처음 볼 때 마운트한다. 첫 묶음이 상한을 넘으면 CI 의 `pnpm check:entry` 가 막는다. 웹 탭은 문서 자리 위에 겹친 Tauri 자식 webview(`doki-web`)다.
 
 **패키지 자리** — 렌더러·시험만 쓰므로 npm 패키지는 모두 `devDependencies` 다(vite 가 `dist-web/` 로 묶는다). `dependencies` 는 없다.
 `pnpm.onlyBuiltDependencies` 는 `esbuild` 하나.
@@ -133,7 +135,8 @@ MCP 서버(`doki-mcp`)와 웹 도구는 채팅 세션과 선택 영역 고치기
 화면 언어는 한국어(기본)·영어다(`docs/decisions/2026-10-23-i18n-typed-dictionary.md`). 새 문구는 컴포넌트·어댑터에
 한글로 쓰지 않고 사전에 둔다 — `src/shared/i18n/ko/<영역>.ts` 가 정본, `en/<영역>.ts` 는 `typeof ko` 라 키·인자가 어긋나면
 typecheck 가 막는다. 읽는 곳: 컴포넌트 `useT()`, 콜백·이펙트·어댑터 `getT()`(renderer `lib/i18n`), shared `currentT()`.
-모듈 최상단 상수에 `getT()` 결과를 담지 않는다 — 언어를 바꿔도 남는다.
+모듈 최상단 상수에 `getT()` 결과를 담지 않는다 — 언어를 바꿔도 남는다. 앱은 ko 사전만 처음부터 싣고 en 은 쓸 때 받는다(`lib/i18n` `showLanguage`).
+vitest 는 `src/shared/i18n/test-setup.ts` 가 둘 다 싣는다.
 조사는 ko 함수 안에서 `josa()`, 영어 복수는 en 함수 안에서. 용어 대응은 `DESIGN.md § 영어 화면`. 볼트에 남는 글(씨앗·run-log·
 커밋·PR 본문·충돌 파일 이름)과 AI 프롬프트는 한국어 그대로 두고 `ui-hangul-ignore: <사유>` 를 단다 — `pnpm lint` 가 스캐너로
 나머지 한글 리터럴 0을 확인한다. 스캐너는 TS(`src`)와 Rust(`crates`·`src-tauri/src` 의 `*.rs`)를 모두 본다. Rust 는 파일 머리

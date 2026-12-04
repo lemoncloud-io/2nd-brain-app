@@ -120,14 +120,7 @@ const Thinking = ({
   )
 }
 
-export const ChatMarkdown = memo(function ChatMarkdown({
-  text,
-  thinking,
-  streaming = false,
-  onOpenExternal,
-  vaultFiles,
-  onOpenFile
-}: {
+export interface ChatMarkdownProps {
   text: string
   /** 모델의 생각 블록 — 있으면 답 위에 접어 둔다 */
   thinking?: string
@@ -137,7 +130,16 @@ export const ChatMarkdown = memo(function ChatMarkdown({
   /** 보관함 파일 경로 — 인라인 코드가 이 중 하나를 가리키면 눌러서 연다. 없으면(아직 못 읽음) 코드 글자 그대로 */
   vaultFiles?: VaultFileIndex
   onOpenFile?: (rel: string) => void
-}): React.JSX.Element {
+}
+
+export const ChatMarkdown = memo(function ChatMarkdown({
+  text,
+  thinking,
+  streaming = false,
+  onOpenExternal,
+  vaultFiles,
+  onOpenFile
+}: ChatMarkdownProps): React.JSX.Element {
   // memo 라도 안쪽 구독이 언어 전환 때 다시 그린다 — 이미 그려진 답의 문구도 바뀐다
   const t = useT()
   // 렌더마다 새 함수를 주면 React 가 다른 컴포넌트로 보고 코드 블록·다이어그램을 다시 만든다 —

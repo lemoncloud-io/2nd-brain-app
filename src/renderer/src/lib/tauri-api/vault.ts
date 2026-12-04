@@ -11,7 +11,6 @@ import {
   type VaultStatus_Serialize
 } from '../../../../shared/ipc/bindings'
 import { DETAIL_MARK } from '../../../../shared/engine-failure'
-import { parseWikiPage } from '../../../../shared/wiki/parse'
 import { getT } from '../i18n'
 import { subscribe } from './core'
 
@@ -203,7 +202,9 @@ export const wikiApi = {
     orError(async () => {
       const { text, hash } = await commands.wikiReadPage(rel)
       // 파싱은 공유 순수 함수 그대로 — Electron 판 main 이 하던 것을 렌더러가 한다. Rust doki-wiki 도 같은 답을 내지만
-      // (tests/search_parity.rs) 열린 문서 하나는 받은 글로 바로 파싱해 IPC 를 한 번 아낀다
+      // (tests/search_parity.rs) 열린 문서 하나는 받은 글로 바로 파싱해 IPC 를 한 번 아낀다.
+      // YAML 파서는 첫 화면 묶음에 싣지 않고 문서를 처음 열 때 받는다
+      const { parseWikiPage } = await import('../../../../shared/wiki/parse')
       return { page: parseWikiPage(rel, text), text, hash }
     }),
   writeWikiPage: (rel, text, baseHash) =>

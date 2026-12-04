@@ -1,7 +1,13 @@
 // 화면 언어 — 컴포넌트는 useT() 로 구독해 언어가 바뀌면 다시 그리고, 컴포넌트 밖 헬퍼는 부르는 시점에 getT() 로 읽는다.
 // 번역 결과를 모듈 최상단 상수에 굳히지 않는다 — 언어를 바꿔도 그 문구만 남는다.
 import { create } from 'zustand'
-import { messages, setCurrentLanguage, type Messages } from '../../../shared/i18n'
+import {
+  addMessages,
+  hasMessages,
+  messages,
+  setCurrentLanguage,
+  type Messages
+} from '../../../shared/i18n'
 import { localeOf, type Language } from '../../../shared/language'
 
 const useLanguageStore = create<{ language: Language }>(() => ({ language: 'ko' }))
@@ -12,6 +18,25 @@ export const applyLanguage = (language: Language): void => {
   setCurrentLanguage(language)
   useLanguageStore.setState({ language })
   document.documentElement.lang = language
+}
+
+// 마지막으로 부른 언어 — 사전을 받는 사이 다시 고르면 늦게 온 것이 덮지 않는다
+let wanted: Language | null = null
+
+/** 사전을 받아(있으면 바로) 화면에 건다 — 못 받으면 지금 언어를 두고 거절한다 */
+export const showLanguage = (
+  language: Language,
+  load: () => Promise<Messages> = () => import('../../../shared/i18n/en').then((m) => m.en)
+): Promise<void> => {
+  wanted = language
+  if (hasMessages(language)) {
+    applyLanguage(language)
+    return Promise.resolve()
+  }
+  return load().then((dictionary) => {
+    addMessages(language, dictionary)
+    if (wanted === language) applyLanguage(language)
+  })
 }
 
 export const getLanguage = (): Language => useLanguageStore.getState().language

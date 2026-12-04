@@ -6,5 +6,9 @@ export const common = {
   elapsed: (seconds: number): string =>
     seconds < 60 ? `${seconds}초` : `${Math.floor(seconds / 60)}분 ${seconds % 60}초`,
   /** 경과 시간 뒤에 붙는 말 — time 은 formatElapsed 결과 */
-  passed: (time: string): string => `${time} 지남`
+  passed: (time: string): string => `${time} 지남`,
+  // 쓸 때 받는 화면을 못 받았을 때(renderer components/lazy-part.tsx)
+  partFailed: '이 화면을 불러오지 못했어요',
+  partFailedHint: '다시 불러와 주세요. 앱을 업데이트한 직후라면 앱을 다시 열어 주세요',
+  partRetry: '다시 불러오기'
 }

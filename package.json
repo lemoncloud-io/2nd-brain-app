@@ -20,6 +20,7 @@
     "typecheck": "npm run typecheck:node && npm run typecheck:web",
     "dev": "tauri dev",
     "build": "npm run typecheck && npm run build:web",
+    "check:entry": "node scripts/entry-size.mjs",
     "dev:web": "vite --config vite.web.config.ts",
     "build:web": "vite build --config vite.web.config.ts",
     "tauri": "tauri",

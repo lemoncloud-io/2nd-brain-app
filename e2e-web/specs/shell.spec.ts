@@ -19,3 +19,18 @@ test('준비가 끝난 앱은 사이드바·문서 자리·채팅 칸으로 열�
   }
   await expectClean(page, watched)
 })
+
+test('첫 화면은 안 쓰는 화면의 묶음을 받지 않고, 그 화면을 열 때 받는다', async ({ page }) => {
+  const asked: string[] = []
+  page.on('request', (request) => asked.push(new URL(request.url()).pathname))
+  const watched = await openApp(page, 'ready')
+  await expect(page.getByTestId('nav-knowledge')).toBeVisible()
+  await page.waitForLoadState('networkidle')
+  const heavy =
+    /graph-canvas-3d|knowledge-view|settings-view|pdf-preview|chat-markdown\.tsx|i18n\/en\//
+  expect(asked.filter((path) => heavy.test(path))).toEqual([])
+
+  await goTo(page, 'graph')
+  await expect.poll(() => asked.some((path) => path.includes('graph-canvas-3d'))).toBe(true)
+  await expectClean(page, watched)
+})
