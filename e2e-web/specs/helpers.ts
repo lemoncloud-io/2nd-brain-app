@@ -120,7 +120,12 @@ export const revealInTree = async (page: Page, rel: string): Promise<Locator> =>
   const parts = rel.split('/').slice(0, -1)
   for (let i = 1; i <= parts.length; i += 1) {
     const dir = page.getByTestId('tree-dir:' + parts.slice(0, i).join('/'))
-    if ((await dir.getAttribute('aria-expanded')) !== 'true') await dir.click()
+    // 앱은 처음 연 문서를 감싼 폴더를 스스로 편다 — 접혔다고 읽은 뒤 그게 먼저 일어나면 누른 것이 도로 접는다.
+    // 펴진 채로 남을 때까지 다시 본다
+    await expect(async () => {
+      if ((await dir.getAttribute('aria-expanded')) !== 'true') await dir.click()
+      await expect(dir).toHaveAttribute('aria-expanded', 'true', { timeout: 1000 })
+    }).toPass()
   }
   return page.getByTestId('tree-file:' + rel)
 }
