@@ -84,16 +84,14 @@ impl VaultServer {
         if args.query.trim().is_empty() {
             return Err(bad("query is empty"));
         }
-        let docs = doki_wiki::list_docs(&self.pages, &self.vault)
-            .map_err(|e| failed("list the vault", e))?;
-        let pages: Vec<_> = docs.into_iter().map(|d| d.page).collect();
         let limit = args
             .limit
             .and_then(|n| usize::try_from(n).ok())
             .filter(|n| *n > 0)
             .unwrap_or(DEFAULT_LIMIT)
             .min(MAX_LIMIT);
-        let hits = doki_wiki::search_vault(&pages, &args.query, Some(limit));
+        let hits = doki_wiki::search_docs(&self.pages, &self.vault, &args.query, Some(limit))
+            .map_err(|e| failed("list the vault", e))?;
         let out: Vec<_> = hits
             .into_iter()
             .map(|h| json!({ "path": h.rel, "title": h.title, "snippet": h.snippet }))

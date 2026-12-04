@@ -54,6 +54,16 @@ fn frontmatter_tags(value: Option<&Value>) -> Vec<String> {
 
 /// 본문의 `#태그` — 펜스·인라인 코드는 지우고 찾는다
 pub fn inline_tags(body: &str) -> Vec<String> {
+    // 바로 뒤에 글자가 오는 `#` 이 없으면(제목 줄뿐이면) 찾을 것이 없다 — 코드를 지운 자리는 공백이라 새로 생기지도 않는다
+    let tag_like = body.match_indices('#').any(|(at, _)| {
+        body[at + 1..]
+            .chars()
+            .next()
+            .is_some_and(|c| c.is_alphanumeric() || matches!(c, '_' | '-' | '/'))
+    });
+    if !tag_like {
+        return Vec::new();
+    }
     let masked = FENCE_RE.replace_all(body, " ");
     let masked = INLINE_CODE_RE.replace_all(&masked, " ");
     INLINE_TAG_RE

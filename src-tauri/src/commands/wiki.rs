@@ -47,13 +47,13 @@ pub fn wiki_list_pages(state: State<'_, AppState>) -> Result<Vec<WikiListEntry>,
 #[specta::specta]
 pub fn vault_list_docs(state: State<'_, AppState>) -> Result<Vec<VaultDocEntry>, CommandError> {
     let dir = vault_of(&state)?;
-    let docs = doki_wiki::list_docs(state.pages(), &dir)
+    let docs = doki_wiki::list_doc_titles(state.pages(), &dir)
         .map_err(failed(ErrorCode::DocsFailed, "list documents"))?;
     Ok(docs
         .into_iter()
         .map(|d| VaultDocEntry {
-            rel: d.page.rel,
-            title: d.page.title,
+            rel: d.rel,
+            title: d.title,
         })
         .collect())
 }
@@ -84,11 +84,9 @@ pub fn search_wiki(
     if query.trim().is_empty() {
         return Ok(Vec::new());
     }
-    let docs = doki_wiki::list_docs(state.pages(), &dir)
-        .map_err(failed(ErrorCode::SearchFailed, "search the vault"))?;
-    let pages: Vec<_> = docs.into_iter().map(|d| d.page).collect();
     let limit = limit.and_then(|n| usize::try_from(n).ok());
-    Ok(doki_wiki::search_vault(&pages, &query, limit))
+    doki_wiki::search_docs(state.pages(), &dir, &query, limit)
+        .map_err(failed(ErrorCode::SearchFailed, "search the vault"))
 }
 /// 그래프 입력 — 보관함 전체 md(`raw/`·`Clippings/`·`templates/`·숨김 밖). 점·선·묶음은 화면이 만든다
 #[tauri::command(async)]
