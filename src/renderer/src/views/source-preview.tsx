@@ -7,7 +7,7 @@ import type { EditorView } from 'codemirror'
 import type { DocVersion } from '../../../shared/ipc-contract'
 import { Button } from '../components/ui/button'
 import { ViewHeader } from '../components/layout/view'
-import { PdfPreview } from './sources-pdf'
+import { lazyPart } from '../components/lazy-part'
 import { MediaPreview } from '../components/media-preview'
 import { OpenElsewhere, RevealButton } from '../components/open-elsewhere'
 import { useVaultText } from '../lib/use-vault-text'
@@ -28,6 +28,9 @@ import { BasePreview } from './sources-base'
 import { TablePreview } from './sources-table'
 import { MarkdownPreview } from './sources-markdown'
 import { useT } from '../lib/i18n'
+
+// pdf.js 는 PDF 를 열 때 받는다
+const PdfPreview = lazyPart(() => import('./sources-pdf').then((m) => m.PdfPreview))
 
 const fileName = (rel: string): string => rel.split('/').pop() ?? rel
 

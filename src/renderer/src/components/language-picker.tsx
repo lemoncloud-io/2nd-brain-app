@@ -1,5 +1,5 @@
 import { Button } from './ui/button'
-import { applyLanguage, useLanguage, useT } from '../lib/i18n'
+import { getLanguage, showLanguage, useLanguage, useT } from '../lib/i18n'
 import { cn } from '../lib/utils'
 import { LANGUAGE_NAMES, LANGUAGES } from '../../../shared/language'
 
@@ -34,8 +34,13 @@ export const LanguagePicker = ({
           data-testid={`${testIdPrefix}-${value}`}
           onClick={() => {
             // main 이 먼저 — 바뀐 직후 다시 읽는 목록이 새 언어로 답을 받는다(요청은 보낸 순서대로 처리된다)
-            window.api.setLanguage(value).then(onSaved, onSaveFailed)
-            applyLanguage(value)
+            const saved = window.api.setLanguage(value)
+            const shown = showLanguage(value).catch((cause: unknown) => {
+              // 사전을 못 받아 화면은 그대로다 — 기억도 보이는 언어로 되돌린다
+              void window.api.setLanguage(getLanguage()).catch(() => undefined)
+              throw cause
+            })
+            Promise.all([saved, shown]).then(onSaved, onSaveFailed)
           }}
         >
           {LANGUAGE_NAMES[value]}

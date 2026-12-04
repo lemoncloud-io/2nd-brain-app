@@ -57,7 +57,18 @@ const GraphNodeList = ({
   )
 }
 
-export const GraphView = (): React.JSX.Element => {
+/**
+ * 지식 관리의 구역은 숨긴 채 함께 마운트된다 — 그래프 탭을 처음 볼 때 만든다.
+ * 안 그러면 숨은 그래프가 3D 묶음을 받아 돌린다. 한 번 만들면 그대로 둔다(배치·시점이 남는다)
+ */
+export const GraphView = (): React.JSX.Element | null => {
+  const shown = useWorkbench((s) => s.view === 'knowledge' && s.knowledgeSection === 'graph')
+  const [seen, setSeen] = useState(shown)
+  if (shown && !seen) setSeen(true)
+  return shown || seen ? <GraphTab /> : null
+}
+
+const GraphTab = (): React.JSX.Element => {
   const t = useT()
   const [entries, setEntries] = useState<Awaited<
     ReturnType<typeof window.api.listGraphPages>
@@ -87,19 +98,18 @@ export const GraphView = (): React.JSX.Element => {
   }, [])
   // 성장 연출 상태 — 캔버스가 알려 주고 툴바 버튼이 그대로 보인다
   const [growth, setGrowth] = useState<GrowthState>('unready')
-  // D 성장 재생, Esc 옆 칸 닫기 — 글자를 치는 중에는 건드리지 않는다
+  // D 성장 재생 — 글자를 치는 중에는 건드리지 않는다. Esc 로 옆 칸 닫기는 use-workbench-shortcuts 가 듣는다
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       const target = e.target as HTMLElement | null
       if (target && (target.closest('input, textarea, select') || target.isContentEditable)) return
-      if (e.key === 'Escape') closePeek()
-      else if (e.key.toLowerCase() === 'd' && !e.metaKey && !e.ctrlKey) {
+      if (e.key.toLowerCase() === 'd' && !e.metaKey && !e.ctrlKey) {
         camera.current?.toggleGrowth()
       }
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [closePeek])
+  }, [])
   // 다시 그리기 — 같은 effect 를 한 번 더 태운다
   const [reloadAt, setReloadAt] = useState(0)
 

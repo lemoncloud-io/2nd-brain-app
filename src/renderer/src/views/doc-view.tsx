@@ -2,10 +2,13 @@
 // 둘 다 같은 자리를 쓰므로 트리에서 무엇을 눌러도 화면이 갈아엎어지지 않는다.
 import { useWorkbench } from '../store/workbench'
 import { fileTitle, folderLabel } from '../lib/vault-path'
-import { SourcePreview } from './source-preview'
 import { WikiView } from './wiki/wiki-view'
-import { SplitPane } from './wiki/split-pane'
+import { lazyPart } from '../components/lazy-part'
 import { useT } from '../lib/i18n'
+
+// PDF·코드 보기는 무겁다 — 글이 아닌 파일을 열 때, 좌우로 나눌 때 받는다
+const SourcePreview = lazyPart(() => import('./source-preview').then((m) => m.SourcePreview))
+const SplitPane = lazyPart(() => import('./wiki/split-pane').then((m) => m.SplitPane))
 
 export const DocView = (): React.JSX.Element => {
   const t = useT()

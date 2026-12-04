@@ -9,11 +9,14 @@ import { openExternal } from '../../lib/open-external'
 import { folderLabel } from '../../lib/vault-path'
 import { useWorkbench } from '../../store/workbench'
 import { FrontmatterPanel } from './frontmatter-panel'
-import { WikiEditor } from './wiki-editor'
+import { lazyPart } from '../../components/lazy-part'
 import { usePageIndex, useWikiRead, withoutTitleHeading } from './use-wiki-read'
 import { useCheckboxToggle } from './use-checkbox-toggle'
 import { useT } from '../../lib/i18n'
 import { ErrorDetail } from '../../components/error-note'
+
+// 편집기(CodeMirror)는 고치기 시작할 때 받는다
+const WikiEditor = lazyPart(() => import('./wiki-editor').then((m) => m.WikiEditor))
 
 export const SplitPane = ({ rel }: { rel: string }): React.JSX.Element => {
   const t = useT()

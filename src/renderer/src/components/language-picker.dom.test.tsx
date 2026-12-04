@@ -5,6 +5,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { LanguagePicker } from './language-picker'
 import { useWorkbench } from '../store/workbench'
+import * as i18n from '../lib/i18n'
 import { applyLanguage } from '../lib/i18n'
 import type { Language } from '../../../shared/language'
 
@@ -16,6 +17,7 @@ const roots: Root[] = []
 afterEach(() => {
   for (const root of roots.splice(0)) act(() => root.unmount())
   document.body.innerHTML = ''
+  vi.restoreAllMocks()
   applyLanguage('ko')
   delete (window as unknown as { api?: unknown }).api
 })
@@ -44,5 +46,22 @@ describe('LanguagePicker', () => {
     const english = container.querySelector<HTMLButtonElement>('[data-testid="language-en"]')
     act(() => english?.click())
     await vi.waitFor(() => expect(useWorkbench.getState().pagesError).toBe(NO_VAULT.en))
+  })
+
+  it('사전을 못 받으면 실패를 알리고 기억한 언어를 보이는 언어로 되돌린다', async () => {
+    const setLanguage = vi.fn(async (language: Language) => language)
+    ;(window as unknown as { api: unknown }).api = { setLanguage }
+    const gone = new Error('gone')
+    vi.spyOn(i18n, 'showLanguage').mockRejectedValue(gone)
+    const onSaved = vi.fn()
+    const onSaveFailed = vi.fn()
+    const container = document.body.appendChild(document.createElement('div'))
+    const root = createRoot(container)
+    roots.push(root)
+    act(() => root.render(<LanguagePicker onSaved={onSaved} onSaveFailed={onSaveFailed} />))
+    act(() => container.querySelector<HTMLButtonElement>('[data-testid="language-en"]')!.click())
+    await vi.waitFor(() => expect(onSaveFailed).toHaveBeenCalledWith(gone))
+    expect(onSaved).not.toHaveBeenCalled()
+    expect(setLanguage.mock.calls).toEqual([['en'], ['ko']])
   })
 })

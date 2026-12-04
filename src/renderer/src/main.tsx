@@ -5,7 +5,7 @@ import './assets/main.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
-import { applyLanguage } from './lib/i18n'
+import { showLanguage } from './lib/i18n'
 import { installErrorReporting } from './lib/report-error'
 import { AppErrorBoundary } from './components/app-error-boundary'
 
@@ -16,18 +16,25 @@ installErrorReporting()
 document.documentElement.classList.toggle('dark', window.api.initialTheme() === 'dark')
 // 언어도 렌더 전에 — 부팅 인자는 창을 띄운 때 값이라 reload 뒤에는 저장된 값으로 한 번 더 맞춘다.
 // 다른 창에서 바꾼 것도 받는다
-applyLanguage(window.api.initialLanguage())
-void window.api
-  .getLanguage()
-  .then(applyLanguage)
+const bootLanguage = showLanguage(window.api.initialLanguage())
+  // 사전을 못 받으면 한국어로라도 띄운다
+  .catch((e: unknown) => console.warn('[i18n] dictionary failed — showing Korean', e))
+void bootLanguage
+  .then(() => window.api.getLanguage())
+  .then((language) => showLanguage(language))
   // 못 읽으면 부팅 인자의 언어 그대로 둔다 — 첫 페인트에 이미 걸렸다. 다른 창에서 바꾼 뒤의 reload 면 옛 언어일 수 있어 남긴다
   .catch((e: unknown) => console.warn('[i18n] getLanguage failed — keeping boot language', e))
-window.api.onLanguageChanged(applyLanguage)
+window.api.onLanguageChanged((language) => {
+  showLanguage(language).catch((e: unknown) => console.warn('[i18n] dictionary failed', e))
+})
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <AppErrorBoundary>
-      <App />
-    </AppErrorBoundary>
-  </StrictMode>
+// 첫 글자가 다른 언어로 번쩍이지 않게 사전이 온 뒤 그린다(한국어는 이미 있다)
+void bootLanguage.then(() =>
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <AppErrorBoundary>
+        <App />
+      </AppErrorBoundary>
+    </StrictMode>
+  )
 )

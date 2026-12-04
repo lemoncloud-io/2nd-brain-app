@@ -16,7 +16,7 @@ import { useT } from '../lib/i18n'
 
 const SECTIONS: {
   id: KnowledgeSection
-  Content: () => React.JSX.Element
+  Content: () => React.JSX.Element | null
   /** 사이드바 배지에 더해진 수 중 이 구역 몫 — 눌러서 온 자리에 그 수가 보여야 한다 */
   count?: keyof KnowledgeCounts
 }[] = [

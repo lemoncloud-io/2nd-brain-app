@@ -2,6 +2,9 @@
 // 의미 점검(모순·오래됨 등)은 별도(슬라이스 13)이고 여기엔 없다.
 import { createLinkResolver, type PageRef, type WikiPage } from './parse'
 import { currentT } from '../i18n'
+import { LINT_EXEMPT } from './lint-exempt'
+
+export { LINT_EXEMPT }
 
 export type LintKind = 'orphan' | 'broken-link' | 'no-outlinks'
 
@@ -16,9 +19,6 @@ export type VerifyOutcomeLite =
   | { status: 'unavailable'; reason: string }
 
 export type LintReport = { structure: LintFinding[]; verify: VerifyOutcomeLite }
-
-/** orphan 면제 — 진입점·시스템 페이지 */
-export const LINT_EXEMPT = ['wiki/INDEX.md', 'wiki/TOPIC_MAP.md', 'wiki/VAULT_MEMORY.md']
 
 /** 고르기에서 안 고른 쪽을 남겨 둔 사본 — 링크가 없는 게 정상이다 */
 const KEPT_ASIDE = /-충돌-(내것|팀것)-\d{4}-\d{2}-\d{2}(-\d+)?\.md$/

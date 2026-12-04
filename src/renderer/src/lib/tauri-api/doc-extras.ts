@@ -4,7 +4,7 @@
 // `shared/bases` 가 하고(문장이 사전과 한 몸이다) Rust 는 `.base` 원문과 보관함 노트의 속성만 모아 준다
 import type { AppApi } from '../../../../shared/ipc-contract'
 import { commands, type DocExtraError, type DocExtraFailure } from '../../../../shared/ipc/bindings'
-import { evaluateBase, type BaseTable } from '../../../../shared/bases/evaluate'
+import type { BaseTable } from '../../../../shared/bases/evaluate'
 import { DETAIL_MARK } from '../../../../shared/engine-failure'
 import { getT } from '../i18n'
 
@@ -72,6 +72,7 @@ export const docExtrasApi = {
   readBase: async (rel): Promise<BaseTable> => {
     try {
       const source = await commands.vaultReadBase(rel)
+      const { evaluateBase } = await import('../../../../shared/bases/evaluate')
       const table = evaluateBase(source.text, source.notes)
       return source.truncated ? { ...table, truncated: source.truncated } : table
     } catch (e) {

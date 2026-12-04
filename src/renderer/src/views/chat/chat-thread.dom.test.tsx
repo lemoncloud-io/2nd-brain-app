@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 // 무거워진 대화의 알림 — 길 둘을 한 줄에 준다. 압축은 확인을 받기 전에는 아무 일도 안 한다.
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import type { VaultTreeEntry } from '../../../../shared/ipc-contract'
 import { useWorkbench } from '../../store/workbench'
 import { ChatContext } from './chat-context'
+import { ChatMarkdown } from './chat-markdown-part'
 import { ChatThread } from './chat-thread'
 import type { ChatSession } from './use-chat-session'
 import { applyLanguage } from '../../lib/i18n'
@@ -63,6 +64,9 @@ const mount = (chat: ChatSession): HTMLElement => {
   act(() => root.render(<ChatContext.Provider value={chat}>{<ChatThread />}</ChatContext.Provider>))
   return container
 }
+
+// 답 본문 묶음은 처음 쓸 때 받는다 — 받은 뒤의 대화를 본다(받는 동안은 lazy-part 시험이 본다)
+beforeAll(() => ChatMarkdown.preload())
 
 beforeEach(() => {
   // 입력칸이 열리자마자 스킬 목록을 미리 묻는다 — 이 테스트들의 관심은 아니라 빈 목록

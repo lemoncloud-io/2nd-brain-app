@@ -30,6 +30,8 @@ jobs:
       - run: pnpm test
       # 렌더러 웹 빌드 — Tauri 판이 싣는 dist-web/
       - run: pnpm build:web
+      # 첫 화면이 받는 JS 상한 — 안 쓰는 화면이 첫 묶음에 다시 들어오면 막는다
+      - run: pnpm check:entry
       # 렌더러를 브라우저에서 가짜 백엔드 위에 띄운 웹 e2e — 러너의 Google Chrome 을 쓴다(playwright.web.config.ts).
       # Rust 쪽은 rust.yml 이 본다
       - run: pnpm test:e2e

@@ -22,7 +22,7 @@ import { BacklinksPane } from './backlinks-pane'
 import { FindBar } from './find-bar'
 import { clampHit, countHits, markCurrentHit } from '../../lib/find-dom'
 import { parentLabel } from '../../lib/vault-path'
-import { WikiEditor } from './wiki-editor'
+import { lazyPart } from '../../components/lazy-part'
 import { WikilinkMarkdown } from '../../lib/wikilink-markdown'
 import { openExternal } from '../../lib/open-external'
 import {
@@ -42,6 +42,9 @@ import { versionWhen } from '../../lib/doc-version'
 import { useDocNotice } from '../../lib/doc-notice'
 import { readerOffset, useCheckboxToggle } from './use-checkbox-toggle'
 import { getT, useT } from '../../lib/i18n'
+
+// 편집기(CodeMirror)는 고치기 시작할 때 받는다
+const WikiEditor = lazyPart(() => import('./wiki-editor').then((m) => m.WikiEditor))
 
 const ENTRY_PAGE = 'wiki/INDEX.md'
 const isMac = navigator.userAgent.includes('Mac')

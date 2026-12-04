@@ -146,3 +146,32 @@ describe('명령 표 경유 — test: commands.ts', () => {
     expect(press('Digit9').defaultPrevented).toBe(true)
   })
 })
+describe('Esc — 열어 둔 근거 닫기(그래프 화면이 따로 듣지 않는다)', () => {
+  const esc = (): KeyboardEvent => {
+    const e = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+    act(() => {
+      document.body.dispatchEvent(e)
+    })
+    return e
+  }
+
+  it('초점이 어디에 있든 닫는다', () => {
+    act(() => useWorkbench.getState().openPeek('wiki/a.md'))
+    esc()
+    expect(useWorkbench.getState().peek).toBeNull()
+  })
+
+  it('팔레트가 떠 있거나 다른 창이 이미 쓴 Esc 면 둔다', () => {
+    act(() => useWorkbench.getState().openPeek('wiki/a.md'))
+    useWorkbench.setState({ paletteOpen: true })
+    esc()
+    expect(useWorkbench.getState().peek?.rel).toBe('wiki/a.md')
+    useWorkbench.setState({ paletteOpen: false })
+    const used = (e: KeyboardEvent): void => e.preventDefault()
+    document.body.addEventListener('keydown', used)
+    esc()
+    document.body.removeEventListener('keydown', used)
+    expect(useWorkbench.getState().peek?.rel).toBe('wiki/a.md')
+    act(() => useWorkbench.getState().closePeek())
+  })
+})
