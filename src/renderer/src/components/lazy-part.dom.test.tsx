@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, Component, type ComponentType, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { lazyPart } from './lazy-part'
+import { PART_LOADING_DELAY_MS } from './part-states'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -118,5 +119,23 @@ describe('lazyPart', () => {
     await act(async () => {})
     expect(at(host, 'part-failed')).toBeNull()
     expect(at(host, 'outer')?.textContent).toBe('bug in the part')
+  })
+
+  it('금방 받으면 기다린다는 글이 번쩍이지 않고, 오래 걸릴 때만 보인다', async () => {
+    vi.useFakeTimers()
+    try {
+      const { load, give } = held()
+      const Part = lazyPart(load)
+      const host = mount(<Part name="문서" />)
+      expect(at(host, 'part-loading')?.textContent).toBe('')
+      act(() => vi.advanceTimersByTime(PART_LOADING_DELAY_MS - 1))
+      expect(at(host, 'part-loading')?.textContent).toBe('')
+      act(() => vi.advanceTimersByTime(1))
+      expect(at(host, 'part-loading')?.textContent).not.toBe('')
+      await give()
+      expect(at(host, 'page')?.textContent).toBe('문서')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
