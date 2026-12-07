@@ -11,6 +11,7 @@ export const engineFailure = {
   overloaded: (lead: string): string => `${lead}AI가 지금 붐벼요. 잠시 뒤 다시 시도해 주세요`,
   offline: (lead: string): string =>
     `${lead}인터넷에 연결하지 못했어요. 연결을 확인하고 다시 시도해 주세요`,
-  sessionExpired: (lead: string): string => `${lead}이전 대화를 이어가지 못했어요`,
-  unknown: 'AI를 실행하지 못했어요'
+  sessionExpired: (lead: string): string =>
+    `${lead}이전 대화를 이어가지 못했어요. 새 대화에서 다시 물어봐 주세요`,
+  unknown: 'AI를 실행하지 못했어요. 다시 해 보고, 계속되면 설정에서 AI 연결을 확인해 주세요'
 }

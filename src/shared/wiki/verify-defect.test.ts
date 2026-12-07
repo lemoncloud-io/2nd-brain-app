@@ -6,7 +6,7 @@ describe('readDefect', () => {
     expect(readDefect('wiki/a.md:3 tab used for indentation (YAML forbids tabs)')).toEqual({
       rel: 'wiki/a.md',
       line: 3,
-      fix: '속성 블록 들여쓰기에 탭이 있어요. 공백으로 바꿔 주세요',
+      fix: '페이지 맨 위 정보 칸 모양이 달라요(줄 앞에 탭이 있어요). 그 페이지를 열어 탭을 띄어쓰기로 바꿔 주세요',
       message: 'tab used for indentation (YAML forbids tabs)'
     })
   })
@@ -15,7 +15,7 @@ describe('readDefect', () => {
     expect(readDefect('wiki/VAULT_MEMORY.md is missing')).toMatchObject({
       rel: 'wiki/VAULT_MEMORY.md',
       line: null,
-      fix: '보관함 기억 파일이 없어요. 위키화를 다시 실행해 주세요',
+      fix: 'AI가 남겨야 할 보관함 메모가 없어요. 위키 초안을 다시 만들어 주세요',
       message: 'is missing'
     })
   })
@@ -23,7 +23,7 @@ describe('readDefect', () => {
   it('중복 키는 틀 규칙(frontmatter 일반)보다 먼저 맞는다', () => {
     expect(
       readDefect('wiki/b.md:7 duplicate key `tags` at the same level — the later value wins').fix
-    ).toBe('속성 블록에 같은 이름이 두 번 있어요. 하나만 남겨 주세요')
+    ).toBe('페이지 맨 위 정보 칸에 같은 이름이 두 번 있어요. 그 페이지를 열어 하나만 남겨 주세요')
   })
 
   it('next_action 결함은 세 모양마다 고칠 방법이 다르다', () => {

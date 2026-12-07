@@ -67,9 +67,11 @@ describe('엔진 실패 가려내기', () => {
       '한 번에 다루기엔 내용이 너무 많아요. 새 대화로 나눠 묻거나 자료를 나눠 넣어 주세요'
     )
     expect(describeEngineFailure('session not found (--resume)')).toBe(
-      '이전 대화를 이어가지 못했어요'
+      '이전 대화를 이어가지 못했어요. 새 대화에서 다시 물어봐 주세요'
     )
-    expect(describeEngineFailure('zzz')).toBe('AI를 실행하지 못했어요')
+    expect(describeEngineFailure('zzz')).toBe(
+      'AI를 실행하지 못했어요. 다시 해 보고, 계속되면 설정에서 AI 연결을 확인해 주세요'
+    )
   })
 
   it('해제 시각 밀리초·정각 분을 읽는다', () => {

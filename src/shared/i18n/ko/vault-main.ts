@@ -29,7 +29,7 @@ export const vaultMain = {
   enterUsername: 'GitHub 아이디를 넣어 주세요',
   adoptable: (notes: number, dir: string): string =>
     `고른 폴더는 아직 Doki 보관함이 아니에요. 노트 ${notes}개가 있어요. 아래 버튼으로 노트는 그대로 두고 보관함으로 쓸 수 있어요 (${dir})`,
-  pickNewWindow: '새 창으로 열 보관함을 골라 주세요. 지금 창은 그대로 둡니다',
+  pickNewWindow: '새 창으로 열 보관함을 골라 주세요. 지금 창은 그대로 둬요',
   newWindowFailed: '새 창을 열지 못했어요. 다시 시도해 주세요',
   noVaultDir: '보관함 폴더를 알 수 없어요. 목록에서 다시 골라 주세요',
   notRecent: '최근 보관함 목록에 없어요. 폴더 열기로 다시 골라 주세요',

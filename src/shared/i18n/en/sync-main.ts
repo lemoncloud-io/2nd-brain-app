@@ -35,7 +35,7 @@ export const syncMain: typeof ko = {
   pushStuck:
     "Couldn't get team changes, so nothing was uploaded. Follow the notice at the top of the sidebar, then upload again",
   mergeFailed:
-    "Couldn't merge team changes. Restore the library state in Settings, then get changes again",
+    'Couldn\'t merge team changes. Press "Clean up stopped work" in Settings, then get changes again',
   switchFailed: "Couldn't move to the team's latest. Get changes again in a moment",
   restoreDraft:
     'A wiki draft is waiting for approval. Add it to the wiki or reject it all in Approvals',
@@ -45,13 +45,13 @@ export const syncMain: typeof ko = {
     'Another tool stopped partway while changing the library. Ask a teammate who manages this library for help',
   restoreBusy: 'A wiki draft or approval is writing to the library. Press again when it finishes',
   restoreSwitch:
-    'A new file has the same name as a team document, so nothing was restored. Move or rename that file, then press again',
+    'A new file has the same name as a team document, so nothing was cleaned up. Move or rename that file, then press again',
   restoreCarry:
     "Documents you edited in the app overlap ones the team is reviewing, so they can't be brought over. The app returns on its own once the team accepts them",
   pickUnavailable: "That document can't be picked right now. Reload the list",
   bothUnreadable: "Couldn't read both versions. Get team changes again, then pick",
   restoreLocal: (list: string): string =>
-    `Work made outside the app exists only on this computer, so nothing was restored — restoring would hide it in the app: ${list} · Ask whoever made it to send it to the team first`,
+    `Work made outside the app exists only on this computer, so nothing was cleaned up — cleaning up would hide it in the app: ${list} · Ask whoever made it to send it to the team first`,
   publicRepo:
     'This repository is visible to anyone without signing in, so nothing was uploaded. Make it Private on GitHub, or create a new private repository and connect that',
   pushNotFound:

@@ -58,7 +58,7 @@ describe('syncText', () => {
   })
 
   it('못 푸는 상태마다 이유와 할 일 하나를 말한다', () => {
-    expect(syncText(state({ skipped: 'stuck' }))).toContain('보관함 상태 되돌리기')
+    expect(syncText(state({ skipped: 'stuck' }))).toContain('멈춘 작업 정리하기')
     expect(syncText(state({ skipped: 'switch-blocked', held: 'x' }))).toContain('새로 만든 파일')
     expect(syncText(state({ skipped: 'busy' }))).toContain('위키 초안 만들기')
     expect(syncText(state({ skipped: 'review-pending', held: 'app/ingest-2026-09-16' }))).toContain(

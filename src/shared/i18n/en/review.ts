@@ -35,7 +35,7 @@ export const review: typeof ko = {
   finalize: 'Add to wiki',
   finalizeCount: (n: number): string => `Add ${n} to wiki`,
   confirmCount: (n: number): string => `Adds ${n} ${n === 1 ? 'page' : 'pages'} to the wiki`,
-  confirmNone: 'There are no pages to add. Only the files that come with them are added',
+  confirmNone: 'There are no pages to add. Only the source files are added, without pages',
   confirmRejected: (n: number): string => ` · ${n} left out this time`,
   unread: (n: number): string =>
     `${n} ${n === 1 ? "page you haven't" : "pages you haven't"} read yet — cancel and open ${n === 1 ? 'it' : 'them'} with Read first`,
@@ -99,7 +99,7 @@ export const review: typeof ko = {
     open: 'Open',
     later: 'Later',
     hidden: (n: number): string => `${n} ${n === 1 ? 'item' : 'items'} set aside for later`,
-    stale: ' (refresh failed)',
+    stale: " (couldn't refresh)",
     restore: 'Show again'
   }
 }
