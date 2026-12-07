@@ -30,7 +30,8 @@ export const ErrorNote = ({
         <Button
           variant="outline"
           size="sm"
-          className="mt-1"
+          // 오류 줄의 빨강을 물려받지 않게 — 단추는 보통 글자색
+          className="mt-1 text-foreground"
           data-testid={action.testId}
           disabled={action.disabled}
           onClick={action.onClick}

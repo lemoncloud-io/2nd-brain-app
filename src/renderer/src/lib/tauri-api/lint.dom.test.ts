@@ -76,6 +76,21 @@ describe('Tauri AI 점검·합치기 어댑터', () => {
     await expect(lintApi.lintAiRun()).rejects.toThrow(ko.common.noVault)
   })
 
+  it('[ux-1207] 점검 — 명령 거절 꼴이 아닌 오류는 "저장하지 못했어요" 로 바꾸지 않고 그대로 넘긴다', async () => {
+    replies['lint_ai_run'] = () => {
+      throw new Error('fake backend: lint_ai_run is not faked')
+    }
+    const error = await lintApi.lintAiRun().then(
+      () => null,
+      (e: unknown) => e
+    )
+    // 점검 칸이 "AI 점검을 마치지 못했어요" + 접은 원문으로 그린다
+    expect(toUserError(error, ko.lintView.ai.failed)).toEqual({
+      text: ko.lintView.ai.failed,
+      detail: expect.stringContaining('lint_ai_run is not faked')
+    })
+  })
+
   it('[ux-1207] 점검 — 사용량 한도로 거절해도 화면 오류 줄을 거치면 한도를 기억한다', async () => {
     clearEngineLimit()
     replies['lint_ai_run'] = () => ({
