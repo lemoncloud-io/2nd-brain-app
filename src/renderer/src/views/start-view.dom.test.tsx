@@ -199,7 +199,7 @@ describe('첫 실행 시작하기 — 질문 → AI 연결 → GitHub → 보관
     expect(stateOf(container, 'purpose')).toBe('done')
     expect(byTestId(container, 'start-step-purpose')!.textContent).toContain('팀 운영 지식 모으기')
     expect(stateOf(container, 'github')).toBe('current')
-    expect(byTestId(container, 'github-private-note')!.textContent).toContain('비공개 저장소')
+    expect(byTestId(container, 'github-private-note')!.textContent).toContain('나만 볼 수 있는')
   })
 
   it('github 나중에 하기를 누르면 로그인 없이 이 컴퓨터에 보관함을 만든다', async () => {
@@ -236,7 +236,7 @@ describe('첫 실행 시작하기 — 질문 → AI 연결 → GitHub → 보관
     expect(stateOf(container, 'github')).toBe('done')
     expect(stateOf(container, 'vault')).toBe('current')
     const step = byTestId(container, 'start-step-vault')!
-    expect(step.textContent).toContain('비공개 저장소')
+    expect(step.textContent).toContain('나만 볼 수 있는')
     await act(async () => byTestId(container, 'vault-starter-create')!.click())
     expect(createStarterVault).toHaveBeenCalledWith({ github: true, pickParent: false })
   })

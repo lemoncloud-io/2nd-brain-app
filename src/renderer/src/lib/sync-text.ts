@@ -5,11 +5,16 @@ import { getT } from './i18n'
 
 const aheadText = (sync: SyncState): string => (sync.ahead > 0 ? getT().sync.ahead(sync.ahead) : '')
 
-/** 받기 상태 한 줄 — 무엇이 일어났는지와, 단추가 없는 막힌 상태면 할 일 하나 */
-export const syncText = (sync: SyncState): string => {
+/**
+ * 받기 상태 한 줄 — 무엇이 일어났는지와, 단추가 없는 막힌 상태면 할 일 하나.
+ * solo = 팀 저장소가 없다고 확인한 보관함 — 받을 팀이 없으니 "팀 변경 받기" 를 말하지 않는다.
+ * 지난 작업에 머물러 있으면(held) 그 사정이 먼저다.
+ */
+export const syncText = (sync: SyncState, solo = false): string => {
   const t = getT().sync
   const ahead = aheadText(sync)
   if (sync.running) return t.running
+  if (solo && sync.held === null) return t.solo
   // 받으러 나가지도 않았다 — 쌓인 수·옛 오류보다 할 일이 먼저다. 단추가 설정의 GitHub 로그인으로 간다(sync-line)
   if (sync.skipped === 'signed-out') return t.signedOut(ahead)
   if (sync.error) return `${sync.error}${ahead}`

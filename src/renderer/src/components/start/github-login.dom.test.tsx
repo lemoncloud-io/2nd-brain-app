@@ -99,10 +99,10 @@ describe('GithubLogin', () => {
     expect(link!.getAttribute('href')).toBe('https://github.com/signup')
   })
 
-  it('첫 실행의 필수 단계면 내 GitHub 비공개 저장소에 올라간다고 먼저 밝히고, 나중에 하기를 준다', () => {
+  it('첫 실행 단계면 나만 볼 수 있는 내 GitHub 공간에 올라간다고 밝히고, 나중에 하기를 준다', () => {
     const onLater = vi.fn()
     const container = mount(onLater)
-    expect(byTestId(container, 'github-private-note')!.textContent).toContain('비공개 저장소')
+    expect(byTestId(container, 'github-private-note')!.textContent).toContain('나만 볼 수 있는')
     expect(byTestId(container, 'github-login-state')!.textContent).not.toContain('팀 보관함')
     click(byTestId(container, 'github-later')!)
     expect(onLater).toHaveBeenCalledOnce()

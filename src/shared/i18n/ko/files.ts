@@ -46,6 +46,8 @@ export const files = {
   tagsFailed: '태그를 읽지 못했어요',
   tagFilter: '태그 거르기',
   tagsEmpty: '아직 태그가 없어요. 문서에 #태그를 쓰거나 속성의 태그 칸에 적어 주세요',
+  /** 보관함을 만들기 전의 파일·태그 칸 — 여기서 먼저 할 일이 없다는 것만 말한다 */
+  noVault: '보관함을 만들면 여기에 문서가 보여요',
   tagsNoMatch: '맞는 태그가 없어요',
   tagFind: (tag: string): string => `${josa(`#${tag}`, '으로/로')} 찾기`,
   treeFailed: '보관함 파일 목록을 읽지 못했어요',

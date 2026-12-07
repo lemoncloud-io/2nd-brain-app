@@ -99,7 +99,16 @@ export const chatView = {
     toBottomUnread: '새 답 보기 — 맨 아래로',
     /** 글 없이 멈춘 답 — 저장 값(STOPPED_MARK)을 화면 언어로 */
     stopped: '(멈춤)',
-    toBottom: '맨 아래로'
+    toBottom: '맨 아래로',
+    /** 빈 대화 — 무엇을 물을 수 있는지. 누르면 입력칸에 넣기만 한다 */
+    examplesTitle: '이렇게 물어볼 수 있어요',
+    // 열린 문서는 저절로 붙지 않는다 — 입력칸 위 @ 이름을 눌러야 붙는다(composer-assist)
+    examplesHint: '보고 있는 문서는 입력칸 위 @ 이름을 눌러 붙여요',
+    examples: [
+      '넣어 둔 자료의 핵심을 세 줄로 알려 줘',
+      '내 위키에서 이번 주에 바뀐 것을 정리해 줘',
+      '내 위키에서 회의에 관한 페이지를 찾아 줘'
+    ]
   },
   images: {
     typeError: '그림은 PNG·JPEG·GIF·WebP 만 붙일 수 있어요',
@@ -125,7 +134,8 @@ export const chatView = {
     assistCount: (n: number): string => `고를 수 있는 것 ${n}개 — 위아래 화살표로 골라요`,
     placeholderRunning: '답하는 중… Enter를 누르면 멈춰요',
     placeholderWaiting: '위 카드에서 허용이나 거절을 골라 주세요',
-    placeholder: '자료·질문을 적어 주세요 (@ 문서, / 명령)',
+    // 한 줄(28자) 안 — @·/ 가 무엇을 하는지 풀어 쓴다(2026-12-07 처음 쓰는 사람)
+    placeholder: '질문이나 자료 · @ 문서 붙이기 · / 빠른 명령',
     input: '질문 입력',
     attach: '자료 넣기',
     attachHint: '글·문서·메모를 자료로 넣어요 — 파일을 입력칸에 끌어다 놓아도 돼요',

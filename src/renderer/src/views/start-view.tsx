@@ -30,8 +30,9 @@ const StepMarker = ({
   index,
   state
 }: {
-  index: number
-  state: 'done' | 'current' | 'later'
+  /** null = 번호 없는 원 — 준비 뒤 "나중에 할 것" 은 처음 2걸음과 번호가 겹치지 않게 번호를 달지 않는다 */
+  index: number | null
+  state: 'done' | 'skipped' | 'current' | 'later'
 }): React.JSX.Element => (
   <span
     aria-hidden
@@ -39,10 +40,16 @@ const StepMarker = ({
       'flex size-6 shrink-0 items-center justify-center rounded-full text-caption font-semibold tabular-nums',
       state === 'done' && 'bg-foreground text-background',
       state === 'current' && 'border-2 border-foreground text-foreground',
-      state === 'later' && 'border border-hairline text-muted-foreground'
+      state === 'later' && 'border border-hairline text-muted-foreground',
+      // 건너뛴 단계는 끝낸 일처럼 보이지 않게 — 체크도 번호도 없는 빈 원(2026-12-07 처음 쓰는 사람)
+      state === 'skipped' && 'border border-dashed border-muted-foreground'
     )}
   >
-    {state === 'done' ? <Check className="size-3.5" strokeWidth={3} /> : index + 1}
+    {state === 'done' ? (
+      <Check className="size-3.5" strokeWidth={3} />
+    ) : state === 'skipped' || index === null ? null : (
+      index + 1
+    )}
   </span>
 )
 
@@ -184,6 +191,8 @@ export const StartView = (): React.JSX.Element => {
   const [purposeAnswer, setPurposeAnswer] = useState<string | null | undefined>(undefined)
   const [purposeSkipped, setPurposeSkipped] = useState(false)
   const [deferredGithub, setDeferredGithub] = useState(false)
+  // 끝낸 단계를 머리를 눌러 다시 연 것 — 한 번에 하나
+  const [reopened, setReopened] = useState<StartStepId | null>(null)
   const [starter, setStarter] = useState<VaultStatus['starter']>(undefined)
   // 언어는 화면에서 이미 바뀌었다 — 기억에 못 남긴 것만 알린다(문장은 그릴 때 만들어 바꾼 언어로 보인다)
   const [languageError, setLanguageError] = useState<unknown>(null)
@@ -243,7 +252,13 @@ export const StartView = (): React.JSX.Element => {
           : t.start.purpose.skipped,
       body: (
         <PurposeAsk
+          initial={purposeAnswer ?? undefined}
           onDone={(answer) => {
+            // 다시 연 단계의 "나중에 적기" 는 적어 둔 답을 지우지 않고 닫기만 한다
+            if (reopened === 'purpose') {
+              setReopened(null)
+              if (answer === null) return
+            }
             setPurposeAnswer(answer)
             if (answer === null) setPurposeSkipped(true)
           }}
@@ -269,7 +284,14 @@ export const StartView = (): React.JSX.Element => {
           : deferredGithub
             ? t.start.github.deferred
             : t.start.github.notYet,
-      body: <GithubLogin onLater={() => setDeferredGithub(true)} />
+      body: (
+        <GithubLogin
+          onLater={() => {
+            setDeferredGithub(true)
+            setReopened(null)
+          }}
+        />
+      )
     },
     vault: {
       title: t.start.vault.title,
@@ -306,6 +328,107 @@ export const StartView = (): React.JSX.Element => {
       : progress.position !== null
         ? stepPositionText(progress.position, progress.steps.length)
         : t.start.descSteps(progress.steps.length)
+
+  // 다시 열 수 있는 끝난 단계 — 보관함 단계를 다시 열면 두 번째 보관함 만들기가 되고, 답은 보관함이 생기면 방향 문서로 옮겨진다
+  const reopenable = (id: StartStepId): boolean =>
+    id === 'engine' || id === 'github' || (id === 'purpose' && vault !== 'ok')
+  // 끝난 것으로 치지만 사실은 건너뛴 단계 — 체크 대신 빈 원과 "건너뜀"
+  const skipped = (id: StartStepId): boolean =>
+    (id === 'github' && loggedIn !== true && (deferredGithub || loggedIn === false)) ||
+    (id === 'purpose' && !purposeAnswer)
+  // 준비를 마친 뒤: 준비 단계와 남은 선택 단계(GitHub에 올리기)를 나눈다
+  // 올린 뒤의 올리기 걸음은 끝난 준비로 접는다 — 이 화면에서 방금 올렸으면 성공 줄이 남게 펼친 채로 둔다
+  const setupIds = progress.steps.filter(
+    (id) => id !== 'publish' || (progress.done.publish && !publishOpen)
+  )
+  const laterIds = progress.steps.filter((id) => !setupIds.includes(id))
+
+  const renderStep = (
+    id: StartStepId,
+    index: number,
+    last: boolean,
+    numbered: boolean
+  ): React.JSX.Element => {
+    const step = steps[id]
+    const state = progress.done[id]
+      ? skipped(id)
+        ? 'skipped'
+        : 'done'
+      : progress.current === id
+        ? 'current'
+        : 'later'
+    const finished = state === 'done' || state === 'skipped'
+    const canReopen = finished && reopenable(id)
+    const open =
+      state === 'current' || (canReopen && reopened === id) || (id === 'publish' && publishOpen)
+    return (
+      <li
+        key={id}
+        data-testid={`start-step-${id}`}
+        // 건너뜀도 끝난 단계다 — 걸음 판정(done)은 그대로, 모양만 data-skipped 로 가른다
+        data-state={progress.checking ? 'checking' : finished ? 'done' : state}
+        data-skipped={state === 'skipped' ? 'true' : undefined}
+        aria-current={state === 'current' ? 'step' : undefined}
+        className="flex gap-4"
+      >
+        <div className="flex flex-col items-center">
+          <StepMarker index={numbered ? index : null} state={state} />
+          {!last && <span aria-hidden className="my-1 w-px flex-1 bg-hairline" />}
+        </div>
+        <div className={cn('min-w-0 flex-1', last ? 'pb-0' : 'pb-6')}>
+          <div className="flex min-h-6 flex-wrap items-baseline gap-x-3">
+            <h2
+              className={cn(
+                'text-callout font-semibold',
+                state === 'later' ? 'text-muted-foreground' : 'text-foreground'
+              )}
+            >
+              {canReopen ? (
+                // 끝낸 단계도 머리를 눌러 다시 열어 고친다(답 고치기·로그인 다시 하기)
+                <button
+                  type="button"
+                  data-testid={`start-step-reopen-${id}`}
+                  aria-expanded={reopened === id}
+                  onClick={() => setReopened((now) => (now === id ? null : id))}
+                  className="focus-ring rounded-sm text-left hover:underline"
+                >
+                  {step.title}
+                </button>
+              ) : (
+                step.title
+              )}
+            </h2>
+            {state === 'skipped' && (
+              <span
+                data-testid={`start-step-skipped-${id}`}
+                className="text-caption font-medium text-muted-foreground"
+              >
+                {t.start.skipped}
+              </span>
+            )}
+            {/* 요약에는 사람이 적은 답·저장소 이름처럼 긴 값이 온다 — 잘려도 전체를 툴팁으로 읽는다 */}
+            <p
+              className="min-w-0 truncate text-caption text-muted-foreground"
+              title={finished ? step.summary : undefined}
+            >
+              {finished ? step.summary : state === 'later' ? step.later : ''}
+            </p>
+          </div>
+          {open && <div className="mt-3">{step.body}</div>}
+        </div>
+      </li>
+    )
+  }
+
+  const stepList = (
+    ids: readonly StartStepId[],
+    testId = 'start-steps',
+    numbered = true
+  ): React.JSX.Element => (
+    <ol data-testid={testId} aria-label={t.start.stepsLabel} className="flex flex-col">
+      {ids.map((id, index) => renderStep(id, index, index === ids.length - 1, numbered))}
+    </ol>
+  )
 
   if (!visible) return <></>
 
@@ -355,49 +478,32 @@ export const StartView = (): React.JSX.Element => {
 
         {progress.complete && <FirstSteps />}
 
-        <ol data-testid="start-steps" aria-label={t.start.stepsLabel} className="flex flex-col">
-          {progress.steps.map((id, index) => {
-            const step = steps[id]
-            const state = progress.done[id] ? 'done' : progress.current === id ? 'current' : 'later'
-            const last = index === progress.steps.length - 1
-            return (
-              <li
-                key={id}
-                data-testid={`start-step-${id}`}
-                data-state={progress.checking ? 'checking' : state}
-                aria-current={state === 'current' ? 'step' : undefined}
-                className="flex gap-4"
+        {progress.complete ? (
+          <>
+            {/* 준비를 마치면 처음 2걸음이 지금 할 일이다 — 준비 단계는 접은 한 줄로, 번호가 두 벌로 보이지 않게(2026-12-07) */}
+            <details data-testid="start-setup-done" className="border-t border-hairline pt-6">
+              <summary className="focus-ring cursor-pointer rounded-sm text-callout font-semibold">
+                {t.start.setupDone(setupIds.length)}{' '}
+                <span className="font-normal text-muted-foreground">{t.start.setupDoneHint}</span>
+              </summary>
+              <div className="mt-3">{stepList(setupIds)}</div>
+            </details>
+            {laterIds.length > 0 && (
+              <section
+                data-testid="start-later"
+                aria-labelledby="start-later-title"
+                className="flex flex-col gap-3 border-t border-hairline pt-6"
               >
-                <div className="flex flex-col items-center">
-                  <StepMarker index={index} state={state} />
-                  {!last && <span aria-hidden className="my-1 w-px flex-1 bg-hairline" />}
-                </div>
-                <div className={cn('min-w-0 flex-1', last ? 'pb-0' : 'pb-6')}>
-                  <div className="flex min-h-6 flex-wrap items-baseline gap-x-3">
-                    <h2
-                      className={cn(
-                        'text-callout font-semibold',
-                        state === 'later' ? 'text-muted-foreground' : 'text-foreground'
-                      )}
-                    >
-                      {step.title}
-                    </h2>
-                    {/* 요약에는 사람이 적은 답·저장소 이름처럼 긴 값이 온다 — 잘려도 전체를 툴팁으로 읽는다 */}
-                    <p
-                      className="min-w-0 truncate text-caption text-muted-foreground"
-                      title={state === 'done' ? step.summary : undefined}
-                    >
-                      {state === 'done' ? step.summary : state === 'later' ? step.later : ''}
-                    </p>
-                  </div>
-                  {(state === 'current' || (id === 'publish' && publishOpen)) && (
-                    <div className="mt-3">{step.body}</div>
-                  )}
-                </div>
-              </li>
-            )
-          })}
-        </ol>
+                <h2 id="start-later-title" className="text-callout font-semibold">
+                  {t.start.laterTitle}
+                </h2>
+                {stepList(laterIds, 'start-later-steps', false)}
+              </section>
+            )}
+          </>
+        ) : (
+          stepList(progress.steps)
+        )}
 
         {publishFailed && starter?.publishError !== undefined && (
           <ErrorNote

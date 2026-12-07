@@ -43,6 +43,7 @@ export const files: typeof ko = {
   tagsFailed: "Couldn't read tags",
   tagFilter: 'Filter tags',
   tagsEmpty: 'No tags yet. Write #tag in a page or add it to the tags property',
+  noVault: 'Your pages show up here once you create a library',
   tagsNoMatch: 'No matching tags',
   tagFind: (tag: string): string => `Find #${tag}`,
   treeFailed: "Couldn't read the library files",

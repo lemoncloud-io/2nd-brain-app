@@ -6,6 +6,8 @@ export const sources = {
     '위키로 만들 자료(파일이나 웹 페이지 주소)를 넣어 주세요. AI가 읽고 위키 페이지 초안을 쓰고, 승인 구역에서 고른 것만 위키에 들어가요.',
   waitingTitle: '위키 초안을 기다리는 자료',
   goIngest: '위키 초안 만들러 가기',
+  /** 누른 뒤 가운데 화면은 그대로라 "눌렀나?" 가 됐다 — 일어난 곳을 말한다 */
+  goIngestHint: '오른쪽 칸의 위키 초안에서 시작해 주세요 →',
   waitingEmpty: '기다리는 자료가 없어요. 위에서 파일이나 웹 페이지 주소를 넣으면 여기에 모여요',
   backToAdd: '자료 넣기로 올라가기',
   clip: {
@@ -25,7 +27,7 @@ export const sources = {
   ingest: {
     succeeded: '위키 초안을 마쳤어요. 승인에서 페이지를 읽고 위키에 넣어 주세요',
     syncNeeded: (reason: string): string =>
-      `${reason} 팀 것이 안 받아졌을 수 있어요. 동기화 없이 시작하면 옛 보관함 위에 쓸 수 있어요.`,
+      `${reason} 팀 변경을 아직 못 받았어요. 그대로 시작하면 팀이 고친 것과 겹칠 수 있어요 — 먼저 다시 받기를 권해요.`,
     startFailed: '위키 초안 만들기를 시작하지 못했어요',
     running: (elapsed: string): string => `위키 초안 만드는 중 · ${elapsed} 지남`,
     cancelFailed: '멈추기를 보내지 못했어요',
@@ -33,7 +35,7 @@ export const sources = {
     cancel: '멈추기',
     pressAgain: ' — 다시 눌러 주세요',
     toReview: '승인으로',
-    withoutSync: '동기화 없이 시작',
+    withoutSync: '그대로 시작',
     retrySync: '다시 받기',
     retry: '다시 시도',
     explain: (n: number | null): string =>

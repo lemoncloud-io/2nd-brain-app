@@ -68,6 +68,8 @@ export const vaultSetup = {
   purposeLater: '나중에 적기',
   githubLoginFailed: 'GitHub 로그인을 끝내지 못했어요',
   githubLoginAgain: '다시 로그인',
+  /** 첫 실행 GitHub 단계의 실패 뒤 다음 할 일 — 이 단계는 선택이다 */
+  githubLoginNext: '다시 로그인해 보거나, 급하지 않으면 나중에 하기로 넘어가도 돼요',
   githubLogoutFailed: '로그아웃하지 못했어요',
   later: '나중에 하기',
   deviceSteps:

@@ -13,6 +13,7 @@ export const sync: typeof ko = {
   behind: (n: number, ahead: string): string =>
     `${changes(n)} from the team · your work stays as it is${ahead}`,
   never: (ahead: string): string => `Get team changes${ahead}`,
+  solo: 'Using it on your own',
   noRemote: 'Not connected to a team repository — connect one under Team repository in Settings',
   noRemoteHeld:
     "Not connected to a team repository, so you're still on your last work — connect one under Team repository in Settings",

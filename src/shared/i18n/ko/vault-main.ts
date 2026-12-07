@@ -3,7 +3,7 @@ import { josa } from '../../josa'
 // main 보관함 열기·만들기·팀 저장소 연결 — 대화상자 안내와 오류(main ipc/vault-handlers · vault/)
 export const vaultMain = {
   notVault: (missing: string, dir: string): string =>
-    `고른 폴더는 자료 보관함이 아니에요. 보관함에 있어야 할 ${josa(missing, '이/가')} 없어요. 새로 시작하려면 보관함 만들기를 눌러 주세요 (${dir})`,
+    `Doki 보관함이 아니에요. 새로 시작하려면 보관함 만들기를 눌러 주세요 (빠진 것: ${missing} · ${dir})`,
   openUnknown: '알 수 없는 이유로 이 폴더를 열지 못했어요',
   repoNotEmpty:
     '고른 저장소에 이미 내용이 있어요. 비어 있는 새 저장소를 만들어 연결해 주세요(이 앱은 남의 내용 위에 덮어쓰지 않아요)',

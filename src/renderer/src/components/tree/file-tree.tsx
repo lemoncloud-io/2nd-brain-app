@@ -394,6 +394,7 @@ export const FileTree = (): React.JSX.Element => {
           aria-label={t.files.newNote}
           title={t.files.newNoteHint}
           data-testid="tree-new-note"
+          disabled={noVault}
           onClick={() => startCreate('note')}
         >
           <FilePlus aria-hidden />
@@ -405,6 +406,7 @@ export const FileTree = (): React.JSX.Element => {
           aria-label={t.files.newFolder}
           title={t.files.newFolder}
           data-testid="tree-new-folder"
+          disabled={noVault}
           onClick={() => startCreate('folder')}
         >
           <FolderPlus aria-hidden />
@@ -438,7 +440,12 @@ export const FileTree = (): React.JSX.Element => {
         <ErrorNote error={shownError} testId="tree-action-error" className="px-4 pb-1" />
       )}
       <div className="scrollbar-thin min-h-0 flex-1 overflow-y-auto px-1.5 pb-2">
-        {noVault ? null : treeError ? (
+        {noVault ? (
+          // 보관함 전에는 만들 곳이 없다 — 단추를 끄고 무엇을 먼저 하면 되는지만 말한다
+          <p data-testid="tree-no-vault" className="px-2 py-1 text-caption text-muted-foreground">
+            {t.files.noVault}
+          </p>
+        ) : treeError ? (
           <p data-testid="tree-error" className="px-2 py-1 text-caption text-destructive">
             {treeError}
           </p>

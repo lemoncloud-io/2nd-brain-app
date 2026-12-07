@@ -1,5 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { BookOpen, CircleCheck, ClipboardCheck, Eye, RefreshCw, Undo2 } from 'lucide-react'
+import {
+  BookOpen,
+  CircleCheck,
+  ClipboardCheck,
+  Eye,
+  MessageCircle,
+  RefreshCw,
+  Undo2
+} from 'lucide-react'
 import type { FinalizeOutcome, ReviewListing, TeamReview } from '../../../shared/ipc-contract'
 import { EmptyState, ViewBody, ViewHeader } from '../components/layout/view'
 import { ErrorNote } from '../components/error-note'
@@ -16,7 +24,7 @@ import { ReviewDecision } from '../views/review-decision'
 import { useNextStep } from '../hooks/use-next-step'
 import { useSetup } from '../hooks/use-setup'
 import { aheadFilesText } from '../lib/sync-text'
-import { publishFailedText, readCountText } from '../lib/review-text'
+import { publishFailedText, publishText, readCountText } from '../lib/review-text'
 import { getT, useT } from '../lib/i18n'
 
 /** 페이지 맨 위에 적힌 출처 — 없으면 null. 목록·주소 어느 쪽이든 한 줄로 만든다 */
@@ -100,7 +108,8 @@ export const ReviewSection = (): React.JSX.Element => {
     paths: new Set()
   })
   const next = useNextStep()
-  const { sync, remote } = useSetup()
+  const { sync, remote, github } = useSetup()
+  const askChat = useWorkbench((s) => s.askChat)
   // 탭 진입 effect 가 부르는 refresh 가 최신 병합 여부를 읽는다
   const mergedRef = useRef<Merged | null>(null)
   useEffect(() => {
@@ -239,6 +248,9 @@ export const ReviewSection = (): React.JSX.Element => {
         // 옆 칸에 남은 엿보기는 방금 넣은(또는 뺀) 초안 페이지다 — 결정이 끝났으니 닫는다
         const { peek, closePeek } = useWorkbench.getState()
         if (peek && listing.pages.some((p) => p.path === peek.rel)) closePeek()
+        // 위키 초안 탭이 남아 있으면 "만들 자료가 없어요" 로 처음에 돌아간 듯 보였다 — 다음 할 일(채팅)로 돌린다
+        const side = useWorkbench.getState()
+        if (side.chatOpen && side.chatTab === 'ingest') side.openChat('chat')
         setListing(null)
         return undefined
       })
@@ -310,6 +322,11 @@ export const ReviewSection = (): React.JSX.Element => {
   const pageCount = listing?.pages.length ?? 0
   const approvedCount = pageCount - rejected.size
   const readCount = listing?.pages.filter((p) => read.paths.has(p.path)).length ?? 0
+  // 넣기로 고른 것 중 열어 보지 않은 수 — 기본이 포함이라 하나도 안 읽고 넣을 수 있다
+  const unreadCount =
+    listing?.pages.filter((p) => !rejected.has(p.path) && !read.paths.has(p.path)).length ?? 0
+  // 고른 것이 모두 빼기면 넣는 일이 아니라 초안을 버리는 일이다 — 단추·확인창이 그렇게 말한다
+  const discarding = pageCount > 0 && approvedCount === 0
   const openToRead = (path: string): void => {
     setRead((prev) =>
       prev.paths.has(path) ? prev : { branch: prev.branch, paths: new Set([...prev.paths, path]) }
@@ -336,7 +353,11 @@ export const ReviewSection = (): React.JSX.Element => {
               onClick={() => setConfirming(true)}
             >
               {/* 몇 개가 들어가는지 누르기 전에 보인다 — 거절한 것은 빠진 수다 */}
-              {approvedCount > 0 ? t.review.finalizeCount(approvedCount) : t.review.finalize}
+              {discarding
+                ? t.review.discard
+                : approvedCount > 0
+                  ? t.review.finalizeCount(approvedCount)
+                  : t.review.finalize}
             </Button>
             {confirming && (
               <div
@@ -351,11 +372,22 @@ export const ReviewSection = (): React.JSX.Element => {
               >
                 <div className="min-w-0">
                   <p id="review-confirm-title" className="text-callout text-foreground">
-                    {approvedCount > 0
-                      ? t.review.confirmCount(approvedCount)
-                      : t.review.confirmNone}
-                    {rejected.size > 0 && t.review.confirmRejected(rejected.size)}
+                    {discarding ? (
+                      t.review.confirmDiscard(rejected.size)
+                    ) : (
+                      <>
+                        {approvedCount > 0
+                          ? t.review.confirmCount(approvedCount)
+                          : t.review.confirmNone}
+                        {rejected.size > 0 && t.review.confirmRejected(rejected.size)}
+                      </>
+                    )}
                   </p>
+                  {!discarding && unreadCount > 0 && (
+                    <p data-testid="review-confirm-unread" className="text-caption text-label">
+                      {t.review.unread(unreadCount)}
+                    </p>
+                  )}
                   <p
                     data-testid="review-confirm-read"
                     className="text-caption text-muted-foreground"
@@ -367,7 +399,7 @@ export const ReviewSection = (): React.JSX.Element => {
                       data-testid="review-confirm-team"
                       className="text-caption text-muted-foreground"
                     >
-                      {t.review.teamReview}
+                      {publishText(remote.webUrl, github?.login)}
                     </p>
                   )}
                 </div>
@@ -387,7 +419,7 @@ export const ReviewSection = (): React.JSX.Element => {
                     disabled={busy}
                     onClick={finalizeNow}
                   >
-                    {t.review.merge}
+                    {discarding ? t.review.discardConfirm : t.review.merge}
                   </Button>
                 </div>
               </div>
@@ -441,7 +473,11 @@ export const ReviewSection = (): React.JSX.Element => {
               </>
             }
           >
-            <p className="text-callout text-foreground">{t.review.merged(merged.approved)}</p>
+            <p className="text-callout text-foreground">
+              {merged.approved === 0 && merged.rejected.length > 0
+                ? t.review.discarded(merged.rejected.length)
+                : t.review.merged(merged.approved)}
+            </p>
             <p className="wrap-anywhere text-caption text-muted-foreground">
               {runLabel(merged.branch)}
               {merged.rejected.length > 0 &&
@@ -504,6 +540,19 @@ export const ReviewSection = (): React.JSX.Element => {
               >
                 {t.review.undoWindow}
               </p>
+            )}
+            {/* 첫 넣기 뒤 무엇을 하면 되는지 — 넣은 위키는 채팅이 읽는다 */}
+            {merged.approved > 0 && (
+              <div
+                data-testid="review-next-chat"
+                className="mt-3 flex flex-wrap items-center gap-2"
+              >
+                <p className="text-callout text-label">{t.review.nextChat}</p>
+                <Button size="sm" variant="outline" data-testid="review-ask-chat" onClick={askChat}>
+                  <MessageCircle aria-hidden />
+                  {t.review.askChat}
+                </Button>
+              </div>
             )}
           </ResultCard>
         )}

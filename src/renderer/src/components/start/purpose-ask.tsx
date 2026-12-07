@@ -9,13 +9,16 @@ import { toUserError, type UserError } from '../../lib/user-error'
 import { getT, useT } from '../../lib/i18n'
 
 export const PurposeAsk = ({
-  onDone
+  onDone,
+  initial
 }: {
   /** 답을 저장했으면 그 답, 건너뛰었으면 null */
   onDone: (answer: string | null) => void
+  /** 끝난 단계를 다시 열었을 때 — 적어 둔 답에서 고친다 */
+  initial?: string
 }): React.JSX.Element => {
   const t = useT()
-  const [text, setText] = useState('')
+  const [text, setText] = useState(initial ?? '')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<UserError | null>(null)
   const id = useId()

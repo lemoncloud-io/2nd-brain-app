@@ -1,7 +1,7 @@
 // 지식 관리의 자료 구역 — 웹·파일 자료를 넣는 곳이다. 넣기 → 기다리는 목록(빼기) 순서로 할 일을 따라 내려간다.
 // 위키화 시작·진행·결과는 옆 칸 위키화 탭 한 곳이 쥔다 — 여기서 시작하면 이 화면은 아무것도 안 바뀐 채
 // 옆 칸만 바뀌어 "눌렀나?" 가 됐다(2026-09-18 사람 확인). 여기서는 그 탭으로 가는 길만 준다.
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { ClipSection } from '../pages/ClipSection'
 import { useSetup } from '../hooks/use-setup'
@@ -18,6 +18,10 @@ export const SourcesSection = (): React.JSX.Element => {
   const tree = useWorkbench((s) => s.tree)
   const list = useMemo(() => (tree === null ? null : waitingClippings(tree)), [tree])
   const waiting = list?.length ?? setup.journey?.clippings ?? 0
+  // 눌러도 가운데는 그대로다 — 무엇이 어디서 바뀌었는지 한 줄로 말한다(2026-12-07 처음 쓰는 사람)
+  const [sentToPanel, setSentToPanel] = useState(false)
+  // 오른쪽 칸을 다른 탭으로 바꾸면 안내도 거둔다 — 남으면 지금 오른쪽 칸과 다른 말이 된다
+  const ingestShown = useWorkbench((s) => s.chatOpen && s.chatTab === 'ingest')
 
   return (
     <div
@@ -45,13 +49,25 @@ export const SourcesSection = (): React.JSX.Element => {
               <button
                 type="button"
                 data-testid="sources-open-ingest"
-                onClick={() => openChat('ingest', { focus: true })}
+                onClick={() => {
+                  openChat('ingest', { focus: true })
+                  setSentToPanel(true)
+                }}
                 className="focus-ring inline-flex shrink-0 items-center gap-1 rounded-sm text-callout text-primary-ink hover:underline"
               >
                 {t.sources.goIngest} <ArrowRight aria-hidden className="size-3.5" />
               </button>
             )}
           </div>
+          {sentToPanel && ingestShown && waiting > 0 && (
+            <p
+              role="status"
+              data-testid="sources-ingest-hint"
+              className="text-callout text-primary-ink"
+            >
+              {t.sources.goIngestHint}
+            </p>
+          )}
           {list === null ? (
             <p
               role="status"

@@ -2,7 +2,7 @@ import type { vaultMain as ko } from '../ko/vault-main'
 
 export const vaultMain: typeof ko = {
   notVault: (missing: string, dir: string): string =>
-    `The folder you picked isn't a library — it's missing ${missing}. To start fresh, press Create library (${dir})`,
+    `This isn't a Doki library. To start fresh, press Create library (missing: ${missing} · ${dir})`,
   openUnknown: "Couldn't open this folder for an unknown reason",
   repoNotEmpty:
     "The repository you picked already has content. Create a new empty repository and connect to it (this app won't write over someone else's content)",

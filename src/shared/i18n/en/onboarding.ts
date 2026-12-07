@@ -6,9 +6,10 @@ export const onboarding: typeof ko = {
   purposePlaceholder: "e.g. I want to gather our team's server operations know-how in one place",
   purposeNote:
     "It's saved in your library's direction page, and the AI refers to it when writing the wiki. You can change it later.",
-  githubPrivateNote: 'Uploaded to a private repository in your GitHub account · originals included',
+  githubPrivateNote:
+    'Goes to a private space on your GitHub that only you can see · originals included',
   githubRequired:
-    'To keep your wiki and sources on your GitHub, you need to sign in once. Your password never goes into the app.',
+    'Optional — everything works on this computer without it. If you do it, your wiki and sources are backed up to a private GitHub space only you can see. Your password never goes into the app.',
   githubLaterNote:
     'If you do it later, the library is created only on this computer. You can upload it to GitHub in the last step of Get started or in Settings.',
   starterGithubNote:
