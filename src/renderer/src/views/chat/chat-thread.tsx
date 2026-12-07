@@ -87,6 +87,10 @@ export const ChatThread = (): React.JSX.Element => {
     }
     // 돌아온 대화를 불러온 것(0 → N)은 물은 것이 아니다 — 그 안에 내 질문이 있어도 읽던 자리를 지킨다
     if (asked && !(before.length === 0 && restoreTo.current !== null)) restoreTo.current = null
+    // 불러온 뒤 새 글이 붙으면(답·다시 답하기) 대기를 푼다 — 대화가 줄어 옛 자리에 닿을 수 없을 때 끝없이 되돌리지 않게
+    if (before.id === chat.activeId && before.length > 0 && messages.length > before.length) {
+      restoreTo.current = null
+    }
     if (restoreTo.current !== null) {
       stick.current = false
       if (el && messages.length > 0) {

@@ -472,6 +472,66 @@ describe('ChatThread — 메시지와 입력칸', () => {
   })
 })
 
+describe('ChatThread — 대화 복귀 스크롤', () => {
+  // jsdom 에는 배치가 없다 — 스크롤 칸의 높이와 scrollTop 클램프를 흉내 낸다
+  const fakeScroll = (el: HTMLElement, size: { height: number }): { top: () => number } => {
+    let top = 0
+    const client = 200
+    Object.defineProperty(el, 'scrollHeight', { configurable: true, get: () => size.height })
+    Object.defineProperty(el, 'clientHeight', { configurable: true, get: () => client })
+    Object.defineProperty(el, 'scrollTop', {
+      configurable: true,
+      get: () => top,
+      set: (v: number) => {
+        top = Math.max(0, Math.min(v, size.height - client))
+      }
+    })
+    return { top: () => top }
+  }
+  const talk = (n: number): ChatSession['messages'] =>
+    Array.from({ length: n }, (_, i) => ({
+      role: i % 2 === 0 ? ('user' as const) : ('assistant' as const),
+      text: `글 ${i}`,
+      refs: []
+    }))
+
+  it('돌아온 대화가 줄어 읽던 자리에 닿지 못하면, 새 글이 온 뒤 옛 자리로 끌어가지 않는다', () => {
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const root = createRoot(container)
+    roots.push(root)
+    const show = (chat: ChatSession): void => {
+      act(() =>
+        root.render(<ChatContext.Provider value={chat}>{<ChatThread />}</ChatContext.Provider>)
+      )
+    }
+    const size = { height: 1000 }
+    show(session({ activeId: 'c1', messages: talk(10) }))
+    const el = container.querySelector<HTMLElement>('[role="region"]')!
+    const scroll = fakeScroll(el, size)
+    el.scrollTop = 500
+    act(() => {
+      el.dispatchEvent(new Event('scroll'))
+    })
+
+    show(session({ activeId: null, messages: [] }))
+    // 떠난 사이 대화가 줄었다(압축 등) — 옛 자리 500 에 닿지 못한다
+    size.height = 300
+    show(session({ activeId: 'c1', messages: talk(4) }))
+    expect(scroll.top()).toBe(100)
+
+    // 답이 붙어 칸이 길어져도 옛 자리로 끌려가지 않는다
+    size.height = 1200
+    show(
+      session({
+        activeId: 'c1',
+        messages: [...talk(4), { role: 'assistant', text: '다시 받은 답', refs: [] }]
+      })
+    )
+    expect(scroll.top()).toBe(100)
+  })
+})
+
 describe('글 없이 멈춘 답', () => {
   it('저장 표식 대신 화면 언어의 말로 보인다', () => {
     const container = mount(
