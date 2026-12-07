@@ -64,7 +64,10 @@ const AdvancedSettings = (): React.JSX.Element => {
   }, [])
 
   return (
-    <section className="border-b border-hairline py-6 last:border-b-0">
+    <section
+      id="settings-advanced"
+      className="scroll-mt-6 border-b border-hairline py-6 last:border-b-0"
+    >
       {/* 헤딩 안의 버튼 — 헤딩으로 훑는 보조기기가 '고급' 칸을 찾는다(아코디언 패턴). 안쪽 칸도 같은 h3 라 목차는 평평하다 */}
       <h3 className="text-heading">
         <button

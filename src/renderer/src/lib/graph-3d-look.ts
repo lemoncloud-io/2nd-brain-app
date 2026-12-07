@@ -235,25 +235,30 @@ export const stellarScale = (stage: Stage = 'dark'): string[] => {
   return Number.isFinite(steps[steps.length - 1]!.upTo) ? [...colors, giant] : colors
 }
 
-/** 띠 양끝·가운데에 적는 말 — 색만으로는 등급을 알 수 없어 구간 문턱을 숫자로 적는다 */
-export const STELLAR_ENDS = {
-  get least() {
-    return getT().library.linksAtMost(STELLAR[0].upTo)
-  },
-  get mid() {
-    return getT().library.linksAbout(STELLAR[Math.floor(STELLAR.length / 2)].upTo)
-  },
-  get most() {
-    return getT().library.linksAtLeast(STELLAR[STELLAR.length - 1].upTo + 1)
+/**
+ * 범례 — 이 그래프에 실제로 있는 연결 수로 양끝·가운데를 적고, 띠는 그 범위의 등급 색만 보인다.
+ * 고정 문턱(1개 이하 … 51개 이상)을 적으면 2쪽 보관함에도 "51개 이상 · 중간은 12개쯤" 이 떴다(2026-12-07).
+ * `degrees` 는 점마다의 연결 수다(연결 없는 점은 0).
+ */
+export const stellarLegend = (
+  degrees: number[],
+  stage: Stage = 'dark'
+): { least: string; most: string; mid: string; colors: string[] } => {
+  const sorted = [...degrees].sort((a, b) => a - b)
+  const least = sorted[0] ?? 0
+  const most = sorted[sorted.length - 1] ?? 0
+  const mid = sorted[Math.floor((sorted.length - 1) / 2)] ?? 0
+  const scale = stellarScale(stage)
+  const from = scale.indexOf(stellarColor(least, stage))
+  const to = scale.indexOf(stellarColor(most, stage))
+  const { links, linksAbout } = getT().library
+  return {
+    least: links(least),
+    most: links(most),
+    mid: linksAbout(mid),
+    colors: scale.slice(from, to + 1)
   }
 }
-
-/**
- * 띠 오른쪽 끝 말 — 가장 많이 이어진 점이 상한(50)을 넘으면 실제 수를 적는다.
- * 상한 안에 있으면 기본 말 그대로라 작은 볼트의 말은 그대로다.
- */
-export const stellarMost = (maxDegree: number): string =>
-  maxDegree > 51 ? getT().library.links(maxDegree) : STELLAR_ENDS.most
 
 /**
  * 점을 얼마나 더 밝게 태울지 — 붉은 기가 셀수록 더.

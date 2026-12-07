@@ -2,7 +2,9 @@
 // 로그인 전·이어지지 않은 보관함은 기다리지 않고 바로 까닭 한 줄. 파일이 많으면 앞의 OPEN_FILES 개만 펼친다.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { PrFiles, PrReviewList } from '../../../../shared/ipc-contract'
+import { GitPullRequest } from 'lucide-react'
 import { Button } from '../../components/ui/button'
+import { EmptyState, ViewBody, ViewHeader } from '../../components/layout/view'
 import { useWorkbench } from '../../store/workbench'
 import { fromMessage, toUserError, type UserError } from '../../lib/user-error'
 import { ErrorNote } from '../../components/error-note'
@@ -77,99 +79,100 @@ export const PrReviewSection = (): React.JSX.Element => {
       })
   }
 
+  // 머리·빈 상태는 다른 지식 관리 탭(점검·승인)과 같은 꼴이다 — 이 탭만 h2 머리라 화면 제목이 없었다(2026-12-07)
   return (
-    <div
-      className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-6"
-      data-testid="pr-review-section"
-    >
-      <div className="flex items-start gap-3">
-        <div className="min-w-0 flex-1">
-          <h2 className="text-title font-semibold">{t.prReview.title}</h2>
-          <p className="text-caption text-muted-foreground">{t.prReview.description}</p>
-        </div>
+    <>
+      <ViewHeader title={t.prReview.title} description={t.prReview.description}>
         <Button variant="outline" size="sm" onClick={reload} data-testid="pr-review-reload">
           {t.prReview.reload}
         </Button>
-      </div>
-
-      {shown !== null ? (
-        <div className="flex flex-col gap-3">
-          <div>
-            <Button variant="ghost" size="sm" onClick={back} data-testid="pr-review-back">
-              {t.prReview.back}
-            </Button>
-          </div>
-          {shown.kind === 'loading' && (
-            <p role="status" className="text-caption text-muted-foreground">
-              {t.prReview.loadingFiles}
-            </p>
-          )}
-          {shown.kind === 'error' && (
+      </ViewHeader>
+      <ViewBody>
+        <div className="flex flex-col gap-4" data-testid="pr-review-section">
+          {shown !== null ? (
+            <div className="flex flex-col gap-3">
+              <div>
+                <Button variant="ghost" size="sm" onClick={back} data-testid="pr-review-back">
+                  {t.prReview.back}
+                </Button>
+              </div>
+              {shown.kind === 'loading' && (
+                <p role="status" className="text-caption text-muted-foreground">
+                  {t.prReview.loadingFiles}
+                </p>
+              )}
+              {shown.kind === 'error' && (
+                <ErrorNote
+                  error={shown.error}
+                  testId="pr-review-error"
+                  action={{
+                    label: t.prReview.reload,
+                    testId: 'pr-review-retry',
+                    onClick: () => open(shown.number)
+                  }}
+                />
+              )}
+              {shown.kind === 'files' && <PullView files={shown.files} />}
+            </div>
+          ) : listError !== null ? (
             <ErrorNote
-              error={shown.error}
+              error={listError}
               testId="pr-review-error"
-              action={{
-                label: t.prReview.reload,
-                testId: 'pr-review-retry',
-                onClick: () => open(shown.number)
-              }}
+              action={{ label: t.prReview.reload, testId: 'pr-review-retry', onClick: reload }}
             />
-          )}
-          {shown.kind === 'files' && <PullView files={shown.files} />}
-        </div>
-      ) : listError !== null ? (
-        <ErrorNote
-          error={listError}
-          testId="pr-review-error"
-          action={{ label: t.prReview.reload, testId: 'pr-review-retry', onClick: reload }}
-        />
-      ) : list === null ? (
-        <p
-          role="status"
-          className="text-caption text-muted-foreground"
-          data-testid="pr-review-loading"
-        >
-          {t.prReview.loading}
-        </p>
-      ) : !list.ok ? (
-        <p
-          role="alert"
-          className="text-caption text-muted-foreground"
-          data-testid="pr-review-refused"
-        >
-          {list.needLogin ? t.prReview.login : list.reason}
-        </p>
-      ) : list.pulls.length === 0 ? (
-        <p className="text-caption text-muted-foreground" data-testid="pr-review-empty">
-          {t.prReview.empty}
-        </p>
-      ) : (
-        <ul className="flex flex-col gap-2" data-testid="pr-review-list">
-          {list.pulls.map((pull) => (
-            <li key={pull.number}>
-              <button
-                type="button"
-                onClick={() => open(pull.number)}
-                data-testid={`pr-review-open-${pull.number}`}
-                className="focus-ring flex w-full flex-col items-start gap-0.5 rounded-md border border-hairline px-4 py-3 text-left hover:bg-accent"
-              >
-                <span className="font-medium">
-                  #{pull.number} {pull.title}
-                  {pull.draft && (
-                    <span className="ml-2 text-caption text-muted-foreground">
-                      {t.prReview.draft}
+          ) : list === null ? (
+            <p
+              role="status"
+              className="text-caption text-muted-foreground"
+              data-testid="pr-review-loading"
+            >
+              {t.prReview.loading}
+            </p>
+          ) : !list.ok ? (
+            <p
+              role="alert"
+              className="text-caption text-muted-foreground"
+              data-testid="pr-review-refused"
+            >
+              {list.needLogin ? t.prReview.login : list.reason}
+            </p>
+          ) : list.pulls.length === 0 ? (
+            <div data-testid="pr-review-empty">
+              <EmptyState
+                icon={GitPullRequest}
+                title={t.prReview.empty}
+                description={t.prReview.emptyHint}
+              />
+            </div>
+          ) : (
+            <ul className="flex flex-col gap-2" data-testid="pr-review-list">
+              {list.pulls.map((pull) => (
+                <li key={pull.number}>
+                  <button
+                    type="button"
+                    onClick={() => open(pull.number)}
+                    data-testid={`pr-review-open-${pull.number}`}
+                    className="focus-ring flex w-full flex-col items-start gap-0.5 rounded-md border border-hairline px-4 py-3 text-left hover:bg-accent"
+                  >
+                    <span className="font-medium">
+                      #{pull.number} {pull.title}
+                      {pull.draft && (
+                        <span className="ml-2 text-caption text-muted-foreground">
+                          {t.prReview.draft}
+                        </span>
+                      )}
                     </span>
-                  )}
-                </span>
-                <span className="text-caption text-muted-foreground">
-                  {t.prReview.byline(pull.author, pull.head, pull.base)}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+                    <span className="text-caption text-muted-foreground">
+                      {t.prReview.byline(pull.author, pull.head, pull.base)}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </ViewBody>
+    </>
   )
 }
 
@@ -179,9 +182,9 @@ const PullView = ({ files }: { files: PrFiles }): React.JSX.Element => {
   return (
     <div className="flex flex-col gap-3" data-testid="pr-review-pull">
       <div>
-        <h3 className="font-medium">
+        <h2 className="font-medium">
           #{pull.number} {pull.title}
-        </h3>
+        </h2>
         <p className="text-caption text-muted-foreground">
           {t.prReview.byline(pull.author, pull.head, pull.base)} ·{' '}
           {/* 앱 밖 브라우저로 여는 길(openExternal)이 아직 없다 — 주소를 글로 두어 복사해 연다 */}

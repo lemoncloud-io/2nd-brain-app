@@ -7,7 +7,7 @@ import { cn } from '../lib/utils'
 import { countByKind, KIND_LABEL, type NodeKind } from '../lib/graph-node-look'
 import type { GraphFilter } from '../lib/graph-filter'
 import { communityTitles, visibleCommunities } from '../lib/graph-community'
-import { degreeByKey, STELLAR_ENDS, stellarMost, stellarScale } from '../lib/graph-3d-look'
+import { degreeByKey, stellarLegend } from '../lib/graph-3d-look'
 import { useStage } from '../lib/use-stage'
 import type { GrowthState } from '../lib/graph-growth'
 import { useT } from '../lib/i18n'
@@ -34,12 +34,15 @@ export const GraphToolbar = ({
 }): React.JSX.Element => {
   const t = useT()
   const counts = countByKind(graph)
-  const maxDegree = Math.max(0, ...degreeByKey(graph).values())
-  const most = stellarMost(maxDegree)
   const shownCommunities = visibleCommunities(graph, filter.community)
   const communityById = new Map(graph.communities.map((community) => [community.id, community]))
-  // 범례는 캔버스가 쓰는 바로 그 색표를 띄운다 — 무대가 다르면 색도 다르다
-  const scale = stellarScale(useStage())
+  // 범례는 캔버스가 쓰는 바로 그 색표에서 이 그래프가 실제로 쓰는 등급만 띄운다 — 무대가 다르면 색도 다르다
+  const degrees = degreeByKey(graph)
+  const legend = stellarLegend(
+    graph.nodes.map((node) => degrees.get(node.key) ?? 0),
+    useStage()
+  )
+  const scale = legend.colors
   const titles = communityTitles(graph)
   const toggleKind = (kind: NodeKind): void => {
     const kinds = new Set(filter.kinds)
@@ -49,12 +52,20 @@ export const GraphToolbar = ({
     if (kinds.size > 0) onFilter({ ...filter, kinds })
   }
 
-  // 한 줄이다 — 줄이 둘로 갈라지면 캔버스가 밀린다. 좁아지면 가로로만 흐른다(세로 줄바꿈 없음).
+  // 넓으면 한 줄, 좁으면 다음 줄로 내린다 — 가로로만 흐르게 두면 1280 에서도 주제 무리·단추가 밀려 숨었다(2026-12-07).
+  // 캔버스가 한 줄만큼 줄어드는 것이 옆으로 밀어야 보이는 도구보다 낫다.
   // 수는 종류 칩이 들고 있어 개수 줄을 두지 않는다 — 같은 수를 두 번 말하지 않는다.
-  // 좁은 폭에서는 범례 순으로 접고(칩에 수가 있다) 단추는 항상 남긴다
+  // 좁은 폭에서는 범례를 먼저 접는다(칩에 수가 있다)
   return (
-    <div className="flex min-h-11 shrink-0 flex-nowrap items-center gap-2 overflow-x-auto border-b border-hairline px-4 py-1">
-      <div className="flex shrink-0 items-center gap-1" role="group" aria-label={t.graph.kindGroup}>
+    <div
+      data-testid="graph-toolbar"
+      className="flex min-h-11 shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-hairline px-4 py-1"
+    >
+      <div
+        className="flex min-w-0 flex-wrap items-center gap-1"
+        role="group"
+        aria-label={t.graph.kindGroup}
+      >
         {KINDS.map((kind) => (
           <button
             key={kind}
@@ -79,10 +90,10 @@ export const GraphToolbar = ({
         className="hidden shrink-0 items-center gap-1.5 text-caption whitespace-nowrap text-muted-foreground lg:flex"
         data-testid="graph-stellar-legend"
         role="img"
-        aria-label={t.graph.legendLabel(STELLAR_ENDS.least, most, STELLAR_ENDS.mid)}
-        title={t.graph.legendHint(STELLAR_ENDS.mid)}
+        aria-label={t.graph.legendLabel(legend.least, legend.most, legend.mid)}
+        title={t.graph.legendHint(legend.mid)}
       >
-        {t.graph.legendLinks} {STELLAR_ENDS.least}
+        {t.graph.legendLinks} {legend.least}
         <span
           aria-hidden
           className="h-2 w-16 rounded-full"
@@ -96,7 +107,7 @@ export const GraphToolbar = ({
               .join(', ')})`
           }}
         />
-        {most} {t.graph.legendMid} {STELLAR_ENDS.mid}
+        {legend.most} {t.graph.legendMid} {legend.mid}
       </div>
 
       <label

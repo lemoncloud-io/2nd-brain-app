@@ -147,7 +147,7 @@ const EngineSection = (): React.JSX.Element => {
             <option value="">{t.settings.ai.defaultModel}</option>
             {CLAUDE_MODEL_ALIASES.map((alias) => (
               <option key={alias} value={alias}>
-                {alias}
+                {alias} — {t.settings.ai.modelHint[alias as keyof typeof t.settings.ai.modelHint]}
               </option>
             ))}
             {custom && <option value={custom}>{t.settings.ai.customModel(custom)}</option>}

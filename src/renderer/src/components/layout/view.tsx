@@ -33,8 +33,13 @@ export const ViewHeader = ({
       <TitleTag data-testid="view-title" className="min-w-0 truncate text-title">
         {title}
       </TitleTag>
+      {/* 부제는 줄을 바꾼다 — 말줄임으로 자르면 좁은 칸(200%·300% 확대)에서 뜻이 잘렸다(2026-12-07) */}
       {description && (
-        <p title={descriptionTitle} className="min-w-0 truncate text-caption text-muted-foreground">
+        <p
+          title={descriptionTitle}
+          data-testid="view-description"
+          className="min-w-0 break-keep text-caption text-muted-foreground"
+        >
           {description}
         </p>
       )}

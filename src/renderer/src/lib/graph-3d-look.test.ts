@@ -2,10 +2,9 @@ import { describe, expect, it } from 'vitest'
 import type { GraphNode, WikiGraph } from '../../../shared/wiki/graph'
 import {
   STAGE,
-  STELLAR_ENDS,
   bloomFor,
   maxLabels,
-  stellarMost,
+  stellarLegend,
   stellarScale,
   degreeByKey,
   glowBoost,
@@ -46,18 +45,10 @@ describe('stellarScale', () => {
     expect(stellarScale(stage)).toEqual(degrees.map((degree) => stellarColor(degree, stage)))
   })
 
-  it('띠 양끝 라벨이 실제 구간의 끝과 같다', () => {
-    expect(STELLAR_ENDS.least).toBe('1개 이하')
-    expect(STELLAR_ENDS.most).toBe('51개 이상')
+  it('띠 양끝 색이 실제 구간의 끝과 같다', () => {
     const scale = stellarScale()
     expect(stellarColor(1)).toBe(scale[0])
     expect(stellarColor(51)).toBe(scale[scale.length - 1])
-  })
-
-  it('가장 많이 이어진 수가 상한을 넘으면 실제 수를 적는다 — test: stellar most', () => {
-    expect(stellarMost(12)).toBe('51개 이상')
-    expect(stellarMost(51)).toBe('51개 이상')
-    expect(stellarMost(200)).toBe('200개')
   })
 
   it('두 무대가 같은 문턱을 쓴다 — 같은 그래프가 같은 등급으로 갈린다', () => {
@@ -247,5 +238,37 @@ describe('node3DRadius', () => {
   it('낮에는 거멈토막(50 초과)이 3할 더 커진다 — 허브가 묻히지 않게', () => {
     expect(node3DRadius(page, 900, 'light')).toBeCloseTo((7 + 10) * 0.45 * 1.3, 5)
     expect(node3DRadius(page, 10, 'light')).toBeCloseTo((7 + 3) * 0.45, 5)
+  })
+})
+
+describe('stellarLegend', () => {
+  // 2026-12-07 UX 리뷰 #13 — 2쪽 보관함에 "51개 이상 · 중간은 12개쯤" 이 고정으로 적혔다
+  it('양끝·가운데는 이 그래프의 실제 연결 수다 — test: stellar legend actual', () => {
+    const legend = stellarLegend([1, 1])
+    expect(legend.least).toBe('1개')
+    expect(legend.most).toBe('1개')
+    expect(legend.mid).toBe('1개쯤')
+    expect(legend.colors).toEqual([stellarColor(1)])
+  })
+
+  it('띠는 가장 적은 점의 색에서 가장 많은 점의 색까지만 보인다', () => {
+    const legend = stellarLegend([60, 0, 3, 1])
+    expect(legend.least).toBe('0개')
+    expect(legend.most).toBe('60개')
+    expect(legend.mid).toBe('1개쯤')
+    const scale = stellarScale()
+    expect(legend.colors).toEqual(scale)
+    expect(stellarLegend([2, 9], 'light').colors).toEqual(
+      stellarScale('light').slice(
+        stellarScale('light').indexOf(stellarColor(2, 'light')),
+        stellarScale('light').indexOf(stellarColor(9, 'light')) + 1
+      )
+    )
+  })
+
+  it('점이 없으면 0개 한 칸이다', () => {
+    const legend = stellarLegend([])
+    expect(legend.most).toBe('0개')
+    expect(legend.colors).toHaveLength(1)
   })
 })

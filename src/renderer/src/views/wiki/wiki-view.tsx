@@ -286,7 +286,8 @@ export const WikiView = (): React.JSX.Element => {
     <>
       {/* 머리 제목은 지금 문서 이름 — 어느 문서든 같은 "위키" 는 아무것도 말하지 않았다. 설명은 담긴 폴더만 */}
       <ViewHeader
-        heading={read == null}
+        // 고치는 동안은 본문 제목(h1)이 편집기 글이 된다 — 그때는 머리 제목이 화면 제목이다
+        heading={read == null || editing}
         title={read ? read.page.title : selectedPage === null ? t.shell.newTab : t.views.doc}
         description={read ? parentLabel(read.page.rel) || undefined : undefined}
         descriptionTitle={read?.page.rel}

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import { SettingsSection } from '../components/layout/settings-section'
 import { Button } from '../components/ui/button'
 import { ErrorNote } from '../components/error-note'
@@ -21,6 +21,8 @@ type Failure = { during: 'save' | 'obsidian'; cause: unknown }
 
 const AppearanceSection = (): React.JSX.Element => {
   const t = useT()
+  const themeLabel = useId()
+  const languageLabel = useId()
   const [theme, setTheme] = useState<ThemeSetting>(currentTheme)
   const [note, setNote] = useState<Note | null>(null)
   const [failure, setFailure] = useState<Failure | null>(null)
@@ -55,26 +57,37 @@ const AppearanceSection = (): React.JSX.Element => {
   const saveFailed = (cause: unknown): void => setFailure({ during: 'save', cause })
 
   return (
-    <SettingsSection title={t.appearance.title}>
-      <div role="group" aria-label={t.appearance.theme} className="flex flex-wrap gap-2">
-        {(['light', 'dark'] as const).map((value) => (
-          <Button
-            key={value}
-            size="sm"
-            variant={theme === value ? 'default' : 'outline'}
-            aria-pressed={theme === value}
-            data-testid={`theme-${value}`}
-            onClick={() => {
-              setTheme(value)
-              applyTheme(value)
-              window.api.setTheme(value).then(saved, saveFailed)
-            }}
-          >
-            {value === 'light' ? t.appearance.light : t.appearance.dark}
-          </Button>
-        ))}
+    <SettingsSection id="settings-appearance" title={t.appearance.title}>
+      {/* 줄마다 보이는 라벨 — 단추 글(라이트·한국어)만으로는 무엇을 고르는 줄인지 안 보였다(2026-12-07) */}
+      <div className="flex items-center gap-3">
+        <span id={themeLabel} className="text-callout w-16 shrink-0">
+          {t.appearance.theme}
+        </span>
+        <div role="group" aria-labelledby={themeLabel} className="flex flex-wrap gap-2">
+          {(['light', 'dark'] as const).map((value) => (
+            <Button
+              key={value}
+              size="sm"
+              variant={theme === value ? 'default' : 'outline'}
+              aria-pressed={theme === value}
+              data-testid={`theme-${value}`}
+              onClick={() => {
+                setTheme(value)
+                applyTheme(value)
+                window.api.setTheme(value).then(saved, saveFailed)
+              }}
+            >
+              {value === 'light' ? t.appearance.light : t.appearance.dark}
+            </Button>
+          ))}
+        </div>
       </div>
-      <LanguagePicker onSaved={saved} onSaveFailed={saveFailed} className="mt-3" />
+      <div className="mt-3 flex items-center gap-3">
+        <span id={languageLabel} className="text-callout w-16 shrink-0">
+          {t.appearance.language}
+        </span>
+        <LanguagePicker onSaved={saved} onSaveFailed={saveFailed} labelledBy={languageLabel} />
+      </div>
       <div className="mt-3 flex gap-2">
         <Button size="sm" variant="outline" data-testid="open-obsidian" onClick={openObsidian}>
           {t.appearance.openInObsidian}

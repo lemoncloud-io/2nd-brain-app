@@ -27,7 +27,7 @@ const UpdateSection = (): React.JSX.Element => {
   const line = state && version !== undefined ? updateLine(state, version) : null
 
   return (
-    <SettingsSection title={t.settings.update.title}>
+    <SettingsSection id="settings-update" title={t.settings.update.title}>
       {line ? (
         <div className="flex flex-col gap-2" data-testid="update-section" data-state={state?.kind}>
           <div className="flex items-center gap-2">

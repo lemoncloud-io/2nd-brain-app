@@ -278,7 +278,7 @@ const AiLintSection = ({ onDone }: { onDone: () => void }): React.JSX.Element =>
               setResult(null)
             }}
           >
-            {t.lintView.again}
+            {t.lintView.ai.again}
           </Button>
         </div>
       )}
@@ -443,7 +443,7 @@ export const LintView = (): React.JSX.Element => {
             data-testid="lint-refresh"
             onClick={() => setAttempt((n) => n + 1)}
           >
-            {t.lintView.again}
+            {t.lintView.refresh}
           </Button>
         )}
       </ViewHeader>

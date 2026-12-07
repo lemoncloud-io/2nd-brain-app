@@ -24,6 +24,8 @@ export const lintView = {
   failed: '점검하지 못했어요',
   failedHint: '잠시 뒤 다시 점검하거나, 설정에서 자료 보관함이 열려 있는지 확인해 주세요',
   again: '다시 점검',
+  /** 제목 줄 단추 — 구조·규칙 점검을 다시 돈다. AI 점검의 다시 하기(ai.again)와 이름을 가른다 */
+  refresh: '규칙 다시 점검',
   checking: '점검하는 중…',
   filterGroup: '종류로 거르기',
   all: '전체',
@@ -49,6 +51,7 @@ export const lintView = {
     intro:
       '페이지 사이의 모순·오래된 내용·빠진 페이지를 AI가 읽고 찾아요. 몇 분 걸리고 구독 사용량이 들어요.',
     run: 'AI 점검 실행',
+    again: 'AI 점검 다시 하기',
     confirm: (n: number): string => `약 ${n}페이지를 점검해요`,
     nothing: '점검할 위키 페이지가 아직 없어요',
     start: '시작',

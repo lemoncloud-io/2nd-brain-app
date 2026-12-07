@@ -29,6 +29,23 @@ const byTestId = (container: HTMLElement, id: string): HTMLElement =>
   container.querySelector<HTMLElement>(`[data-testid="${id}"]`)!
 
 describe('AppearanceSection', () => {
+  // 2026-12-07 UX 리뷰 #16 — 테마·언어 줄에 보이는 라벨이 없었다(aria-label 만)
+  it('테마·언어 줄 앞에 보이는 라벨이 있고, 단추 묶음은 그 라벨로 불린다', () => {
+    window.api = {} as unknown as typeof window.api
+    const container = mount()
+    for (const [button, label] of [
+      ['theme-light', '테마'],
+      ['language-ko', '언어']
+    ] as const) {
+      const group = byTestId(container, button).closest('[role="group"]')!
+      const labelId = group.getAttribute('aria-labelledby')
+      expect(labelId, `${label} 묶음이 보이는 라벨을 가리킨다`).toBeTruthy()
+      const visible = container.querySelector(`[id="${labelId}"]`)
+      expect(visible?.textContent).toBe(label)
+      expect(group.hasAttribute('aria-label')).toBe(false)
+    }
+  })
+
   it('English 를 누르면 그 칸이 영어가 되고 고른 언어를 저장한다', async () => {
     const setLanguage = vi.fn(async (lang: string) => lang)
     window.api = { setLanguage } as unknown as typeof window.api

@@ -6,6 +6,7 @@ export const prReview = {
   loading: '확인 요청을 불러오는 중…',
   loadingFiles: '바뀐 줄을 불러오는 중…',
   empty: '열린 확인 요청이 없어요',
+  emptyHint: '팀이 수정을 보내면 여기에서 줄 단위로 볼 수 있어요',
   login: 'GitHub 에 로그인하면 볼 수 있어요 — 설정의 팀 저장소 칸에서 로그인해 주세요',
   notLinked: '이 보관함은 팀 저장소에 이어져 있지 않아요 — 설정에서 팀 저장소를 이어 주세요',
   badNumber: '그 확인 요청을 찾지 못했어요 — 목록을 새로 불러와 주세요',

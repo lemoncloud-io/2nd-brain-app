@@ -75,11 +75,13 @@ describe('GraphToolbar 성장 재생 버튼', () => {
     expect(container.querySelector('[data-testid="graph-growth"]')).not.toBeNull()
   })
 
-  it('한 줄이다 — 줄바꿈 없이 가로 한 줄로만 흐른다', () => {
+  // 2026-12-07 UX 리뷰 #14·UI 리뷰 #6 — 가로로만 흐르면 1280 에서도 주제 무리·전체화면이 밀려 숨었다
+  it('좁으면 다음 줄로 내린다 — 옆으로 밀어야 보이는 도구가 없다', () => {
     render('idle')
     const bar = container.firstElementChild
-    expect(bar?.className).toContain('flex-nowrap')
-    expect(bar?.className).not.toContain('flex-wrap')
+    expect(bar?.className).toContain('flex-wrap')
+    expect(bar?.className).not.toContain('flex-nowrap')
+    expect(bar?.className).not.toContain('overflow-x-auto')
   })
 
   it('필터 칩은 점검과 같은 rounded-sm이다 (알약 rounded-full 밖)', () => {
@@ -114,6 +116,14 @@ describe('GraphToolbar 개수 말', () => {
     render('idle')
     expect(container.querySelector('[data-testid="graph-counts"]')).toBeNull()
     expect(container.querySelector('[data-testid="graph-kind-page"]')).not.toBeNull()
+  })
+
+  it('범례는 이 그래프의 실제 최대를 적는다 — 2쪽 보관함에 51개 이상이 없다', () => {
+    render('idle')
+    const text = container.querySelector('[data-testid="graph-stellar-legend"]')?.textContent
+    expect(text).toContain('1개')
+    expect(text).not.toContain('51')
+    expect(text).not.toContain('12개쯤')
   })
 
   it('범례에 중간값이 보인다 — test: toolbar legend mid', () => {
