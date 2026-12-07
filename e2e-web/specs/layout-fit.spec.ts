@@ -40,10 +40,14 @@ test.describe('좁은 폭에서 잘리는 것이 없다', () => {
     await openApp(page, 'ready')
     await goTo(page, 'sources')
     await page.setViewportSize({ width: 320, height: 860 })
+    // 팀 저장소가 없는 보관함은 확인 요청 탭을 숨긴다 — 보이는 탭을 모두 잰다
+    const tabs = page.getByTestId('knowledge-view').getByRole('tab')
     await expect(async () => {
-      for (const tab of ['sources', 'search', 'graph', 'lint', 'review', 'requests', 'apps']) {
-        expect(await rightEdge(page, 'knowledge-tab-' + tab)).toBeLessThanOrEqual(320)
-      }
+      const rights = await tabs.evaluateAll((els) =>
+        els.map((el) => el.getBoundingClientRect().right)
+      )
+      expect(rights.length).toBeGreaterThanOrEqual(6)
+      for (const right of rights) expect(right).toBeLessThanOrEqual(320)
     }).toPass()
   })
 
@@ -85,7 +89,8 @@ test.describe('화면 제목', () => {
     await expect(page.locator('h1').filter({ visible: true })).toHaveCount(1)
   })
 
-  for (const tab of ['requests', 'apps']) {
+  // 확인 요청 탭은 팀 저장소가 있을 때만 보인다(가짜 백엔드에는 없다) — 그 h1 은 pr-review-section.dom.test.tsx 가 본다
+  for (const tab of ['apps']) {
     test(`지식 관리 ${tab} 탭에도 화면 제목이 하나 있다`, async ({ page }) => {
       await openApp(page, 'ready')
       await goTo(page, 'sources')
