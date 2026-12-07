@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Files, Hash } from 'lucide-react'
 import { FileTree } from '../tree/file-tree'
 import { useWorkbench, type SidebarPane } from '../../store/workbench'
+import { useSetup } from '../../hooks/use-setup'
 import { errorLine } from '../../lib/user-error'
 import type { TagEntry } from '../../../../shared/wiki/tags'
 import { cn } from '../../lib/utils'
@@ -21,6 +22,7 @@ const ROW =
 /** 태그 — 많이 쓴 순. 누르면 그 태그로 검색한다(`#태그`) */
 const TagPane = (): React.JSX.Element => {
   const t = useT()
+  const noVault = useSetup().vault === 'none'
   const searchText = useWorkbench((s) => s.searchText)
   const [tags, setTags] = useState<TagEntry[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -67,7 +69,11 @@ const TagPane = (): React.JSX.Element => {
           <p className="px-2 py-1 text-caption text-muted-foreground">{t.shell.reading}</p>
         ) : shown.length === 0 ? (
           <p data-testid="tag-empty" className="px-2 py-1 text-caption text-muted-foreground">
-            {tags.length === 0 ? t.files.tagsEmpty : t.files.tagsNoMatch}
+            {noVault
+              ? t.files.noVault
+              : tags.length === 0
+                ? t.files.tagsEmpty
+                : t.files.tagsNoMatch}
           </p>
         ) : (
           shown.map((tag) => (

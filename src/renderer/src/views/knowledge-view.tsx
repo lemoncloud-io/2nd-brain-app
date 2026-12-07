@@ -57,6 +57,12 @@ export const KnowledgeView = (): React.JSX.Element => {
   const section = useWorkbench((s) => s.knowledgeSection)
   const openKnowledge = useWorkbench((s) => s.openKnowledge)
   const counts = useKnowledgeCounts()
+  // 팀 저장소가 없다고 확인된 보관함에는 팀이 보낼 확인 요청이 없다 — 탭을 숨긴다(이미 그 구역에 있으면 남긴다)
+  const { remote, remoteKnown } = useSetup()
+  const solo = remoteKnown && remote === null
+  const tabs = SECTIONS.filter(
+    (entry) => entry.id !== 'requests' || !solo || section === 'requests'
+  )
 
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-testid="knowledge-view">
@@ -69,7 +75,7 @@ export const KnowledgeView = (): React.JSX.Element => {
           onKeyDown={(e) => {
             if (e.key === 'Home' || e.key === 'End') {
               e.preventDefault()
-              const next = SECTIONS[e.key === 'Home' ? 0 : SECTIONS.length - 1]
+              const next = tabs[e.key === 'Home' ? 0 : tabs.length - 1]
               openKnowledge(next.id)
               document.getElementById(`knowledge-tab-${next.id}`)?.focus()
               return
@@ -77,13 +83,13 @@ export const KnowledgeView = (): React.JSX.Element => {
             const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
             if (step === 0) return
             e.preventDefault()
-            const at = SECTIONS.findIndex((entry) => entry.id === section)
-            const next = SECTIONS[(at + step + SECTIONS.length) % SECTIONS.length]
+            const at = tabs.findIndex((entry) => entry.id === section)
+            const next = tabs[(at + step + tabs.length) % tabs.length]
             openKnowledge(next.id)
             document.getElementById(`knowledge-tab-${next.id}`)?.focus()
           }}
         >
-          {SECTIONS.map((entry) => (
+          {tabs.map((entry) => (
             <button
               key={entry.id}
               type="button"

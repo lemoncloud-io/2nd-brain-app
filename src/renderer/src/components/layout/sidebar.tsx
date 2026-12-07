@@ -2,7 +2,7 @@
 // 아이콘 레일이 아니라 글자다: 처음 여는 사람이 아이콘 뜻을 배우지 않아도 읽을 수 있어야 한다.
 import { useCallback, useEffect, useState } from 'react'
 import { ArrowLeft, Boxes, ChevronDown, ListChecks, Settings } from 'lucide-react'
-import type { AppInfo, EngineStatus, VaultStatus } from '../../../../shared/ipc-contract'
+import type { AppInfo, VaultStatus } from '../../../../shared/ipc-contract'
 import { cn } from '../../lib/utils'
 import { BrandMark } from '../brand-mark'
 import { useWorkbench } from '../../store/workbench'
@@ -96,14 +96,11 @@ export const Sidebar = ({
   const vaultDir = useWorkbench((s) => s.vaultDir)
   const setup = useSetup()
   const [info, setInfo] = useState<AppInfo | null>(null)
-  const [engine, setEngine] = useState<EngineStatus | null>(null)
   const [vault, setVault] = useState<VaultStatus | null>(null)
   const counts = useKnowledgeCounts()
 
   const refresh = useCallback((): void => {
-    // 이 두 줄은 상태 점 문구만 채운다 — 못 읽으면 "확인 중…" 으로 남고,
-    // 실제 안내와 다시 확인은 SetupGate 가 맡는다
-    window.api.getEngineStatus().then(setEngine).catch(console.error)
+    // 보관함 줄 문구만 채운다 — 못 읽으면 "확인 중…" 으로 남고, 실제 안내와 다시 확인은 SetupGate 가 맡는다
     window.api.getVaultStatus().then(setVault).catch(console.error)
   }, [])
 
@@ -125,6 +122,9 @@ export const Sidebar = ({
     [refresh]
   )
 
+  // 연결 줄은 시작하기·설정과 같은 준비 상태를 읽는다 — 따로 읽어 두면 시작하기에서 연결해도
+  // 보관함을 만들 때까지 "설치 안 됨" 으로 남았다(2026-12-07 처음 쓰는 사람)
+  const engine = setup.engineStatus ?? null
   const engineName = engine?.engine === 'codex' ? 'Codex' : 'Claude'
   const engineOk = engine !== null && !('missing' in engine.cli) && engine.auth.loggedIn
   const engineText =

@@ -13,7 +13,9 @@ export const SyncLine = (): React.JSX.Element => {
   const t = useT()
   const setup = useSetup()
   const { sync } = setup
-  const text = syncText(sync)
+  // 팀 저장소가 없다고 확인했을 때만 — 아직 모르면 지금까지처럼 받기 줄이다
+  const solo = setup.remoteKnown && setup.remote === null && sync.held === null
+  const text = syncText(sync, solo)
   const openKnowledge = useWorkbench((s) => s.openKnowledge)
   const setView = useWorkbench((s) => s.setView)
   // 고르기를 기다리면 받기는 같은 목록만 돌려준다 — 누르면 고르는 곳으로 간다
@@ -34,22 +36,24 @@ export const SyncLine = (): React.JSX.Element => {
     sync.skipped === 'busy' ||
     sync.skipped === 'stuck' ||
     sync.skipped === 'switch-blocked'
-  const noRemote = sync.skipped === 'no-remote' && !sync.running
+  const noRemote = (solo || sync.skipped === 'no-remote') && !sync.running
   const action: { label: string; run: () => void } | null = sync.running
     ? null
-    : picking
-      ? { label: t.shell.syncPick, run: goPicking }
-      : signedOut
-        ? { label: t.shell.syncSignIn, run: goTeamRepo }
-        : blocked
-          ? null
-          : noRemote
-            ? { label: t.shell.syncConnect, run: goTeamRepo }
-            : sync.error
-              ? { label: t.shell.syncRetry, run: setup.receiveTeamChanges }
-              : sync.behind > 0
-                ? { label: t.shell.syncReceive, run: setup.receiveTeamChanges }
-                : { label: t.shell.recheck, run: setup.receiveTeamChanges }
+    : solo
+      ? { label: t.shell.syncConnect, run: goTeamRepo }
+      : picking
+        ? { label: t.shell.syncPick, run: goPicking }
+        : signedOut
+          ? { label: t.shell.syncSignIn, run: goTeamRepo }
+          : blocked
+            ? null
+            : noRemote
+              ? { label: t.shell.syncConnect, run: goTeamRepo }
+              : sync.error
+                ? { label: t.shell.syncRetry, run: setup.receiveTeamChanges }
+                : sync.behind > 0
+                  ? { label: t.shell.syncReceive, run: setup.receiveTeamChanges }
+                  : { label: t.shell.recheck, run: setup.receiveTeamChanges }
 
   return (
     <div className="px-2 pt-2">
