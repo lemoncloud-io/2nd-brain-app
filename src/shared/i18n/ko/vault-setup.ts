@@ -67,6 +67,7 @@ export const vaultSetup = {
   purposeSave: '적어 두기',
   purposeLater: '나중에 적기',
   githubLoginFailed: 'GitHub 로그인을 끝내지 못했어요',
+  githubLoginAgain: '다시 로그인',
   githubLogoutFailed: '로그아웃하지 못했어요',
   later: '나중에 하기',
   deviceSteps:

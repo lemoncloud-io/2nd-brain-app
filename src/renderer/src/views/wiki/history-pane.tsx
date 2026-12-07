@@ -142,7 +142,12 @@ const HistoryList = ({
           <p className="truncate text-callout font-medium" aria-label={rel}>
             {fileTitle(rel)}
           </p>
-          <p className="text-caption text-muted-foreground">{t.wikiPanes.history.hint}</p>
+          {/* 누를 버전이 있을 때만 — 빈 기록에 "누르면 비교해요" 는 없는 것을 누르라는 말이다 */}
+          {(shown?.list?.versions.length ?? 0) > 0 && (
+            <p className="text-caption text-muted-foreground" data-testid="history-hint">
+              {t.wikiPanes.history.hint}
+            </p>
+          )}
         </div>
         <HistoryClose />
       </div>

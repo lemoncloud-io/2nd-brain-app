@@ -418,6 +418,33 @@ describe('ReviewSection', () => {
     expect(folded.some((d) => d?.includes('기록에서 하나씩'))).toBe(false)
   })
 
+  it('[ux-1207] 되돌리기가 알 수 없는 까닭으로 실패하면 원문을 접고 그 줄에 다시 되돌리기를 낸다', async () => {
+    const undoMerge = vi
+      .fn(async () => ({ status: 'undone' }))
+      .mockRejectedValueOnce(new Error('fake backend: reviewUndoMerge is not faked'))
+    const container = await mount(null, {
+      finalizeReview: async () => ({
+        status: 'merged',
+        branch: 'app/ingest-1',
+        rejected: [],
+        teamReview: null,
+        shareError: null,
+        published: null,
+        publishError: null
+      }),
+      undoMerge
+    })
+    click(byTestId(container, 'review-finalize')!)
+    await act(async () => byTestId(container, 'review-confirm-merge')!.click())
+    await act(async () => byTestId(container, 'review-undo')!.click())
+    // 결과 카드도 같은 testid 를 쓴다 — 오류 줄은 alert 쪽
+    const result = container.querySelector('[data-testid="review-result"][role="alert"]')!
+    expect(result.querySelector('p')?.textContent).toBe('되돌리지 못했어요')
+    expect(result.querySelector('details')?.textContent).toContain('reviewUndoMerge')
+    await act(async () => byTestId(container, 'review-undo-again')!.click())
+    expect(undoMerge).toHaveBeenCalledTimes(2)
+  })
+
   it('옆 칸에서 고른 결정이 목록에도 보이고, 초안이 사라지면 옆 칸의 목록도 빈다', async () => {
     const container = await mount()
     expect(useReviewDecisions.getState().pages.map((p) => p.path)).toEqual(['wiki/a.md'])

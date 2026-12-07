@@ -107,6 +107,23 @@ describe('PrReviewSection', () => {
     expect(byTestId('pr-review-refused')?.textContent).toBe(ko.prReview.login)
   })
 
+  it('[ux-1207] 목록을 못 읽으면 원문은 "자세히" 로 접고, 그 줄에서 다시 불러온다', async () => {
+    api.listPullRequests.mockRejectedValueOnce(
+      new Error('fake backend: pr_review_list is not faked')
+    )
+    await act(async () => root.render(<PrReviewSection />))
+    const error = byTestId('pr-review-error')
+    expect(error?.querySelector('p')?.textContent).toBe(ko.prReview.failed)
+    expect(error?.querySelector('details')?.textContent).toContain('pr_review_list')
+    api.listPullRequests.mockResolvedValueOnce({
+      ok: false,
+      reason: ko.prReview.notLinked,
+      needLogin: false
+    })
+    await act(async () => byTestId('pr-review-retry')?.click())
+    expect(byTestId('pr-review-refused')?.textContent).toBe(ko.prReview.notLinked)
+  })
+
   it('목록을 못 읽어도 멈추지 않고 문장 — 이어지지 않은 보관함은 그 까닭', async () => {
     api.listPullRequests.mockRejectedValueOnce(new Error('boom'))
     await act(async () => root.render(<PrReviewSection />))

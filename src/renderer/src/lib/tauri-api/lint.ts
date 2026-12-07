@@ -48,6 +48,19 @@ export const toSemanticLintResult = (result: SemanticLintResult_Serialize): Sema
     ? { status: 'unparsed', reason: lintUnparsedText(result.reason) }
     : result
 
+/**
+ * AI 가 답은 했는데 그 답을 못 읽은 것 — 다시 점검하면 대개 풀린다. 그 밖(로그인·사용량·연결·보관함·바쁨)은
+ * 점검을 마치지 못한 실패라 다시 돌려도 사용량만 쓴다. 그 문장은 화면의 오류 줄(toUserError)로 간다
+ */
+const UNREAD_ANSWER: ReadonlySet<LintUnparsed['kind']> = new Set(['cut-off', 'unreadable'])
+
+/** Rust 명령이 거절한 꼴 — src-tauri error.rs 의 `{ code, detail }` */
+const isCommandRejection = (e: unknown): boolean =>
+  typeof e === 'object' &&
+  e !== null &&
+  !(e instanceof Error) &&
+  typeof (e as { code?: unknown }).code === 'string'
+
 type MergeOp = 'propose' | 'apply' | 'undo'
 
 /** 합치기가 안 된 이유 → 화면 문장. 할 일 권유는 받기(합쳐 주세요)·되돌리기(되돌려 주세요)가 다르다 */
@@ -127,11 +140,18 @@ export const mergeFailureText = (f: MergeFailure, op: MergeOp): string => {
 export const lintApi = {
   lintAiPages: () => commands.lintAiPages(),
   lintAiRun: async () => {
+    let result: SemanticLintResult_Serialize
     try {
-      return toSemanticLintResult(await commands.lintAiRun())
+      result = await commands.lintAiRun()
     } catch (e) {
-      return { status: 'unparsed', reason: vaultErrorText(e) }
+      // Rust 명령 거절({ code, detail })만 사전 문장으로 — 그 밖의 오류는 그대로 넘겨 화면이 "점검을 마치지 못했어요"
+      // + 접은 원문으로 그린다(vaultErrorText 는 모르는 오류를 저장 실패 문장으로 만든다)
+      throw isCommandRejection(e) ? new Error(vaultErrorText(e)) : e
     }
+    if (result.status === 'unparsed' && !UNREAD_ANSWER.has(result.reason.kind)) {
+      throw new Error(lintUnparsedText(result.reason))
+    }
+    return toSemanticLintResult(result)
   },
   lintAiCancel: () => commands.lintAiCancel(),
   onLintAiEvent: (listener) =>

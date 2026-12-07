@@ -26,6 +26,7 @@ export const review = {
   mergeFailed: '위키에 넣지 못했어요',
   listFailed: '승인 목록을 읽지 못했어요',
   undoFailed: '되돌리지 못했어요',
+  undoAgain: '다시 되돌리기',
   undone:
     '위키에서 되돌렸어요. 남은 페이지를 다시 골라 넣어 주세요. 앞서 되돌린 페이지는 목록에 다시 나오지 않아요',
   title: '승인',

@@ -74,6 +74,35 @@ describe('ChatDefaultsSection', () => {
     expect(container.querySelector('[role="alert"]')?.textContent).toContain('저장하지 못했어요')
   })
 
+  it('[ux-1207] 저장 실패는 원문을 "자세히" 로 접고, 다시 저장으로 같은 값을 다시 보낸다', async () => {
+    const setChatDefaults = vi
+      .fn(async (next: unknown) => next)
+      .mockRejectedValueOnce(new Error('fake backend: settings_set_chat_defaults is not faked'))
+    window.api = {
+      getChatDefaults: vi.fn(async () => ({ permissionMode: 'ask' })),
+      setChatDefaults
+    } as unknown as typeof window.api
+    const container = mount()
+    await act(async () => undefined)
+    await act(async () => {
+      container.querySelector<HTMLElement>('[data-testid="chat-default-mode-all"]')?.click()
+    })
+    await act(async () => undefined)
+    const alert = container.querySelector('[role="alert"]')
+    expect(alert?.querySelector('p')?.textContent).toBe('채팅 기본값을 저장하지 못했어요')
+    expect(alert?.querySelector('details')?.textContent).toContain('settings_set_chat_defaults')
+    await act(async () => {
+      container.querySelector<HTMLElement>('[data-testid="chat-default-save-retry"]')?.click()
+    })
+    await act(async () => undefined)
+    expect(setChatDefaults).toHaveBeenCalledTimes(2)
+    expect(setChatDefaults).toHaveBeenLastCalledWith({ permissionMode: 'all' })
+    expect(
+      container.querySelector('[data-testid="chat-default-mode-all"]')?.getAttribute('aria-checked')
+    ).toBe('true')
+    expect(container.querySelector('[role="alert"]')).toBeNull()
+  })
+
   it('읽기가 실패하면 기본값으로 두고 사유를 보인다', async () => {
     window.api = {
       getChatDefaults: vi.fn(async () => {

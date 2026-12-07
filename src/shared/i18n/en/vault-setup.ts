@@ -70,6 +70,7 @@ export const vaultSetup: typeof ko = {
   purposeSave: 'Save',
   purposeLater: 'Write it later',
   githubLoginFailed: "Couldn't finish signing in to GitHub",
+  githubLoginAgain: 'Sign in again',
   githubLogoutFailed: "Couldn't sign out",
   later: 'Do it later',
   deviceSteps:

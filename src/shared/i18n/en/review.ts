@@ -25,6 +25,7 @@ export const review: typeof ko = {
   mergeFailed: "Couldn't add to the wiki",
   listFailed: "Couldn't read the approval list",
   undoFailed: "Couldn't undo it",
+  undoAgain: 'Undo again',
   undone:
     "Undone from the wiki. Choose from the remaining pages and add them again. Pages you undid before don't come back to the list",
   title: 'Approvals',

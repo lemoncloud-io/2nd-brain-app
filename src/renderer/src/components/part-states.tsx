@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { Unplug } from 'lucide-react'
 import { EmptyState } from './layout/view'
+import { Button } from './ui/button'
 import { useT } from '../lib/i18n'
 import { errorLine } from '../lib/user-error'
 
@@ -25,10 +26,13 @@ export const PartLoading = (): React.JSX.Element => {
 
 export const PartFailed = ({
   error,
-  onRetry
+  onRetry,
+  back
 }: {
   error: Error
   onRetry: () => void
+  /** 다시 불러와도 안 될 때 이 화면을 벗어나는 길 — 편집기라면 읽기로 돌아가기 */
+  back?: { label: string; onClick: () => void }
 }): React.JSX.Element => {
   const t = useT()
   return (
@@ -44,6 +48,14 @@ export const PartFailed = ({
         detail={errorLine(error.cause, t.common.partFailed)}
         action={{ label: t.common.partRetry, testId: 'part-retry', onClick: onRetry }}
       />
+      {back && (
+        // 빈 상태 아래 여백(py-16) 안으로 올려 다시 불러오기 바로 밑에 둔다
+        <div className="-mt-12 flex justify-center pb-16">
+          <Button variant="ghost" size="sm" data-testid="part-back" onClick={back.onClick}>
+            {back.label}
+          </Button>
+        </div>
+      )}
     </div>
   )
 }

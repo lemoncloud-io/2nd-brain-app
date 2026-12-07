@@ -4,6 +4,8 @@ import { clearMocks, mockIPC } from '@tauri-apps/api/mocks'
 import { messages } from '../../../../shared/i18n'
 import { DETAIL_MARK } from '../../../../shared/engine-failure'
 import { lintApi, mergeFailureText } from './lint'
+import { clearEngineLimit, engineLimit } from '../engine-limit'
+import { toUserError } from '../user-error'
 
 const ko = messages('ko')
 
@@ -28,7 +30,7 @@ describe('Tauri AI 점검·합치기 어댑터', () => {
 
   afterEach(() => clearMocks())
 
-  it('점검 — 발견은 그대로, 못 푼 답은 사전 문장', async () => {
+  it('[ux-1207] 점검 — 발견은 그대로, AI 답을 못 읽은 것(끊김·알아볼 수 없음)만 unparsed 사전 문장', async () => {
     const findings = [
       {
         kind: 'duplicate',
@@ -43,26 +45,71 @@ describe('Tauri AI 점검·합치기 어댑터', () => {
     expect(await lintApi.lintAiRun()).toEqual({ status: 'found', findings })
     replies['lint_ai_run'] = () => ({ status: 'unparsed', reason: { kind: 'cut-off' } })
     expect(await lintApi.lintAiRun()).toEqual({ status: 'unparsed', reason: ko.lintMain.cutOff })
+    replies['lint_ai_run'] = () => ({ status: 'unparsed', reason: { kind: 'unreadable' } })
+    expect(await lintApi.lintAiRun()).toEqual({
+      status: 'unparsed',
+      reason: ko.lintMain.unreadable
+    })
+    replies['lint_ai_pages'] = () => 12
+    expect(await lintApi.lintAiPages()).toBe(12)
+  })
+
+  it('[ux-1207] 점검 — 답을 못 읽은 것 말고는 "다시 점검하면 돼요" 가 아니라 실패 종류 문장으로 거절한다', async () => {
     replies['lint_ai_run'] = () => ({ status: 'unparsed', reason: { kind: 'busy' } })
-    expect(await lintApi.lintAiRun()).toEqual({ status: 'unparsed', reason: ko.vaultMain.busyLint })
+    await expect(lintApi.lintAiRun()).rejects.toThrow(ko.vaultMain.busyLint)
     replies['lint_ai_run'] = () => ({
       status: 'unparsed',
       reason: { kind: 'cli', code: 'login-needed', detail: 'Claude' }
     })
-    expect(await lintApi.lintAiRun()).toEqual({
-      status: 'unparsed',
-      reason: ko.engineMain.loginNeeded('Claude')
-    })
+    await expect(lintApi.lintAiRun()).rejects.toThrow(ko.engineMain.loginNeeded('Claude'))
     replies['lint_ai_run'] = () => ({
       status: 'unparsed',
       reason: { kind: 'engine', reason: 'timed-out', detail: '' }
     })
-    expect(await lintApi.lintAiRun()).toEqual({
-      status: 'unparsed',
-      reason: ko.engineMain.timedOut
+    await expect(lintApi.lintAiRun()).rejects.toThrow(ko.engineMain.timedOut)
+    replies['lint_ai_run'] = () => ({ status: 'unparsed', reason: { kind: 'no-vault' } })
+    await expect(lintApi.lintAiRun()).rejects.toThrow(ko.common.noVault)
+    // 명령 자체가 거절돼도(보관함 없음 등) 같은 길 — 못 읽은 답으로 감추지 않는다
+    replies['lint_ai_run'] = () => {
+      throw { code: 'no-vault', detail: '' }
+    }
+    await expect(lintApi.lintAiRun()).rejects.toThrow(ko.common.noVault)
+  })
+
+  it('[ux-1207] 점검 — 명령 거절 꼴이 아닌 오류는 "저장하지 못했어요" 로 바꾸지 않고 그대로 넘긴다', async () => {
+    replies['lint_ai_run'] = () => {
+      throw new Error('fake backend: lint_ai_run is not faked')
+    }
+    const error = await lintApi.lintAiRun().then(
+      () => null,
+      (e: unknown) => e
+    )
+    // 점검 칸이 "AI 점검을 마치지 못했어요" + 접은 원문으로 그린다
+    expect(toUserError(error, ko.lintView.ai.failed)).toEqual({
+      text: ko.lintView.ai.failed,
+      detail: expect.stringContaining('lint_ai_run is not faked')
     })
-    replies['lint_ai_pages'] = () => 12
-    expect(await lintApi.lintAiPages()).toBe(12)
+  })
+
+  it('[ux-1207] 점검 — 사용량 한도로 거절해도 화면 오류 줄을 거치면 한도를 기억한다', async () => {
+    clearEngineLimit()
+    replies['lint_ai_run'] = () => ({
+      status: 'unparsed',
+      reason: {
+        kind: 'engine',
+        reason: 'engine',
+        detail: 'Claude AI usage limit reached|1758067200'
+      }
+    })
+    const error = await lintApi.lintAiRun().then(
+      () => null,
+      (e: unknown) => e
+    )
+    expect(error).toBeInstanceOf(Error)
+    // 점검 칸(lint-view)이 잡은 실패를 문장으로 바꾸는 길 — 원문이 남아 있어야 한도·해제 시각을 읽는다
+    toUserError(error, ko.lintView.ai.failed)
+    expect(engineLimit()).toEqual({ at: 1758067200 * 1000 })
+    clearEngineLimit()
   })
 
   it('합치기 제안·받기·되돌리기 — 성공은 옛 모양, 실패는 할 일이 다른 문장', async () => {

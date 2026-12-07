@@ -14,6 +14,7 @@ export const settings: typeof ko = {
   save: 'Save',
   aiReadFailed: "Couldn't read the AI settings",
   aiSaveFailed: "Couldn't save the AI settings",
+  saveAgain: 'Save again',
   ai: {
     title: 'AI settings',
     pick: 'AI to use',

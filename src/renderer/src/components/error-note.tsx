@@ -1,19 +1,23 @@
 import { cn } from '../lib/utils'
+import { Button } from './ui/button'
 import type { UserError } from '../lib/user-error'
 import { useT } from '../lib/i18n'
 
 /**
- * 오류 한 줄 + 접어 둔 원문. 문장은 사용자가 할 일을 말하고, 원문은 도움을 청할 때만 편다.
+ * 오류 한 줄 + 다음 할 일 하나(있으면 단추) + 접어 둔 원문. 문장은 무엇이 안 됐는지 말하고, 원문은 도움을 청할 때만 편다.
  * 원문이 없으면 문장만 그린다.
  */
 export const ErrorNote = ({
   error,
   testId,
-  className
+  className,
+  action
 }: {
   error: UserError
   testId?: string
   className?: string
+  /** 바로 할 수 있는 다음 할 일 — 다시 저장·다시 불러오기 */
+  action?: { label: string; onClick: () => void; testId?: string; disabled?: boolean }
 }): React.JSX.Element => {
   return (
     <div
@@ -22,6 +26,19 @@ export const ErrorNote = ({
       className={cn('text-caption text-destructive', className)}
     >
       <p className="min-w-0 wrap-anywhere">{error.text}</p>
+      {action && (
+        <Button
+          variant="outline"
+          size="sm"
+          // 오류 줄의 빨강을 물려받지 않게 — 단추는 보통 글자색
+          className="mt-1 text-foreground"
+          data-testid={action.testId}
+          disabled={action.disabled}
+          onClick={action.onClick}
+        >
+          {action.label}
+        </Button>
+      )}
       <ErrorDetail detail={error.detail} />
     </div>
   )

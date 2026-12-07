@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react'
 import { SettingsSection } from '../components/layout/settings-section'
 import { Button } from '../components/ui/button'
-import { errorLine } from '../lib/user-error'
+import { toUserError, type UserError } from '../lib/user-error'
+import { ErrorNote } from '../components/error-note'
 import {
   DEFAULT_CHAT_DEFAULTS,
   normalizeChatDefaults,
@@ -15,7 +16,8 @@ import { getT, useT } from '../lib/i18n'
 const ChatDefaultsSection = (): React.JSX.Element => {
   const t = useT()
   const [current, setCurrent] = useState<ChatDefaults | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  // 실패 문장 + 접은 원문 — 저장 실패면 같은 값을 다시 보내는 단추가 붙는다
+  const [error, setError] = useState<{ error: UserError; retry?: () => void } | null>(null)
   // 저장이 도는 동안 손잡이를 잠근다 — 늦게 온 응답이 새 선택을 덮지 않게
   const [saving, setSaving] = useState(false)
 
@@ -26,7 +28,7 @@ const ChatDefaultsSection = (): React.JSX.Element => {
       .catch((err: unknown) => {
         // 못 읽었다고 손잡이를 잠그지 않는다 — 잠기면 다시 시도할 길이 없다
         setCurrent({ ...DEFAULT_CHAT_DEFAULTS })
-        setError(errorLine(err, getT().settings.chat.readFailed))
+        setError({ error: toUserError(err, getT().settings.chat.readFailed) })
       })
   }, [])
 
@@ -42,7 +44,10 @@ const ChatDefaultsSection = (): React.JSX.Element => {
       .then((saved) => setCurrent(normalizeChatDefaults(saved)))
       .catch((err: unknown) => {
         setCurrent(previous)
-        setError(errorLine(err, getT().settings.chat.saveFailed))
+        setError({
+          error: toUserError(err, getT().settings.chat.saveFailed),
+          retry: () => choose(next)
+        })
       })
       .finally(() => setSaving(false))
   }
@@ -78,9 +83,18 @@ const ChatDefaultsSection = (): React.JSX.Element => {
         {current === null ? t.shell.reading : modeHint}
       </p>
       {error !== null && (
-        <p role="alert" className="text-caption text-destructive mt-2">
-          {error}
-        </p>
+        <ErrorNote
+          error={error.error}
+          className="mt-2"
+          action={
+            error.retry && {
+              label: t.settings.saveAgain,
+              testId: 'chat-default-save-retry',
+              disabled: locked,
+              onClick: error.retry
+            }
+          }
+        />
       )}
     </SettingsSection>
   )

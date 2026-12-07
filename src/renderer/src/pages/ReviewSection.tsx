@@ -33,7 +33,8 @@ const readSource = (frontmatter: Record<string, unknown> | null): string | null 
 // wiki/topics/ai.md → topics — 위키 맨 위 페이지는 위치를 따로 적지 않는다
 const folderOf = (path: string): string => path.split('/').slice(1, -1).join('/')
 
-type Message = { text: string; ok: boolean; detail?: string | null }
+/** retry — 알 수 없는 까닭의 실패에서 그 줄에 바로 다시 해 보는 단추 */
+type Message = { text: string; ok: boolean; detail?: string | null; retry?: () => void }
 /** 방금 끝난 병합 — 되돌리기는 이 브랜치로만 한다 */
 type Merged = {
   branch: string
@@ -300,7 +301,9 @@ export const ReviewSection = (): React.JSX.Element => {
         })
         return refresh()
       })
-      .catch((error: unknown) => setMessage(failed(error, getT().review.undoFailed)))
+      .catch((error: unknown) =>
+        setMessage({ ...failed(error, getT().review.undoFailed), retry: undo })
+      )
       .finally(() => setBusy(false))
   }
 
@@ -505,11 +508,19 @@ export const ReviewSection = (): React.JSX.Element => {
           </ResultCard>
         )}
         {message &&
-          (message.detail ? (
+          (message.detail || message.retry ? (
             <ErrorNote
-              error={{ text: message.text, detail: message.detail }}
+              error={{ text: message.text, detail: message.detail ?? null }}
               testId="review-result"
               className="text-callout"
+              action={
+                message.retry && {
+                  label: t.review.undoAgain,
+                  testId: 'review-undo-again',
+                  disabled: busy,
+                  onClick: message.retry
+                }
+              }
             />
           ) : (
             <p

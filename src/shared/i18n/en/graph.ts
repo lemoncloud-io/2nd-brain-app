@@ -5,6 +5,8 @@ export const graph: typeof ko = {
   description: 'See how your documents link to each other',
   failed: "Couldn't draw the graph",
   failedHint: 'Try drawing it again — if it keeps failing, check that your library is open',
+  drawFailedHint:
+    "Couldn't load the part that draws the graph, or this computer can't draw 3D. Try drawing it again — if it keeps failing, reopen the app",
   redraw: 'Redraw',
   redrawHint: 'Lay out the positions again from scratch',
   emptyTitle: 'No pages to draw yet',

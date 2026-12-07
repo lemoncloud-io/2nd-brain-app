@@ -22,7 +22,8 @@ import { BacklinksPane } from './backlinks-pane'
 import { FindBar } from './find-bar'
 import { clampHit, countHits, markCurrentHit } from '../../lib/find-dom'
 import { parentLabel } from '../../lib/vault-path'
-import { lazyPart } from '../../components/lazy-part'
+import { lazyPart, type PartFailure } from '../../components/lazy-part'
+import { PartFailed } from '../../components/part-states'
 import { WikilinkMarkdown } from '../../lib/wikilink-markdown'
 import { openExternal } from '../../lib/open-external'
 import {
@@ -44,7 +45,27 @@ import { readerOffset, useCheckboxToggle } from './use-checkbox-toggle'
 import { getT, useT } from '../../lib/i18n'
 
 // 편집기(CodeMirror)는 고치기 시작할 때 받는다
-const WikiEditor = lazyPart(() => import('./wiki-editor').then((m) => m.WikiEditor))
+/** 편집기를 못 받았다 — 다시 받아 보고, 안 되면 읽기로 돌아간다(머리의 편집·⋯ 가 숨은 편집 모드에 갇히지 않게) */
+const EditorPartFailed = ({
+  error,
+  onRetry,
+  onCancel
+}: PartFailure & { onCancel: () => void }): React.JSX.Element => {
+  const t = useT()
+  return (
+    <PartFailed
+      error={error}
+      onRetry={onRetry}
+      back={{ label: t.wikiDoc.editor.partBack, onClick: onCancel }}
+    />
+  )
+}
+
+const WikiEditor = lazyPart(
+  () => import('./wiki-editor').then((m) => m.WikiEditor),
+  undefined,
+  EditorPartFailed
+)
 
 const ENTRY_PAGE = 'wiki/INDEX.md'
 const isMac = navigator.userAgent.includes('Mac')

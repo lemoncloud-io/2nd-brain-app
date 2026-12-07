@@ -60,4 +60,28 @@ describe('GraphView', () => {
     await act(async () => useWorkbench.getState().openKnowledge('sources'))
     expect(host.childElementCount).toBeGreaterThan(0)
   })
+
+  it('[ux-1207] 그리는 부분(3D)을 못 띄우면 "보관함이 열려 있는지" 대신 그 까닭에 맞는 안내를 낸다', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    listGraphPages.mockResolvedValueOnce([
+      { rel: 'wiki/a.md', slug: 'a', frontmatter: null, links: [] }
+    ] as never)
+    // React 가 한 번 더 그려 보므로 매번 던진다
+    canvas.mockImplementation(() => {
+      throw new Error('WebGL is not available')
+    })
+    useWorkbench.setState({ view: 'knowledge', knowledgeSection: 'graph' })
+    await act(async () =>
+      root.render(
+        <SetupContext.Provider value={setup}>
+          <GraphView />
+        </SetupContext.Provider>
+      )
+    )
+    await act(async () => {})
+    expect(host.querySelector('[data-testid="graph-retry"]')).not.toBeNull()
+    expect(host.textContent).not.toContain('자료 보관함이 열려 있는지')
+    expect(host.textContent).toContain('3D')
+    canvas.mockImplementation(() => null)
+  })
 })
