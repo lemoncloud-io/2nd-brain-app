@@ -23,6 +23,33 @@ afterEach(() => {
 })
 
 describe('LanguagePicker', () => {
+  // 설정은 보이는 라벨(labelledBy)로 부르지만, 라벨이 없는 시작하기에서는 숨은 이름이 남아야 한다
+  it('labelledBy 가 없으면 묶음 이름(언어)을 그대로 단다 — 시작하기 화면', () => {
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const root = createRoot(container)
+    roots.push(root)
+    act(() => root.render(<LanguagePicker onSaved={vi.fn()} onSaveFailed={vi.fn()} />))
+    const group = container.querySelector('[role="group"]')!
+    expect(group.getAttribute('aria-label')).toBe('언어')
+    expect(group.hasAttribute('aria-labelledby')).toBe(false)
+  })
+
+  it('labelledBy 가 있으면 그 라벨로만 부른다 — 이름이 두 번 읽히지 않는다', () => {
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const root = createRoot(container)
+    roots.push(root)
+    act(() =>
+      root.render(
+        <LanguagePicker onSaved={vi.fn()} onSaveFailed={vi.fn()} labelledBy="lang-label" />
+      )
+    )
+    const group = container.querySelector('[role="group"]')!
+    expect(group.getAttribute('aria-labelledby')).toBe('lang-label')
+    expect(group.hasAttribute('aria-label')).toBe(false)
+  })
+
   it('main 언어를 바꾼 뒤 화면을 바꿔, 다시 읽은 위키 목록 오류가 새 언어다', async () => {
     // main 은 renderer 와 따로 언어를 든다 — 요청을 받은 순서대로 답한다
     let mainLanguage: Language = 'ko'
