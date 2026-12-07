@@ -2,7 +2,16 @@
 // 받는 동안은 기다린다는 줄을, 못 받으면(업데이트로 파일이 바뀌었거나 디스크 오류) 다시 불러오기를 낸다 —
 // 자리마다 물러설 모습(채팅 답은 평문, 편집기는 읽기로 돌아가기)을 따로 줄 수 있다.
 // 조각이 그리다 던진 오류는 여기서 삼키지 않는다 — 앱 경계(app-error-boundary)가 기록과 복구 화면을 맡는다.
-import { Component, lazy, Suspense, useState, type ComponentType, type ReactNode } from 'react'
+import {
+  Component,
+  lazy,
+  Suspense,
+  useState,
+  type ComponentType,
+  type ErrorInfo,
+  type ReactNode
+} from 'react'
+import { reportRenderError } from '../lib/report-error'
 import { PartFailed, PartLoading } from './part-states'
 
 /** 못 받았을 때 그리는 쪽이 받는 것 — 원인과 다시 받기 */
@@ -18,6 +27,12 @@ class PartBoundary extends Component<
 
   static getDerivedStateFromError(error: Error): { error: Error } {
     return { error }
+  }
+
+  // 못 받은 까닭을 앱 기록(main.log)으로 — 물러선 모습(평문 답)으로 그리면 화면엔 흔적이 없다.
+  // 조각이 그리다 던진 오류는 render 가 다시 던져 앱 경계가 기록한다
+  componentDidCatch(error: Error, info: ErrorInfo): void {
+    if (error instanceof PartLoadError) reportRenderError(error, info.componentStack)
   }
 
   render(): ReactNode {

@@ -107,6 +107,29 @@ describe('lazyPart', () => {
     expect(at(host, 'fallback')?.textContent).toBe('답 글')
   })
 
+  it('[ux-1207] 못 받은 까닭은 물러선 모습으로 그려도 앱 기록으로 보낸다 — 배포본엔 DevTools 가 없다', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const reportError = vi.fn(async () => undefined)
+    ;(window as unknown as { api: unknown }).api = { reportError }
+    try {
+      const Part = lazyPart(
+        async (): Promise<ComponentType<{ name: string }>> => {
+          throw new Error('chunk is gone')
+        },
+        undefined,
+        ({ name }) => <p data-testid="fallback">{name}</p>
+      )
+      const host = mount(<Part name="답 글" />)
+      await act(async () => {})
+      expect(at(host, 'fallback')).not.toBeNull()
+      expect(reportError).toHaveBeenCalledOnce()
+      const [report] = reportError.mock.calls[0] as unknown as [{ message: string; stack: string }]
+      expect(report.stack).toContain('chunk is gone')
+    } finally {
+      delete (window as unknown as { api?: unknown }).api
+    }
+  })
+
   it('[ux-1207] 한 번 못 받은 뒤 새로 그리는 자리는 실패를 물려받지 않고 새로 받는다', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     let broken = true
