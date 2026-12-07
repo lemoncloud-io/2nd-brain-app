@@ -7,6 +7,7 @@ export const prReview: typeof ko = {
   loading: 'Loading review requests…',
   loadingFiles: 'Loading the changed lines…',
   empty: 'No open review requests',
+  emptyHint: 'When your team sends changes, you can read them line by line here',
   login: 'Sign in to GitHub to see them — use the team repository field in Settings',
   notLinked: 'This vault is not linked to a team repository — link one in Settings',
   badNumber: 'Could not find that review request — reload the list',

@@ -24,6 +24,7 @@ export const lintView: typeof ko = {
   failed: "Couldn't run the check",
   failedHint: 'Check again in a moment, or make sure your library is open in Settings',
   again: 'Check again',
+  refresh: 'Recheck rules',
   checking: 'Checking…',
   filterGroup: 'Filter by kind',
   all: 'All',
@@ -49,6 +50,7 @@ export const lintView: typeof ko = {
     intro:
       'The AI reads your pages to find contradictions, outdated content and missing pages. It takes a few minutes and uses your subscription.',
     run: 'Run AI check',
+    again: 'Run AI check again',
     confirm: (n: number): string => `About ${n} ${plural(n, 'page', 'pages')} will be checked`,
     nothing: 'There are no wiki pages to check yet',
     start: 'Start',

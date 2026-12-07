@@ -71,7 +71,8 @@ export const KnowledgeView = (): React.JSX.Element => {
         <div
           role="tablist"
           aria-label={t.views.knowledge}
-          className="flex shrink-0 gap-0.5 rounded-md bg-accent p-0.5"
+          // 좁으면(300% 확대) 탭이 다음 줄로 — 한 줄에 가두면 확인 요청·미니앱이 화면 밖으로 나갔다(2026-12-07)
+          className="flex min-w-0 flex-wrap gap-0.5 rounded-md bg-accent p-0.5"
           onKeyDown={(e) => {
             if (e.key === 'Home' || e.key === 'End') {
               e.preventDefault()

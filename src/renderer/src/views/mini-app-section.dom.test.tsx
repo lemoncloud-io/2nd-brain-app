@@ -54,6 +54,23 @@ afterEach(() => {
 })
 
 describe('MiniAppSection', () => {
+  // 2026-12-07 UX 리뷰 #18·UI 리뷰 #2 — 머리가 h2 라 화면 제목(h1)이 없었고, 빈 상태 꼴이 다른 탭과 달랐다
+  it('화면 제목은 다른 지식 관리 탭과 같은 h1 이다', async () => {
+    await act(async () => root.render(<MiniAppSection />))
+    const h1 = host.querySelector('h1')
+    expect(h1?.textContent).toBe(ko.miniApp.title)
+    expect(h1?.className).toContain('text-title')
+    expect(host.querySelector('h2')).toBeNull()
+  })
+
+  it('비었으면 다른 탭과 같은 빈 상태 꼴(제목·설명)이다', async () => {
+    api.listMiniApps.mockResolvedValue([])
+    await act(async () => root.render(<MiniAppSection />))
+    const empty = byTestId('mini-app-empty')!
+    expect(empty.querySelector('.text-heading')?.textContent).toBe(ko.miniApp.empty)
+    expect(empty.textContent).toContain(ko.miniApp.emptyHint)
+  })
+
   it('열 수 있는 앱은 열기, 고장 난 앱은 까닭과 접은 원문 — 한 앱이 틀려도 다른 앱은 열린다', async () => {
     await act(async () => root.render(<MiniAppSection />))
     const button = byTestId('mini-app-open-hello') as HTMLButtonElement

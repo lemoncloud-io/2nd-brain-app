@@ -13,7 +13,7 @@ export const ReviewItemsSection = ({
   refreshKey = 0
 }: {
   refreshKey?: number
-}): React.JSX.Element => {
+}): React.JSX.Element | null => {
   const t = useT()
   const [items, setItems] = useState<ReviewItem[] | null>(null)
   const [hidden, setHidden] = useState<ReviewItem[]>([])
@@ -22,6 +22,9 @@ export const ReviewItemsSection = ({
   const [hiddenError, setHiddenError] = useState<string | null>(null)
   // "나중에" 로 보낸 뒤 한 줄 알림 — 접힌 목록을 펼치지 않아도 어디로 갔는지 안다. 다음 새로고침에 지운다
   const [moved, setMoved] = useState(false)
+  // 이 화면에서 한 번이라도 미뤘나 — 그 뒤로는 비어도 구역을 남긴다. moved·hidden 은 IPC 답 순서에 따라 늦게 와서
+  // 그것만 보면 마지막 항목을 미룬 순간 구역이 사라져 초점이 body 로 떨어졌다
+  const [deferredHere, setDeferredHere] = useState(false)
   // "나중에" 로 사라진 자리 — 다시 그린 뒤 초점을 둘 이웃 testid. 실패하면 dismiss 가 비운다
   const focusNext = useRef<string | null>(null)
   const openPeek = useWorkbench((s) => s.openPeek)
@@ -57,6 +60,8 @@ export const ReviewItemsSection = ({
   useEffect(
     () =>
       window.api.onWikiChanged((rels) => {
+        // 빈 목록 = 보관함을 바꿨다 — 앞 보관함에서 미룬 기억은 여기 구역을 붙잡지 않는다
+        if (rels.length === 0) setDeferredHere(false)
         if (rels.length === 0 || showing) refresh()
       }),
     [refresh, showing]
@@ -67,6 +72,7 @@ export const ReviewItemsSection = ({
     const at = items?.findIndex((item) => item.id === id) ?? -1
     const next = at >= 0 ? (items?.[at + 1] ?? items?.[at - 1] ?? null) : null
     focusNext.current = next ? `review-item-open:${next.id}` : 'review-items-heading'
+    setDeferredHere(true)
     window.api
       .dismissReviewItem(id)
       .then(refresh)
@@ -96,6 +102,9 @@ export const ReviewItemsSection = ({
   // 항목이 없으면 옅은 머리글 한 줄로 접는다 — 빈 구역이 페이지 목록 위 ~130px 를 먹었다(2026-10-11).
   // 자리는 옮기지 않는다: 순서를 바꾸면 초점 순서와 보이는 순서가 어긋나고, 마지막 항목을 미룬 뒤 초점도 머리글에 남아야 한다
   const empty = items !== null && items.length === 0 && error === null
+  // 처음부터 아무것도 없으면(미룬 항목도, 방금 미룬 알림도) 구역째 그리지 않는다 — 점검 탭에 "검토 항목 없음" 한 줄이
+  // 뜬금없이 떠 있었다(2026-12-07). 이 화면에서 미룬 뒤에는 남는다: 초점을 둘 머리글과 되돌리기 목록이 거기 있다
+  if (empty && hidden.length === 0 && !moved && !deferredHere && hiddenError === null) return null
   return (
     <section data-testid="review-items" data-empty={empty} className="flex flex-col gap-2">
       {/* 다 미루면 여기가 마지막 기착지 — 탭으로 닿지 않아도 코드로 초점을 둘 수 있게 */}

@@ -74,6 +74,17 @@ afterEach(() => {
 })
 
 describe('PrReviewSection', () => {
+  // 2026-12-07 UX 리뷰 #18·UI 리뷰 #2 — 머리가 h2 라 화면 제목(h1)이 없었고, 빈 상태가 다른 탭과 다른 꼴이었다
+  it('화면 제목은 다른 지식 관리 탭과 같은 h1 이고, 비었으면 같은 빈 상태 꼴이다', async () => {
+    api.listPullRequests.mockResolvedValue({ ok: true, repo: 'team/vault', pulls: [] })
+    await act(async () => root.render(<PrReviewSection />))
+    const h1 = host.querySelector('h1')
+    expect(h1?.textContent).toBe(ko.prReview.title)
+    expect(h1?.className).toContain('text-title')
+    const empty = byTestId('pr-review-empty')!
+    expect(empty.querySelector('.text-heading')?.textContent).toBe(ko.prReview.empty)
+  })
+
   it('목록에서 하나를 열면 바뀐 줄이 보이고, 목록으로 돌아간다', async () => {
     await act(async () => root.render(<PrReviewSection />))
     const open = byTestId('pr-review-open-7') as HTMLButtonElement

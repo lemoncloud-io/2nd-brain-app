@@ -5,6 +5,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { useWorkbench } from '../store/workbench'
 import { LintView } from './lint-view'
+import { messages } from '../../../shared/i18n'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -53,6 +54,14 @@ afterEach(() => {
 const byTestId = (id: string): HTMLElement | null => host.querySelector(`[data-testid="${id}"]`)
 
 describe('LintView', () => {
+  // 2026-12-07 UX 리뷰 #22 — 하는 일이 다른 두 단추가 둘 다 "다시 점검" 이었다
+  it('제목 줄 다시 점검과 AI 점검 다시 하기는 이름이 다르다', async () => {
+    await act(async () => root.render(<LintView />))
+    const refresh = byTestId('lint-refresh')!
+    expect(refresh.textContent).toBe(messages('ko').lintView.refresh)
+    expect(messages('ko').lintView.refresh).not.toBe(messages('ko').lintView.ai.again)
+  })
+
   it('목록이 있으면 다시 점검이 항상 닿는다', async () => {
     await act(async () => root.render(<LintView />))
     expect(byTestId('lint-refresh')).not.toBeNull()
