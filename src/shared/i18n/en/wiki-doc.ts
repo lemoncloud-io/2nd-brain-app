@@ -42,6 +42,7 @@ export const wikiDoc: typeof ko = {
     renameFailed: "Saved the text but couldn't rename it",
     name: 'Document name',
     body: 'Document body',
+    partBack: 'Back to reading',
     untitled: 'Untitled',
     aiEditHint: 'Have the AI edit the selected text, then decide whether to use the edit',
     aiEdit: 'Edit with AI',

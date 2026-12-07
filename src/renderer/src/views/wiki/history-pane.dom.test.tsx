@@ -168,7 +168,7 @@ describe('HistoryPane', () => {
     expect(byTestId('history-empty')).not.toBeNull()
     expect(host.textContent).not.toContain('버전을 누르면 지금 글과 비교해요')
 
-    api.docHistory.mockResolvedValueOnce({ ...ok, versions: [v('r1', 'human')] })
+    api.docHistory.mockResolvedValueOnce({ ...ok, versions: [v('r1', 'me')] })
     await act(async () => useWorkbench.setState({ selectedPage: 'wiki/b.md' }))
     expect(byTestId('history-hint')?.textContent).toBe('버전을 누르면 지금 글과 비교해요')
   })

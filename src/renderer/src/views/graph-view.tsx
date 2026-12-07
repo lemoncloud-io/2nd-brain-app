@@ -74,6 +74,8 @@ const GraphTab = (): React.JSX.Element => {
     ReturnType<typeof window.api.listGraphPages>
   > | null>(null)
   const [error, setError] = useState<UserError | null>(null)
+  // 목록은 읽었는데 그리는 부분이 못 떴다 — 안내가 보관함이 아니라 그리기·앱 다시 열기를 가리킨다
+  const [drawFailed, setDrawFailed] = useState(false)
   const openPeek = useWorkbench((s) => s.openPeek)
   // 옆 칸에서 읽는 페이지 — 그래프가 그 점을 고른 채로 보여 준다
   const focusRel = useWorkbench((s) => s.peek?.rel ?? null)
@@ -85,6 +87,7 @@ const GraphTab = (): React.JSX.Element => {
   // 렌더러가 못 떴다 — 청크를 못 받았거나 WebGL 이 없다. 까닭을 적고 "다시 그리기" 를 낸다
   const onRendererError = useCallback((e: unknown): void => {
     setError(toUserError(e, getT().graph.failed))
+    setDrawFailed(true)
     // 다시 그릴 때는 새 lazy 로 처음부터 받는다
     setLoader((prev) => ({ Canvas: load3D(), attempt: prev.attempt + 1 }))
   }, [])
@@ -121,6 +124,7 @@ const GraphTab = (): React.JSX.Element => {
         if (stale) return
         if ('error' in result) {
           setError(toUserError(result.error, getT().graph.failed))
+          setDrawFailed(false)
           setEntries(null)
         } else {
           setError(null)
@@ -129,6 +133,7 @@ const GraphTab = (): React.JSX.Element => {
       } catch (e) {
         if (!stale) {
           setError(toUserError(e, getT().graph.failed))
+          setDrawFailed(false)
           setEntries(null)
         }
       }
@@ -182,7 +187,7 @@ const GraphTab = (): React.JSX.Element => {
             icon={Waypoints}
             title={error.text}
             detail={error.detail}
-            description={t.graph.failedHint}
+            description={drawFailed ? t.graph.drawFailedHint : t.graph.failedHint}
             action={{
               label: t.graph.redraw,
               testId: 'graph-retry',

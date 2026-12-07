@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, Component, type ComponentType, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { lazyPart } from './lazy-part'
-import { PART_LOADING_DELAY_MS } from './part-states'
+import { PART_LOADING_DELAY_MS, PartFailed } from './part-states'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -90,6 +90,55 @@ describe('lazyPart', () => {
     expect(load).toHaveBeenCalledTimes(2)
     expect(at(host, 'part-failed')).toBeNull()
     expect(at(host, 'page')?.textContent).toBe('돌아옴')
+  })
+
+  it('[ux-1207] 못 받았을 때의 모습을 주면 같은 속성으로 그린다 — 채팅 답처럼 글이 사라지지 않는다', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const Part = lazyPart(
+      async (): Promise<ComponentType<{ name: string }>> => {
+        throw new Error('chunk is gone')
+      },
+      undefined,
+      ({ name }) => <p data-testid="fallback">{name}</p>
+    )
+    const host = mount(<Part name="답 글" />)
+    await act(async () => {})
+    expect(at(host, 'part-failed')).toBeNull()
+    expect(at(host, 'fallback')?.textContent).toBe('답 글')
+  })
+
+  it('[ux-1207] 한 번 못 받은 뒤 새로 그리는 자리는 실패를 물려받지 않고 새로 받는다', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    let broken = true
+    const load = vi.fn(async () => {
+      if (broken) throw new Error('chunk is gone')
+      return Page
+    })
+    const Part = lazyPart(load)
+    const first = mount(<Part name="처음" />)
+    await act(async () => {})
+    expect(at(first, 'part-failed')).not.toBeNull()
+    broken = false
+    const again = mount(<Part name="다시 엶" />)
+    await act(async () => {})
+    expect(load).toHaveBeenCalledTimes(2)
+    expect(at(again, 'part-failed')).toBeNull()
+    expect(at(again, 'page')?.textContent).toBe('다시 엶')
+  })
+
+  it('[ux-1207] 못 받음 화면은 다시 불러오기 말고 둘째 행동(돌아가기)을 낼 수 있다', async () => {
+    const onBack = vi.fn()
+    const host = mount(
+      <PartFailed
+        error={new Error('x')}
+        onRetry={() => undefined}
+        back={{ label: '읽기로 돌아가기', onClick: onBack }}
+      />
+    )
+    expect(at(host, 'part-retry')).not.toBeNull()
+    expect(at(host, 'part-back')?.textContent).toBe('읽기로 돌아가기')
+    act(() => at(host, 'part-back')?.click())
+    expect(onBack).toHaveBeenCalledOnce()
   })
 
   it('조각이 그리다 던진 오류는 삼키지 않고 바깥 경계로 보낸다', async () => {

@@ -41,6 +41,7 @@ export const wikiDoc = {
     renameFailed: '글은 저장했지만 이름을 바꾸지 못했어요',
     name: '문서 이름',
     body: '문서 본문',
+    partBack: '읽기로 돌아가기',
     untitled: '제목 없음',
     aiEditHint: '고른 글을 AI에게 고치게 하고, 고친 글을 보고 넣을지 정해요',
     aiEdit: 'AI로 고치기',
