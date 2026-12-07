@@ -3,12 +3,15 @@ import type { start as ko } from '../ko/start'
 export const start: typeof ko = {
   title: 'Get started',
   backToSettings: 'Back to Settings',
-  intro:
-    'Your library is the folder that holds your pages; the AI connection uses your own AI subscription. Making a wiki draft means the AI reads your sources and writes a draft, so it uses your subscription.',
+  intro: 'Add sources and the AI reads them and organizes them into a wiki',
   doneTitle: "You're all set",
   doneBody:
     'Now ask the chat for things in plain words, and read pages right next to it. Turning the sources you added into wiki pages happens in Knowledge.',
   stepsLabel: 'Setup steps',
+  skipped: 'Skipped',
+  setupDone: (n: number): string => `${n} setup steps done`,
+  setupDoneHint: '· click to see them again',
+  laterTitle: 'For later',
   checking: 'Checking…',
   teamRepo: 'Team repository',
   teamRepoHint: '· invite teammates, change the connection',
@@ -29,7 +32,7 @@ export const start: typeof ko = {
     title: 'Connect GitHub',
     later: 'Sign in with your GitHub account',
     connected: 'GitHub connected',
-    deferred: 'You chose to do this later',
+    deferred: 'Used only on this computer, without GitHub',
     notYet: 'Not uploaded to GitHub yet'
   },
   vault: {

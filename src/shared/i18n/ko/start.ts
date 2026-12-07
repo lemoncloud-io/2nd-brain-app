@@ -2,12 +2,19 @@
 export const start = {
   title: '시작하기',
   backToSettings: '설정으로 돌아가기',
-  intro:
-    '보관함은 내 문서가 담기는 폴더, AI 연결은 내 AI 구독으로 쓰는 일이에요. 위키 초안 만들기는 AI가 자료를 읽고 위키 초안을 쓰는 일이라서, 구독 사용량이 들어요.',
+  // 한 문장만 — 보관함·AI 연결·구독 사용량 설명은 각 단계 안에 있다(2026-12-07 처음 쓰는 사람: 첫 문단에서 놓쳤다)
+  intro: '자료를 넣으면 AI가 읽고 위키로 정리해요',
   doneTitle: '준비를 마쳤어요',
   doneBody:
     '이제 채팅에 말로 부탁하고, 그 옆에서 문서를 읽을 수 있어요. 넣어 둔 자료를 위키로 만드는 일은 지식 관리에서 해요.',
   stepsLabel: '시작 단계',
+  /** 건너뛴 단계 — 체크 대신 빈 원과 이 말 */
+  skipped: '건너뜀',
+  /** 준비를 마친 뒤 준비 단계를 접은 한 줄 — 처음 2걸음과 번호가 두 벌로 보이지 않게 */
+  setupDone: (n: number): string => `준비 단계 ${n}개를 마쳤어요`,
+  setupDoneHint: '· 눌러서 다시 보기',
+  /** 준비 뒤 남은 선택 단계(GitHub에 올리기)의 묶음 이름 */
+  laterTitle: '나중에 할 것',
   checking: '확인 중…',
   teamRepo: '팀 저장소',
   teamRepoHint: '· 팀원 초대·연결 바꾸기',
@@ -27,7 +34,7 @@ export const start = {
     title: 'GitHub 연결',
     later: '내 GitHub 계정으로 로그인해요',
     connected: 'GitHub 연결됨',
-    deferred: '나중에 하기로 했어요',
+    deferred: 'GitHub 없이 이 컴퓨터에서만 써요',
     notYet: 'GitHub에는 아직 올리지 않았어요'
   },
   vault: {
