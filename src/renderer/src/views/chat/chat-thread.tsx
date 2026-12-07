@@ -67,15 +67,34 @@ export const ChatThread = (): React.JSX.Element => {
     !atBottom &&
     (messages.length !== leftAt.length || messages[messages.length - 1] !== leftAt.last)
   const seen = useRef({ id: chat.activeId, length: messages.length })
+  // 대화마다 읽던 자리 — 맨 아래를 떠나 있을 때만 남긴다. 다른 대화에 갔다 오면 그 자리로 돌아온다
+  const readAt = useRef(new Map<string, number>())
+  // 돌아갈 자리 — 내용이 다 그려져 닿을 때까지 아래 ResizeObserver 가 다시 맞춘다
+  const restoreTo = useRef<number | null>(null)
 
   useEffect(() => {
     const el = scrollRef.current
-    // 대화를 바꿨거나 내가 물었으면 읽던 자리보다 지금 대화가 먼저다 — 맨 아래로 간다
+    // 대화를 바꿨거나 내가 물었으면 읽던 자리보다 지금 대화가 먼저다 — 맨 아래로 간다.
+    // 단 읽던 자리가 남은 대화로 돌아왔으면 그 자리로 간다
     const before = seen.current
     const asked =
       messages.length > before.length &&
       messages.slice(before.length).some((m) => m.role === 'user')
     seen.current = { id: chat.activeId, length: messages.length }
+    if (chat.activeId !== before.id) {
+      restoreTo.current =
+        chat.activeId === null ? null : (readAt.current.get(chat.activeId) ?? null)
+    }
+    // 돌아온 대화를 불러온 것(0 → N)은 물은 것이 아니다 — 그 안에 내 질문이 있어도 읽던 자리를 지킨다
+    if (asked && !(before.length === 0 && restoreTo.current !== null)) restoreTo.current = null
+    if (restoreTo.current !== null) {
+      stick.current = false
+      if (el && messages.length > 0) {
+        el.scrollTop = restoreTo.current
+        if (Math.abs(el.scrollTop - restoreTo.current) < 1) restoreTo.current = null
+      }
+      return
+    }
     // 맨 아래를 따라가는 일 자체는 아래 ResizeObserver 가 한다 — 여기서는 끌어내릴 때만 움직인다
     if (chat.activeId !== before.id || asked) {
       stick.current = true
@@ -89,6 +108,13 @@ export const ChatThread = (): React.JSX.Element => {
     const content = el?.firstElementChild
     if (!el || !content || typeof ResizeObserver === 'undefined') return
     const observer = new ResizeObserver(() => {
+      const target = restoreTo.current
+      if (target !== null) {
+        el.scrollTop = target
+        if (Math.abs(el.scrollTop - target) < 1) restoreTo.current = null
+        setAtBottom(nearBottom(el))
+        return
+      }
       if (stick.current) el.scrollTo({ top: el.scrollHeight })
       else setAtBottom(nearBottom(el))
     })
@@ -181,6 +207,10 @@ export const ChatThread = (): React.JSX.Element => {
         unread={unread}
         onScroll={(e) => {
           const bottom = nearBottom(e.currentTarget)
+          if (chat.activeId !== null) {
+            if (bottom) readAt.current.delete(chat.activeId)
+            else readAt.current.set(chat.activeId, e.currentTarget.scrollTop)
+          }
           if (!bottom && stick.current)
             setLeftAt({ length: messages.length, last: messages[messages.length - 1] })
           stick.current = bottom

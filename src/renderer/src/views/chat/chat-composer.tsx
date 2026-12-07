@@ -362,7 +362,7 @@ export const ChatComposer = ({
               data-testid="chat-compact"
               disabled={running || chat.compacting || chat.messages.length === 0}
               onClick={() => onCompactAsk(true)}
-              className="ml-auto flex h-5 shrink-0 items-center gap-1 rounded-sm px-1.5 text-micro text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-40"
+              className="ml-auto flex h-6 shrink-0 items-center gap-1 rounded-sm px-1.5 text-micro text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-40"
             >
               <FoldVertical className="size-3" aria-hidden />
               {t.chatView.composer.compact}
