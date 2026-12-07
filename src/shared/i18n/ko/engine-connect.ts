@@ -5,11 +5,12 @@ export const engineConnect = {
   installTimeout: (name: string): string =>
     `10분이 지나도 ${name} 설치가 끝나지 않았어요. 인터넷 연결을 확인하고 다시 시도해 주세요`,
   installNotFound: (name: string): string =>
-    `설치는 끝났는데 ${josa(name, '을/를')} 찾지 못했어요. 앱을 껐다 켠 뒤에도 그대로면 아래 "직접 설치"를 따라 주세요`,
+    `설치는 끝났는데 ${josa(name, '을/를')} 찾지 못했어요. 앱을 껐다 켠 뒤에도 그대로면 아래 "자동 설치가 안 되면 직접 설치하기"를 따라 주세요`,
   installFailed: (name: string): string =>
-    `${name} 설치를 끝내지 못했어요. 다시 시도하거나 아래 "직접 설치"를 따라 주세요`,
-  installStartFailed: '설치를 시작하지 못했어요',
-  loginOpenFailed: '로그인 창을 열지 못했어요',
+    `${name} 설치를 끝내지 못했어요. 다시 시도하거나 아래 "자동 설치가 안 되면 직접 설치하기"를 따라 주세요`,
+  installStartFailed:
+    '설치를 시작하지 못했어요. 다시 눌러 주세요 · 계속되면 아래 "자동 설치가 안 되면 직접 설치하기"를 따라 주세요',
+  loginOpenFailed: '로그인 창을 열지 못했어요. 다시 눌러 주세요 · 계속되면 앱을 껐다 켜 주세요',
   stillLoggedIn: (name: string): string =>
     `${josa(name, '이/가')} 아직 로그인 상태로 보여요. 잠시 뒤 다시 누르거나 앱을 껐다 켜 주세요`,
   logoutFailed: '연결을 끊지 못했어요',
@@ -33,14 +34,14 @@ export const engineConnect = {
     `${account ? `${account} 계정의 ` : ''}${name} 연결이 끊겨요. 위키와 넣어 둔 자료는 그대로 남고, 다시 로그인하면 이어서 쓸 수 있어요.`,
   keep: '그대로 두기',
   missingIntro: (name: string, account: string): string =>
-    `${name} 프로그램을 이 컴퓨터에 한 번 설치해요. ${account} 본인 계정으로 써요 — 유료 구독이 있어야 하고, 이 앱에 따로 결제하지는 않아요. 터미널을 열 필요는 없어요.`,
+    `${name} 프로그램을 이 컴퓨터에 한 번 설치해요. ${account} 본인 계정으로 써요 — 유료 구독이 있어야 하고, 이 앱에 따로 결제하지는 않아요. 보통은 터미널이 필요 없어요.`,
   installing: '설치하는 중…',
   retry: '다시 시도',
   install: (name: string): string => `${name} 설치`,
   installDownloading: '설치 파일을 받는 중… 몇 분 걸릴 수 있어요',
   installStalled: (name: string): string =>
-    `아직 ${josa(name, '이/가')} 보이지 않아요. 아래에서 터미널에 뜬 문구를 찾아봐 주세요.`,
-  manual: '잘 안 되면 — 직접 설치 (최후 수단)',
+    `아직 ${josa(name, '이/가')} 보이지 않아요. 아래 "자동 설치가 안 되면 직접 설치하기"를 열어 따라 주세요.`,
+  manual: '자동 설치가 안 되면 직접 설치하기',
   manualDone: '설치가 끝나면 이 화면이 알아서 다음으로 넘어가요(최대 10분 안에 확인해요)',
   manualHints: (retry: boolean): string =>
     `먼저 위의 ${retry ? '다시 시도' : '설치'} 단추를 눌러 보세요. 그래도 안 되면 아래 터미널 문구를 찾아봐 주세요`,

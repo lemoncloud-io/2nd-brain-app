@@ -11,10 +11,13 @@ import { getT, useT } from '../../lib/i18n'
 type Waiting = { userCode: string; verificationUri: string }
 
 export const GithubLogin = ({
-  onLater
+  onLater,
+  secondary = false
 }: {
   /** 첫 실행 시작하기의 필수 단계 — 있으면 내 GitHub 에 올린다는 문구와 "나중에 하기" 를 보인다 */
   onLater?: () => void
+  /** 다른 주 단추가 있는 칸 안(보관함 단계의 팀 보관함 받기) — 로그인 단추를 채우지 않는다 */
+  secondary?: boolean
 } = {}): React.JSX.Element => {
   const t = useT()
   // 로그인 상태는 준비 상태 한 곳에 있다 — 이 칸은 설정·시작하기·팀 보관함에 들어가기에 따로 마운트돼 있어,
@@ -180,7 +183,12 @@ export const GithubLogin = ({
             {t.vaultSetup.signUpFree}
           </p>
           <div className="flex flex-wrap items-center gap-2">
-            <Button size="sm" data-testid="github-login-start" onClick={login}>
+            <Button
+              size="sm"
+              variant={secondary ? 'outline' : 'default'}
+              data-testid="github-login-start"
+              onClick={login}
+            >
               <LogIn aria-hidden /> {t.vaultSetup.githubLogin}
             </Button>
             {laterButton}
@@ -204,6 +212,12 @@ export const GithubLogin = ({
               : undefined
           }
         />
+      )}
+      {/* 실패만 말하고 끝나면 넘어가도 되는지 몰랐다 — 첫 실행 단계는 선택이라 나중에 하기로 넘어가도 된다고 말한다 */}
+      {error && onLater && (
+        <p data-testid="github-login-next" className="text-caption text-muted-foreground">
+          {t.vaultSetup.githubLoginNext}
+        </p>
       )}
     </div>
   )

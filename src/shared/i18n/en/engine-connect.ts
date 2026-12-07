@@ -4,11 +4,13 @@ export const engineConnect: typeof ko = {
   installTimeout: (name: string): string =>
     `Installing ${name} didn't finish in 10 minutes. Check your internet connection and try again`,
   installNotFound: (name: string): string =>
-    `Installation finished, but ${name} wasn't found. If it's still like this after restarting the app, follow "Install it yourself" below`,
+    `Installation finished, but ${name} wasn't found. If it's still like this after restarting the app, follow "If automatic install fails, install it yourself" below`,
   installFailed: (name: string): string =>
-    `Couldn't finish installing ${name}. Try again or follow "Install it yourself" below`,
-  installStartFailed: "Couldn't start the installation",
-  loginOpenFailed: "Couldn't open the sign-in window",
+    `Couldn't finish installing ${name}. Try again or follow "If automatic install fails, install it yourself" below`,
+  installStartFailed:
+    'Couldn\'t start the installation. Click again · if it keeps failing, follow "If automatic install fails, install it yourself" below',
+  loginOpenFailed:
+    "Couldn't open the sign-in window. Click again · if it keeps failing, restart the app",
   stillLoggedIn: (name: string): string =>
     `${name} still looks signed in. Click again in a moment, or restart the app`,
   logoutFailed: "Couldn't disconnect",
@@ -33,14 +35,14 @@ export const engineConnect: typeof ko = {
     `${name}${account ? ` for ${account}` : ''} will be disconnected. Your wiki and the sources you added stay, and you can pick up where you left off when you sign in again.`,
   keep: 'Keep',
   missingIntro: (name: string, account: string): string =>
-    `Install the ${name} program on this computer once. It runs on your own ${account} account — you need a paid subscription, and you don't pay this app anything extra. You don't need to open a terminal.`,
+    `Install the ${name} program on this computer once. It runs on your own ${account} account — you need a paid subscription, and you don't pay this app anything extra. Usually you don't need a terminal.`,
   installing: 'Installing…',
   retry: 'Try again',
   install: (name: string): string => `Install ${name}`,
   installDownloading: 'Downloading the installer… this can take a few minutes',
   installStalled: (name: string): string =>
-    `${name} isn't showing up yet. Look below for the message your terminal showed.`,
-  manual: "If it doesn't work — install it yourself (last resort)",
+    `${name} isn't showing up yet. Open "If automatic install fails, install it yourself" below and follow it.`,
+  manual: 'If automatic install fails, install it yourself',
   manualDone:
     'When the installation finishes, this screen moves on by itself (it checks for up to 10 minutes)',
   manualHints: (retry: boolean): string =>

@@ -235,7 +235,7 @@ export const VaultCreate = ({
       {importing && (
         <div id={importId} className="flex flex-col gap-2" data-testid="vault-import">
           {/* 팀 보관함은 비공개 저장소다 — 받기 전에 그 저장소를 볼 수 있는 계정으로 로그인한다 */}
-          <GithubLogin />
+          <GithubLogin secondary />
           <TeamVaultList
             busy={busy}
             onPick={(pick, invitationId) =>
@@ -282,6 +282,8 @@ export const VaultCreate = ({
                 />
                 <Button
                   size="sm"
+                  // 보관함 단계의 주 단추는 "내 보관함 만들기" 하나 — 팀 받기는 펼친 보조다
+                  variant="outline"
                   data-testid="vault-import-start"
                   disabled={busy || url.trim() === '' || urlHint !== null || !teamLoggedIn}
                   title={teamLoggedOut ? t.vaultSetup.signInAbove : undefined}

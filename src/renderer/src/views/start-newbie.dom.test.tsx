@@ -177,6 +177,10 @@ describe('s03 연결 단계 말', () => {
     expect(ko.engineConnect.installStartFailed).toContain('다시 눌러')
     expect(ko.engineConnect.installStartFailed).toContain(ko.engineConnect.manual)
     expect(ko.engineConnect.loginOpenFailed).toContain('다시 눌러')
+    // 실패 문장이 가리키는 단추 이름은 화면의 직접 설치 단추와 같아야 찾는다
+    expect(ko.engineConnect.installFailed('Claude')).toContain(ko.engineConnect.manual)
+    expect(ko.engineConnect.installNotFound('Claude')).toContain(ko.engineConnect.manual)
+    expect(ko.engineConnect.installStalled('Claude')).toContain(ko.engineConnect.manual)
   })
 
   it('N#25 직접 설치는 최후 수단이라 겁주지 않고, 터미널이 아예 필요 없다고 하지 않는다', () => {

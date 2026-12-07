@@ -4,9 +4,10 @@ export const onboarding = {
   purposeQuestion: 'Doki로 무엇을 정리하고 싶으세요?',
   purposePlaceholder: '예: 우리 팀 서버 운영 지식을 한곳에 모으고 싶어요',
   purposeNote: '보관함의 방향 문서에 적어 두고, AI가 위키를 쓸 때 참고해요. 나중에 바꿀 수 있어요.',
-  githubPrivateNote: '내 GitHub 계정의 비공개 저장소에 올라가요 · 원본 자료도 같이',
+  githubPrivateNote: '나만 볼 수 있는 내 GitHub 공간에 올라가요 · 넣은 원본 자료도 같이',
+  // 선택임을 먼저 말한다 — "나중에 하기" 를 찾아야 선택인 줄 알았다(2026-12-07 처음 쓰는 사람)
   githubRequired:
-    '위키와 자료를 내 GitHub에 올려 두려면 로그인이 한 번 필요해요. 비밀번호는 앱에 넣지 않아요.',
+    '선택이에요 — 안 해도 이 컴퓨터에서 다 쓸 수 있어요. 하면 위키와 자료를 나만 볼 수 있는 GitHub 공간에 백업해요. 비밀번호는 앱에 넣지 않아요.',
   githubLaterNote:
     '나중에 하면 이 컴퓨터에만 만들고, GitHub에는 시작하기 마지막 걸음이나 설정에서 올릴 수 있어요.',
   starterGithubNote:
