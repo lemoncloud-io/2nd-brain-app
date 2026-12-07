@@ -154,6 +154,8 @@ export const WikiEditor = ({
           basicSetup,
           // basicSetup 의 찾기·바꾸기 패널(⌘F) 문구 — 편집기를 여는 때의 화면 언어로(DESIGN § 화면 말)
           EditorState.phrases.of(getT().wikiDoc.editor.searchPhrases),
+          // 본문 입력칸의 이름 — 화면 읽기 프로그램이 "편집 가능한 글" 로만 읽지 않게(같은 때의 화면 언어로)
+          EditorView.contentAttributes.of({ 'aria-label': getT().wikiDoc.editor.body }),
           markdown({ base: markdownLanguage }),
           autocompletion({ override: [wikiLinkCompletions(index)] }),
           EditorView.lineWrapping,

@@ -161,6 +161,18 @@ describe('HistoryPane', () => {
     expect(host.textContent).toContain('글자로 된 파일만 기록을 볼 수 있어요')
   })
 
+  it('[ux-1207] 기록이 없으면 "버전을 누르면 비교해요" 안내를 내지 않는다 — 누를 버전이 있을 때만', async () => {
+    api.docHistory.mockResolvedValueOnce(ok)
+    useWorkbench.setState({ selectedPage: 'wiki/new.md' })
+    await act(async () => root.render(<HistoryPane />))
+    expect(byTestId('history-empty')).not.toBeNull()
+    expect(host.textContent).not.toContain('버전을 누르면 지금 글과 비교해요')
+
+    api.docHistory.mockResolvedValueOnce({ ...ok, versions: [v('r1', 'human')] })
+    await act(async () => useWorkbench.setState({ selectedPage: 'wiki/b.md' }))
+    expect(byTestId('history-hint')?.textContent).toBe('버전을 누르면 지금 글과 비교해요')
+  })
+
   it('기록이 없으면 비었다고, 기록을 남기지 않는 문서면 그렇다고, 읽지 못하면 이유를 보인다', async () => {
     api.docHistory.mockResolvedValueOnce(ok)
     useWorkbench.setState({ selectedPage: 'wiki/new.md' })
