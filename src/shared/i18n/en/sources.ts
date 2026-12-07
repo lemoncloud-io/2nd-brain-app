@@ -6,6 +6,7 @@ export const sources: typeof ko = {
     'Add the sources you want to turn into wiki pages (files or web page addresses). The AI reads them and drafts wiki pages, and only what you choose in Approvals goes into the wiki.',
   waitingTitle: 'Sources waiting for a wiki draft',
   goIngest: 'Go make a wiki draft',
+  goIngestHint: 'Start it from Wiki draft in the right panel →',
   waitingEmpty: 'No sources are waiting. Add a file or web page address above and it gathers here',
   backToAdd: 'Back up to Add sources',
   clip: {
@@ -25,7 +26,7 @@ export const sources: typeof ko = {
   ingest: {
     succeeded: 'Wiki draft finished. Read the pages in Approvals and put them in the wiki',
     syncNeeded: (reason: string): string =>
-      `${reason} Your team's changes may not have come in. Starting without syncing may write over an old copy of the library.`,
+      `${reason} Your team's changes haven't come in yet. If you start anyway, it may overlap with what your team changed — getting changes again first is recommended.`,
     startFailed: "Couldn't start making the wiki draft",
     running: (elapsed: string): string => `Making the wiki draft · ${elapsed} so far`,
     cancelFailed: "Couldn't send the stop request",
@@ -33,7 +34,7 @@ export const sources: typeof ko = {
     cancel: 'Stop',
     pressAgain: ' — press it again',
     toReview: 'Go to Approvals',
-    withoutSync: 'Start without syncing',
+    withoutSync: 'Start anyway',
     retrySync: 'Get changes again',
     retry: 'Try again',
     explain: (n: number | null): string =>

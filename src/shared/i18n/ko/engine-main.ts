@@ -33,5 +33,5 @@ export const engineMain = {
       `${josa(label, '이/가')} 이 컴퓨터에 설치돼 있지 않아요 — 시작하기의 설치 안내를 따라 주세요`
   },
   notVaultFolder: (dirs: string): string =>
-    `자료 보관함 폴더가 아니에요. VAULT_RULES.md와 ${dirs} 폴더가 있어야 해요`
+    `Doki 보관함 모양이 아니에요. 설정에서 다른 보관함을 열거나 새로 만들어 주세요 (있어야 할 것: VAULT_RULES.md, ${dirs})`
 }

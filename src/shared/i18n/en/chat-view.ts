@@ -97,7 +97,14 @@ export const chatView: typeof ko = {
     toBottomUnread: 'See new answer — jump to bottom',
     /** 글 없이 멈춘 답 — 저장 값(STOPPED_MARK)을 화면 언어로 */
     stopped: '(stopped)',
-    toBottom: 'Jump to bottom'
+    toBottom: 'Jump to bottom',
+    examplesTitle: 'You can ask things like',
+    examplesHint: 'To include the page you are viewing, click its @ name above the input',
+    examples: [
+      'Give me the key points of the sources I added in three lines',
+      'Sum up what changed in my wiki this week',
+      'Find pages about meetings in my wiki'
+    ]
   },
   images: {
     typeError: 'Only PNG, JPEG, GIF and WebP images can be attached',
@@ -126,7 +133,7 @@ export const chatView: typeof ko = {
       `${n} ${n === 1 ? 'option' : 'options'} — choose with the up and down arrows`,
     placeholderRunning: 'Answering… press Enter to stop',
     placeholderWaiting: 'Choose Allow or Deny on the card above',
-    placeholder: 'Sources or questions (@ document, / commands)',
+    placeholder: 'Sources or questions · @ attach a page · / quick commands',
     input: 'Question input',
     attach: 'Add sources',
     attachHint:

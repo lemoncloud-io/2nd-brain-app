@@ -247,7 +247,11 @@ export const IngestSection = ({
                       <ArrowRight aria-hidden />
                     </Button>
                   ) : outcome.syncNeeded ? (
+                    // 권장(다시 받기)이 앞·채움 — 그대로 시작은 겹칠 수 있다는 경고 뒤의 보조다
                     <>
+                      <Button size="sm" data-testid="ingest-retry-sync" onClick={() => start()}>
+                        {t.sources.ingest.retrySync}
+                      </Button>
                       <Button
                         size="sm"
                         variant="outline"
@@ -255,14 +259,6 @@ export const IngestSection = ({
                         onClick={() => start(true)}
                       >
                         {t.sources.ingest.withoutSync}
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        data-testid="ingest-retry-sync"
-                        onClick={() => start()}
-                      >
-                        {t.sources.ingest.retrySync}
                       </Button>
                     </>
                   ) : (

@@ -34,5 +34,5 @@ export const engineMain: typeof ko = {
       `${label} isn't installed on this computer — follow the install steps in Get started`
   },
   notVaultFolder: (dirs: string): string =>
-    `This isn't a library folder. It needs VAULT_RULES.md and the ${dirs} folders`
+    `This isn't shaped like a Doki library. Open another library or create a new one in Settings (needed: VAULT_RULES.md, ${dirs})`
 }

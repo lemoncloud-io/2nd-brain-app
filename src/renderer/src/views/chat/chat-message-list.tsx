@@ -1,4 +1,5 @@
-// 대화 목록 — 질문·답·맨 아래로 단추. 빈 대화는 비워 둔다(입력칸이 시작점이다). 상태는 컨테이너가 들고 props 로만 받는다.
+// 대화 목록 — 질문·답·맨 아래로 단추. 빈 대화는 예시 질문만 둔다(누르면 입력칸에 넣기만 — 입력칸이 시작점이다).
+// 상태는 컨테이너가 들고 props 로만 받는다.
 import { type RefObject } from 'react'
 import { ArrowDown, BookmarkPlus, Pencil, RotateCcw } from 'lucide-react'
 import { Button } from '../../components/ui/button'
@@ -69,6 +70,25 @@ export const ChatMessageList = ({
           aria-busy={running}
           className="flex flex-col gap-6 px-3 py-5"
         >
+          {/* 텅 빈 칸에서는 무엇을 물을 수 있는지 몰랐다(2026-12-07 처음 쓰는 사람) — 보내지 않고 입력칸에 올린다 */}
+          {messages.length === 0 && !running && (
+            <div data-testid="chat-examples" className="flex flex-col items-start gap-2">
+              <p className="text-caption text-muted-foreground">
+                {t.chatView.messages.examplesTitle} · {t.chatView.messages.examplesHint}
+              </p>
+              {t.chatView.messages.examples.map((example, i) => (
+                <button
+                  key={example}
+                  type="button"
+                  data-testid={`chat-example-${i}`}
+                  onClick={() => onEditQuestion(example)}
+                  className="focus-ring tactile rounded-md border border-hairline px-3 py-1.5 text-left text-callout text-label hover:bg-accent"
+                >
+                  {example}
+                </button>
+              ))}
+            </div>
+          )}
           {messages.map((message, i) => {
             if (message.role === 'user') {
               return (

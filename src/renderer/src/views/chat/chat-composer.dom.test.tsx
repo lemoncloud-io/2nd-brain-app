@@ -145,7 +145,7 @@ describe('ChatComposer — 입력칸 안내', () => {
   // 칸의 가장 좁은 폭(320)에서 둘째 줄로 넘어가던 안내 — 짧게 둔다
   it('평소 안내는 한 줄에 드는 길이다', () => {
     mount([])
-    expect(placeholder()).toBe('자료·질문을 적어 주세요 (@ 문서, / 명령)')
+    expect(placeholder()).toBe('질문이나 자료 · @ 문서 붙이기 · / 빠른 명령')
     expect(placeholder()!.length).toBeLessThanOrEqual(28)
   })
 })
