@@ -17,6 +17,24 @@ export const toolActivity = (name: string, target: string): string => {
   return target ? `${t.ai} — ${target}` : t.ai
 }
 
+/**
+ * 승인 카드가 말하는 대상 — 파일 경로면 문서 제목(목록에 없으면 파일 이름)으로 바꾼다.
+ * 명령·주소·연결 도구의 대상은 그대로 둔다. 원경로는 카드의 "자세히" 에 남는다
+ */
+export const targetName = (
+  tool: string,
+  target: string,
+  pages: { rel: string; title: string }[]
+): string => {
+  if (!target || isShellTool(tool) || isMcpTool(tool) || /^[a-z][a-z0-9+.-]*:\/\//i.test(target)) {
+    return target
+  }
+  const page = pages.find((p) => target === p.rel || target.endsWith(`/${p.rel}`))
+  if (page) return page.title
+  if (!target.includes('/') && !/\.\w+$/.test(target)) return target
+  return (target.split('/').pop() ?? target).replace(/\.md$/i, '')
+}
+
 /** "계속 허용" 단추 — 셸은 그 명령만 기억한다(main `session-allow.ts`). 범위를 단추가 말한다 */
 export const sessionAllowLabel = (tool: string): string =>
   isShellTool(tool) ? getT().tools.allowCommand : getT().tools.allowTool

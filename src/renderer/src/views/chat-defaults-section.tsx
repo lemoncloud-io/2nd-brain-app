@@ -11,6 +11,8 @@ import {
 } from '../../../shared/chat-defaults'
 import { CHAT_PERMISSION_MODES } from '../../../shared/chat-permission'
 import { getT, useT } from '../lib/i18n'
+import { announceChatDefaults } from '../lib/chat-defaults-sync'
+import { CHAT_SECTION } from '../lib/reveal-settings'
 
 const ChatDefaultsSection = (): React.JSX.Element => {
   const t = useT()
@@ -39,7 +41,11 @@ const ChatDefaultsSection = (): React.JSX.Element => {
     window.api
       // 이 칸의 값만 보낸다 — 고급의 '내 Claude 설정' 손잡이 값을 덮지 않게
       .setChatDefaults({ permissionMode: next.permissionMode })
-      .then((saved) => setCurrent(normalizeChatDefaults(saved)))
+      .then((saved) => {
+        setCurrent(normalizeChatDefaults(saved))
+        // 채팅 칸이 다음 질문부터 새 값을 쓰고, 입력칸 아래 줄도 바로 바뀐다
+        announceChatDefaults()
+      })
       .catch((err: unknown) => {
         setCurrent(previous)
         setError(errorLine(err, getT().settings.chat.saveFailed))
@@ -51,7 +57,7 @@ const ChatDefaultsSection = (): React.JSX.Element => {
   const modeHint = current === null ? undefined : t.tools.mode[current.permissionMode].hint
 
   return (
-    <SettingsSection title={t.settings.chat.title}>
+    <SettingsSection id={CHAT_SECTION} title={t.settings.chat.title}>
       <div
         role="radiogroup"
         aria-label={t.settings.chat.modeGroup}

@@ -2,7 +2,8 @@
 // 원문(도구 이름·명령·경로)은 "자세히" 로 접어 두되 전체를 볼 길을 둔다(CLAUDE.md § 화면 문구).
 import { useId, useState } from 'react'
 import type { ChatPermissionAnswer } from '../../../../shared/chat-permission'
-import { sessionAllowLabel, sessionAllowScope, toolActivity } from '../../lib/tool-text'
+import { sessionAllowLabel, sessionAllowScope, targetName, toolActivity } from '../../lib/tool-text'
+import { useWorkbench } from '../../store/workbench'
 import { useT } from '../../lib/i18n'
 
 const SECONDARY =
@@ -20,6 +21,8 @@ export const PermissionCard = ({
   const t = useT()
   const id = useId()
   const [expanded, setExpanded] = useState(false)
+  // 요약 줄은 문서 이름으로 말한다 — 경로(wiki/…md)는 아래 "자세히" 의 원문에만
+  const pages = useWorkbench((s) => s.pages)
   const raw = `${tool}${target ? ` ${target}` : ''}`.trim()
   return (
     <div
@@ -31,7 +34,9 @@ export const PermissionCard = ({
       <p id={`${id}-title`} className="text-callout text-label">
         {t.tools.permissionTitle}
       </p>
-      <p className="mt-0.5 text-callout text-muted-foreground">{toolActivity(tool, target)}</p>
+      <p className="mt-0.5 text-callout text-muted-foreground">
+        {toolActivity(tool, targetName(tool, target, pages ?? []))}
+      </p>
       {raw && (
         <button
           type="button"

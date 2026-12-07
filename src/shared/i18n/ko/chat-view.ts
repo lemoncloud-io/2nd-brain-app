@@ -14,6 +14,12 @@ export const chatView = {
   collapse: '채팅 칸 접기',
   newConversation: '새 대화',
   history: '지난 대화',
+  /** 입력칸 아래 지금 AI·묻는 방식 줄(views/chat/chat-mode-line.tsx) */
+  modeLine: {
+    label: (ai: string, mode: string): string =>
+      `지금 쓰는 AI ${ai}, 묻는 방식 ${mode} — 설정에서 바꾸기`,
+    open: '누르면 설정에서 바꿔요'
+  },
   memoryHint: 'AI가 한 번에 기억할 수 있는 양 중 이 대화가 쓴 비율이에요. 차면 압축해 주세요',
   memory: (percent: number): string => `기억 ${percent}%`,
   usageHint: '계정 사용량 — 쓴 비율, 괄호 안은 다시 채워지기까지 남은 시간',

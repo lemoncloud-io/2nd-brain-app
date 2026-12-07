@@ -14,6 +14,7 @@ import { normalizeChatDefaults } from '../../../../shared/chat-defaults'
 import { keepsFiles, keepsNewAnswer, lastTurn, STOPPED_MARK } from '../../../../shared/chat-turn'
 import { toUserError, type UserError } from '../../lib/user-error'
 import { toolActivity } from '../../lib/tool-text'
+import { onChatDefaultsChanged } from '../../lib/chat-defaults-sync'
 import { useWorkbench } from '../../store/workbench'
 import { useVaultSwitch } from '../../hooks/use-vault-switch'
 import { imageCountError, readImage, type PendingImage } from '../../lib/chat-images'
@@ -174,13 +175,18 @@ export const useChatSession = (): ChatSession => {
   }, [images])
   const [permissionMode, setPermissionMode] = useState<ChatPermissionMode>('ask')
   // 권한 모드의 출발점은 설정이 정한다 — 앱을 껐다 켜도 이어진다. 못 읽으면 물어보기로 둔다
+  // 설정에서 바꾸면 다시 읽는다 — 앱을 다시 켜기 전까지 옛 방식으로 묻지 않게
   useEffect(() => {
-    const load = window.api.getChatDefaults
-    if (typeof load !== 'function') return
-    load
-      .call(window.api)
-      .then((saved) => setPermissionMode(normalizeChatDefaults(saved).permissionMode))
-      .catch(() => undefined)
+    const load = (): void => {
+      const read = window.api.getChatDefaults
+      if (typeof read !== 'function') return
+      read
+        .call(window.api)
+        .then((saved) => setPermissionMode(normalizeChatDefaults(saved).permissionMode))
+        .catch(() => undefined)
+    }
+    load()
+    return onChatDefaultsChanged(load)
   }, [])
   /**
    * 대화별 대기 중인 승인 요청 — 엔진은 답이 올 때까지 기다리므로(시간 제한도 멈춘다),
@@ -506,6 +512,9 @@ export const useChatSession = (): ChatSession => {
     setCompacting(false)
     setSaveNote(null)
     setActivity(null)
+    // 답 칩으로 연 근거는 그 대화의 것이다 — 새 대화에 남기지 않는다(검색·승인에서 연 칸은 대화와 무관해 둔다)
+    const { peek, closePeek } = useWorkbench.getState()
+    if (peek?.cited) closePeek()
   }, [])
 
   const running = runningIds.has(activeId ?? '')

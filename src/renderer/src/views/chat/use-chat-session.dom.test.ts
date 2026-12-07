@@ -9,6 +9,7 @@ import type {
   ChatMessage
 } from '../../../../shared/ipc-contract'
 import { useWorkbench } from '../../store/workbench'
+import { announceChatDefaults } from '../../lib/chat-defaults-sync'
 import { useChatSession, withChanges, type ChatSession, type ViewMessage } from './use-chat-session'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -932,5 +933,30 @@ describe('useChatSession — 승인 카드와 진행 줄', () => {
     expect(answered).toEqual([['c1', 'req-1', 'allow']])
     expect(session?.pendingPermission).toEqual({ id: 'req-1', tool: 'Bash', target: 'date' })
     expect(session?.error?.text).toContain('보내지 못했어요')
+  })
+
+  // 근거 칸은 그 대화의 답이 연 것이다 — 새 대화에 이전 대화의 참고한 페이지가 남으면 어느 답의 근거인지 헷갈린다
+  it('새 대화를 열면 이전 대화의 참고한 페이지 칸을 닫는다 — 승인 초안 읽기는 남긴다', () => {
+    mount()
+    open('c1')
+    act(() => useWorkbench.getState().openPeek('wiki/a.md', null, true))
+    act(() => session?.newConversation())
+    expect(useWorkbench.getState().peek).toBeNull()
+
+    act(() => useWorkbench.getState().openPeek('wiki/draft.md'))
+    act(() => session?.newConversation())
+    expect(useWorkbench.getState().peek?.rel).toBe('wiki/draft.md')
+    act(() => useWorkbench.getState().closePeek())
+  })
+
+  it('설정에서 묻는 방식을 바꾸면 채팅이 다시 읽어 다음 질문부터 따른다', async () => {
+    let saved = 'ask'
+    window.api.getChatDefaults = () => Promise.resolve({ permissionMode: saved } as never)
+    mount()
+    await act(async () => undefined)
+    expect(session?.permissionMode).toBe('ask')
+    saved = 'all'
+    await act(async () => announceChatDefaults())
+    expect(session?.permissionMode).toBe('all')
   })
 })

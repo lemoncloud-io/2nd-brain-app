@@ -112,6 +112,34 @@ describe('ChatThread — 승인 카드와 진행 줄', () => {
     expect(answerPermission).toHaveBeenCalledWith('session')
   })
 
+  it('승인 카드는 하는 일과 문서 이름으로 말한다 — 원경로는 자세히에만 둔다', () => {
+    useWorkbench.setState({
+      pages: [
+        { rel: 'wiki/keep-page.md', slug: 'keep-page', title: 'Keep page', links: [] }
+      ] as never
+    })
+    mount(
+      session({
+        pendingPermission: { id: 'req-1', tool: 'Edit', target: '/Users/me/Doki/wiki/keep-page.md' }
+      })
+    )
+    const card = button('chat-permission-card')
+    expect(card?.textContent).not.toContain('도구')
+    expect(card?.textContent).toContain('Keep page')
+    expect(card?.textContent).not.toContain('keep-page.md')
+    act(() => button('chat-permission-more')?.click())
+    expect(button('chat-permission-raw')?.textContent).toContain('/Users/me/Doki/wiki/keep-page.md')
+    useWorkbench.setState({ pages: [] })
+  })
+
+  it('목록에 없는 파일은 파일 이름으로, 명령은 그대로 말한다', () => {
+    mount(
+      session({ pendingPermission: { id: 'req-2', tool: 'Write', target: 'notes/a b/plan.md' } })
+    )
+    expect(button('chat-permission-card')?.textContent).toContain('plan')
+    expect(button('chat-permission-card')?.textContent).not.toContain('notes/')
+  })
+
   it('답이 오는 동안 도구 진행 한 줄이 보인다', () => {
     mount(session({ activity: '명령을 실행해요 — date' }))
     expect(document.querySelector('[data-testid="chat-activity"]')?.textContent).toContain(
