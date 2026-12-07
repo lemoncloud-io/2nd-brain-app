@@ -40,7 +40,7 @@ border·input-border·focus-border, elevated·hairline·well, shadow-color, radi
 글자 Ink `#161716` 이고 사이드바·채팅 칸도 같은 종이다(칸은 hairline 테두리로 갈린다 — 2026-10-01 의 흰 바탕은 이걸로 바뀌었다). 떠 있는 면은
 종이보다 한 단 밝은 `#FBF8F1`. 어두운 테마는 바탕이 랜딩의 밤 `#0C0D0C`, 글자는 Paper 를 눌러 쓴다. primary = Saffron, 그 위 글자는 Ink(11.3:1).
 종이 위 Saffron 채움은 1.39:1 이라 버튼은 면 경계가 아니라 그 위 Ink 글자로 읽힌다(랜딩과 같다). 밝은 면 위 Saffron 글자는
-`--primary-ink` `#8A5A00`(바탕 5.2:1, 랜딩 accentText). 오류(destructive)는 Coral — 밝은 면 `#B93A1B`, 어두운 면 `#FF6B4A`.
+`--primary-ink` `#805300`(바탕 5.9:1, 강조 면 `accent`·`secondary` 위 4.9:1 이상 — 랜딩 accentText `#8A5A00` 은 강조 면에서 4.4:1 이라 한 단 진하게). 오류(destructive)는 Coral — 밝은 면 `#B93A1B`, 어두운 면 `#FF6B4A`.
 완료·연결됨 점은 새 토큰 `success` = Teal(랜딩의 완료 색), 트리의 "바뀐 파일" 배지도 Teal 이다. 경고는 Saffron 과 Coral 사이에서
 갈리게 주황(`#C8661A` / `#F59A42`)으로 옮겼다 — 예전 노랑은 새 주 색과 섞인다. 각 값의 대비는 `main.css` 주석에 적었다.
 

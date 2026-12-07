@@ -19,7 +19,7 @@
 
   --primary: 42 100% 62%; /* #FFC43D Saffron — 주 색. 종이 위 채움은 1.39:1 이라 면이 아니라 그 위 Ink 글자로 읽힌다 */
   --primary-foreground: 120 2% 9%; /* Saffron 위 Ink 11.3:1 */
-  --primary-ink: 39 100% 27%; /* #8A5A00 밝은 면 위 Saffron 글자 — 바탕 5.2:1 (랜딩 accentText) */
+  --primary-ink: 39 100% 25%; /* #805300 밝은 면 위 Saffron 글자 — 바탕 5.9:1 · 강조 면(accent·secondary) 4.9:1 이상 (2026-12-07: #8A5A00 은 강조 면 4.4:1 로 AA 미달) */
   --highlight-alpha: 0.35; /* 형광펜 — 종이 위 #F9E0A8, Ink 글자 13.9:1 */
 
   --secondary: 38 32% 88%; /* Ink 5% */
@@ -489,8 +489,19 @@
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    /*
+     * 움직임(transform·위치·크기)만 끈다. 색·투명도 전환은 길이를 그대로 둔다 — 전부 0.01ms 로 끄면
+     * 눌림·선택·나타남 같은 상태 변화의 신호까지 사라졌다(2026-12-07 UI 리뷰 #10)
+     */
+    transition-property:
+      color, background-color, border-color, outline-color, text-decoration-color, fill, stroke,
+      opacity, box-shadow !important;
     scroll-behavior: auto !important;
+  }
+
+  /* 누름 축소는 움직임이다 — 전환만 끄면 크기가 툭 바뀌므로 축소 자체를 뺀다(색 전환은 남는다) */
+  .tactile:active {
+    transform: none !important;
   }
 
   /*
