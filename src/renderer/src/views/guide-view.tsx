@@ -19,6 +19,8 @@ export const GuideView = (): React.JSX.Element => {
   const guide = t.guide
   const { engine, vault } = useSetup()
   const ready = setupComplete({ engine, vault })
+  // 읽는 동안에는 준비 전이라고 말하지 않는다 — 준비를 끝낸 사람에게 그 줄이 깜빡인다
+  const checking = engine === 'checking' || vault === 'checking'
   const setView = useWorkbench((s) => s.setView)
   const openKnowledge = useWorkbench((s) => s.openKnowledge)
   const openChat = useWorkbench((s) => s.openChat)
@@ -36,7 +38,7 @@ export const GuideView = (): React.JSX.Element => {
     <>
       <ViewHeader title={guide.title} description={guide.description} />
       <ViewBody width="reading">
-        {!ready && (
+        {!ready && !checking && (
           <section
             data-testid="guide-setup"
             className="flex flex-col items-start gap-3 rounded-lg border border-hairline p-4"

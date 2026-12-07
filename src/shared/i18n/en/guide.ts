@@ -76,7 +76,7 @@ export const guide: typeof ko = {
       },
       {
         q: 'Do my files leave this computer?',
-        a: 'When the AI reads your sources to answer, that content is sent to the AI service of your subscription. Otherwise they leave only when you upload to GitHub.'
+        a: 'When the AI reads your sources to answer, that content is sent to the AI service of your subscription. In chat the AI can search the web or open web pages, so what you ask can go out in a search query. If you connect GitHub, the wiki and sources you upload are stored on GitHub too.'
       }
     ]
   }

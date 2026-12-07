@@ -19,8 +19,9 @@ afterEach(() => {
   useWorkbench.setState(useWorkbench.getInitialState())
 })
 
-const mount = (ready = true): HTMLElement => {
-  const setup = { engine: 'ok', vault: ready ? 'ok' : 'missing' } as unknown as SetupState
+const mount = (ready: boolean | Pick<SetupState, 'engine' | 'vault'> = true): HTMLElement => {
+  const state = typeof ready === 'boolean' ? { engine: 'ok', vault: ready ? 'ok' : 'none' } : ready
+  const setup = state as unknown as SetupState
   const host = document.body.appendChild(document.createElement('div'))
   const root = createRoot(host)
   roots.push(root)
@@ -71,6 +72,18 @@ describe('사용 안내', () => {
     expect(useWorkbench.getState().view).toBe('start')
     const ready = mount(true)
     expect(ready.querySelector('[data-testid="guide-setup"]')).toBeNull()
+  })
+
+  // 앱이 뜬 직후 준비 상태를 읽는 동안에는 준비를 끝낸 사람에게도 "아직 준비 전" 이 깜빡였다
+  it('준비 상태를 확인하는 동안에는 시작하기로 보내는 줄을 띄우지 않는다', () => {
+    const host = mount({ engine: 'checking', vault: 'ok' })
+    expect(host.querySelector('[data-testid="guide-setup"]')).toBeNull()
+  })
+
+  it('처음 그려지면 본 것으로 적어 다음 실행부터 자동으로 열지 않는다', () => {
+    localStorage.removeItem('second-brain.guide.seen')
+    mount()
+    expect(localStorage.getItem('second-brain.guide.seen')).toBe('1')
   })
 
   it('영어로 바꾸면 영어 안내를 보인다', () => {
