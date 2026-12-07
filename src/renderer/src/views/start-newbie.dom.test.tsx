@@ -117,6 +117,8 @@ describe('s02 시작하기 구조', () => {
     const later = byTestId(container, 'start-later')!
     expect(later.textContent).toContain(ko.start.laterTitle)
     expect(later.querySelector('[data-testid="start-step-publish"]')).not.toBeNull()
+    // 처음 2걸음의 1·2 와 겹치지 않게 나중에 할 것에는 번호가 없다
+    expect(later.querySelector('[aria-hidden].rounded-full')!.textContent).toBe('')
   })
 
   it('N#24 GitHub을 건너뛰면 체크 대신 빈 원과 건너뜀이 보인다', async () => {

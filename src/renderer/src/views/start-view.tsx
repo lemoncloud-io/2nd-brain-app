@@ -30,7 +30,8 @@ const StepMarker = ({
   index,
   state
 }: {
-  index: number
+  /** null = 번호 없는 원 — 준비 뒤 "나중에 할 것" 은 처음 2걸음과 번호가 겹치지 않게 번호를 달지 않는다 */
+  index: number | null
   state: 'done' | 'skipped' | 'current' | 'later'
 }): React.JSX.Element => (
   <span
@@ -46,7 +47,7 @@ const StepMarker = ({
   >
     {state === 'done' ? (
       <Check className="size-3.5" strokeWidth={3} />
-    ) : state === 'skipped' ? null : (
+    ) : state === 'skipped' || index === null ? null : (
       index + 1
     )}
   </span>
@@ -342,7 +343,12 @@ export const StartView = (): React.JSX.Element => {
   )
   const laterIds = progress.steps.filter((id) => !setupIds.includes(id))
 
-  const renderStep = (id: StartStepId, index: number, last: boolean): React.JSX.Element => {
+  const renderStep = (
+    id: StartStepId,
+    index: number,
+    last: boolean,
+    numbered: boolean
+  ): React.JSX.Element => {
     const step = steps[id]
     const state = progress.done[id]
       ? skipped(id)
@@ -366,7 +372,7 @@ export const StartView = (): React.JSX.Element => {
         className="flex gap-4"
       >
         <div className="flex flex-col items-center">
-          <StepMarker index={index} state={state} />
+          <StepMarker index={numbered ? index : null} state={state} />
           {!last && <span aria-hidden className="my-1 w-px flex-1 bg-hairline" />}
         </div>
         <div className={cn('min-w-0 flex-1', last ? 'pb-0' : 'pb-6')}>
@@ -414,9 +420,13 @@ export const StartView = (): React.JSX.Element => {
     )
   }
 
-  const stepList = (ids: readonly StartStepId[], testId = 'start-steps'): React.JSX.Element => (
+  const stepList = (
+    ids: readonly StartStepId[],
+    testId = 'start-steps',
+    numbered = true
+  ): React.JSX.Element => (
     <ol data-testid={testId} aria-label={t.start.stepsLabel} className="flex flex-col">
-      {ids.map((id, index) => renderStep(id, index, index === ids.length - 1))}
+      {ids.map((id, index) => renderStep(id, index, index === ids.length - 1, numbered))}
     </ol>
   )
 
@@ -487,7 +497,7 @@ export const StartView = (): React.JSX.Element => {
                 <h2 id="start-later-title" className="text-callout font-semibold">
                   {t.start.laterTitle}
                 </h2>
-                {stepList(laterIds, 'start-later-steps')}
+                {stepList(laterIds, 'start-later-steps', false)}
               </section>
             )}
           </>
