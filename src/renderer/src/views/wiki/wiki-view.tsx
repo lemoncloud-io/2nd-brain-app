@@ -80,7 +80,7 @@ export const WikiView = (): React.JSX.Element => {
   const selectPage = useWorkbench((s) => s.selectPage)
   const navigate = useWorkbench((s) => s.navigate)
   const openFile = useWorkbench((s) => s.openFile)
-  // 본문 링크는 새 탭에 연다 — 읽던 글의 자리를 잃지 않는다. 참조가 바뀌면 본문이 다시 마운트된다
+  // 본문 링크는 새 탭에 연다 — 읽던 글의 자리를 잃지 않는다(이미 연 문서면 그 탭으로 — openFile). 참조가 바뀌면 본문이 다시 마운트된다
   const openInNewTab = useCallback((rel: string): void => openFile(rel, true), [openFile])
   const editingRel = useWorkbench((s) => s.editing)
   const setEditing = useWorkbench((s) => s.setEditing)

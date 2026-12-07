@@ -30,6 +30,7 @@ export const knowledge: typeof ko = {
   backToStart: 'Back to the first 2 steps',
   search: {
     title: 'Search',
+    allKinds: 'Search all kinds',
     description:
       'Find documents by the words in them, and files like PDFs and images by name — ask questions in chat',
     input: 'Search by words or content in your pages',

@@ -8,10 +8,16 @@ export const chatView: typeof ko = {
     history: { label: 'History', back: 'Back to history' }
   },
   tabsLabel: 'Chat pane',
+  draftTab: 'Reading draft',
   dot: { running: 'In progress', answering: 'Answer coming in', unseen: 'New answer' },
   collapse: 'Collapse chat pane',
   newConversation: 'New conversation',
   history: 'Past conversations',
+  modeLine: {
+    label: (ai: string, mode: string): string =>
+      `AI in use ${ai}, asking: ${mode} — change in Settings`,
+    open: 'Click to change in Settings'
+  },
   memoryHint:
     'How much of what the AI can remember at once this conversation uses. Compact it when it fills up',
   memory: (percent: number): string => `Memory ${percent}%`,

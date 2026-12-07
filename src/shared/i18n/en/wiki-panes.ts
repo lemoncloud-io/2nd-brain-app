@@ -90,6 +90,8 @@ export const wikiPanes: typeof ko = {
     more: (n: number): string => `Show ${n} more`,
     region: 'Pages used',
     regionOf: (title: string): string => `Pages used: ${title}`,
+    draftRegionOf: (title: string): string => `Reading draft: ${title}`,
+    backToReview: 'Back to approvals',
     open: 'Open in wiki',
     close: 'Close pages used',
     gone: 'It may have been deleted or renamed',

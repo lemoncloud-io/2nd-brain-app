@@ -6,6 +6,9 @@ export const GITHUB_SECTION = 'settings-github'
 /** 설정의 보관함 묶음 — 사이드바 보관함 이름의 "바꾸기" 가 데려오는 곳 */
 export const VAULT_SECTION = 'settings-vault'
 
+/** 설정의 채팅 묶음(묻는 방식) — 채팅 칸의 AI·묻는 방식 줄이 데려오는 곳 */
+export const CHAT_SECTION = 'settings-chat'
+
 /**
  * 그 묶음으로 스크롤해 제목(`<id>-title`)에 초점을 둔다. 설정 화면은 처음 열 때 마운트되고 숨겨 둔 화면은
  * 크기가 없어서, 보일 때까지 기다린다 — 최대 60프레임(약 1초). 그래도 안 보이면 설정 맨 위에 둔다:

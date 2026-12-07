@@ -9,6 +9,7 @@ import { ImageZoom } from './image-zoom'
 import { shortModel } from '../../lib/model-label'
 import type { ChatSession } from './use-chat-session'
 import { ChatStatusBar } from './chat-status-bar'
+import { ChatModeLine } from './chat-mode-line'
 import type { useComposerAssist } from './composer-assist'
 import {
   AlertDialog,
@@ -361,12 +362,16 @@ export const ChatComposer = ({
               data-testid="chat-compact"
               disabled={running || chat.compacting || chat.messages.length === 0}
               onClick={() => onCompactAsk(true)}
-              className="ml-auto flex h-5 shrink-0 items-center gap-1 rounded-sm px-1.5 text-micro text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-40"
+              className="ml-auto flex h-6 shrink-0 items-center gap-1 rounded-sm px-1.5 text-micro text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-40"
             >
               <FoldVertical className="size-3" aria-hidden />
               {t.chatView.composer.compact}
             </button>
           )}
+        </div>
+        {/* 설정에서 바꾼 AI·묻는 방식이 붙었는지 질문하는 자리에서 본다 */}
+        <div className="mt-0.5 flex px-0.5">
+          <ChatModeLine permissionMode={chat.permissionMode} />
         </div>
         <AlertDialog open={compactAsk} onOpenChange={(open) => !open && onCompactAsk(false)}>
           <AlertDialogContent data-testid="chat-compact-dialog">

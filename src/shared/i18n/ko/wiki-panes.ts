@@ -91,6 +91,9 @@ export const wikiPanes = {
     more: (n: number): string => `${n}개 더 보기`,
     region: '참고한 페이지',
     regionOf: (title: string): string => `참고한 페이지: ${title}`,
+    /** 승인 목록에서 연 초안 — 근거가 아니라 넣기 전에 읽는 자리다 */
+    draftRegionOf: (title: string): string => `초안 읽기: ${title}`,
+    backToReview: '승인 목록으로',
     open: '위키에서 열기',
     close: '참고한 페이지 닫기',
     gone: '지워졌거나 이름이 바뀌었을 수 있어요',

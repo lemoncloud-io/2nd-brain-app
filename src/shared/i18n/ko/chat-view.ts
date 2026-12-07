@@ -10,10 +10,18 @@ export const chatView = {
     history: { label: '기록', back: '기록으로' }
   },
   tabsLabel: '채팅 칸',
+  /** 승인 초안을 읽는 동안의 참고한 페이지 탭 이름 */
+  draftTab: '초안 읽기',
   dot: { running: '진행 중', answering: '답 오는 중', unseen: '새 답' },
   collapse: '채팅 칸 접기',
   newConversation: '새 대화',
   history: '지난 대화',
+  /** 입력칸 아래 지금 AI·묻는 방식 줄(views/chat/chat-mode-line.tsx) */
+  modeLine: {
+    label: (ai: string, mode: string): string =>
+      `지금 쓰는 AI ${ai}, 묻는 방식 ${mode} — 설정에서 바꾸기`,
+    open: '누르면 설정에서 바꿔요'
+  },
   memoryHint: 'AI가 한 번에 기억할 수 있는 양 중 이 대화가 쓴 비율이에요. 차면 압축해 주세요',
   memory: (percent: number): string => `기억 ${percent}%`,
   usageHint: '계정 사용량 — 쓴 비율, 괄호 안은 다시 채워지기까지 남은 시간',
