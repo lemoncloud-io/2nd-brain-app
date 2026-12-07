@@ -51,6 +51,7 @@ export const start: typeof ko = {
     intro:
       "Follow along one at a time. This isn't a daily task, so you can skip these and just use the chat.",
     complete: 'Your first wiki is done. From now on, just ask the chat in plain words.',
+    guide: 'Open the guide',
     checking: 'Checking steps…',
     clip: {
       title: 'Add sources and make a wiki draft',

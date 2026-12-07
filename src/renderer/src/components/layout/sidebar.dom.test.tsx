@@ -94,4 +94,13 @@ describe('Sidebar', () => {
       byTestId('panes')!.compareDocumentPosition(back) & Node.DOCUMENT_POSITION_FOLLOWING
     ).not.toBe(0)
   })
+
+  it('사용 안내는 설정 바로 위에 있고 누르면 사용 안내를 연다', async () => {
+    await mount()
+    const guide = byTestId('nav-guide')!
+    expect(guide.nextElementSibling).toBe(byTestId('nav-settings'))
+    act(() => guide.click())
+    expect(useWorkbench.getState().view).toBe('guide')
+    expect(guide.getAttribute('aria-current')).toBe('page')
+  })
 })

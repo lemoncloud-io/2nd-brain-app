@@ -52,6 +52,7 @@ export const start = {
     headingHint: '· 10분이면 충분해요',
     intro: '하나씩 눌러 따라오세요. 매일 쓰는 일은 아니라서, 이 걸음을 건너뛰고 채팅만 써도 돼요.',
     complete: '첫 위키를 마쳤어요. 이제 채팅에 말로 부탁하면 돼요.',
+    guide: '사용 안내 보기',
     checking: '걸음 확인 중…',
     clip: {
       title: '자료 넣고 위키 초안 만들기',
