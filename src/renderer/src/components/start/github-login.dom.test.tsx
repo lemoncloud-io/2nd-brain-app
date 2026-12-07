@@ -6,6 +6,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { SetupContext } from '../../hooks/use-setup'
 import type { SetupState } from '../../hooks/use-setup-state'
 import { GithubLogin } from './github-login'
+import { DETAIL_MARK } from '../../../../shared/engine-failure'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -69,6 +70,26 @@ describe('GithubLogin', () => {
     click(byTestId(container, 'github-cancel')!)
     expect(byTestId(container, 'github-user-code')).toBeNull()
     expect(byTestId(container, 'github-login-start')).not.toBeNull()
+  })
+
+  it('[ux-1207] 로그인을 끝내지 못하면 원문은 접고 그 줄에서 다시 로그인한다', async () => {
+    const container = mount()
+    const api = (window as unknown as { api: { githubAuthStart: ReturnType<typeof vi.fn> } }).api
+    api.githubAuthStart.mockResolvedValueOnce({
+      ok: false,
+      reason: `GitHub에 닿지 못했어요${DETAIL_MARK}error sending request: dns error`
+    })
+    await act(async () => {
+      click(byTestId(container, 'github-login-start')!)
+    })
+    const error = byTestId(container, 'github-login-error')!
+    expect(error.querySelector('p')?.textContent).toBe('GitHub에 닿지 못했어요')
+    expect(error.querySelector('details')?.textContent).toContain('dns error')
+    await act(async () => {
+      click(byTestId(container, 'github-login-retry')!)
+    })
+    expect(api.githubAuthStart).toHaveBeenCalledTimes(2)
+    expect(byTestId(container, 'github-user-code')?.textContent).toBe('ABCD-1234')
   })
 
   it('로그인 전에는 계정 만들기 링크를 함께 보인다', () => {

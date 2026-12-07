@@ -4,18 +4,21 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { PrFiles, PrReviewList } from '../../../../shared/ipc-contract'
 import { Button } from '../../components/ui/button'
 import { useWorkbench } from '../../store/workbench'
-import { errorLine } from '../../lib/user-error'
+import { fromMessage, toUserError, type UserError } from '../../lib/user-error'
+import { ErrorNote } from '../../components/error-note'
 import { getT, useT } from '../../lib/i18n'
 import { DiffView } from './diff-view'
 import { OPEN_FILES } from './diff-lines'
 
 type Shown =
-  { kind: 'loading' } | { kind: 'error'; text: string } | { kind: 'files'; files: PrFiles }
+  | { kind: 'loading' }
+  | { kind: 'error'; error: UserError; number: number }
+  | { kind: 'files'; files: PrFiles }
 
 export const PrReviewSection = (): React.JSX.Element => {
   const t = useT()
   const [list, setList] = useState<PrReviewList | null>(null)
-  const [listError, setListError] = useState<string | null>(null)
+  const [listError, setListError] = useState<UserError | null>(null)
   const [shown, setShown] = useState<Shown | null>(null)
   const showing = useWorkbench((s) => s.view === 'knowledge' && s.knowledgeSection === 'requests')
   // 늦게 온 옛 답이 새 답을 덮지 않게 — 목록과 파일은 따로 센다(목록으로 돌아가면 그 파일 답은 버린다)
@@ -33,7 +36,7 @@ export const PrReviewSection = (): React.JSX.Element => {
         setListError(null)
       })
       .catch((err: unknown) => {
-        if (ticket === listAsked.current) setListError(errorLine(err, getT().prReview.failed))
+        if (ticket === listAsked.current) setListError(toUserError(err, getT().prReview.failed))
       })
   }, [])
 
@@ -63,12 +66,14 @@ export const PrReviewSection = (): React.JSX.Element => {
       .then((reply) => {
         if (ticket !== fileAsked.current) return
         setShown(
-          reply.ok ? { kind: 'files', files: reply.files } : { kind: 'error', text: reply.reason }
+          reply.ok
+            ? { kind: 'files', files: reply.files }
+            : { kind: 'error', error: fromMessage(reply.reason), number }
         )
       })
       .catch((err: unknown) => {
         if (ticket === fileAsked.current)
-          setShown({ kind: 'error', text: errorLine(err, getT().prReview.failed) })
+          setShown({ kind: 'error', error: toUserError(err, getT().prReview.failed), number })
       })
   }
 
@@ -100,16 +105,24 @@ export const PrReviewSection = (): React.JSX.Element => {
             </p>
           )}
           {shown.kind === 'error' && (
-            <p role="alert" className="text-caption text-destructive" data-testid="pr-review-error">
-              {shown.text}
-            </p>
+            <ErrorNote
+              error={shown.error}
+              testId="pr-review-error"
+              action={{
+                label: t.prReview.reload,
+                testId: 'pr-review-retry',
+                onClick: () => open(shown.number)
+              }}
+            />
           )}
           {shown.kind === 'files' && <PullView files={shown.files} />}
         </div>
       ) : listError !== null ? (
-        <p role="alert" className="text-caption text-destructive" data-testid="pr-review-error">
-          {listError}
-        </p>
+        <ErrorNote
+          error={listError}
+          testId="pr-review-error"
+          action={{ label: t.prReview.reload, testId: 'pr-review-retry', onClick: reload }}
+        />
       ) : list === null ? (
         <p
           role="status"

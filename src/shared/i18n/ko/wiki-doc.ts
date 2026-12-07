@@ -42,6 +42,7 @@ export const wikiDoc = {
     name: '문서 이름',
     body: '문서 본문',
     partBack: '읽기로 돌아가기',
+    saveAgain: '다시 저장',
     untitled: '제목 없음',
     aiEditHint: '고른 글을 AI에게 고치게 하고, 고친 글을 보고 넣을지 정해요',
     aiEdit: 'AI로 고치기',

@@ -43,6 +43,7 @@ export const wikiDoc: typeof ko = {
     name: 'Document name',
     body: 'Document body',
     partBack: 'Back to reading',
+    saveAgain: 'Save again',
     untitled: 'Untitled',
     aiEditHint: 'Have the AI edit the selected text, then decide whether to use the edit',
     aiEdit: 'Edit with AI',

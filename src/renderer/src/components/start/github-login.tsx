@@ -4,7 +4,7 @@ import { useRef, useState } from 'react'
 import { Check, Copy, ExternalLink, LoaderCircle, LogIn, LogOut } from 'lucide-react'
 import { Button } from '../ui/button'
 import { ErrorNote } from '../error-note'
-import { toUserError, type UserError } from '../../lib/user-error'
+import { fromMessage, toUserError, type UserError } from '../../lib/user-error'
 import { useSetup } from '../../hooks/use-setup'
 import { getT, useT } from '../../lib/i18n'
 
@@ -25,7 +25,8 @@ export const GithubLogin = ({
   const account = github?.login
   const [waiting, setWaiting] = useState<Waiting | null>(null)
   const [copied, setCopied] = useState(false)
-  const [error, setError] = useState<UserError | null>(null)
+  // 실패 문장 + 접은 원문 — 로그인 실패면 그 줄에서 다시 로그인한다
+  const [error, setError] = useState<(UserError & { again?: true }) | null>(null)
   // 대기 중 취소는 화면만 닫는다 — 브라우저 승인은 그대로 두고, 끝난 결과는 다음 새로고침에 반영된다
   const cancelled = useRef(false)
   // 로그인 시도가 겹치면 옛 시도의 늦은 응답이 화면을 덮지 않게 번호로 가른다
@@ -40,7 +41,7 @@ export const GithubLogin = ({
       .then((started) => {
         if (id !== attempt.current) return
         if (!started.ok) {
-          setError({ text: started.reason, detail: null })
+          setError({ ...fromMessage(started.reason), again: true })
           return
         }
         setWaiting({ userCode: started.userCode, verificationUri: started.verificationUri })
@@ -53,13 +54,13 @@ export const GithubLogin = ({
           }
           setWaiting(null)
           if (finished.ok) refreshGithub()
-          else setError({ text: finished.reason, detail: null })
+          else setError({ ...fromMessage(finished.reason), again: true })
         })
       })
       .catch((e: unknown) => {
         if (id !== attempt.current) return
         setWaiting(null)
-        setError(toUserError(e, getT().vaultSetup.githubLoginFailed))
+        setError({ ...toUserError(e, getT().vaultSetup.githubLoginFailed), again: true })
       })
   }
 
@@ -189,7 +190,21 @@ export const GithubLogin = ({
           )}
         </div>
       )}
-      {error && <ErrorNote error={error} testId="github-login-error" />}
+      {error && (
+        <ErrorNote
+          error={error}
+          testId="github-login-error"
+          action={
+            error.again && !waiting
+              ? {
+                  label: t.vaultSetup.githubLoginAgain,
+                  testId: 'github-login-retry',
+                  onClick: login
+                }
+              : undefined
+          }
+        />
+      )}
     </div>
   )
 }

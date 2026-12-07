@@ -104,7 +104,8 @@ export const WikiEditor = ({
   const getTextRef = useRef<() => string>(() => initialText)
   const [text, setText] = useState(initialText)
   const [saving, setSaving] = useState(false)
-  const [error, setError] = useState<UserError | null>(null)
+  // again — 저장이 실패했다: 그 줄에서 같은 글을 다시 저장한다
+  const [error, setError] = useState<(UserError & { again?: true }) | null>(null)
   const [lockReason, setLockReason] = useState<string | null>(null)
   // 저장 기준은 편집을 시작한 순간의 해시다 — 받기 뒤 새로 읽은 해시로 저장하면 버퍼의 옛 글이 새 내용을 말없이 지운다
   const [startHash, setStartHash] = useState(baseHash)
@@ -296,7 +297,7 @@ export const WikiEditor = ({
       .writeWikiPage(rel, getTextRef.current(), startHash)
       .then(async (result) => {
         if ('error' in result) {
-          setError(toUserError(result.error, getT().wikiDoc.editor.saveFailed))
+          setError({ ...toUserError(result.error, getT().wikiDoc.editor.saveFailed), again: true })
           return
         }
         // 이름은 본문을 쓴 뒤에 바꾼다 — 먼저 바꾸면 기준 해시를 든 경로가 사라진다
@@ -315,7 +316,9 @@ export const WikiEditor = ({
         onSaved(renamed.rel)
       })
       // 저장 실패를 삼키면 "아무 일도 없었던 것" 으로 보이고 사용자는 고친 글을 잃는다
-      .catch((e: unknown) => setError(toUserError(e, getT().wikiDoc.editor.saveFailed)))
+      .catch((e: unknown) =>
+        setError({ ...toUserError(e, getT().wikiDoc.editor.saveFailed), again: true })
+      )
       .finally(() => setSaving(false))
   }
 
@@ -457,6 +460,16 @@ export const WikiEditor = ({
           data-testid="wiki-edit-error"
         >
           <ErrorNote error={error} />
+          {error.again && (
+            <Button
+              size="sm"
+              data-testid="wiki-edit-save-again"
+              disabled={saving || lockReason !== null || changedOnDisk}
+              onClick={save}
+            >
+              {t.wikiDoc.editor.saveAgain}
+            </Button>
+          )}
           <Button variant="outline" size="sm" data-testid="wiki-edit-error-copy" onClick={copyMine}>
             {copied ? t.wikiDoc.editor.copied : t.wikiDoc.editor.copy}
           </Button>
