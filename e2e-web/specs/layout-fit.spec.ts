@@ -1,0 +1,98 @@
+// 좁은 폭·화면 제목·바로가기 — 2026-12-07 UX·UI 리뷰에서 잘리거나 빠졌던 자리를 실제 화면 폭에서 잰다.
+// 앱 창 최소 폭은 1040 이지만 200%·300% 확대에서는 CSS 폭이 640·320 이 된다(.impeccable/ui-backlog.md 2026-12-07).
+import { expect, test, type Page } from '@playwright/test'
+import { goTo, openApp, openDoc } from './helpers'
+
+/** 상자 오른쪽 끝이 화면 안이다 — 옆으로 밀어야 보이는 것이 없다 */
+const rightEdge = async (page: Page, testId: string): Promise<number> =>
+  page.getByTestId(testId).evaluate((el) => el.getBoundingClientRect().right)
+
+test.describe('좁은 폭에서 잘리는 것이 없다', () => {
+  // UX 리뷰 #14·UI 리뷰 #6 — 1280 에서도 주제 무리가 옆으로 밀려 있었다
+  for (const width of [1280, 640, 320]) {
+    test(`그래프 도구줄 — ${width}px 에서 주제 무리·다시 그리기가 보인다`, async ({ page }) => {
+      await openApp(page, 'ready')
+      await goTo(page, 'graph')
+      await expect(page.getByTestId('graph-refresh')).toBeAttached()
+      await page.setViewportSize({ width, height: 860 })
+      const bar = page.getByTestId('graph-toolbar')
+      await expect(async () => {
+        const { right, scroll, client } = await bar.evaluate((el) => ({
+          right: el.getBoundingClientRect().right,
+          scroll: el.scrollWidth,
+          client: el.clientWidth
+        }))
+        expect(scroll).toBeLessThanOrEqual(client)
+        expect(await rightEdge(page, 'graph-community')).toBeLessThanOrEqual(right)
+        expect(await rightEdge(page, 'graph-refresh')).toBeLessThanOrEqual(right)
+        // 줄을 바꾼 만큼 캔버스가 줄 뿐 화면 밖으로 밀리거나 0 이 되지 않는다
+        const canvas = await page
+          .getByTestId('graph-view')
+          .evaluate((el) => el.getBoundingClientRect().toJSON() as DOMRect)
+        expect(canvas.height).toBeGreaterThan(200)
+        expect(canvas.bottom).toBeLessThanOrEqual(860)
+      }).toPass()
+    })
+  }
+
+  // UI 리뷰 #7 — 320 에서 확인 요청·미니앱 탭이 화면 밖이었다
+  test('지식 관리 탭줄 — 320px 에서 모든 탭이 화면 안이다', async ({ page }) => {
+    await openApp(page, 'ready')
+    await goTo(page, 'sources')
+    await page.setViewportSize({ width: 320, height: 860 })
+    await expect(async () => {
+      for (const tab of ['sources', 'search', 'graph', 'lint', 'review', 'requests', 'apps']) {
+        expect(await rightEdge(page, 'knowledge-tab-' + tab)).toBeLessThanOrEqual(320)
+      }
+    }).toPass()
+  })
+
+  // UI 리뷰 #9 — 320 에서 설정 부제가 말줄임으로 잘렸다
+  test('설정 부제 — 320px 에서 말줄임 없이 다 보인다', async ({ page }) => {
+    await openApp(page, 'ready')
+    await goTo(page, 'settings')
+    await page.setViewportSize({ width: 320, height: 860 })
+    const description = page.getByTestId('view-description').filter({ visible: true })
+    await expect(description).toHaveCount(1)
+    await expect(async () => {
+      const { scroll, client } = await description.evaluate((el) => ({
+        scroll: el.scrollWidth,
+        client: el.clientWidth
+      }))
+      expect(scroll).toBeLessThanOrEqual(client)
+    }).toPass()
+  })
+})
+
+test.describe('설정 바로가기', () => {
+  // UX 리뷰 #17 — 10개 절이 한 장에 이어지고 목차가 없었다
+  test('바로가기에서 화면을 누르면 그 절로 간다', async ({ page }) => {
+    await openApp(page, 'ready')
+    await goTo(page, 'settings')
+    const toc = page.getByTestId('settings-toc')
+    await expect(toc.getByRole('link')).not.toHaveCount(0)
+    await toc.getByRole('link', { name: '화면', exact: true }).click()
+    await expect(page.locator('#settings-appearance-title')).toBeInViewport()
+  })
+})
+
+test.describe('화면 제목', () => {
+  // UI 리뷰 #2 — 문서 편집·확인 요청·미니앱에 화면 제목(h1)이 없었다
+  test('문서를 고치는 동안에도 화면 제목이 하나 있다', async ({ page }) => {
+    await openApp(page, 'ready')
+    await openDoc(page, 'wiki/keep-page.md')
+    await page.getByTestId('wiki-edit').click()
+    await expect(page.locator('h1').filter({ visible: true })).toHaveCount(1)
+  })
+
+  for (const tab of ['requests', 'apps']) {
+    test(`지식 관리 ${tab} 탭에도 화면 제목이 하나 있다`, async ({ page }) => {
+      await openApp(page, 'ready')
+      await goTo(page, 'sources')
+      await page.getByTestId('knowledge-tab-' + tab).click()
+      await expect(
+        page.locator('#knowledge-panel-' + tab + ' h1').filter({ visible: true })
+      ).toHaveCount(1)
+    })
+  }
+})
