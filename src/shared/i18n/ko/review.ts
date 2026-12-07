@@ -30,7 +30,7 @@ export const review = {
   undone:
     '위키에서 되돌렸어요. 남은 페이지를 다시 골라 넣어 주세요. 앞서 되돌린 페이지는 목록에 다시 나오지 않아요',
   title: '승인',
-  descRun: (run: string): string => `${run} — 승인한 페이지만 위키에 들어가요`,
+  descRun: (run: string): string => `${run} — 포함한 페이지만 위키에 들어가요`,
   desc: 'AI가 만든 페이지를 읽고 넣을 것만 골라 주세요',
   reload: '새로고침',
   finalize: '위키에 넣기',
@@ -38,6 +38,21 @@ export const review = {
   confirmCount: (n: number): string => `${n}개 페이지를 위키에 넣어요`,
   confirmNone: '넣을 페이지가 하나도 없어요. 함께 딸린 파일만 넣어요',
   confirmRejected: (n: number): string => ` · ${n}개는 이번에 넣지 않아요`,
+  /** 넣기 확인창 — 포함한 페이지 중 `읽기` 로 열어 보지 않은 수 */
+  unread: (n: number): string =>
+    `아직 안 읽은 페이지가 ${n}개 있어요 — 취소하고 읽기로 먼저 열어 볼 수 있어요`,
+  /** 고를 수 있는 페이지를 모두 뺐을 때 — 넣기가 아니라 초안을 버리는 일이다 */
+  discard: '초안 버리기',
+  confirmDiscard: (n: number): string =>
+    `초안 ${n}개를 모두 버려요. 버린 초안은 승인 목록에 다시 나오지 않아요`,
+  discardConfirm: '버리기',
+  discarded: (n: number): string => `초안 ${n}개를 버렸어요`,
+  /** GitHub 이 연결된 보관함의 넣기 확인창 — 내 경우 하나만 말한다 */
+  publishSolo: '넣으면 바로 내 GitHub에도 올라가요. 올린 뒤에는 되돌릴 수 없어요',
+  publishTeam: '넣으면 팀 확인 요청으로 가요. 팀 승인은 GitHub에서 하고, 되돌리면 요청도 닫혀요',
+  /** 넣은 뒤 결과 카드 — 다음 할 일 */
+  nextChat: '이제 채팅에 물어보세요. 방금 넣은 위키를 읽고 답해요',
+  askChat: '채팅으로 물어보기',
   cancel: '취소',
   merge: '넣기',
   merged: (n: number): string => `${n}개 페이지가 위키에 들어갔어요`,
@@ -58,19 +73,19 @@ export const review = {
   readDone: '읽음',
   readLabel: (title: string): string => `${title} 읽기`,
   rereadLabel: (title: string): string => `${title} 다시 읽기 (읽어 봄)`,
-  rejectUndo: '거절 취소',
-  rejectPage: '이 페이지 거절',
-  approveAll: '전체 승인',
+  rejectUndo: '빼기 취소',
+  rejectPage: '이 페이지 빼기',
+  approveAll: '전체 포함',
   /** 거절한 것이 없을 때 "전체 승인" 단추 대신 — 지금 상태 */
-  allApproved: '모두 넣기로 골랐어요',
-  rejectAll: '전체 거절',
+  allApproved: '모두 포함했어요',
+  rejectAll: '전체 빼기',
   source: (source: string): string => `출처 ${source}`,
   decisionLabel: (title: string): string => `${title} 넣기 선택`,
-  approve: '승인',
-  reject: '거절',
+  approve: '포함',
+  reject: '빼기',
   edited: '직접 고침',
   editedLocked:
-    '승인을 기다리는 동안 직접 고친 페이지예요. 거절하면 고친 내용까지 사라져서 거절할 수 없어요',
+    '승인을 기다리는 동안 직접 고친 페이지예요. 빼면 고친 내용까지 사라져서 뺄 수 없어요',
   others: (n: number): string => `페이지와 함께 들어가는 파일 ${n}개`,
   emptyTitle: '승인할 페이지가 없어요',
   emptyBody:
