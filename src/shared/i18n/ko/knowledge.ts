@@ -14,6 +14,8 @@ export const knowledge = {
   backToStart: '처음 2걸음으로',
   search: {
     title: '검색',
+    /** 종류 칩 결과가 0일 때 전체로 돌아가는 단추 */
+    allKinds: '모든 종류에서 찾기',
     description:
       '들어간 단어나 내용으로 문서를, 이름으로 PDF·그림 같은 파일을 찾아요 — 질문은 채팅에서',
     input: '페이지에 들어간 단어·내용으로 찾아요',

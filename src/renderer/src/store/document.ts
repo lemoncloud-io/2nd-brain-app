@@ -325,6 +325,18 @@ export const createDocumentSlice: StateCreator<WorkbenchState, [], [], DocumentS
         else get().leaveEditor(open)
         return
       }
+      // 이미 연 문서면 그 탭으로 간다 — 본문 링크를 누를 때마다 같은 이름 탭이 쌓이지 않게
+      const md = rel.toLowerCase().endsWith('.md')
+      const shows = (tab: Pick<Tab, 'view' | 'page' | 'source' | 'docMode'>): boolean =>
+        tab.view === 'doc' &&
+        (md ? tab.page === rel : tab.docMode === 'source' && tab.source === rel)
+      const { tabs, tabAt, view, selectedPage, selectedSource, docMode } = get()
+      if (shows({ view, page: selectedPage, source: selectedSource, docMode })) return
+      const opened = tabs.find((tab, index) => index !== tabAt && shows(tab))
+      if (opened) {
+        get().openTab(opened.id)
+        return
+      }
       guarded(() => {
         blankTab()
         open()

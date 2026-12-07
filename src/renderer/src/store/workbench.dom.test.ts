@@ -440,6 +440,25 @@ describe('탭', () => {
     expect(useWorkbench.getState().selectedPage).toBe('projects/p/plan.md')
   })
 
+  it('이미 연 문서를 새 탭으로 열면 그 탭으로 간다 — 같은 문서 탭을 쌓지 않는다', () => {
+    useWorkbench.getState().navigate('wiki/a.md')
+    useWorkbench.getState().openFile('projects/p/plan.md', true)
+    useWorkbench.getState().openTab(tabs()[0].id)
+    useWorkbench.getState().openFile('projects/p/plan.md', true)
+    expect(tabs()).toHaveLength(2)
+    expect(useWorkbench.getState().tabAt).toBe(1)
+    expect(useWorkbench.getState().selectedPage).toBe('projects/p/plan.md')
+    // 보고 있는 문서를 다시 열어도 탭을 늘리지 않는다
+    useWorkbench.getState().openFile('projects/p/plan.md', true)
+    expect(tabs()).toHaveLength(2)
+    // md 가 아닌 파일도 같다
+    useWorkbench.getState().openFile('raw/shot.png', true)
+    useWorkbench.getState().openTab(tabs()[0].id)
+    useWorkbench.getState().openFile('raw/shot.png', true)
+    expect(tabs()).toHaveLength(3)
+    expect(useWorkbench.getState().selectedSource).toBe('raw/shot.png')
+  })
+
   it('md 가 아닌 파일도 새 탭으로 열린다', () => {
     useWorkbench.getState().openFile('raw/shot.png', true)
     expect(useWorkbench.getState().docMode).toBe('source')

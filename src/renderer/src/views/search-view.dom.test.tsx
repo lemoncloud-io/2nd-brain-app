@@ -168,6 +168,19 @@ describe('SearchView', () => {
       expect(document.querySelector('[data-testid="search-empty"]')).toBeNull()
     })
 
+    it('고른 종류에 결과가 없으면 모든 종류에서 찾기로 돌아간다', async () => {
+      searchState.mockReturnValue({ ...base, hits: [HIT], hitsFor: '정리', searched: true })
+      await renderView()
+      pick('html')
+      typeQuery('정리')
+      const all = document.querySelector<HTMLButtonElement>('[data-testid="search-kind-empty-all"]')
+      expect(all?.textContent).toBe('모든 종류에서 찾기')
+      act(() => all!.click())
+      expect(document.querySelector('[data-testid="search-kind-empty"]')).toBeNull()
+      expect(shown('search-hit')).toEqual(['search-hit:wiki/a.md'])
+      expect(shown('search-file')).toHaveLength(2)
+    })
+
     it('문서를 고르면 파일은 빠지고 본문 결과만 남는다', async () => {
       searchState.mockReturnValue({ ...base, hits: [HIT], hitsFor: '정리', searched: true })
       await renderView()

@@ -145,12 +145,21 @@ export const SearchView = (): React.JSX.Element => {
               </div>
             )}
             {!docsShown && files.length === 0 && (
-              <p
-                className="py-12 text-center text-callout text-muted-foreground"
+              <div
+                className="flex flex-col items-center gap-3 py-12"
                 data-testid="search-kind-empty"
               >
-                {t.library.noKindMatch}
-              </p>
+                <p className="text-callout text-muted-foreground">{t.library.noKindMatch}</p>
+                {/* 칩만 바꾸면 되는데 그 길이 화면에 없으면 막다른 곳이다 — 바로 전체로 돌린다 */}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  data-testid="search-kind-empty-all"
+                  onClick={() => setKind(null)}
+                >
+                  {t.knowledge.search.allKinds}
+                </Button>
+              </div>
             )}
             {docsShown && searched && current && hits?.length === 0 && files.length === 0 && (
               <div className="flex flex-col items-center gap-3 py-12" data-testid="search-empty">
