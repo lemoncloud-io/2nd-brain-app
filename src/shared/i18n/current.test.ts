@@ -21,7 +21,7 @@ describe('currentT — shared helpers follow the process language at call time',
       "Wikify stopped — You've reached the AI usage limit. You can use it again in a while"
     )
     expect(readDefect('wiki/a.md: duplicate key').fix).toBe(
-      'The properties block has the same name twice. Keep only one'
+      'The info box at the top of the page has the same name twice. Open that page and keep only one'
     )
   })
 

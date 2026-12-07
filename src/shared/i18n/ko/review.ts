@@ -36,7 +36,7 @@ export const review = {
   finalize: '위키에 넣기',
   finalizeCount: (n: number): string => `위키에 넣기 (${n}개)`,
   confirmCount: (n: number): string => `${n}개 페이지를 위키에 넣어요`,
-  confirmNone: '넣을 페이지가 하나도 없어요. 함께 딸린 파일만 넣어요',
+  confirmNone: '넣을 페이지가 하나도 없어요. 페이지 없이 자료 파일만 넣어요',
   confirmRejected: (n: number): string => ` · ${n}개는 이번에 넣지 않아요`,
   /** 넣기 확인창 — 포함한 페이지 중 `읽기` 로 열어 보지 않은 수 */
   unread: (n: number): string =>
@@ -105,7 +105,7 @@ export const review = {
     open: '열기',
     later: '나중에',
     hidden: (n: number): string => `나중에 보기로 한 항목 ${n}개`,
-    stale: ' (새로고침 실패)',
+    stale: ' (새로고침하지 못했어요)',
     restore: '다시 보기'
   }
 }

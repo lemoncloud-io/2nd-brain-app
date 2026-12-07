@@ -7,7 +7,7 @@ export const wikiDoc: typeof ko = {
     finding: 'Finding changes…',
     outside: 'The changes are outside the body',
     none: 'No changes',
-    label: 'Changes',
+    label: 'Show changes',
     answer: 'This answer',
     today: 'Today',
     yesterday: 'Since yesterday'

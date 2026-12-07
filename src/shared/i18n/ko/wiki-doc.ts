@@ -6,7 +6,7 @@ export const wikiDoc = {
     finding: '바뀐 곳을 찾는 중…',
     outside: '바뀐 곳이 본문 밖에 있어요',
     none: '바뀐 곳이 없어요',
-    label: '바뀐 곳',
+    label: '바뀐 곳 표시',
     answer: '이번 답',
     today: '오늘',
     yesterday: '어제 이후'

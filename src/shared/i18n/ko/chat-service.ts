@@ -1,4 +1,4 @@
-// main 채팅이 화면으로 보내는 알림·오류 — 대화·압축·선택 영역 고치기·웹 주소 읽기(main/chat)
+// main 채팅이 화면으로 보내는 알림·오류 — 대화·대화 줄이기·선택 영역 고치기·웹 주소 읽기(main/chat)
 export const chatService = {
   searchFailed:
     '보관함을 검색하지 못해 참고한 페이지 없이 답했어요 — 답이 부족하면 다시 물어봐 주세요',
@@ -15,7 +15,7 @@ export const chatService = {
   nothingToRegenerate: '다시 답할 질문이 없어요',
   filesRemain: '이 답이 만든 파일이 아직 있어요 — 답 아래 카드에서 되돌린 뒤 다시 답하게 해 주세요',
   nothingToCompact: '아직 이어갈 대화가 없어요',
-  compactFailed: '대화를 압축하지 못했어요 — 그대로 이어서 물어봐도 돼요',
+  compactFailed: '대화를 줄이지 못했어요 — 그대로 이어서 물어봐도 돼요',
   inline: {
     noSelection: '고칠 글을 먼저 골라 주세요',
     tooLong: '고른 글이 너무 길어요 — 나눠서 고쳐 주세요',

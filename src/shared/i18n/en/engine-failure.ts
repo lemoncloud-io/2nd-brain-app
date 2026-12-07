@@ -13,6 +13,8 @@ export const engineFailure: typeof ko = {
   overloaded: (lead: string): string => `${lead}The AI is busy right now. Try again in a moment`,
   offline: (lead: string): string =>
     `${lead}Couldn't connect to the internet. Check your connection and try again`,
-  sessionExpired: (lead: string): string => `${lead}Couldn't continue the previous chat`,
-  unknown: "Couldn't run the AI"
+  sessionExpired: (lead: string): string =>
+    `${lead}Couldn't continue the previous chat. Ask again in a new chat`,
+  unknown:
+    "Couldn't run the AI. Try again, and if it keeps happening, check the AI connection in Settings"
 }

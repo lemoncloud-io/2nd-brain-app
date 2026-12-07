@@ -74,6 +74,11 @@ export const treeLabel = (
   showExtension = false
 ): { name: string; tag: string | null } => {
   const name = nameOf(entry.rel)
+  // 맨 위 폴더(raw·Clippings·wiki)는 안에 든 것으로 부른다 — 디스크 이름은 행의 title 에 남는다(DESIGN § 화면 말)
+  const root = getT().library.root
+  // 디스크 이름으로 찾으니 hasOwn — `__proto__`·`constructor` 폴더가 Object.prototype 값을 이름으로 내지 않게
+  if (entry.kind === 'dir' && !showExtension)
+    return { name: Object.hasOwn(root, entry.rel) ? root[entry.rel]! : name, tag: null }
   if (entry.kind === 'dir' || entry.ext === '' || showExtension) return { name, tag: null }
   const stem = name.slice(0, name.length - entry.ext.length)
   if (entry.ext === '.md') return { name: stem, tag: null }

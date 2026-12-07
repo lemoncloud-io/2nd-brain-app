@@ -22,7 +22,7 @@ export const chatView = {
       `지금 쓰는 AI ${ai}, 묻는 방식 ${mode} — 설정에서 바꾸기`,
     open: '누르면 설정에서 바꿔요'
   },
-  memoryHint: 'AI가 한 번에 기억할 수 있는 양 중 이 대화가 쓴 비율이에요. 차면 압축해 주세요',
+  memoryHint: 'AI가 한 번에 기억할 수 있는 양 중 이 대화가 쓴 비율이에요. 차면 대화를 줄여 주세요',
   memory: (percent: number): string => `기억 ${percent}%`,
   usageHint: '계정 사용량 — 쓴 비율, 괄호 안은 다시 채워지기까지 남은 시간',
   usageReread: '사용량 다시 보기',
@@ -72,9 +72,9 @@ export const chatView = {
   chips: {
     openTitle: (rel: string): string => `보고 있는 문서 ${rel}의 본문을 이 질문에 붙여요`,
     remove: (title: string): string => `${title} 떼기`,
-    commands: '스킬',
+    commands: '빠른 명령',
     mentions: '붙일 문서',
-    skillsLoading: '스킬 목록을 불러오는 중…'
+    skillsLoading: '빠른 명령을 불러오는 중…'
   },
   thread: {
     slashWait: (command: string): string =>
@@ -94,7 +94,7 @@ export const chatView = {
     copy: '복사',
     regenerateHint: '이 답을 지우고 같은 질문에 새로 답해요',
     regenerate: '다시 답하기',
-    save: '답 남기기',
+    save: '노트로 남기기',
     saved: (label: string): string => `${label}에 남겼어요 · 열기`,
     toBottomUnread: '새 답 보기 — 맨 아래로',
     /** 글 없이 멈춘 답 — 저장 값(STOPPED_MARK)을 화면 언어로 */
@@ -143,26 +143,26 @@ export const chatView = {
     stopHint: '답 멈추기',
     send: '질문',
     sendHint: '보내기 (Enter · 줄 바꿈은 Shift+Enter)',
-    compactHint: '대화 압축 — AI가 앞부분을 요약해서 기억해요',
-    compact: '압축',
-    compactTitle: '대화를 압축할까요?',
+    compactHint: '대화 줄이기 — AI가 앞부분을 요약해서 기억해요',
+    compact: '대화 줄이기',
+    compactTitle: '대화를 줄일까요?',
     compactDetail:
       'AI가 이 대화의 앞부분을 짧게 요약해 기억해요. 열린 문서나 다른 대화는 건드리지 않아요. 요약 한 번에 구독 사용량이 조금 들고, 되돌릴 수 없어요. 화면에 보이는 대화는 그대로 남아요.',
     keep: '그대로 두기',
-    compactConfirm: '압축하기'
+    compactConfirm: '줄이기'
   },
   session: {
     listFailed: '대화 목록을 읽지 못했어요',
     compactedBy: (before: number, after: number): string =>
       ` — ${before}%에서 ${josa(`${after}%`, '으로/로')} 줄었어요`,
     compacted: (howMuch: string): string =>
-      `대화를 압축했어요${howMuch}. AI는 앞부분을 요약해서 기억하고, 위의 대화는 그대로 남아요`,
+      `대화를 줄였어요${howMuch}. AI는 앞부분을 요약해서 기억하고, 위의 대화는 그대로 남아요`,
     compactedByAi: 'AI가 앞부분을 요약으로 바꿨어요 — 위의 대화는 그대로 남아요',
     answerFailed: '답을 받지 못했어요',
     rereadFailed: '대화를 다시 읽지 못했어요',
     openFailed: '대화를 열지 못했어요',
     compactBusy: '답하는 중이에요. 답이 끝난 뒤 다시 눌러 주세요',
-    compactFailed: '대화를 압축하지 못했어요',
+    compactFailed: '대화를 줄이지 못했어요',
     askFailed: '질문을 보내지 못했어요',
     regenerateFailed: '다시 답하게 하지 못했어요',
     stopFailed: '답을 멈추지 못했어요',

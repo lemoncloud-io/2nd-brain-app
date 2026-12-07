@@ -5,7 +5,7 @@ export const library = {
     doc: '문서',
     pdf: 'PDF',
     image: '그림',
-    html: 'HTML',
+    html: '웹 페이지',
     other: '그 밖'
   },
   kindGroup: '찾을 종류',

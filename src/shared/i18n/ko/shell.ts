@@ -108,7 +108,7 @@ export const shell = {
     '이 컴퓨터에서 재생할 수 없는 형식이에요. 아래 버튼을 눌러 다른 앱에서 열어 주세요',
   unsavedTitle: '저장하지 않은 글이 있어요',
   unsavedDetail:
-    '버리면 이번에 쓴 글이 사라지고 되돌릴 수 없어요. 남기려면 계속 편집해서 저장하세요',
+    '버리면 이번에 쓴 글이 사라지고 되돌릴 수 없어요. 남기려면 계속 편집해서 저장해 주세요',
   keepEditing: '계속 편집',
   discard: '버리기',
   openInObsidian: 'Obsidian에서 열기',

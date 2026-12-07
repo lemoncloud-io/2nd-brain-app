@@ -34,7 +34,7 @@ export const githubMain: typeof ko = {
   linkBusy:
     "GitHub isn't taking requests for a moment, so the address couldn't be read — ask again in a moment",
   filesUnread:
-    "Couldn't read the changed files of the GitHub PR — answering from the title and description only. Ask again in a moment",
+    "Couldn't read the changed files of the GitHub review request — answering from the title and description only. Ask again in a moment",
   linksUnread:
     "Couldn't read the address in your question, so the answer doesn't use it — ask again in a moment",
   tooManyLinks: (n: number): string =>

@@ -3,7 +3,7 @@
 export const sources = {
   title: '자료 넣기',
   intro:
-    '위키로 만들 자료(파일이나 웹 페이지 주소)를 넣어 주세요. AI가 읽고 위키 페이지 초안을 쓰고, 승인 구역에서 고른 것만 위키에 들어가요.',
+    '위키로 만들 자료(파일이나 웹 페이지 주소)를 넣어 주세요. AI가 읽고 위키 페이지 초안을 쓰고, 승인 탭에서 고른 것만 위키에 들어가요.',
   waitingTitle: '위키 초안을 기다리는 자료',
   goIngest: '위키 초안 만들러 가기',
   /** 누른 뒤 가운데 화면은 그대로라 "눌렀나?" 가 됐다 — 일어난 곳을 말한다 */
@@ -21,7 +21,7 @@ export const sources = {
     fetching: '넣는 중…',
     fetch: '넣기',
     urlHint: '주소를 붙여 넣고 Enter나 넣기를 눌러 주세요',
-    added: (name: string): string => `자료로 넣었어요: ${name}`,
+    added: (name: string): string => `자료로 넣었어요: ${name.replace(/\.[^.]+$/, '')}`,
     clearResults: '결과 지우기'
   },
   ingest: {

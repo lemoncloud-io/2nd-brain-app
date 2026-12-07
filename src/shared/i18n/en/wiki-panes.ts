@@ -53,7 +53,7 @@ export const wikiPanes: typeof ko = {
     closeHint: 'Close comparison — back to the document',
     moved:
       'The document changed while you were looking. Compare again with the current text before restoring',
-    rebase: 'Compare again',
+    rebase: 'Compare with the current text',
     tooLarge: 'The text is too long to show a line-by-line comparison',
     before: 'Earlier text',
     after: 'Current text'

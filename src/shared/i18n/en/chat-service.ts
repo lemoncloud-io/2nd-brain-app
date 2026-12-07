@@ -21,7 +21,7 @@ export const chatService: typeof ko = {
   filesRemain:
     'Files this answer made still exist — undo them from the card under the answer, then ask for a new answer',
   nothingToCompact: 'There is no conversation to continue yet',
-  compactFailed: "Couldn't compact the conversation — you can keep asking as is",
+  compactFailed: "Couldn't shorten the chat — you can keep asking as is",
   inline: {
     noSelection: 'Select the text to edit first',
     tooLong: 'The selected text is too long — edit it in parts',

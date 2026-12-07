@@ -1,4 +1,4 @@
-// 그래프 화면 — 머리줄·범례·주제 무리·성장 재생 자막·빈 상태(renderer views/graph-*)
+// 그래프 화면 — 머리줄·범례·묶음·성장 재생 자막·빈 상태(renderer views/graph-*)
 export const graph = {
   title: '그래프',
   description: '문서가 어떻게 이어져 있는지 볼 수 있어요',
@@ -13,7 +13,7 @@ export const graph = {
   emptyHint: '문서가 생기면 서로 어떻게 이어지는지 여기에 그려요',
   loading: '그래프를 그리는 중…',
   pickFromList: '페이지 목록에서 고르기',
-  weak: (n: number): string => `서로 거의 안 이어진 주제 무리 ${n}개`,
+  weak: (n: number): string => `서로 거의 안 이어진 묶음 ${n}개`,
   kindGroup: '보이는 점 종류',
   /** 종류 버튼 설명 — 이름만으로는 무엇인지 모른다 */
   kindHint: {
@@ -29,9 +29,9 @@ export const graph = {
   legendMid: '· 중간은',
   communityHint: (n: number): string =>
     `서로 잘 이어진 페이지들의 모임만 골라 봐요 · 점이 많은 순 상위 ${n}개`,
-  community: '주제 무리',
+  community: '묶음',
   communityAll: '전체',
-  communityN: (n: number): string => `주제 무리 ${n}`,
+  communityN: (n: number): string => `묶음 ${n}`,
   communityWeak: ' (얽힘 약함)',
   fit: '전체 보기',
   fitHint: '그래프 전체가 보이게 맞춰요',

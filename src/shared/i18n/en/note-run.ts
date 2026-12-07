@@ -5,7 +5,7 @@ const READ_ONLY = 'this answer only reads'
 export const noteRun: typeof ko = {
   wikiBusy: `Notes can be written once the wiki draft finishes — ${READ_ONLY}`,
   noteBusy: `Another conversation is writing notes — notes can be written once it finishes. This answer only reads`,
-  stuck: `Notes can't be written while the library is mid-cleanup — restore the library state in Settings, then ask again. This answer only reads`,
+  stuck: `Notes can't be written while the library is mid-cleanup — press "Clean up stopped work" in Settings, then ask again. This answer only reads`,
   noGit: `Notes can't be written because this library can't keep a history — ${READ_ONLY}`,
   readFailed: `Notes can't be written because the library state couldn't be read — ${READ_ONLY}`,
   saveFailed: `Notes can't be written because your edits in the library couldn't be saved first — ${READ_ONLY}`,
@@ -17,7 +17,7 @@ export const noteRun: typeof ko = {
   undoPending:
     "Can't undo while a wiki draft is waiting for approval — finish approving, then press again",
   undoStuck:
-    "Can't undo while the library is mid-cleanup — restore the library state in Settings, then press again",
+    'Can\'t undo while the library is mid-cleanup — press "Clean up stopped work" in Settings, then press again',
   undoFailed: "Couldn't undo it — press again in a moment",
   undoPartial: "Some files couldn't be undone — press again",
   reviewDone: 'This file was already undone or edited again afterwards',

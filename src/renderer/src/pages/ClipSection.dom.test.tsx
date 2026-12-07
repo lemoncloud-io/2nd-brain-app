@@ -156,7 +156,7 @@ describe('ClipInputs', () => {
       await Promise.resolve()
     })
     expect(api.clipFile).toHaveBeenCalledTimes(1)
-    expect(byTestId('clip-result')?.textContent).toContain('a.md')
+    expect(byTestId('clip-result')?.textContent).toContain('넣었어요: a')
   })
 
   const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0))

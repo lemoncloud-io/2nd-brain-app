@@ -21,7 +21,7 @@ export const sync: typeof ko = {
   busy: (ahead: string): string =>
     `Didn't get changes — a wiki draft or adding to the wiki is in progress · will try again when it's done${ahead}`,
   stuck:
-    'Didn\'t get changes because the library was left mid-task — click "Reset library state" in Settings, and if that doesn\'t help, ask a teammate who manages this library',
+    'Didn\'t get changes because the library was left mid-task — click "Clean up stopped work" in Settings, and if that doesn\'t help, ask a teammate who manages this library',
   switchBlocked:
     "Your earlier work reached the team, but couldn't move to the team's latest version — check whether a file you created has the same name as a team page, and if so, move or delete it, then get changes again",
   held: (ahead: string): string => `The team's latest version is downloaded${ahead}`,
