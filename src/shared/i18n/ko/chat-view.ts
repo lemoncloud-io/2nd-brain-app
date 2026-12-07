@@ -10,6 +10,8 @@ export const chatView = {
     history: { label: '기록', back: '기록으로' }
   },
   tabsLabel: '채팅 칸',
+  /** 승인 초안을 읽는 동안의 참고한 페이지 탭 이름 */
+  draftTab: '초안 읽기',
   dot: { running: '진행 중', answering: '답 오는 중', unseen: '새 답' },
   collapse: '채팅 칸 접기',
   newConversation: '새 대화',

@@ -135,6 +135,7 @@ const PeekPaneContent = ({ peek }: { peek: Peek }): React.JSX.Element => {
   const peekFrom = useWorkbench((s) => s.peekFrom)
   const back = CHAT_TABS.find((t) => t.id === peekFrom)
   const navigate = useWorkbench((s) => s.navigate)
+  const openKnowledge = useWorkbench((s) => s.openKnowledge)
   // 승인을 기다리는 초안이면 읽은 자리에서 고른다 — 결정하려고 가운데 목록으로 시선을 옮기지 않게
   const draft = useReviewDecisions((s) => s.pages.find((p) => p.path === peek.rel))
   const [connectionsOpen, setConnectionsOpen] = useState(false)
@@ -151,6 +152,9 @@ const PeekPaneContent = ({ peek }: { peek: Peek }): React.JSX.Element => {
   // 글을 쓰는 중이면 초점을 뺏지 않는다 — 채팅에서 근거를 눌러도 쓰던 자리가 남는다
   useLayoutEffect(() => {
     const active = document.activeElement
+    // 연 곳을 먼저 잡는다 — 칸에 초점을 준 뒤에 읽으면 칸 자신이 잡혀 닫을 때 돌아갈 곳을 잃는다.
+    // 칸 밖일 때만: 개발 모드(StrictMode)는 이 효과를 두 번 돌리고, 두 번째에는 칸이 이미 초점을 갖고 있다
+    if (!paneRef.current?.contains(active)) returnFocus.current = active
     const typing =
       active instanceof HTMLTextAreaElement ||
       active instanceof HTMLInputElement ||
@@ -185,13 +189,26 @@ const PeekPaneContent = ({ peek }: { peek: Peek }): React.JSX.Element => {
     closePeek()
     returnTo(peekFrom ?? 'chat')
   }
+  // 승인 목록에서 연 초안은 그 목록으로 돌아간다 — 위키 초안 탭은 고르던 자리가 아니다.
+  // 읽고 나면 할 일은 목록에서 고르기라 칸을 닫고, 초점은 연 행의 "읽기" 단추로
+  const backToReview = (): void => {
+    closePeek()
+    openKnowledge('review')
+    returnTo(peekFrom ?? 'chat')
+  }
 
   return (
     <div
       ref={paneRef}
       tabIndex={-1}
       role="region"
-      aria-label={read ? t.wikiPanes.peek.regionOf(read.page.title) : t.wikiPanes.peek.region}
+      aria-label={
+        read
+          ? draft
+            ? t.wikiPanes.peek.draftRegionOf(read.page.title)
+            : t.wikiPanes.peek.regionOf(read.page.title)
+          : t.wikiPanes.peek.region
+      }
       data-testid="wiki-peek"
       className="flex min-h-0 flex-1 flex-col outline-none"
       onKeyDown={(e) => {
@@ -202,26 +219,38 @@ const PeekPaneContent = ({ peek }: { peek: Peek }): React.JSX.Element => {
       }}
     >
       <div className="flex h-9 shrink-0 items-center gap-2 border-b border-hairline pr-1 pl-1">
-        {back && (
+        {draft ? (
           <Button
             variant="ghost"
             size="sm"
             className="h-7 shrink-0 px-2"
             data-testid="wiki-peek-back"
-            onClick={() => {
-              // 근거는 그대로 둔다 — 참고한 페이지 탭을 누르면 읽던 자리로 다시 온다
-              openChat(back.id)
-              returnTo(back.id)
-            }}
+            onClick={backToReview}
           >
-            <ArrowLeft aria-hidden /> {back.back}
+            <ArrowLeft aria-hidden /> {t.wikiPanes.peek.backToReview}
           </Button>
+        ) : (
+          back && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-7 shrink-0 px-2"
+              data-testid="wiki-peek-back"
+              onClick={() => {
+                // 근거는 그대로 둔다 — 참고한 페이지 탭을 누르면 읽던 자리로 다시 온다
+                openChat(back.id)
+                returnTo(back.id)
+              }}
+            >
+              <ArrowLeft aria-hidden /> {back.back}
+            </Button>
+          )
         )}
         <p
           aria-label={peek.rel}
           className={cn(
             'min-w-0 flex-1 truncate text-caption text-muted-foreground',
-            !back && 'pl-2'
+            !back && !draft && 'pl-2'
           )}
         >
           {folderLabel(peek.rel)}

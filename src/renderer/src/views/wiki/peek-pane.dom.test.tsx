@@ -101,6 +101,24 @@ describe('PeekPane', () => {
     input.remove()
   })
 
+  it('승인에서 연 초안은 초안 읽기로 부르고, 뒤로는 승인 목록으로 돌아간다', async () => {
+    useReviewDecisions.setState({
+      pages: [{ path: 'wiki/a.md', slug: 'a', status: 'added', edited: false }]
+    })
+    useWorkbench.setState({ view: 'knowledge', knowledgeSection: 'review' })
+    act(() => useWorkbench.getState().openPeek('wiki/a.md'))
+    await act(async () => root.render(<PeekPane />))
+    expect(byTestId('wiki-peek')?.getAttribute('aria-label')).toBe('초안 읽기: A 문서')
+    // 위키 초안 탭이 아니라 고르던 승인 목록이 돌아갈 곳이다
+    expect(byTestId('wiki-peek-back')?.textContent).toContain('승인 목록으로')
+    act(() => useWorkbench.getState().setView('doc'))
+    act(() => byTestId('wiki-peek-back')?.click())
+    expect(useWorkbench.getState().peek).toBeNull()
+    expect(useWorkbench.getState().view).toBe('knowledge')
+    expect(useWorkbench.getState().knowledgeSection).toBe('review')
+    expect(useWorkbench.getState().chatTab).toBe('ingest')
+  })
+
   it('승인을 기다리는 초안이면 읽는 자리에서 승인·거절을 고르고, 아니면 단추가 없다', async () => {
     useReviewDecisions.setState({
       pages: [{ path: 'wiki/a.md', slug: 'a', status: 'added', edited: false }]

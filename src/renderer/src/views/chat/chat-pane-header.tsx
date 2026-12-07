@@ -6,6 +6,7 @@ import { PanelRightClose } from 'lucide-react'
 import { Button } from '../../components/ui/button'
 import { cn } from '../../lib/utils'
 import { useWorkbench, type ChatTab } from '../../store/workbench'
+import { useReviewDecisions } from '../../store/review-decisions'
 import { ChatContext } from './chat-context'
 import { visibleChatTabs } from './chat-tabs'
 import { useT } from '../../lib/i18n'
@@ -23,6 +24,9 @@ export const ChatPaneHeader = ({
   const chatTab = useWorkbench((s) => s.chatTab)
   const hasPeek = useWorkbench((s) => s.peek !== null)
   const tabs = visibleChatTabs({ chatTab, hasPeek })
+  // 승인 목록에서 연 초안이면 근거가 아니라 넣기 전에 읽는 칸이다 — 이름을 따로 부른다
+  const peekRel = useWorkbench((s) => s.peek?.rel ?? null)
+  const readingDraft = useReviewDecisions((s) => s.pages.some((p) => p.path === peekRel))
   const openChat = useWorkbench((s) => s.openChat)
   const toggleChat = useWorkbench((s) => s.toggleChat)
   // 다른 탭에 있는 동안 답이 오고 있거나, 와서 아직 안 봤다 — 채팅 탭에 점을 단다.
@@ -87,7 +91,7 @@ export const ChatPaneHeader = ({
                   : 'text-muted-foreground hover:text-foreground'
               )}
             >
-              {tab.label}
+              {tab.id === 'peek' && readingDraft ? t.chatView.draftTab : tab.label}
               {mark !== null && (
                 <>
                   <span

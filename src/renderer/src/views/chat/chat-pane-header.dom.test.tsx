@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { act, StrictMode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { useWorkbench } from '../../store/workbench'
+import { useReviewDecisions } from '../../store/review-decisions'
 import { ChatPaneHeader } from './chat-pane-header'
 import { ChatContext } from './chat-context'
 import type { ChatSession } from './use-chat-session'
@@ -46,6 +47,20 @@ const Probe = ({
 const setInnerWidth = (width: number): void => {
   Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: width })
 }
+
+describe('옆 칸 탭 이름', () => {
+  it('승인 초안을 읽는 칸은 참고한 페이지가 아니라 초안 읽기로 부른다', () => {
+    useReviewDecisions.setState({
+      pages: [{ path: 'wiki/draft.md', slug: 'draft', status: 'added', edited: false }]
+    })
+    useWorkbench.setState({ chatTab: 'peek', peek: { rel: 'wiki/draft.md', line: null } })
+    const container = mount(<ChatPaneHeader floating={false} ingestRunning={false} />)
+    expect(container.querySelector('#chat-tab-peek')?.textContent).toBe('초안 읽기')
+    act(() => useWorkbench.setState({ peek: { rel: 'wiki/a.md', line: null, cited: true } }))
+    expect(container.querySelector('#chat-tab-peek')?.textContent).toBe('참고한 페이지')
+    useReviewDecisions.setState(useReviewDecisions.getInitialState())
+  })
+})
 
 describe('떠 있는 채팅 머리글', () => {
   it('떠 있을 때 접기 단추가 있고 누르면 채팅 칸이 접힌다', () => {

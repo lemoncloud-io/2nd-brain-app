@@ -8,6 +8,7 @@ export const chatView: typeof ko = {
     history: { label: 'History', back: 'Back to history' }
   },
   tabsLabel: 'Chat pane',
+  draftTab: 'Reading draft',
   dot: { running: 'In progress', answering: 'Answer coming in', unseen: 'New answer' },
   collapse: 'Collapse chat pane',
   newConversation: 'New conversation',
