@@ -13,8 +13,7 @@ export const graph: typeof ko = {
   emptyHint: 'Once you have documents, how they link to each other is drawn here',
   loading: 'Drawing the graph…',
   pickFromList: 'Pick from the page list',
-  weak: (n: number): string =>
-    `${n} topic ${n === 1 ? 'cluster' : 'clusters'} barely linked to the rest`,
+  weak: (n: number): string => `${n} ${n === 1 ? 'cluster' : 'clusters'} barely linked to the rest`,
   kindGroup: 'Kinds of dots shown',
   kindHint: {
     page: 'Wiki page',
@@ -28,9 +27,9 @@ export const graph: typeof ko = {
   legendMid: '· middle',
   communityHint: (n: number): string =>
     `Show only a group of closely linked pages · top ${n} by size`,
-  community: 'Topic cluster',
+  community: 'Cluster',
   communityAll: 'All',
-  communityN: (n: number): string => `Topic cluster ${n}`,
+  communityN: (n: number): string => `Cluster ${n}`,
   communityWeak: ' (loosely linked)',
   fit: 'Fit to view',
   fitHint: 'Fit the whole graph on screen',

@@ -54,8 +54,8 @@ export const wikiPanes = {
     restore: '이 버전으로 되돌리기',
     close: '비교 닫기',
     closeHint: '비교 닫기 — 문서로 돌아가요',
-    moved: '보는 사이 문서가 바뀌었어요. 지금 글과 다시 견준 뒤 되돌릴 수 있어요',
-    rebase: '다시 견주기',
+    moved: '보는 사이 문서가 바뀌었어요. 지금 글과 다시 비교한 뒤 되돌릴 수 있어요',
+    rebase: '지금 글과 다시 비교',
     tooLarge: '글이 너무 길어서 줄 비교를 보여 주지 못해요',
     before: '예전 글',
     after: '지금 글'

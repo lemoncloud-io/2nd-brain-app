@@ -90,7 +90,7 @@ bigger and brighter; click one to open it beside the graph.
 **Chat**
 
 - Always open on the right (⌘J); one AI session per conversation keeps the context
-- Attach documents with `@`, paste images, read GitHub PRs, issues and web pages, run `/` skills and MCP servers
+- Attach documents with `@`, paste images, read GitHub PRs, issues and web pages, run `/` quick commands and external tools (MCP servers)
 - Files an answer writes get a card to review and undo hunk by hunk; out-of-scope tools ask for approval
 
 **Teams**

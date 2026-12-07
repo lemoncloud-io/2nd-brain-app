@@ -211,7 +211,7 @@ describe('useChatSession — 대화 압축', () => {
     act(() => session?.compact())
 
     expect(compacted).toEqual([])
-    expect(session?.error?.text).toContain('압축하지 못했어요')
+    expect(session?.error?.text).toContain('줄이지 못했어요')
   })
 
   it('누르면 그 대화를 압축하라고 보내고 도는 중으로 잠근다', () => {

@@ -20,7 +20,7 @@ export const sources: typeof ko = {
     fetching: 'Adding…',
     fetch: 'Add',
     urlHint: 'Paste an address and press Enter or Add',
-    added: (name: string): string => `Added to sources: ${name}`,
+    added: (name: string): string => `Added to sources: ${name.replace(/\.[^.]+$/, '')}`,
     clearResults: 'Clear results'
   },
   ingest: {

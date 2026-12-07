@@ -56,7 +56,7 @@ export const settings = {
   },
   advanced: {
     title: '고급',
-    hint: '모델 직접 입력·위키 초안 모델·MCP 서버·내 Claude 설정·고급 표시·AI 프로그램 위치·화면 배치 되돌리기·진단 정보',
+    hint: '모델 직접 입력·위키 초안 모델·외부 도구 연결·내 Claude 설정·고급 표시·AI 프로그램 위치·화면 배치 되돌리기·진단 정보',
     troubleshoot: '문제 해결',
     cliPath: 'AI 프로그램 위치',
     cliChecking: '확인 중이에요',
@@ -106,13 +106,13 @@ export const settings = {
     restart: '다시 시작해 새 버전 쓰기'
   },
   mcp: {
-    title: 'MCP 서버',
+    title: '외부 도구 연결',
     intro:
       '채팅이 쓸 바깥 도구예요. 미리 정해 둔 일을 대신해 주는 작은 프로그램이라 보면 돼요(다른 앱의 MCP와 같은 방식). 켠 서버만 다음 질문부터 쓰고, 위키 초안 만들기·점검에는 쓰지 않아요. 명령은 이 컴퓨터에서 직접 실행되고, 접속 키 같은 환경 변수는 이 컴퓨터 설정 파일에 그대로 남아요. 믿을 수 있는 서버만 추가해 주세요. 잘 모르면 건너뛰어도 돼요 — 없어도 앱은 그대로 돌아가요.',
     probeOk: '닿았어요. 다음 질문부터 쓸 수 있어요.',
     probeFailed: '연결을 확인하지 못했어요',
-    listFailed: 'MCP 서버 목록을 읽지 못했어요',
-    saveFailed: 'MCP 서버를 저장하지 못했어요',
+    listFailed: '외부 도구 목록을 읽지 못했어요',
+    saveFailed: '외부 도구 연결을 저장하지 못했어요',
     taken: (name: string): string =>
       `${josa(name, '은/는')} 이미 있어요. 다른 이름을 쓰거나 먼저 지워 주세요`,
     enable: (name: string): string => `${name} 켜기`,

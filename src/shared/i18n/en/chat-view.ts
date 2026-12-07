@@ -19,7 +19,7 @@ export const chatView: typeof ko = {
     open: 'Click to change in Settings'
   },
   memoryHint:
-    'How much of what the AI can remember at once this conversation uses. Compact it when it fills up',
+    'How much of what the AI can remember at once this conversation uses. Shorten the chat when it fills up',
   memory: (percent: number): string => `Memory ${percent}%`,
   usageHint: 'Account usage — share used; in brackets, time until it refills',
   usageReread: 'Check usage again',
@@ -70,9 +70,9 @@ export const chatView: typeof ko = {
     openTitle: (rel: string): string =>
       `Attaches the text of ${rel}, the document you're viewing, to this question`,
     remove: (title: string): string => `Detach ${title}`,
-    commands: 'Skills',
+    commands: 'Quick commands',
     mentions: 'Documents to attach',
-    skillsLoading: 'Loading skills…'
+    skillsLoading: 'Loading quick commands…'
   },
   thread: {
     slashWait: (command: string): string =>
@@ -92,7 +92,7 @@ export const chatView: typeof ko = {
     copy: 'Copy',
     regenerateHint: 'Deletes this answer and answers the same question again',
     regenerate: 'Answer again',
-    save: 'Save answer',
+    save: 'Save as note',
     saved: (label: string): string => `Saved to ${label} · Open`,
     toBottomUnread: 'See new answer — jump to bottom',
     /** 글 없이 멈춘 답 — 저장 값(STOPPED_MARK)을 화면 언어로 */
@@ -142,26 +142,26 @@ export const chatView: typeof ko = {
     stopHint: 'Stop the answer',
     send: 'Ask',
     sendHint: 'Send (Enter · Shift+Enter for a new line)',
-    compactHint: 'Compact conversation — the AI summarizes the earlier part to remember it',
-    compact: 'Compact',
-    compactTitle: 'Compact this conversation?',
+    compactHint: 'Shorten chat — the AI summarizes the earlier part to remember it',
+    compact: 'Shorten chat',
+    compactTitle: 'Shorten this chat?',
     compactDetail:
       "The AI briefly summarizes the earlier part of this conversation to remember it. Open documents and other conversations aren't touched. Each summary uses a little of your subscription and can't be undone. The conversation on screen stays as is.",
     keep: 'Keep',
-    compactConfirm: 'Compact'
+    compactConfirm: 'Shorten'
   },
   session: {
     listFailed: "Couldn't read the conversation list",
     compactedBy: (before: number, after: number): string => ` — down from ${before}% to ${after}%`,
     compacted: (howMuch: string): string =>
-      `Compacted the conversation${howMuch}. The AI remembers a summary of the earlier part, and the conversation above stays as is`,
+      `Shortened the chat${howMuch}. The AI remembers a summary of the earlier part, and the conversation above stays as is`,
     compactedByAi:
       'The AI replaced the earlier part with a summary — the conversation above stays as is',
     answerFailed: "Couldn't get an answer",
     rereadFailed: "Couldn't reload the conversation",
     openFailed: "Couldn't open the conversation",
     compactBusy: "It's still answering. Press again after the answer finishes",
-    compactFailed: "Couldn't compact the conversation",
+    compactFailed: "Couldn't shorten the chat",
     askFailed: "Couldn't send the question",
     regenerateFailed: "Couldn't get a new answer",
     stopFailed: "Couldn't stop the answer",

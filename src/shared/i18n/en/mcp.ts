@@ -5,7 +5,7 @@ export const mcp: typeof ko = {
   badName: 'Use up to 40 English letters, digits, - or _ for the name',
   noCommand: 'Enter the command to run',
   badUrl: 'The address must start with http:// or https://',
-  notJson: "Couldn't read it as JSON. Paste the settings snippet from the docs as is",
+  notJson: "Couldn't read what you pasted. Paste the settings example from the tool's guide as is",
   noServersKey: 'Settings for each server name must be under "mcpServers"',
   empty: 'There are no servers',
   connect: {

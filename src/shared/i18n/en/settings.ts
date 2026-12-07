@@ -53,7 +53,7 @@ export const settings: typeof ko = {
   },
   advanced: {
     title: 'Advanced',
-    hint: 'Custom model · wiki draft model · MCP servers · my Claude settings · advanced display · AI program location · reset layout · diagnostics',
+    hint: 'Custom model · wiki draft model · external tools · my Claude settings · advanced display · AI program location · reset layout · diagnostics',
     troubleshoot: 'Troubleshooting',
     cliPath: 'AI program location',
     cliChecking: 'Checking',
@@ -103,13 +103,13 @@ export const settings: typeof ko = {
     restart: 'Restart to use the new version'
   },
   mcp: {
-    title: 'MCP servers',
+    title: 'External tools',
     intro:
       "Outside tools chat can use — small programs that do set jobs for it (the same MCP other apps use). Only servers you turn on are used, from the next question, and never for wiki drafts or checks. Commands run directly on this computer, and environment variables such as access keys stay as is in this computer's settings file. Only add servers you trust. If you're not sure, skip this — the app works fine without it.",
     probeOk: 'Reached it. You can use it from the next question.',
     probeFailed: "Couldn't check the connection",
-    listFailed: "Couldn't read the MCP server list",
-    saveFailed: "Couldn't save the MCP servers",
+    listFailed: "Couldn't read the external tools list",
+    saveFailed: "Couldn't save the external tools",
     taken: (name: string): string =>
       `${name} already exists. Use another name or remove the existing one first`,
     enable: (name: string): string => `Turn on ${name}`,

@@ -14,7 +14,7 @@ export const prReview: typeof ko = {
   failed: 'Could not load the review requests — reload to try again',
   back: 'Back to the list',
   openOnGithub: 'GitHub address — copy it into your browser',
-  byline: (author, head, base) => `${author} · ${head} → ${base}`,
+  byline: (author) => `From ${author}`,
   draft: 'Draft',
   files: (n) => `${n} changed ${n === 1 ? 'file' : 'files'}`,
   truncated: 'This request is too large, so only the first part shows — see the rest on GitHub',

@@ -13,7 +13,7 @@ export const prReview = {
   failed: '확인 요청을 불러오지 못했어요 — 새로 불러와 주세요',
   back: '목록으로',
   openOnGithub: 'GitHub 주소 — 복사해 브라우저에서 열어 주세요',
-  byline: (author: string, head: string, base: string): string => `${author} · ${head} → ${base}`,
+  byline: (author: string): string => `보낸 사람: ${author}`,
   draft: '초안',
   files: (n: number): string => `바뀐 파일 ${n}개`,
   truncated: '확인 요청이 너무 커서 앞부분만 보여요 — 나머지는 GitHub 에서 봐 주세요',

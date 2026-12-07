@@ -112,6 +112,19 @@ describe('treeLabel', () => {
     expect(treeLabel(dir('areas/daily'), true)).toEqual({ name: 'daily', tag: null })
   })
 
+  it('N#5 보관함 맨 위 폴더는 안에 든 것으로 부른다 — 안쪽 같은 이름·고급 표시는 디스크 이름 그대로', () => {
+    const root = messages('ko').library.root
+    expect(treeLabel(dir('raw'))).toEqual({ name: root['raw'], tag: null })
+    expect(treeLabel(dir('Clippings'))).toEqual({ name: root['Clippings'], tag: null })
+    expect(treeLabel(dir('wiki'))).toEqual({ name: root['wiki'], tag: null })
+    expect(treeLabel(dir('wiki')).name).not.toBe('wiki')
+    expect(treeLabel(dir('areas/raw'))).toEqual({ name: 'raw', tag: null })
+    expect(treeLabel(dir('raw'), true)).toEqual({ name: 'raw', tag: null })
+    // 디스크 이름이 Object.prototype 의 키여도 그 값을 이름으로 내지 않는다
+    expect(treeLabel(dir('__proto__'))).toEqual({ name: '__proto__', tag: null })
+    expect(treeLabel(dir('constructor'))).toEqual({ name: 'constructor', tag: null })
+  })
+
   it('인자를 안 주면 꺼진 쪽이다 — 클리핑 목록 같은 기존 호출부가 그대로 돈다', () => {
     expect(treeLabel(file('a.md'))).toEqual(treeLabel(file('a.md'), false))
   })

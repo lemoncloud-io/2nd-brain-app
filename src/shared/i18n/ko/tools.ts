@@ -8,8 +8,14 @@ export const tools = {
   allowCommandScope: '계속 허용하면 같은 명령은 이 대화에서 다시 묻지 않아요',
   allowToolScope: '계속 허용하면 이런 일은 이 대화에서 다시 묻지 않아요',
   mode: {
-    ask: { label: '물어보기', hint: '허용 범위 밖 도구는 매번 물어봐요' },
+    ask: {
+      label: '물어보기',
+      hint: 'Claude가 파일을 고치거나 명령을 실행하기 전에 물어봐요 — 이미 허용한 일은 묻지 않아요'
+    },
     edits: { label: '파일 고치기는 바로', hint: '파일 고치기는 묻지 않고 바로 해요' },
-    all: { label: '전부 바로', hint: '묻지 않고 바로 실행해요 — 주의가 필요해요' }
+    all: {
+      label: '전부 바로',
+      hint: 'Claude가 파일 고치기와 이 컴퓨터의 명령 실행까지 묻지 않고 바로 해요 — 보관함 밖 파일도 바뀔 수 있어요'
+    }
   }
 }

@@ -163,7 +163,7 @@ export const PrReviewSection = (): React.JSX.Element => {
                       )}
                     </span>
                     <span className="text-caption text-muted-foreground">
-                      {t.prReview.byline(pull.author, pull.head, pull.base)}
+                      {t.prReview.byline(pull.author)}
                     </span>
                   </button>
                 </li>
@@ -186,7 +186,7 @@ const PullView = ({ files }: { files: PrFiles }): React.JSX.Element => {
           #{pull.number} {pull.title}
         </h2>
         <p className="text-caption text-muted-foreground">
-          {t.prReview.byline(pull.author, pull.head, pull.base)} ·{' '}
+          {t.prReview.byline(pull.author)} ·{' '}
           {/* 앱 밖 브라우저로 여는 길(openExternal)이 아직 없다 — 주소를 글로 두어 복사해 연다 */}
           <span
             className="select-all font-mono"

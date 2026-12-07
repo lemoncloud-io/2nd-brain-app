@@ -9,8 +9,14 @@ export const tools: typeof ko = {
   allowCommandScope: 'Always allow stops asking about this same command in this chat',
   allowToolScope: 'Always allow stops asking about this kind of action in this chat',
   mode: {
-    ask: { label: 'Ask', hint: 'Asks every time for tools outside what is allowed' },
+    ask: {
+      label: 'Ask',
+      hint: 'Claude asks before editing files or running commands — except what you already allowed'
+    },
     edits: { label: 'Edit files freely', hint: 'Edits files right away without asking' },
-    all: { label: 'Allow everything', hint: 'Runs right away without asking — be careful' }
+    all: {
+      label: 'Allow everything',
+      hint: 'Claude edits files and runs commands on this computer without asking — files outside the library can change too'
+    }
   }
 }

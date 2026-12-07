@@ -15,7 +15,7 @@ export const library: typeof ko = {
     doc: 'Pages',
     pdf: 'PDF',
     image: 'Images',
-    html: 'HTML',
+    html: 'Web page',
     other: 'Other'
   },
   kindGroup: 'Kind to find',

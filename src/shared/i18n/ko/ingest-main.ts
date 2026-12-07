@@ -1,14 +1,14 @@
 // main 위키화 진행 단계·오류(main ipc/ingest-handlers · ingest/)
 export const ingestMain = {
   phaseSync: '팀 변경을 받는 중이에요',
-  phaseEngine: 'AI 엔진을 준비하는 중이에요',
+  phaseEngine: 'AI를 준비하는 중이에요',
   phaseWrite: 'AI가 자료를 읽고 위키를 쓰는 중이에요',
   phaseDraft: 'AI가 초안을 쓰는 중이에요',
   phaseAssemble: '위키에 정리하는 중이에요',
   /** 끝난 단계 — 위키 초안 칸의 단계 목록이 끝난 줄을 이 말로 바꾼다 */
   phaseDone: {
     sync: '팀 변경을 받았어요',
-    engine: 'AI 엔진을 준비했어요',
+    engine: 'AI를 준비했어요',
     write: 'AI가 자료를 읽고 위키를 썼어요',
     draft: 'AI가 초안을 썼어요',
     assemble: '위키에 정리했어요'

@@ -89,7 +89,7 @@ describe('PrReviewSection', () => {
     await act(async () => root.render(<PrReviewSection />))
     const open = byTestId('pr-review-open-7') as HTMLButtonElement
     expect(open.textContent).toContain('#7 Meeting notes')
-    expect(open.textContent).toContain(ko.prReview.byline('mina', 'app/edits-1', 'main'))
+    expect(open.textContent).toContain(ko.prReview.byline('mina'))
     await act(async () => open.click())
     expect(api.pullRequestFiles).toHaveBeenCalledWith(7)
     expect(rows('add').map((r) => r.textContent)).toEqual([
