@@ -42,6 +42,7 @@ export interface AppApiLint {
   /** 구조 lint + vault_verify --lane none (슬라이스 09) */
   lintWiki(): Promise<LintReport | { error: string }>
   lintAiPages(): Promise<number>
+  /** 'unparsed' 는 AI 답을 못 읽은 것만 — 로그인·사용량·연결·보관함 실패는 그 문장으로 거절한다 */
   lintAiRun(): Promise<SemanticLintResult>
   lintAiCancel(): Promise<void>
   /** 중복 합치기 제안 — 두 페이지를 읽어 남길 쪽을 고르고 엔진이 합친 본문을 받는다. 파일은 쓰지 않는다 */

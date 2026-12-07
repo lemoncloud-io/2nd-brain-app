@@ -119,6 +119,17 @@ describe('LintView', () => {
     expect(badge.classList.contains('text-primary')).toBe(false)
   })
 
+  it('[ux-1207] AI 점검이 로그인 같은 까닭으로 끝나면 그 문장을 오류 줄로 보이고 "답을 못 읽었다" 고 하지 않는다', async () => {
+    api.lintAiRun.mockRejectedValue(new Error('Claude에 다시 로그인해 주세요'))
+    await act(async () => root.render(<LintView />))
+    await act(async () => host.querySelector<HTMLElement>('[data-testid="lint-ai-start"]')?.click())
+    await act(async () => host.querySelector<HTMLElement>('[data-testid="lint-ai-go"]')?.click())
+    expect(byTestId('lint-ai-unparsed')).toBeNull()
+    expect(byTestId('lint-ai-error')?.textContent).toContain('Claude에 다시 로그인해 주세요')
+    // 다음 할 일 — 점검을 다시 시작할 단추가 그대로 닿는다
+    expect(byTestId('lint-ai-start')).not.toBeNull()
+  })
+
   it('구조 목록을 다시 받아도 진행 중인 AI 점검은 죽지 않는다', async () => {
     // 끝나지 않는 실행 — 바뀌는 동안에도 진행 표시가 살아 있어야 한다
     api.lintAiRun.mockReturnValue(new Promise<unknown>(() => {}))
