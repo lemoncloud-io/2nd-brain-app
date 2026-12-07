@@ -4,7 +4,7 @@ import { Button } from '../ui/button'
 import { ErrorNote } from '../error-note'
 import { saveFirstSample } from '../../lib/first-sample'
 import { useSetup } from '../../hooks/use-setup'
-import { errorLine } from '../../lib/user-error'
+import { fromMessage, toUserError, type UserError } from '../../lib/user-error'
 import { getT, useT } from '../../lib/i18n'
 
 /**
@@ -16,7 +16,7 @@ export const FirstSample = (): React.JSX.Element => {
   const t = useT()
   const { refreshJourney } = useSetup()
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<UserError | null>(null)
   // 같은 틱에 두 번 눌러도 한 번만 나간다 — state가 닿기 전 두 번째 클릭을 막는다
   const flying = useRef(false)
 
@@ -28,9 +28,10 @@ export const FirstSample = (): React.JSX.Element => {
     void saveFirstSample()
       .then((result) => {
         if (result.ok) refreshJourney()
-        else setError(result.reason)
+        // 사유는 "문장␟원문" — 원문은 "자세히" 로 접는다. 다시 할 일은 위 단추가 그대로 닿는다
+        else setError(fromMessage(result.reason))
       })
-      .catch((e: unknown) => setError(errorLine(e, getT().library.sampleFailed)))
+      .catch((e: unknown) => setError(toUserError(e, getT().library.sampleFailed)))
       .finally(() => {
         setBusy(false)
         flying.current = false
@@ -48,9 +49,7 @@ export const FirstSample = (): React.JSX.Element => {
         {busy ? t.vaultSetup.sampleAdding : t.vaultSetup.sampleTry}
       </Button>
       <p className="text-caption text-muted-foreground">{t.vaultSetup.sampleNote}</p>
-      {error !== null && (
-        <ErrorNote error={{ text: error, detail: null }} testId="first-sample-error" />
-      )}
+      {error !== null && <ErrorNote error={error} testId="first-sample-error" />}
     </div>
   )
 }

@@ -2,6 +2,7 @@
 // 바깥에서 온 글로 취급해 위키화 입력함(Clippings)에 담는다: `saveChatToWiki` → `addText`.
 // eredmény 파일명은 main이 날짜 접두사로 짓고 겹치면 번호를 붙인다 — 덮어쓰지 않는다.
 // 연타는 버튼의 busy 잠금(ref 가드)이 막고, 넣고 나면 journey를 다시 읽어 3걸음이 다음으로 넘어간다.
+import { DETAIL_MARK } from '../../../shared/engine-failure'
 import { getT } from './i18n'
 
 // ui-hangul-ignore: 보관함에 넣는 예시 자료 본문 — 볼트 데이터는 화면 언어와 따로 간다(D8)
@@ -39,9 +40,8 @@ export const saveFirstSample = async (): Promise<
     if (result.ok) return { ok: true, path: result.path }
     return { ok: false, reason: result.reason }
   } catch (error) {
-    return {
-      ok: false,
-      reason: error instanceof Error ? error.message : getT().library.sampleFailed
-    }
+    // 문장 + 칸막이 + 원문 — 화면이 원문을 "자세히" 로 접는다(fromMessage)
+    const raw = error instanceof Error ? error.message : String(error)
+    return { ok: false, reason: `${getT().library.sampleFailed}${DETAIL_MARK}${raw}` }
   }
 }

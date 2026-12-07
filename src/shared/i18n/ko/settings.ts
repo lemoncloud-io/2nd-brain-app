@@ -15,6 +15,8 @@ export const settings = {
   save: '저장',
   aiReadFailed: 'AI 설정을 읽지 못했어요',
   aiSaveFailed: 'AI 설정을 저장하지 못했어요',
+  /** 저장 실패 줄의 다음 할 일 — 방금 고른 값을 다시 보낸다 */
+  saveAgain: '다시 저장',
   ai: {
     title: 'AI 설정',
     pick: '쓸 AI',

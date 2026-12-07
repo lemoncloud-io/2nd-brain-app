@@ -115,6 +115,22 @@ describe('EngineSection', () => {
     expect(byTestId(container, 'engine-save-status')?.getAttribute('role')).toBe('alert')
   })
 
+  it('[ux-1207] 저장 실패는 원문을 "자세히" 로 접고, 다시 저장을 누르면 고른 값을 다시 보낸다', async () => {
+    setEngineSettings.mockRejectedValueOnce(
+      new Error('fake backend: engine_set_settings is not faked')
+    )
+    const container = await mount({ engine: 'claude', model: 'opus' })
+    const select = byTestId(container, 'engine-model') as HTMLSelectElement
+    await act(async () => choose(select, 'sonnet'))
+    const status = byTestId(container, 'engine-save-status')
+    expect(status?.querySelector('p')?.textContent).toBe('AI 설정을 저장하지 못했어요')
+    expect(status?.querySelector('details')?.textContent).toContain('engine_set_settings')
+    await act(async () => byTestId(container, 'engine-save-retry')?.click())
+    expect(setEngineSettings).toHaveBeenCalledTimes(2)
+    expect(setEngineSettings).toHaveBeenLastCalledWith({ engine: 'claude', model: 'sonnet' })
+    expect(byTestId(container, 'engine-save-status')?.textContent).toBe('저장됨')
+  })
+
   it('엔진을 누르면 저장이 끝나기 전에도 그 엔진이 눌린 채로 보인다', async () => {
     setEngineSettings.mockImplementation(() => new Promise<EngineSettings>(() => undefined))
     const container = await mount({ engine: 'claude' })

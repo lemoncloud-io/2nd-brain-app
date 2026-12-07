@@ -14,12 +14,13 @@ import {
   onEngineSettingsChanged,
   switchEngine
 } from '../lib/engine-settings-sync'
-import { errorLine } from '../lib/user-error'
+import { toUserError, type UserError } from '../lib/user-error'
+import { ErrorNote } from '../components/error-note'
 import { getT, useT } from '../lib/i18n'
 import { ENGINE_NAME } from '../lib/install-guide'
 
-const readFailed = (err: unknown): string => errorLine(err, getT().settings.aiReadFailed)
-const saveFailed = (err: unknown): string => errorLine(err, getT().settings.aiSaveFailed)
+/** 저장됨 한 줄, 또는 실패 — 문장 + 접은 원문 + (저장 실패면) 같은 값을 다시 보내는 단추 */
+type Status = { ok: true; text: string } | { ok: false; error: UserError; retry?: () => void }
 
 // 설정 → AI 설정 — 엔진 CLI 와 모델 하나. 채팅·위키화·AI 점검이 모두 이 모델을 쓴다.
 // 위키 초안만 고급의 draftModel 로 따로 둘 수 있다(없으면 이 모델).
@@ -29,7 +30,7 @@ const EngineSection = (): React.JSX.Element => {
   const [settings, setSettings] = useState<EngineSettings | null>(null)
   const [engine, setEngine] = useState<EngineKind>('claude')
   const [model, setModel] = useState('')
-  const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null)
+  const [status, setStatus] = useState<Status | null>(null)
   const [busy, setBusy] = useState(false)
   const modelId = useId()
   // 엔진을 바꿔 저장하면 위의 "AI 연결" 이 가리키는 대상도 바뀐다 — 같이 다시 읽지 않으면 이전 엔진의 상태가 남는다
@@ -44,7 +45,9 @@ const EngineSection = (): React.JSX.Element => {
         setEngine(loaded.engine)
         setModel(loaded.model ?? '')
       })
-      .catch((err: unknown) => setStatus({ ok: false, text: readFailed(err) }))
+      .catch((err: unknown) =>
+        setStatus({ ok: false, error: toUserError(err, getT().settings.aiReadFailed) })
+      )
   }, [])
 
   useEffect(() => {
@@ -60,16 +63,22 @@ const EngineSection = (): React.JSX.Element => {
   // 엔진도 모델도 고르는 즉시 저장한다 — 저장 단추가 따로 있으면 고르고 떠난 사람의 선택이 말없이 사라진다.
   // 고른 값은 먼저 화면에 보이고(다시 읽기를 기다리는 사이 옛 엔진으로 고르지 않게), 저장이 도는 동안은 잠근다.
   // 실패하면 저장된 값으로 되돌린다 — 화면과 settings.json 이 어긋난 채 남지 않게
-  const persist = (saving: Promise<unknown>): void => {
+  // 실패하면 같은 두 일(화면에 보이기·저장)을 다시 하는 단추를 낸다
+  const persist = (show: () => void, save: () => Promise<unknown>): void => {
+    show()
     setBusy(true)
     setStatus(null)
-    saving
+    save()
       .then(() => {
         setStatus({ ok: true, text: getT().settings.saved })
         refresh()
       })
       .catch((err: unknown) => {
-        setStatus({ ok: false, text: saveFailed(err) })
+        setStatus({
+          ok: false,
+          error: toUserError(err, getT().settings.aiSaveFailed),
+          retry: () => persist(show, save)
+        })
         load()
       })
       .finally(() => setBusy(false))
@@ -88,9 +97,13 @@ const EngineSection = (): React.JSX.Element => {
             disabled={locked}
             onClick={() => {
               if (kind === engine) return
-              setEngine(kind)
-              setModel('')
-              persist(switchEngine(kind))
+              persist(
+                () => {
+                  setEngine(kind)
+                  setModel('')
+                },
+                () => switchEngine(kind)
+              )
             }}
           >
             {ENGINE_NAME[kind]}
@@ -117,15 +130,16 @@ const EngineSection = (): React.JSX.Element => {
             value={model}
             onChange={(e) => {
               const next = e.target.value
-              setModel(next)
               persist(
-                window.api
-                  .setEngineSettings({
-                    engine,
-                    model: next || undefined,
-                    draftModel: settings?.draftModel
-                  })
-                  .then(announceEngineSettings)
+                () => setModel(next),
+                () =>
+                  window.api
+                    .setEngineSettings({
+                      engine,
+                      model: next || undefined,
+                      draftModel: settings?.draftModel
+                    })
+                    .then(announceEngineSettings)
               )
             }}
             className="focus-ring text-callout min-w-0 flex-1 rounded border border-hairline bg-background px-2 py-1"
@@ -145,14 +159,29 @@ const EngineSection = (): React.JSX.Element => {
         )}
       </div>
       <p className="text-caption text-muted-foreground mt-2">{t.settings.ai.modelNote}</p>
-      {status && (
+      {status?.ok === true && (
         <p
           data-testid="engine-save-status"
-          role={status.ok ? 'status' : 'alert'}
-          className={`text-caption mt-2 ${status.ok ? 'text-muted-foreground' : 'text-destructive'}`}
+          role="status"
+          className="text-caption mt-2 text-muted-foreground"
         >
           {status.text}
         </p>
+      )}
+      {status?.ok === false && (
+        <ErrorNote
+          error={status.error}
+          testId="engine-save-status"
+          className="mt-2"
+          action={
+            status.retry && {
+              label: t.settings.saveAgain,
+              testId: 'engine-save-retry',
+              disabled: busy,
+              onClick: status.retry
+            }
+          }
+        />
       )}
     </SettingsSection>
   )
