@@ -5,6 +5,7 @@ export const settings: typeof ko = {
   description:
     'Change app settings, from AI connection to your library, team repository, display and updates',
   reopenStart: 'Show the first-run guide (Get started) again',
+  toc: 'Jump to a settings section',
   aiConnect: 'AI connection',
   aiConnectLead: 'Sign in and disconnect here; choose which AI and model to use',
   aiConnectLink: 'in AI settings below',
@@ -27,6 +28,11 @@ export const settings: typeof ko = {
       'Your choice is saved right away and used from the next run. Switching AI resets the model to the default.',
     model: 'Model',
     defaultModel: 'Default model (recommended)',
+    modelHint: {
+      fable: 'Thinks deepest · slowest, uses the most',
+      opus: 'Thinks deeply · uses more',
+      sonnet: 'Fast · uses less'
+    },
     customModel: (name: string): string => `${name} (entered in Advanced)`,
     codexDefault: 'Uses the Codex default model',
     modelNote:

@@ -9,19 +9,23 @@ export const LanguagePicker = ({
   testIdPrefix = 'language',
   onSaved,
   onSaveFailed,
-  className
+  className,
+  labelledBy
 }: {
   testIdPrefix?: string
   onSaved: () => void
   onSaveFailed: (cause: unknown) => void
   className?: string
+  /** 보이는 라벨의 id — 있으면 그 라벨로 묶음을 부른다(설정). 없으면 숨은 이름(시작하기) */
+  labelledBy?: string
 }): React.JSX.Element => {
   const t = useT()
   const language = useLanguage()
   return (
     <div
       role="group"
-      aria-label={t.appearance.language}
+      aria-labelledby={labelledBy}
+      aria-label={labelledBy ? undefined : t.appearance.language}
       className={cn('flex flex-wrap gap-2', className)}
     >
       {LANGUAGES.map((value) => (

@@ -6,6 +6,8 @@ export const settings = {
   title: '설정',
   description: 'AI 연결부터 보관함·팀 저장소·화면·업데이트까지 앱 설정을 바꿀 수 있어요',
   reopenStart: '처음 안내(시작하기) 다시 보기',
+  /** 설정 머리 아래 절 바로가기 줄의 이름(스크린리더) */
+  toc: '설정 바로가기',
   aiConnect: 'AI 연결',
   aiConnectLead: '로그인·연결 끊기는 여기에서, 쓸 AI·모델 고르기는',
   aiConnectLink: '아래 AI 설정에서',
@@ -28,6 +30,12 @@ export const settings = {
     saveNote: '고르면 바로 저장되고 다음 실행부터 써요. 엔진을 바꾸면 모델은 기본 모델로 돌아가요.',
     model: '모델',
     defaultModel: '기본 모델 (추천)',
+    /** 목록 별칭 옆 한 줄 — 무엇이 다른지(별칭만으로는 고를 수 없다) */
+    modelHint: {
+      fable: '가장 깊게 생각해요 · 가장 느리고 사용량이 많아요',
+      opus: '깊게 생각해요 · 사용량이 더 들어요',
+      sonnet: '빠르고 사용량이 적어요'
+    },
     customModel: (name: string): string => `${name} (고급에서 넣은 이름)`,
     codexDefault: 'Codex 기본 모델을 써요',
     modelNote:

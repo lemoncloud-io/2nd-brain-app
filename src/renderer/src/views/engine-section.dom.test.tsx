@@ -48,6 +48,18 @@ afterEach(() => {
 })
 
 describe('EngineSection', () => {
+  // 2026-12-07 UX 리뷰 #20 — 목록이 영문 별칭(fable·opus·sonnet) 그대로라 무엇을 골라야 할지 몰랐다
+  it('모델마다 별칭 옆에 한 줄 차이를 적는다', async () => {
+    const container = await mount({ engine: 'claude' })
+    const options = [...(byTestId(container, 'engine-model') as HTMLSelectElement).options]
+    const hints = ['fable', 'opus', 'sonnet'].map((alias) => {
+      const option = options.find((o) => o.value === alias)!
+      expect(option.textContent).toMatch(new RegExp(`^${alias} — .+`))
+      return option.textContent
+    })
+    expect(new Set(hints).size).toBe(3)
+  })
+
   it('모델 칸은 하나다 — 용도별 칸과 자체 고급 접기가 없다', async () => {
     const container = await mount({ engine: 'claude' })
     expect(byTestId(container, 'engine-model')).not.toBeNull()

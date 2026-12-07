@@ -1,7 +1,7 @@
 import { ListChecks } from 'lucide-react'
 import { ViewHeader, ViewBody } from '../components/layout/view'
 import { SettingsSection } from '../components/layout/settings-section'
-import { GITHUB_SECTION } from '../lib/reveal-settings'
+import { CHAT_SECTION, GITHUB_SECTION, VAULT_SECTION } from '../lib/reveal-settings'
 import { EngineConnect } from '../components/start/engine-connect'
 import { TeamRepo } from '../components/start/team-repo'
 import { Button } from '../components/ui/button'
@@ -21,6 +21,19 @@ import { useT } from '../lib/i18n'
 const SettingsView = (): React.JSX.Element => {
   const t = useT()
   const reopenStart = useWorkbench((s) => s.reopenStart)
+  // 절 바로가기 — 열 개 남짓한 절이 한 장에 같은 꼴로 이어져 원하는 곳을 스크롤로만 찾았다(2026-12-07).
+  // 아래 절 순서와 같게 둔다
+  const sections = [
+    { id: 'settings-ai-connect', label: t.settings.aiConnect },
+    { id: 'ai-settings', label: t.settings.ai.title },
+    { id: CHAT_SECTION, label: t.settings.chat.title },
+    { id: VAULT_SECTION, label: t.vaultSettings.title },
+    ...(isTauri() ? [{ id: 'settings-mcp', label: t.mcp.connect.title }] : []),
+    { id: GITHUB_SECTION, label: t.settings.teamRepo },
+    { id: 'settings-appearance', label: t.appearance.title },
+    { id: 'settings-update', label: t.settings.update.title },
+    { id: 'settings-advanced', label: t.settings.advanced.title }
+  ]
   return (
     <>
       <ViewHeader title={t.settings.title} description={t.settings.description}>
@@ -29,9 +42,24 @@ const SettingsView = (): React.JSX.Element => {
         </Button>
       </ViewHeader>
       <ViewBody width="reading">
+        <nav
+          aria-label={t.settings.toc}
+          data-testid="settings-toc"
+          className="flex flex-wrap gap-x-4 gap-y-1 text-caption"
+        >
+          {sections.map(({ id, label }) => (
+            <a
+              key={id}
+              href={`#${id}`}
+              className="focus-ring rounded-sm text-primary-ink underline-offset-2 hover:underline"
+            >
+              {label}
+            </a>
+          ))}
+        </nav>
         <div>
           {/* AI 는 연결과 설정이 같은 주제다 — 두 섹션으로 갈라 두면 엔진을 바꾸려고 화면을 왕복한다 */}
-          <SettingsSection title={t.settings.aiConnect}>
+          <SettingsSection id="settings-ai-connect" title={t.settings.aiConnect}>
             <p className="mb-2 text-caption text-muted-foreground">
               {t.settings.aiConnectLead}{' '}
               <a href="#ai-settings" className="text-primary-ink underline underline-offset-2">
@@ -47,7 +75,7 @@ const SettingsView = (): React.JSX.Element => {
           <VaultSection />
           {/* 다른 AI 가 이 보관함을 읽는 길 — 채팅이 쓰는 바깥 도구(고급 → MCP 서버)와 방향이 반대라 따로 둔다 */}
           {isTauri() && (
-            <SettingsSection title={t.mcp.connect.title}>
+            <SettingsSection id="settings-mcp" title={t.mcp.connect.title}>
               <McpConnect />
             </SettingsSection>
           )}
