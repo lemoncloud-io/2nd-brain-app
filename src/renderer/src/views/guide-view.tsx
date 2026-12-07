@@ -1,11 +1,13 @@
 // 사용 안내 — 비개발자가 Doki 를 혼자 쓰게 돕는 한 장. 매일 쓰는 흐름(걸음마다 그 화면으로 가는 단추)·화면 둘러보기·
 // 자주 묻는 질문. 사이드바(설정 위)·시작하기의 처음 2걸음 끝에서 열고, 시작하기를 끝낸 적 없는 사람에게는 처음 실행할 때
 // 한 번 열린다(lib/guide-seen.ts). 준비가 안 끝났으면 맨 위에서 시작하기로 보낸다 — 걸음 단추는 준비 뒤에야 쓸모가 있다.
+import { useEffect } from 'react'
 import { ArrowRight, ListChecks } from 'lucide-react'
 import { ViewBody, ViewHeader } from '../components/layout/view'
 import { Button } from '../components/ui/button'
 import { useSetup } from '../hooks/use-setup'
 import { useT } from '../lib/i18n'
+import { markGuideSeen } from '../lib/guide-seen'
 import { setupComplete } from '../lib/start-steps'
 import { useWorkbench } from '../store/workbench'
 
@@ -20,6 +22,8 @@ export const GuideView = (): React.JSX.Element => {
   const setView = useWorkbench((s) => s.setView)
   const openKnowledge = useWorkbench((s) => s.openKnowledge)
   const openChat = useWorkbench((s) => s.openChat)
+  // 처음 그려지면 봤다고 적는다 — 다음 실행부터는 처음 실행 자동 열기가 없다
+  useEffect(markGuideSeen, [])
   // 걸음마다 그 일을 하는 자리 — 자료·승인은 지식 관리 구역, 위키 초안·채팅은 오른쪽 칸 탭
   const go: Record<StepId, () => void> = {
     sources: () => openKnowledge('sources'),
