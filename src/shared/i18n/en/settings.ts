@@ -41,7 +41,6 @@ export const settings: typeof ko = {
     modelsLoading: 'Reading the model list…',
     modelsEmpty:
       'No models are available yet. Sign in under AI connection above, or start ollama on this computer.',
-    modelsFailed: "Couldn't read the model list",
     reloadModels: 'Read the list again',
     unlistedModel: (name: string): string => `${name} (not in the list now)`,
     localModel: (name: string): string => `${name} · this computer`,

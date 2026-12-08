@@ -3,7 +3,7 @@
 //! MCP 도구는 선택 영역 고치기만 쓴다. 설정은 만들 때마다 읽는다 — 저장한 값이 재시작 없이 다음 실행에 쓰인다.
 //! ui-hangul-ignore: 주석
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use doki_cli::claude::claude_auth_status;
 use doki_cli::codex::codex_auth_status;
@@ -129,8 +129,8 @@ pub async fn engine_status(state: &AppState) -> EngineStatus {
 
 /// pi 에 MCP 서버·로컬 모델을 넘길 확장 파일 — 앱 데이터 폴더에 쓴다(넘길 것이 없으면 `pi_oneshot` 이 싣지 않는다).
 /// 못 쓰면 MCP·로컬 모델 없이 돈다
-fn pi_extension(state: &AppState) -> Option<PathBuf> {
-    write_pi_extension(state.data_dir())
+pub(crate) fn pi_extension(data_dir: &Path) -> Option<PathBuf> {
+    write_pi_extension(data_dir)
         .map_err(|err| crate::doki_warn!("could not write the pi extension: {err}"))
         .ok()
 }
@@ -181,7 +181,7 @@ pub fn create_engine(state: &AppState, run: EngineRun, cli: &EngineCli) -> OneSh
         EngineKind::Claude => claude_oneshot(path, profile, model, &mcp, env),
         EngineKind::Codex => codex_oneshot(path, profile, model, &mcp, env),
         EngineKind::Pi => {
-            let extension = pi_extension(state);
+            let extension = pi_extension(state.data_dir());
             pi_oneshot(path, profile, model, &mcp, env, extension.as_deref())
         }
         EngineKind::Opencode => opencode_oneshot(path, profile, model, &mcp, env),

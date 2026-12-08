@@ -10,7 +10,7 @@ use crate::EngineEvent;
 use crate::local::{LocalModels, OLLAMA_PROVIDER, opencode_local_provider, take_local_models};
 use crate::mcp::{McpKind, McpServer, safe_server_name};
 use crate::oneshot::{DEFAULT_TIMEOUT, LineParser, OneShot, OneShotSpec, Profile};
-use crate::stream::{Parsed, ResultLine, oneshot_target};
+use crate::stream::{Parsed, ResultLine, oneshot_target, str_of};
 
 /// 앱이 실행마다 넣는 설정(사용자 설정 파일은 건드리지 않는다)
 pub const OPENCODE_CONFIG_ENV: &str = "OPENCODE_CONFIG_CONTENT";
@@ -138,10 +138,6 @@ pub fn opencode_tool_name(name: &str) -> &str {
         "websearch" => "WebSearch",
         other => other,
     }
-}
-
-fn str_of<'a>(value: &'a Value, key: &str) -> Option<&'a str> {
-    value.get(key).and_then(Value::as_str)
 }
 
 /// opencode JSON 줄 해석 — 끝은 `reason: "stop"` 인 step_finish(`tool-calls` 는 다음 단계가 온다).

@@ -391,9 +391,7 @@ impl AppState {
                 EngineKind::Codex => open_codex_session(spec, CodexSessionOptions::default()),
                 EngineKind::Pi => {
                     // 승인 카드는 확장이 묻는다 — 못 쓰면 세션은 읽기 도구만 받는다
-                    let extension = doki_engine::pi::write_pi_extension(&data_dir)
-                        .map_err(|err| crate::doki_warn!("could not write the pi extension: {err}"))
-                        .ok();
+                    let extension = crate::engine::pi_extension(&data_dir);
                     open_pi_session(spec, PiSessionOptions { extension })
                 }
                 EngineKind::Opencode => {
@@ -464,20 +462,15 @@ impl AppState {
 
     /// 엔진 CLI 환경의 바탕과 그 안의 설치 명령 주입구·자격증명 자리를 함께 정한다
     pub fn with_base_env(mut self, env: Env) -> Self {
-        self.install_commands = [
-            EngineKind::Claude,
-            EngineKind::Codex,
-            EngineKind::Pi,
-            EngineKind::Opencode,
-        ]
-        .into_iter()
-        .filter_map(|engine| {
-            let key = format!("{INSTALL_CMD_ENV}{}", engine.name().to_uppercase());
-            env.get(&key)
-                .filter(|v| !v.is_empty())
-                .map(|v| (engine, v.clone()))
-        })
-        .collect();
+        self.install_commands = EngineKind::ALL
+            .into_iter()
+            .filter_map(|engine| {
+                let key = format!("{INSTALL_CMD_ENV}{}", engine.name().to_uppercase());
+                env.get(&key)
+                    .filter(|v| !v.is_empty())
+                    .map(|v| (engine, v.clone()))
+            })
+            .collect();
         self.usage = UsageReader::new(Arc::new(claude_credentials(&env)));
         // 기록의 홈 경로는 ~ 로 줄인다 — 테스트는 정해 둔 HOME
         let home = env

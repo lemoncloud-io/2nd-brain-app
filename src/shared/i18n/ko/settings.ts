@@ -45,7 +45,6 @@ export const settings = {
     modelsLoading: '모델 목록을 읽는 중…',
     modelsEmpty:
       '쓸 수 있는 모델이 아직 없어요. 위의 AI 연결에서 로그인하거나 이 컴퓨터에서 ollama를 켜 주세요.',
-    modelsFailed: '모델 목록을 읽지 못했어요',
     reloadModels: '목록 다시 읽기',
     /** 저장된 모델이 지금 목록에 없다(ollama 를 껐거나 제공자 로그인이 풀렸다) */
     unlistedModel: (name: string): string => `${name} (지금 목록에 없어요)`,

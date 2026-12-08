@@ -70,8 +70,7 @@ impl InstallResult {
     }
 }
 
-/// 설치 명령의 정본 — 화면에 보여 주는 한 줄(`shared/cli-install.ts`)과 같은 표
-/// 앱이 직접 돌리는 공식 설치 스크립트. 없으면(pi 는 npm 전역 설치라 Node.js 가 필요하다·opencode Windows) 화면이 명령을 안내한다
+/// 앱이 직접 돌리는 공식 설치 스크립트 — 화면의 한 줄(`shared/cli-install.ts`)과 같은 표. 없으면(pi 는 npm 전역 설치라 Node.js 가 필요하다·opencode Windows) 화면이 명령을 안내한다
 fn install_script(engine: EngineKind, windows: bool) -> Option<&'static str> {
     Some(match (engine, windows) {
         (EngineKind::Claude, false) => "curl -fsSL https://claude.ai/install.sh | bash",

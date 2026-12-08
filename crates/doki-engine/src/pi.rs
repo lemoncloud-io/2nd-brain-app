@@ -11,7 +11,7 @@ use serde_json::{Map, Value, json};
 use crate::local::{LocalModels, OLLAMA_PROVIDER, pi_local_provider, take_local_models};
 use crate::mcp::{McpKind, McpServer, safe_server_name};
 use crate::oneshot::{DEFAULT_TIMEOUT, LineParser, OneShot, OneShotSpec, Profile, fixed_args};
-use crate::stream::{Parsed, ResultLine, oneshot_target};
+use crate::stream::{Parsed, ResultLine, SKIPPED_PREVIEW, oneshot_target, str_of};
 use crate::{EngineEvent, FailReason};
 
 /// 확장이 읽는 실행 설정(JSON) — 확장은 읽자마자 지워 MCP 자식에게 물려주지 않는다
@@ -41,7 +41,6 @@ export default function (pi: any): void {
 "#;
 
 /// 읽지 못한 줄 원문에 붙일 앞부분(글자 수)
-const SKIPPED_PREVIEW: usize = 120;
 /// 사용자 PC 의 pi 설정 중 실행을 바꾸는 것(세션 저장·스킬·프롬프트 틀·테마)을 끈다.
 /// 확장은 끄지 않는다 — 사용자가 로그인한 provider 가 확장에서 오기도 한다(cursor 등).
 /// 보관함 안의 `.pi/`(확장·MCP·설정)는 읽지 않는다(`-na`) — 팀 보관함을 받으면 남이 넣은 확장이 내 권한으로 돈다.
@@ -179,10 +178,6 @@ pub fn pi_error_text(raw: &str) -> String {
                 .map(str::to_string)
         })
         .unwrap_or_else(|| raw.to_string())
-}
-
-fn str_of<'a>(value: &'a Value, key: &str) -> Option<&'a str> {
-    value.get(key).and_then(Value::as_str)
 }
 
 /// pi JSON 줄 해석 — API 오류도 exit 0 으로 끝난다(녹화본 api-error). 마지막 답의 `stopReason` 을 기억했다가

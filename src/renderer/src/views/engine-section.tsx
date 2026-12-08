@@ -82,7 +82,7 @@ const EngineSection = (): React.JSX.Element => {
           setListed({
             engine: savedEngine,
             models: [],
-            error: toUserError(err, getT().settings.ai.modelsFailed)
+            error: toUserError(err, getT().engineMain.modelsFailed)
           })
       })
     return () => {

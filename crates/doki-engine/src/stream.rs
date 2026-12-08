@@ -40,7 +40,11 @@ const TOKEN_KEYS: [&str; 4] = [
     "output_tokens",
 ];
 /// 건너뛴 줄을 알릴 때 보이는 앞부분 길이(옛 판 `line.slice(0, 120)`)
-const SKIPPED_PREVIEW: usize = 120;
+pub(crate) const SKIPPED_PREVIEW: usize = 120;
+
+pub(crate) fn str_of<'a>(value: &'a Value, key: &str) -> Option<&'a str> {
+    value.get(key).and_then(Value::as_str)
+}
 
 /// 도구 입력에서 진행 줄에 보일 대상 하나 — 아는 키가 없으면 빈 글
 pub fn oneshot_target(input: Option<&Value>) -> String {

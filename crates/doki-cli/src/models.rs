@@ -2,7 +2,7 @@
 //! 두 CLI 는 provider 마다 로그인이 따로라 "로그인했나" 대신 "쓸 수 있는 모델이 있나" 를 묻는다. ui-hangul-ignore: 개발자 주석
 
 use std::collections::{HashMap, HashSet};
-use std::sync::{Mutex, PoisonError};
+use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use doki_engine::local::LocalModels;
@@ -81,6 +81,10 @@ pub fn parse_opencode_models(stdout: &str) -> Vec<String> {
 /// 읽은 모델 목록을 잠시 들고 있는다 — 비지 않은 목록만. 빈 목록·실패를 들고 있으면 터미널에서 로그인한 뒤에도
 /// 한동안 "준비 안 됨" 으로 남는다
 /// (엔진, CLI 경로) → (읽은 때, 목록)
+fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
 type CachedModels = HashMap<(EngineKind, String), (Instant, Vec<String>)>;
 
 pub struct ModelCache {
@@ -114,7 +118,7 @@ impl ModelCache {
         // 둘을 같이 — 멈춘 ollama 가 목록 읽기를 300ms 더 늦추지 않게
         let (local, listed) =
             tokio::join!(detect_local_models(env), self.cli_models(engine, cli, env));
-        *self.local.lock().unwrap_or_else(PoisonError::into_inner) = local.clone();
+        *lock(&self.local) = local.clone();
         let mut models = listed?;
         {
             let key = (engine, cli.to_string());
@@ -138,18 +142,12 @@ impl ModelCache {
 
     /// 이 CLI 의 목록을 잊는다 — 다음 `models` 가 CLI 에게 다시 묻는다(터미널에서 로그인한 뒤 "다시 읽기")
     pub fn forget(&self, engine: EngineKind, cli: &str) {
-        self.entries
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .remove(&(engine, cli.to_string()));
+        lock(&self.entries).remove(&(engine, cli.to_string()));
     }
 
     /// 마지막으로 감지한 로컬 모델 — 실행마다 provider 를 덧씌울 때 쓴다(감지를 다시 하지 않는다)
     pub fn local(&self) -> Option<LocalModels> {
-        self.local
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .clone()
+        lock(&self.local).clone()
     }
 
     /// 모델을 안 고른 실행의 모델 — CLI 쪽에 쓸 모델이 없고 로컬 모델만 있으면 첫 로컬 모델(CLI 기본 모델은 자격 증명이 없어 실패한다)
@@ -181,10 +179,7 @@ impl ModelCache {
         }
         let models = engine_models(engine, cli, env).await?;
         if !models.is_empty() {
-            self.entries
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner)
-                .insert(key, (Instant::now(), models.clone()));
+            lock(&self.entries).insert(key, (Instant::now(), models.clone()));
         }
         Ok(models)
     }
