@@ -957,7 +957,10 @@ impl RunCtx<'_> {
                         run.saw(&path);
                     }
                 }
-                EngineEvent::Phase { .. } => {}
+                // 채팅 세션은 부분 출력을 켜지 않는다 — 조각은 위키 초안(Profile::Draft)만 흘린다
+                EngineEvent::Phase { .. }
+                | EngineEvent::TextDelta { .. }
+                | EngineEvent::ThinkingDelta { .. } => {}
             }
         }
         resume_failed

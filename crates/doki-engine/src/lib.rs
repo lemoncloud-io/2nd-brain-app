@@ -94,6 +94,14 @@ pub enum EngineEvent {
     Thinking {
         text: String,
     },
+    /// 쓰는 중인 답의 조각(부분 출력을 켠 실행만) — 같은 내용이 블록 끝에 `Text` 로 한 번 더 온다
+    TextDelta {
+        text: String,
+    },
+    /// 생각의 조각 — 블록 끝에 `Thinking` 으로 한 번 더 온다
+    ThinkingDelta {
+        text: String,
+    },
     /// 엔진이 파일을 쓰거나 고쳤다
     FileChange {
         path: String,

@@ -931,6 +931,10 @@ export type EngineEvent = EngineEvent_Serialize | EngineEvent_Deserialize;
 export type EngineEvent_Deserialize = { type: "session"; id: string } | { type: "usage"; usage: EngineUsage_Deserialize } | 
 /**  앞부분이 요약으로 바뀌었다 */
 { type: "compacted" } | { type: "text"; text: string } | { type: "thinking"; text: string } | 
+/**  쓰는 중인 답의 조각(부분 출력을 켠 실행만) — 같은 내용이 블록 끝에 `Text` 로 한 번 더 온다 */
+{ type: "text-delta"; text: string } | 
+/**  생각의 조각 — 블록 끝에 `Thinking` 으로 한 번 더 온다 */
+{ type: "thinking-delta"; text: string } | 
 /**  엔진이 파일을 쓰거나 고쳤다 */
 { type: "file-change"; path: string } | { type: "tool"; name: string; target: string } | 
 /**  엔진이 도구를 써도 되는지 묻는다 — `ClaudeControl::respond(id, …)` 로 답할 때까지 CLI 가 기다린다 */
@@ -944,6 +948,10 @@ rule?: string | null } | { type: "error"; message: string } | { type: "fail"; re
 export type EngineEvent_Serialize = { type: "session"; id: string } | { type: "usage"; usage: EngineUsage_Serialize } | 
 /**  앞부분이 요약으로 바뀌었다 */
 { type: "compacted" } | { type: "text"; text: string } | { type: "thinking"; text: string } | 
+/**  쓰는 중인 답의 조각(부분 출력을 켠 실행만) — 같은 내용이 블록 끝에 `Text` 로 한 번 더 온다 */
+{ type: "text-delta"; text: string } | 
+/**  생각의 조각 — 블록 끝에 `Thinking` 으로 한 번 더 온다 */
+{ type: "thinking-delta"; text: string } | 
 /**  엔진이 파일을 쓰거나 고쳤다 */
 { type: "file-change"; path: string } | { type: "tool"; name: string; target: string } | 
 /**  엔진이 도구를 써도 되는지 묻는다 — `ClaudeControl::respond(id, …)` 로 답할 때까지 CLI 가 기다린다 */
