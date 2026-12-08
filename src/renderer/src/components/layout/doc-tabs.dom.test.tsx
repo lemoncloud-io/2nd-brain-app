@@ -187,3 +187,25 @@ describe('탭 띠', () => {
     expect(useWorkbench.getState().selectedPage).toBe('projects/p/plan.md')
   })
 })
+
+describe('고른 탭이 보인다', () => {
+  // 탭이 많아 띠가 넘치면 고른 탭이 화면 밖에 숨는다 — 막대 없는 띠라 고를 때마다 그 탭을 보이게 민다
+  it('고른 탭이 바뀌면 그 탭을 띠 안으로 스크롤한다', () => {
+    const seen: Element[] = []
+    const was = Element.prototype.scrollIntoView
+    Element.prototype.scrollIntoView = function (this: Element) {
+      seen.push(this)
+    }
+    try {
+      useWorkbench.setState({ tabs: [emptyTab(), emptyTab(), emptyTab()], tabAt: 0 })
+      const el = mount()
+      seen.length = 0
+      act(() => useWorkbench.setState({ tabAt: 2 }))
+      const selected = el.querySelector('[data-testid="doc-tab"][aria-selected="true"]')
+      expect(selected).not.toBeNull()
+      expect(seen).toContain(selected)
+    } finally {
+      Element.prototype.scrollIntoView = was
+    }
+  })
+})

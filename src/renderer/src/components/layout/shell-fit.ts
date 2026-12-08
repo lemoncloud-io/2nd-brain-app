@@ -14,6 +14,10 @@ export const SIDEBAR_DEFAULT_WIDTH = 240
 /** 채팅 칸 탭 띠가 잘리지 않는 폭 — 탭 다섯일 때 잰 값(띠 313 + 좌우 여백 28)이다. 탭이 넷으로 준 뒤 다시 재지 않았다 */
 export const CHAT_MIN_WIDTH = 344
 export const CHAT_DEFAULT_WIDTH = 400
+/** 창 맨 위 한 줄(window-bar)의 높이 — Onlook 머리줄 실측 35 */
+export const WINDOW_BAR_HEIGHT = 35
+/** macOS 신호등 셋이 차지하는 줄 왼쪽 자리 — tauri.conf.json trafficLightPosition x14 + 단추 셋 52 + 여백 12 */
+export const TRAFFIC_LIGHT_INSET = 78
 
 /** 사이드바가 가져갈 수 있는 최대 — 문서 최소와 (열려 있다면) 채팅 최소를 비켜 준다 */
 export const sidebarMaxFor = (windowWidth: number, chatOpen: boolean): number =>

@@ -1,5 +1,6 @@
-// 중앙 자리의 탭 띠 — 문서를 여러 장 띄워 놓고 오간다(Obsidian 과 같은 모양).
-// 사이드바·채팅 토글과 한 줄을 쓴다 — 탭을 위해 화면 높이를 더 내주지 않는다.
+// 탭 띠 — 문서를 여러 장 띄워 놓고 오간다. 창 맨 위 줄(window-bar) 안에 선다(Onlook 레퍼런스):
+// 테두리 없는 면 탭, 폭 200 고정, 고른 탭만 밝은 면. 뒤의 빈 곳은 창 끌기 칸이다.
+import { useEffect, useRef } from 'react'
 import { Globe, Plus, X } from 'lucide-react'
 import { cn } from '../../lib/utils'
 import { useWorkbench } from '../../store/workbench'
@@ -34,6 +35,14 @@ export const DocTabs = (): React.JSX.Element => {
     at === tabAt ? { ...tab, view, page, source, docMode, web } : tab
   )
   const labels = tabLabels(shown)
+  // 막대 없는 띠라 넘치면 고른 탭이 화면 밖에 숨는다 — 고를 때마다 그 탭을 띠 안으로 민다
+  const strip = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    strip.current
+      ?.querySelector('[data-testid="doc-tab"][aria-selected="true"]')
+      // jsdom 에는 scrollIntoView 가 없다
+      ?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+  }, [tabAt, tabs.length])
   // 한 장뿐이면 닫기 대신 비운다 — 닫기 단추도 그때는 숨긴다
   const closable = tabs.length > 1
   // 닫은 뒤 초점을 살아남은 탭으로 — 버려진 단추에 두면 body 로 떨어진다.
@@ -47,12 +56,13 @@ export const DocTabs = (): React.JSX.Element => {
   }
 
   return (
-    <div className="flex min-w-0 flex-1 items-center gap-1">
+    <div className="flex h-full min-w-0 items-center gap-1">
       <div
+        ref={strip}
         role="tablist"
         aria-label={t.shell.openTabs}
         data-testid="doc-tabs"
-        className="scrollbar-thin flex min-w-0 flex-1 items-center gap-1 overflow-x-auto"
+        className="scrollbar-none flex h-full min-w-0 items-stretch overflow-x-auto"
         onKeyDown={(e) => {
           // 탭 줄 규약 — 양옆·처음·마지막. 닫기는 Delete 로(닫은 뒤 이웃 탭이 초점을 받는다)
           if (e.key === 'Home' || e.key === 'End') {
@@ -107,11 +117,13 @@ export const DocTabs = (): React.JSX.Element => {
               closeAndFocus(tab.id)
             }}
             className={cn(
-              'focus-ring min-h-8 w-fit max-w-40 shrink-0 cursor-pointer gap-1.5 rounded-md px-2.5 py-1 text-caption',
-              'tactile flex items-center',
+              // 탭은 줄 높이를 꽉 채워 바깥 링이 띠의 overflow 에 잘린다 — 초점은 탭 안쪽에 그린다
+              'w-50 min-w-28 shrink cursor-pointer gap-1.5 px-3 text-callout font-medium outline-none',
+              'focus-visible:ring-2 focus-visible:ring-primary-ink focus-visible:ring-inset',
+              'flex items-center',
               at === tabAt
-                ? 'bg-accent font-medium text-foreground'
-                : 'text-muted-foreground hover:text-foreground'
+                ? 'bg-accent text-foreground'
+                : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground'
             )}
           >
             {tab.view === 'web' && <Globe className="size-3.5 shrink-0" aria-hidden />}

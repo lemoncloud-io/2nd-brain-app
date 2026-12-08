@@ -4,6 +4,7 @@ import { Sidebar } from './components/layout/sidebar'
 import { PanelResizeHandle } from './components/layout/panel-resize-handle'
 import { ViewIdProvider } from './components/layout/view-id-provider'
 import { DocTabs } from './components/layout/doc-tabs'
+import { WindowBar } from './components/layout/window-bar'
 import {
   CHAT_DEFAULT_WIDTH,
   CHAT_MIN_WIDTH,
@@ -248,17 +249,10 @@ function App(): React.JSX.Element {
       <ChatProvider>
         <>
           <StartLanding />
-          <div className="relative flex h-full">
-            {/* 접어도 언마운트하지 않는다 — 편 폴더·스크롤과 센 수가 살아 있어야 한다 */}
-            <Sidebar panel={sidebarPanel} shown={sidebarOpen} />
-
-            {/* 문서 자리는 이 폭 아래로 줄지 않는다(창이 그보다 좁을 때만 창 폭) — 창이 좁으면 채팅 칸이 먼저, 그다음 사이드바가 준다.
-              최소 폭은 shell-fit 의 상수 하나다 — 클래스로 또 적으면 두 곳이 갈라진다 */}
-            <main
-              style={{ minWidth: mainMinFor(windowWidth) }}
-              className="relative flex flex-1 flex-col bg-background"
-            >
-              <div className="flex h-9 shrink-0 items-center gap-1 px-2">
+          <div className="flex h-full flex-col">
+            {/* 창 맨 위 한 줄 — 사이드바·문서·채팅 칸 위를 가로지른다(Onlook 레퍼런스). macOS 는 이 줄이 제목 줄이다 */}
+            <WindowBar
+              leading={
                 <Button
                   variant="ghost"
                   size="icon"
@@ -270,11 +264,13 @@ function App(): React.JSX.Element {
                   onClick={() => {
                     if (roomy) setSidebarShown((was) => !was)
                   }}
-                  className={roomy ? undefined : 'opacity-50'}
+                  // 35 줄 안에 초점 링까지 들어가게 32
+                  className={roomy ? 'size-8' : 'size-8 opacity-50'}
                 >
                   <PanelLeft aria-hidden />
                 </Button>
-                <DocTabs />
+              }
+              trailing={
                 <Button
                   variant="ghost"
                   size="icon"
@@ -282,72 +278,87 @@ function App(): React.JSX.Element {
                   aria-pressed={chatOpen}
                   data-testid="toggle-chat"
                   onClick={toggleChat}
+                  className="size-8"
                 >
                   <PanelRight aria-hidden />
                 </Button>
-              </div>
-              {VIEWS.map(({ id, needs, Content }) => (
-                <div
-                  key={id}
-                  // @container: 뷰 안에서 창이 아니라 중앙 칸의 폭으로 재단한다(목차 자리 등)
-                  className={cn(
-                    '@container min-h-0 flex-1 flex-col',
-                    id === view ? 'flex' : 'hidden'
-                  )}
-                >
-                  <ViewIdProvider id={id}>
-                    <SetupGate id={id} needs={needs}>
-                      {seenViews.has(id) && <Content />}
-                    </SetupGate>
-                  </ViewIdProvider>
-                </div>
-              ))}
-            </main>
-
-            {/* 채팅 칸 — 닫아도 언마운트하지 않는다. 진행 중인 위키화의 구독과 대화가 살아 있어야 한다.
-              폭 상한은 usePanelWidth 한 곳에만 있다 — 클래스로 또 적으면 두 곳이 갈라진다 */}
-            <aside
-              ref={chatPaneRef}
-              aria-label={t.shell.chatPane}
-              data-testid="chat-pane"
-              className={cn(
-                'flex-col border-l border-hairline bg-sidebar',
-                floating ? 'absolute inset-y-0 right-0 z-30 shadow-overlay' : 'relative',
-                chatOpen ? 'flex' : 'hidden'
-              )}
-              style={
-                floating
-                  ? { width: floatingChatWidth(chatPanel.width, windowWidth) }
-                  : { width: chatPanel.width, minWidth: CHAT_MIN_WIDTH }
               }
             >
-              <ChatPaneHeader floating={floating} ingestRunning={ingestRunning} />
-              <SidecarAnnounce />
-              {CHAT_TABS.map((tab) => (
-                <div
-                  key={tab.id}
-                  id={`chat-panel-${tab.id}`}
-                  role="tabpanel"
-                  tabIndex={chatTab === tab.id ? 0 : -1}
-                  aria-labelledby={`chat-tab-${tab.id}`}
-                  className={cn(
-                    'min-h-0 flex-1 flex-col outline-none',
-                    chatTab === tab.id ? 'flex' : 'hidden'
-                  )}
-                >
-                  {tab.id === 'chat' && <ChatPanel />}
-                  {tab.id === 'peek' && seenTabs.has('peek') && <PeekPane />}
-                  {tab.id === 'ingest' && (
-                    <IngestSection
-                      onOpenReview={() => openKnowledge('review')}
-                      onRunningChange={setIngestRunning}
-                    />
-                  )}
-                  {tab.id === 'history' && seenTabs.has('history') && <HistoryPane />}
-                </div>
-              ))}
-              <PanelResizeHandle label={t.shell.chatPaneWidth} panel={chatPanel} />
-            </aside>
+              <DocTabs />
+            </WindowBar>
+            <div className="relative flex min-h-0 flex-1">
+              {/* 접어도 언마운트하지 않는다 — 편 폴더·스크롤과 센 수가 살아 있어야 한다 */}
+              <Sidebar panel={sidebarPanel} shown={sidebarOpen} />
+
+              {/* 문서 자리는 이 폭 아래로 줄지 않는다(창이 그보다 좁을 때만 창 폭) — 창이 좁으면 채팅 칸이 먼저, 그다음 사이드바가 준다.
+              최소 폭은 shell-fit 의 상수 하나다 — 클래스로 또 적으면 두 곳이 갈라진다 */}
+              <main
+                style={{ minWidth: mainMinFor(windowWidth) }}
+                className="relative flex flex-1 flex-col bg-background"
+              >
+                {VIEWS.map(({ id, needs, Content }) => (
+                  <div
+                    key={id}
+                    // @container: 뷰 안에서 창이 아니라 중앙 칸의 폭으로 재단한다(목차 자리 등)
+                    className={cn(
+                      '@container min-h-0 flex-1 flex-col',
+                      id === view ? 'flex' : 'hidden'
+                    )}
+                  >
+                    <ViewIdProvider id={id}>
+                      <SetupGate id={id} needs={needs}>
+                        {seenViews.has(id) && <Content />}
+                      </SetupGate>
+                    </ViewIdProvider>
+                  </div>
+                ))}
+              </main>
+
+              {/* 채팅 칸 — 닫아도 언마운트하지 않는다. 진행 중인 위키화의 구독과 대화가 살아 있어야 한다.
+              폭 상한은 usePanelWidth 한 곳에만 있다 — 클래스로 또 적으면 두 곳이 갈라진다 */}
+              <aside
+                ref={chatPaneRef}
+                aria-label={t.shell.chatPane}
+                data-testid="chat-pane"
+                className={cn(
+                  'flex-col border-l border-hairline bg-sidebar',
+                  floating ? 'absolute inset-y-0 right-0 z-30 shadow-overlay' : 'relative',
+                  chatOpen ? 'flex' : 'hidden'
+                )}
+                style={
+                  floating
+                    ? { width: floatingChatWidth(chatPanel.width, windowWidth) }
+                    : { width: chatPanel.width, minWidth: CHAT_MIN_WIDTH }
+                }
+              >
+                <ChatPaneHeader floating={floating} ingestRunning={ingestRunning} />
+                <SidecarAnnounce />
+                {CHAT_TABS.map((tab) => (
+                  <div
+                    key={tab.id}
+                    id={`chat-panel-${tab.id}`}
+                    role="tabpanel"
+                    tabIndex={chatTab === tab.id ? 0 : -1}
+                    aria-labelledby={`chat-tab-${tab.id}`}
+                    className={cn(
+                      'min-h-0 flex-1 flex-col outline-none',
+                      chatTab === tab.id ? 'flex' : 'hidden'
+                    )}
+                  >
+                    {tab.id === 'chat' && <ChatPanel />}
+                    {tab.id === 'peek' && seenTabs.has('peek') && <PeekPane />}
+                    {tab.id === 'ingest' && (
+                      <IngestSection
+                        onOpenReview={() => openKnowledge('review')}
+                        onRunningChange={setIngestRunning}
+                      />
+                    )}
+                    {tab.id === 'history' && seenTabs.has('history') && <HistoryPane />}
+                  </div>
+                ))}
+                <PanelResizeHandle label={t.shell.chatPaneWidth} panel={chatPanel} />
+              </aside>
+            </div>
           </div>
           <Palette />
           <NavigationGuard />
