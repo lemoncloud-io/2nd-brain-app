@@ -104,10 +104,18 @@ describe('IngestSection', () => {
   it('초안 본문·경로 줄은 자세히로만 가고, 진행은 main 이 센 수로 말한다', async () => {
     const { container, emit } = await mount()
     act(() => byTestId(container, 'ingest-start')!.click())
-    emit({ type: 'phase', label: '초안 중', progress: { done: 0, total: 2, pages: 0 } })
+    emit({
+      type: 'phase',
+      label: '초안 중',
+      progress: { done: 0, total: 2, pages: 0, sources: [] }
+    })
     emit({ type: 'text', text: '@@ wiki/a.md\n---\ntype: concept\n---\n# 가' })
     emit({ type: 'file-change', path: `${VAULT}/wiki/a.md` })
-    emit({ type: 'phase', label: '초안 중', progress: { done: 1, total: 2, pages: 1 } })
+    emit({
+      type: 'phase',
+      label: '초안 중',
+      progress: { done: 1, total: 2, pages: 1, sources: [] }
+    })
 
     const shown = byTestId(container, 'ingest-events')!
     expect(shown.textContent).toBe('초안 중')

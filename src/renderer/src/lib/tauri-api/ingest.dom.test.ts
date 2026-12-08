@@ -142,11 +142,15 @@ describe('단계 이벤트 변환', () => {
       label: ko.ingestMain.phaseEngine
     })
     expect(
-      toEngineEvent({ type: 'phase', phase: 'draft', progress: { done: 1, total: 3, pages: 2 } })
+      toEngineEvent({
+        type: 'phase',
+        phase: 'draft',
+        progress: { done: 1, total: 3, pages: 2, sources: [] }
+      })
     ).toEqual({
       type: 'phase',
       label: ko.ingestMain.phaseDraft,
-      progress: { done: 1, total: 3, pages: 2 }
+      progress: { done: 1, total: 3, pages: 2, sources: [] }
     })
     for (const [phase, label] of [
       ['sync', ko.ingestMain.phaseSync],

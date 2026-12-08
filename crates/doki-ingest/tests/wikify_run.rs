@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use doki_engine::{EngineEvent, Phase, PhaseProgress};
+use doki_engine::{EngineEvent, Phase, PhaseProgress, SourceState};
 use doki_git::{Git, GitRuntime, host_target};
 use doki_ingest::pipeline::{BoxFuture, DraftRunner, Emit, IngestHooks, run_pipeline};
 use doki_ingest::prepare::PreparedClipping;
@@ -405,35 +405,31 @@ async fn one_clipping_becomes_a_page_on_a_work_branch_and_main_is_untouched() {
         "{log}"
     );
     assert!(log.contains("- Agent Memory!.md: wiki/agent-memory.md"));
-    // 진행 — 초안 0/1 → 1/1(페이지 1) → 정리
-    let phases: Vec<&EngineEvent> = events
+    // 진행 — 초안 0/1(기다림) → 0/1(쓰는 중) → 1/1(페이지 1) → 정리
+    let phases: Vec<PhaseRow> = events
         .iter()
-        .filter(|e| matches!(e, EngineEvent::Phase { .. }))
+        .filter_map(|e| match e {
+            EngineEvent::Phase { phase, progress } => Some((
+                *phase,
+                progress
+                    .as_ref()
+                    .map(|p: &PhaseProgress| (p.done, p.total, p.pages)),
+            )),
+            _ => None,
+        })
         .collect();
     assert_eq!(
         phases,
         [
-            &EngineEvent::Phase {
-                phase: Phase::Draft,
-                progress: Some(PhaseProgress {
-                    done: 0,
-                    total: 1,
-                    pages: 0
-                })
-            },
-            &EngineEvent::Phase {
-                phase: Phase::Draft,
-                progress: Some(PhaseProgress {
-                    done: 1,
-                    total: 1,
-                    pages: 1
-                })
-            },
-            &EngineEvent::Phase {
-                phase: Phase::Assemble,
-                progress: None
-            },
+            (Phase::Draft, Some((0, 1, 0))),
+            (Phase::Draft, Some((0, 1, 0))),
+            (Phase::Draft, Some((1, 1, 1))),
+            (Phase::Assemble, None),
         ]
+    );
+    assert_eq!(
+        draft_sources(&events).last().unwrap(),
+        &vec![row("에이전트 기억", SourceState::Done, &["에이전트 기억"])]
     );
     // 호출마다의 done 은 흘리지 않는다
     assert!(!events.iter().any(|e| matches!(e, EngineEvent::Done { .. })));
@@ -706,6 +702,118 @@ async fn many_clippings_go_in_batches_of_three() {
     for n in names {
         assert!(v.exists(&format!("wiki/p-{n}.md")));
     }
+}
+
+/// 단계 이벤트 — (단계, 진행 수(마침, 전체, 페이지))
+type PhaseRow = (Phase, Option<(u32, u32, u32)>);
+
+/// 초안 진행 이벤트의 자료 줄 — (제목, 상태, 페이지 제목)
+type SourceRow = (String, SourceState, Vec<String>);
+
+fn draft_sources(events: &[EngineEvent]) -> Vec<Vec<SourceRow>> {
+    events
+        .iter()
+        .filter_map(|e| match e {
+            EngineEvent::Phase {
+                progress: Some(p), ..
+            } => Some(
+                p.sources
+                    .iter()
+                    .map(|s| (s.title.clone(), s.state, s.pages.clone()))
+                    .collect(),
+            ),
+            _ => None,
+        })
+        .collect()
+}
+
+fn row(title: &str, state: SourceState, pages: &[&str]) -> SourceRow {
+    (
+        title.to_string(),
+        state,
+        pages.iter().map(|p| (*p).to_string()).collect(),
+    )
+}
+
+#[tokio::test]
+async fn draft_sources_report_each_clipping_title_state_and_pages() {
+    use SourceState::{Done, Waiting, Writing};
+    let names = ["a", "b", "c", "d"];
+    let clips: Vec<(String, String)> = names
+        .iter()
+        .map(|n| {
+            (
+                format!("Clippings/{n}.md"),
+                clipping(n, &format!("https://ex.com/{n}"), &format!("{n} 본문")),
+            )
+        })
+        .collect();
+    let extra: Vec<(&str, &str)> = clips
+        .iter()
+        .map(|(r, t)| (r.as_str(), t.as_str()))
+        .collect();
+    let v = Vault::new(&extra);
+    let batch = (0..3)
+        .map(|i| {
+            format!(
+                "## SOURCE {}: raw/{}.md\n{}",
+                i + 1,
+                names[i],
+                page(&format!("p-{}", names[i]), names[i], "misc")
+            )
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
+    let runner = Fake::new(
+        &v.path,
+        vec![Reply::Text(batch), Reply::Text(page("p-d", "d", "misc"))],
+    );
+    let (outcome, events, _) = v.run(&runner).await;
+    assert_eq!(outcome, SUCCEEDED("app/ingest-2026-11-30"));
+    let snapshots = draft_sources(&events);
+    // 처음엔 모두 기다림 → 묶음 셋이 쓰는 중 → 묶음이 끝나 페이지 제목과 함께 마침, 넷째가 쓰는 중 → 모두 마침
+    assert_eq!(
+        snapshots.first().unwrap(),
+        &vec![
+            row("a", Waiting, &[]),
+            row("b", Waiting, &[]),
+            row("c", Waiting, &[]),
+            row("d", Waiting, &[]),
+        ]
+    );
+    assert!(snapshots.contains(&vec![
+        row("a", Writing, &[]),
+        row("b", Writing, &[]),
+        row("c", Writing, &[]),
+        row("d", Waiting, &[]),
+    ]));
+    assert!(snapshots.contains(&vec![
+        row("a", Done, &["a"]),
+        row("b", Done, &["b"]),
+        row("c", Done, &["c"]),
+        row("d", Writing, &[]),
+    ]));
+    assert_eq!(
+        snapshots.last().unwrap(),
+        &vec![
+            row("a", Done, &["a"]),
+            row("b", Done, &["b"]),
+            row("c", Done, &["c"]),
+            row("d", Done, &["d"]),
+        ]
+    );
+}
+
+#[tokio::test]
+async fn draft_sources_mark_a_same_content_clipping_skipped() {
+    let text = clipping("가", "https://ex.com/a", "본문");
+    let v = Vault::new(&[("raw/a.md", &text), ("Clippings/a.md", &text)]);
+    let runner = Fake::new(&v.path, vec![]);
+    let (_, events, _) = v.run(&runner).await;
+    assert_eq!(
+        draft_sources(&events).last().unwrap(),
+        &vec![row("가", SourceState::Skipped, &[])]
+    );
 }
 
 #[tokio::test]

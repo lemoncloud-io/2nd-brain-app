@@ -37,6 +37,18 @@ export type EngineUsage = {
   contextPercent: number | null
 }
 
+/** 위키 초안 자료 하나의 형편 — 화면 이름은 사전(sources.ingest.sourceState)이 만든다 */
+export type DraftSourceState = 'waiting' | 'writing' | 'done' | 'empty' | 'failed' | 'skipped'
+
+/** 위키 초안 자료 하나 — name 은 자료 파일 이름(목록 키), pages 는 이 자료로 쓴 페이지 초안 제목 */
+export type DraftSource = { name: string; title: string; state: DraftSourceState; pages: string[] }
+
+/**
+ * 위키 초안 진행 — 초안을 마친 자료 수/전체·지금까지 나온 페이지 초안 수·자료마다의 형편(매번 전부 온다).
+ * 초안 호출은 도구 없이 돌아 읽기·쓰기 이벤트로는 셀 수 없다 — main 이 센 수를 싣는다
+ */
+export type DraftProgress = { done: number; total: number; pages: number; sources: DraftSource[] }
+
 /** 위키화 엔진 진행 이벤트 — Claude·Codex 공통 (설계 § 5). */
 export type EngineEvent =
   | { type: 'session'; id: string }
@@ -47,11 +59,8 @@ export type EngineEvent =
   | {
       type: 'phase'
       label: string
-      /**
-       * 위키 초안 진행 — 초안을 마친 자료 수/전체·지금까지 나온 페이지 초안 수.
-       * 초안 호출은 도구 없이 돌아 읽기·쓰기 이벤트로는 셀 수 없다 — main 이 센 수를 싣는다
-       */
-      progress?: { done: number; total: number; pages: number }
+      /** 위키 초안 진행 — 초안 단계만 싣는다 */
+      progress?: DraftProgress
     }
   | { type: 'text'; text: string }
   /** 모델의 생각 블록(슬라이스 13) — 문구가 있을 때만 온다 */

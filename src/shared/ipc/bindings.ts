@@ -1605,11 +1605,12 @@ export type Phase =
 /**  초안을 보관함에 정리 */
 "assemble";
 
-/**  위키 초안 진행 — 마친 자료 수/전체·지금까지 나온 페이지 초안 수 */
+/**  위키 초안 진행 — 마친 자료 수/전체·지금까지 나온 페이지 초안 수, 자료마다의 형편(매번 전부 싣는다 — 화면은 마지막 것만 본다) */
 export type PhaseProgress = {
 	done: number,
 	total: number,
 	pages: number,
+	sources: SourceProgress[],
 };
 
 /**  Node 의 `process.platform` 값 — 렌더러 `AppInfo.platform` 과 같은 이름 */
@@ -2129,6 +2130,23 @@ export type SkillsOutcome = SkillsOutcome_Serialize | SkillsOutcome_Deserialize;
 export type SkillsOutcome_Deserialize = { status: "ready"; skills: ChatSkill_Deserialize[] } | { status: "failed"; reason: ChatFailure };
 
 export type SkillsOutcome_Serialize = { status: "ready"; skills: ChatSkill_Serialize[] } | { status: "failed"; reason: ChatFailure };
+
+/**  위키 초안 자료 하나 — name 은 자료 파일 이름(목록 키), pages 는 이 자료로 쓴 페이지 초안 제목 */
+export type SourceProgress = {
+	name: string,
+	title: string,
+	state: SourceState,
+	pages: string[],
+};
+
+/**  위키 초안 자료의 형편 — 이름은 렌더러 사전이 만든다 */
+export type SourceState = "waiting" | "writing" | "done" | 
+/**  AI 가 쓸 것이 없다고 했다 */
+"empty" | 
+/**  다시 써도 계약을 못 지켰다 */
+"failed" | 
+/**  같은 내용이 이미 있어 AI 를 부르지 않았다 */
+"skipped";
 
 export type Starter = Starter_Serialize | Starter_Deserialize;
 

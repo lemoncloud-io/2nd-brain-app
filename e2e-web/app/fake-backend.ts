@@ -398,7 +398,7 @@ export const installFakeBackend = (params: URLSearchParams): void => {
       await ingestEvent({
         type: 'phase',
         phase: 'assemble',
-        progress: { done: clips.length, total: clips.length, pages: 2 }
+        progress: { done: clips.length, total: clips.length, pages: 2, sources: [] }
       })
       // 자료는 raw/ 로 옮겨 간다 — 위키화가 끝난 자료는 기다리는 목록에서 빠진다
       for (const rel of clips) {
