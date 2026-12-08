@@ -41,7 +41,12 @@ export const sourceView: typeof ko = {
       `Counted only the first ${seen} of ${total} library documents`,
     count: (n: number): string => `${n} ${plural(n, 'item', 'items')}`,
     noGroup: 'None',
-    empty: 'No documents match these conditions'
+    empty: 'No documents match these conditions',
+    asTable: (type: string): string =>
+      `This view (${type}) can't be drawn yet, so the same documents are shown as a table`,
+    ignored: (keys: string): string => `Shown without settings this app doesn't use: ${keys}`,
+    hidden: (n: number): string =>
+      `Left out ${n} ${plural(n, 'document', 'documents')} in groups the group order doesn't list`
   },
   markdown: {
     readOnly: 'Read only',
