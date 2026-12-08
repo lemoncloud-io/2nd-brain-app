@@ -55,6 +55,13 @@ pub enum EngineKind {
 }
 
 impl EngineKind {
+    pub const ALL: [Self; 4] = [Self::Claude, Self::Codex, Self::Pi, Self::Opencode];
+
+    /// [`EngineKind::name`] 의 거꾸로 — 모르는 이름은 None
+    pub fn from_name(name: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|kind| kind.name() == name)
+    }
+
     /// 실행 파일 이름
     pub fn name(self) -> &'static str {
         match self {
@@ -130,12 +137,11 @@ fn model_of(value: Option<&Value>) -> Option<String> {
 /// settings.json·렌더러 입력을 정리한다 — 모르는 엔진은 claude, 쓸 수 없는 모델은 지정 없음.
 /// 옛 설정(용도별 `models`)만 있으면 채팅 모델을 이어받는다. 초안 모델이 위 모델과 같으면 지운다(`shared/engine-settings.ts`)
 pub fn normalize_engine_settings(raw: &Value) -> EngineSettings {
-    let engine = match raw.get("engine").and_then(Value::as_str) {
-        Some("codex") => EngineKind::Codex,
-        Some("pi") => EngineKind::Pi,
-        Some("opencode") => EngineKind::Opencode,
-        _ => EngineKind::Claude,
-    };
+    let engine = raw
+        .get("engine")
+        .and_then(Value::as_str)
+        .and_then(EngineKind::from_name)
+        .unwrap_or(EngineKind::Claude);
     let legacy = raw
         .get("models")
         .filter(|m| m.is_object())

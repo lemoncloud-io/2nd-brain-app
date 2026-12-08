@@ -136,6 +136,17 @@ fn pi_extension(state: &AppState, mcp: &[McpServer]) -> Option<PathBuf> {
         .ok()
 }
 
+/// 엔진 CLI 를 띄울 환경 — npm 으로 깐 CLI 는 `#!/usr/bin/env node` 라 앱 PATH 에 없는 node 를 CLI 옆 폴더에서 찾는다
+/// (상태 확인과 같은 PATH). 원샷과 켜 둔 채팅이 같이 쓴다
+pub fn engine_env(state: &AppState, cli: &EngineCli) -> Env {
+    let env = state.cli_env();
+    if cli.kind.lists_models() {
+        with_cli_dir(&env, &cli.path.to_string_lossy())
+    } else {
+        env
+    }
+}
+
 /// 용도에 맞는 원샷 엔진 — 어떤 엔진·프로필·모델로 돌지는 여기서 정한다. 설정은 만들 때마다 읽는다
 pub fn create_engine(state: &AppState, run: EngineRun, cli: &EngineCli) -> OneShot {
     let settings = state.load_settings();
@@ -150,12 +161,7 @@ pub fn create_engine(state: &AppState, run: EngineRun, cli: &EngineCli) -> OneSh
     } else {
         Vec::new()
     };
-    let mut env: Env = state.cli_env();
-    // npm 으로 깐 CLI 는 `#!/usr/bin/env node` — 앱 PATH 에 없는 node 를 CLI 옆 폴더에서 찾는다(상태 확인과 같은 PATH)
-    if cli.kind.lists_models() {
-        env = with_cli_dir(&env, &cli.path.to_string_lossy());
-    }
-    let env = Some(env.into_iter().collect());
+    let env = Some(engine_env(state, cli).into_iter().collect());
     let (path, profile, model) = (cli.path.clone(), run.profile(), model.as_deref());
     match cli.kind {
         EngineKind::Claude => claude_oneshot(path, profile, model, &mcp, env),

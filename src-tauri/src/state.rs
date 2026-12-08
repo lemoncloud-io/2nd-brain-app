@@ -9,6 +9,8 @@ use std::time::Duration;
 
 use doki_chat::claude::{ClaudeSessionOptions, open_claude_session};
 use doki_chat::codex::{CodexSessionOptions, open_codex_session};
+use doki_chat::pi::{PiSessionOptions, open_pi_session};
+use doki_chat::session::SessionSpec;
 use doki_chat::{ChatService, ChatSessions, ChatStore};
 use doki_cli::EngineKind;
 use doki_cli::install::Installer;
@@ -382,11 +384,26 @@ impl AppState {
             }),
         );
         // 엔진 고르기는 명령이 한다 — 풀은 세션 spec 의 엔진대로 여는 법만 안다
-        let chat_sessions = ChatSessions::new(Arc::new(|spec| {
-            if spec.engine == "codex" {
-                open_codex_session(spec, CodexSessionOptions::default())
-            } else {
-                open_claude_session(spec, ClaudeSessionOptions::default())
+        let data_dir = settings.dir().to_path_buf();
+        let chat_sessions = ChatSessions::new(Arc::new(move |spec| {
+            match EngineKind::from_name(&spec.engine).unwrap_or(EngineKind::Claude) {
+                EngineKind::Claude => open_claude_session(spec, ClaudeSessionOptions::default()),
+                EngineKind::Codex => open_codex_session(spec, CodexSessionOptions::default()),
+                EngineKind::Pi => {
+                    // 승인 카드는 확장이 묻는다 — 못 쓰면 세션은 읽기 도구만 받는다
+                    let extension = doki_engine::pi::write_pi_extension(&data_dir)
+                        .map_err(|err| crate::doki_warn!("could not write the pi extension: {err}"))
+                        .ok();
+                    open_pi_session(spec, PiSessionOptions { extension })
+                }
+                // s05 가 opencode serve 세션으로 바꾼다 — 그 전까지는 띄울 실행 파일이 없어 세션 시작 실패로 끝난다
+                EngineKind::Opencode => open_codex_session(
+                    SessionSpec {
+                        cli: PathBuf::new(),
+                        ..spec
+                    },
+                    CodexSessionOptions::default(),
+                ),
             }
         }));
         let launcher = Arc::new(crate::launcher::LaunchDesk::new(

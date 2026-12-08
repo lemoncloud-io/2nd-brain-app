@@ -17,7 +17,10 @@ use crate::{EngineEvent, FailReason};
 pub const PI_EXTENSION_ENV: &str = "DOKI_PI_EXTENSION";
 /// 앱 데이터 폴더에 쓰는 확장 파일 이름
 pub const PI_EXTENSION_FILE: &str = "doki-pi-extension.ts";
-/// 실행마다 넘긴 것만 등록한다(pi 설정 파일에 남기지 않는다). MCP 는 `direct` — 기본(codemode)은 모델에게 도구를 알리지 않는다
+/// 승인 요청 제목 — 켜 둔 채팅(`--mode rpc`)에서 확장의 `ctx.ui.confirm` 이 `extension_ui_request` 로 온다
+pub const PI_PERMISSION_TITLE: &str = "doki-permission";
+/// 실행마다 넘긴 것만 등록한다(pi 설정 파일에 남기지 않는다). MCP 는 `direct` — 기본(codemode)은 모델에게 도구를 알리지 않는다.
+/// `approve` 가 있으면 읽기 도구 밖의 도구 호출마다 앱에 묻고, 거절하면 막는다(채팅의 승인 카드)
 const PI_EXTENSION_SOURCE: &str = r#"// Doki: registers what the app passes for this run only. Nothing is saved to pi settings.
 export default function (pi: any): void {
   const raw = process.env.DOKI_PI_EXTENSION
@@ -25,6 +28,13 @@ export default function (pi: any): void {
   if (!raw) return
   const config = JSON.parse(raw)
   for (const [name, server] of Object.entries(config.mcpServers ?? {})) pi.registerMcpServer(name, server)
+  if (!config.approve) return
+  const free = new Set(config.approve.free ?? [])
+  pi.on('tool_call', async (event: any, ctx: any) => {
+    if (free.has(event.toolName)) return
+    const ok = await ctx.ui.confirm('doki-permission', JSON.stringify({ tool: event.toolName, input: event.input }))
+    if (!ok) return { block: true, reason: 'The user did not allow this tool.' }
+  })
 }
 "#;
 
@@ -34,17 +44,16 @@ const SKIPPED_PREVIEW: usize = 120;
 /// 확장은 끄지 않는다 — 사용자가 로그인한 provider 가 확장에서 오기도 한다(cursor 등).
 /// 보관함 안의 `.pi/`(확장·MCP·설정)는 읽지 않는다(`-na`) — 팀 보관함을 받으면 남이 넣은 확장이 내 권한으로 돈다.
 /// 보관함의 AGENTS.md 는 그대로 읽는다(pi docs/security.md: 문맥 파일은 프로젝트 신뢰와 무관)
-const BASE_ARGS: [&str; 8] = [
-    "-p",
-    "--mode",
-    "json",
+pub const PI_ISOLATION_ARGS: [&str; 5] = [
     "--no-session",
     "--no-skills",
     "--no-prompt-templates",
     "--no-themes",
     "--no-approve",
 ];
-const READONLY_TOOLS: &str = "read,grep,find,ls";
+const PRINT_ARGS: [&str; 3] = ["-p", "--mode", "json"];
+/// 읽기 도구 — 승인 없이 쓴다
+pub const PI_READ_TOOLS: [&str; 4] = ["read", "grep", "find", "ls"];
 /// 위키화는 쓰기만 — 셸은 주지 않는다. pi 는 셸 명령을 git 으로 가려 막지 못해(Claude 는 `Bash(git:*)`) 자료에 심긴
 /// 지시가 아무 명령이나 돌릴 수 있다. 지금 위키화를 부르는 곳은 없다(초안은 읽기 전용, 파일은 앱이 쓴다)
 const INGEST_TOOLS: &str = "read,write,edit,grep,find,ls";
@@ -60,7 +69,7 @@ pub fn write_pi_extension(dir: &Path) -> io::Result<PathBuf> {
 }
 
 /// 도구 이름 `mcp__<서버>__<도구>` 는 글자·숫자·`_` 밖을 `_` 로 바꾼다(pi docs/mcp.md)
-fn tool_pattern(name: &str) -> String {
+pub fn pi_mcp_tool_pattern(name: &str) -> String {
     let server: String = safe_server_name(name)
         .chars()
         .map(|c| if c == '-' { '_' } else { c })
@@ -68,8 +77,8 @@ fn tool_pattern(name: &str) -> String {
     format!("mcp__{server}__*")
 }
 
-/// 확장에 넘길 MCP 설정 — 켜 둔 서버가 없으면 None
-pub fn pi_extension_config(mcp: &[McpServer]) -> Option<String> {
+/// 확장에 넘길 설정 — MCP 서버와 승인 묻기(`approve`). 둘 다 없으면 None
+pub fn pi_extension_config(mcp: &[McpServer], approve: bool) -> Option<String> {
     let servers: Map<String, Value> = mcp
         .iter()
         .filter(|s| s.enabled)
@@ -86,7 +95,14 @@ pub fn pi_extension_config(mcp: &[McpServer]) -> Option<String> {
             (safe_server_name(&s.name), entry)
         })
         .collect();
-    (!servers.is_empty()).then(|| json!({ "mcpServers": servers }).to_string())
+    if servers.is_empty() && !approve {
+        return None;
+    }
+    let mut config = json!({ "mcpServers": servers });
+    if approve {
+        config["approve"] = json!({ "free": PI_READ_TOOLS });
+    }
+    Some(config.to_string())
 }
 
 /// `pi -p --mode json` 인자 — 프롬프트는 stdin. `--tools` 는 MCP 도구를 남기므로 MCP 가 없으면 `--no-mcp`,
@@ -97,18 +113,21 @@ pub fn pi_args(
     mcp: &[McpServer],
     extension: Option<&Path>,
 ) -> Vec<String> {
-    let mut args: Vec<String> = BASE_ARGS.map(String::from).to_vec();
+    let mut args: Vec<String> = PRINT_ARGS
+        .iter()
+        .chain(&PI_ISOLATION_ARGS)
+        .map(|a| (*a).to_string())
+        .collect();
     let mut tools = match profile {
-        Profile::Ingest => INGEST_TOOLS,
-        Profile::Query | Profile::Lint | Profile::Draft => READONLY_TOOLS,
-    }
-    .to_string();
+        Profile::Ingest => INGEST_TOOLS.to_string(),
+        Profile::Query | Profile::Lint | Profile::Draft => PI_READ_TOOLS.join(","),
+    };
     let servers: Vec<&McpServer> = mcp.iter().filter(|s| s.enabled).collect();
     match extension {
         Some(path) if !servers.is_empty() => {
             for s in &servers {
                 tools.push(',');
-                tools.push_str(&tool_pattern(&s.name));
+                tools.push_str(&pi_mcp_tool_pattern(&s.name));
             }
             args.extend(["-e".to_string(), path.to_string_lossy().into_owned()]);
         }
@@ -122,7 +141,7 @@ pub fn pi_args(
 }
 
 /// pi 도구 이름 → 화면이 아는 이름(Claude 도구 이름 — 기록 줄 문구·읽은 수 셈). 모르는 이름(MCP 등)은 그대로
-fn tool_name(name: &str) -> &str {
+pub fn pi_tool_name(name: &str) -> &str {
     match name {
         "read" => "Read",
         "write" => "Write",
@@ -196,7 +215,7 @@ impl PiParser {
             Some("tool_execution_start") => {
                 if let Some(name) = str_of(value, "toolName").filter(|n| !n.is_empty()) {
                     let target = oneshot_target(value.get("args"));
-                    let name = tool_name(name);
+                    let name = pi_tool_name(name);
                     let file = matches!(name, "Write" | "Edit") && !target.is_empty();
                     events.push(EngineEvent::Tool {
                         name: name.into(),
@@ -284,7 +303,7 @@ pub fn pi_oneshot(
     env: Option<Vec<(String, String)>>,
     extension: Option<&Path>,
 ) -> OneShot {
-    let config = extension.and_then(|_| pi_extension_config(mcp));
+    let config = extension.and_then(|_| pi_extension_config(mcp, false));
     let env = match config {
         Some(config) => {
             let mut env: Vec<(String, String)> = env.unwrap_or_else(|| std::env::vars().collect());
@@ -368,12 +387,19 @@ mod tests {
         assert!(!args.contains(&"--no-mcp".to_string()));
         // 확장을 못 쓰면 MCP 없이 돈다
         assert!(pi_args(Profile::Query, None, &servers, None).contains(&"--no-mcp".to_string()));
-        let config: Value = serde_json::from_str(&pi_extension_config(&servers).unwrap()).unwrap();
+        let config: Value =
+            serde_json::from_str(&pi_extension_config(&servers, false).unwrap()).unwrap();
         assert_eq!(
             config,
             json!({"mcpServers": {"my-docs": {"command": "node", "args": ["s.mjs"], "env": {"KEY": "v"}, "exposure": "direct"}}})
         );
-        assert_eq!(pi_extension_config(&[server("off", false)]), None);
+        assert_eq!(pi_extension_config(&[server("off", false)], false), None);
+        // 채팅은 서버가 없어도 승인 묻기를 싣는다
+        let chat: Value = serde_json::from_str(&pi_extension_config(&[], true).unwrap()).unwrap();
+        assert_eq!(
+            chat["approve"]["free"],
+            json!(["read", "grep", "find", "ls"])
+        );
         assert_eq!(safe_server_name("a.b c"), "a_b_c");
     }
 
