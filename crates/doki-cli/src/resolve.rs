@@ -195,26 +195,39 @@ async fn probe(path: &str, env: &Env) -> Probe {
     }
 }
 
-/// 각 후보를 `<name> --version` 성공으로 검증해 첫 번째를 채택한다. 설정값은 없어도 시도한다(검증이 판정)
-pub async fn resolve_cli(engine: EngineKind, override_path: Option<&str>, env: &Env) -> CliInfo {
+/// 후보를 `<name> --version` 성공으로 검증해 첫 번째를 채택한다 — 못 찾으면 첫 띄우기 실패 사유(없으면 None)
+async fn find(
+    name: &str,
+    override_path: Option<&str>,
+    env: &Env,
+) -> Result<(String, String), Option<String>> {
     let mut first_spawn_error: Option<String> = None;
-    for candidate in cli_candidates(engine.name(), override_path, env, cfg!(windows)) {
+    for candidate in cli_candidates(name, override_path, env, cfg!(windows)) {
         if Some(candidate.as_str()) != override_path && !Path::new(&candidate).exists() {
             continue;
         }
         match probe(&candidate, env).await {
-            Probe::Version(version) => {
-                return CliInfo::Found {
-                    path: candidate,
-                    version,
-                };
-            }
+            Probe::Version(version) => return Ok((candidate, version)),
             Probe::SpawnError(err) if first_spawn_error.is_none() => {
                 first_spawn_error = Some(format!("{candidate}: {err}"));
             }
             _ => {}
         }
     }
+    Err(first_spawn_error)
+}
+
+/// 엔진이 아닌 프로그램(`node`·`npm`·`python3`)을 엔진 CLI 와 같은 규칙(PATH → 알려진 설치 경로, `--version` 검증)으로 찾는다
+pub async fn resolve_program(name: &str, env: &Env) -> Option<String> {
+    find(name, None, env).await.ok().map(|(path, _)| path)
+}
+
+/// 각 후보를 `<name> --version` 성공으로 검증해 첫 번째를 채택한다. 설정값은 없어도 시도한다(검증이 판정)
+pub async fn resolve_cli(engine: EngineKind, override_path: Option<&str>, env: &Env) -> CliInfo {
+    let first_spawn_error = match find(engine.name(), override_path, env).await {
+        Ok((path, version)) => return CliInfo::Found { path, version },
+        Err(err) => err,
+    };
     let (kind, detail) = match first_spawn_error {
         Some(detail) => (MissingKind::SpawnFailed, detail),
         None => (MissingKind::NotInstalled, String::new()),

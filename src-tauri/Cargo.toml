@@ -28,6 +28,7 @@ doki-git = { path = "../crates/doki-git" }
 doki-github = { path = "../crates/doki-github" }
 doki-lint = { path = "../crates/doki-lint" }
 doki-ingest = { path = "../crates/doki-ingest" }
+doki-launch = { path = "../crates/doki-launch" }
 doki-mcp = { path = "../crates/doki-mcp" }
 doki-miniapp = { path = "../crates/doki-miniapp" }
 doki-note = { path = "../crates/doki-note" }
@@ -37,6 +38,7 @@ doki-vault = { path = "../crates/doki-vault" }
 doki-verify = { path = "../crates/doki-verify" }
 doki-web = { path = "../crates/doki-web" }
 doki-wiki = { path = "../crates/doki-wiki" }
+dunce = "1"
 jiff = "0.2"
 percent-encoding = "2"
 serde = { version = "1", features = ["derive"] }
@@ -48,7 +50,7 @@ tauri = { version = "2.13", features = ["unstable"] }
 tauri-plugin-updater = "2"
 rfd = "0.18"
 tauri-specta = { version = "=2.0.0-rc.29", features = ["derive", "typescript"] }
-tokio = { version = "1", features = ["time"] }
+tokio = { version = "1", features = ["sync", "time"] }
 trash = "5"
 
 [dev-dependencies]
@@ -59,7 +61,7 @@ zip = { version = "9", default-features = false, features = ["deflate"] }
 [target.'cfg(unix)'.dev-dependencies]
 nix = { version = "0.30", default-features = false, features = ["signal"] }
 tempfile = "3"
-tokio = { version = "1", features = ["rt", "time"] }
+tokio = { version = "1", features = ["net", "rt", "time"] }
 
 [lints]
 workspace = true

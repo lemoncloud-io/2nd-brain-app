@@ -92,6 +92,7 @@ bigger and brighter; click one to open it beside the graph.
 - Always open on the right (⌘J); one AI session per conversation keeps the context
 - Attach documents with `@`, paste images, read GitHub PRs, issues and web pages, run `/` quick commands and external tools (MCP servers)
 - Files an answer writes get a card to review and undo hunk by hunk; out-of-scope tools ask for approval
+- Open vault tools: local tools the vault declares with a run command (such as its viewer) get an Open button above the input when you type "open the vault viewer", even without an AI program. A request from the chat AI takes the same path. Doki shows the command and asks the first time, and asks again when the tool files change. The tool opens in a web tab when ready, or right away if it is already running, and stops when the app quits
 
 **Teams**
 

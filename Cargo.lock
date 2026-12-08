@@ -986,6 +986,7 @@ dependencies = [
  "doki-git",
  "doki-github",
  "doki-ingest",
+ "doki-launch",
  "doki-lint",
  "doki-mcp",
  "doki-miniapp",
@@ -996,6 +997,7 @@ dependencies = [
  "doki-verify",
  "doki-web",
  "doki-wiki",
+ "dunce",
  "jiff 0.2.46",
  "nix 0.30.1",
  "percent-encoding",
@@ -1158,6 +1160,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "doki-launch"
+version = "0.1.0"
+dependencies = [
+ "doki-cli",
+ "doki-engine",
+ "dunce",
+ "nix 0.30.1",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "specta",
+ "tempfile",
+ "tokio",
+ "yaml-rust2",
+]
+
+[[package]]
 name = "doki-lint"
 version = "0.1.0"
 dependencies = [
@@ -1178,6 +1197,7 @@ dependencies = [
 name = "doki-mcp"
 version = "0.1.0"
 dependencies = [
+ "doki-launch",
  "doki-vault",
  "doki-wiki",
  "dunce",

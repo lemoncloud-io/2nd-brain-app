@@ -34,6 +34,7 @@ import { useChatNarrowInit } from './views/chat/use-chat-narrow-init'
 import { ChatProvider } from './views/chat/chat-provider'
 import { Palette } from './components/palette'
 import { NavigationGuard } from './components/navigation-guard'
+import { useLaunchActive, useLaunchEvents } from './views/launch/use-launchers'
 import { useWorkbenchShortcuts } from './hooks/use-workbench-shortcuts'
 import { useCloseTabKey } from './hooks/use-close-tab-key'
 import { useCloseGuard } from './hooks/use-close-guard'
@@ -48,6 +49,13 @@ const KnowledgeView = lazyPart(() => import('./views/knowledge-view').then((m) =
 const SettingsView = lazyPart(() => import('./views/settings-view').then((m) => m.default))
 const GuideView = lazyPart(() => import('./views/guide-view').then((m) => m.GuideView))
 const PeekPane = lazyPart(() => import('./views/wiki/peek-pane').then((m) => m.PeekPane))
+// 보관함 도구 실행 확인·진행 카드 — 띄울 것이 생길 때 받는다(받는 동안·못 받으면 아무것도 그리지 않고 다음 이벤트를 기다린다)
+const Nothing = (): null => null
+const LaunchHost = lazyPart(
+  () => import('./views/launch/launch-host').then((m) => m.LaunchHost),
+  Nothing,
+  Nothing
+)
 const HistoryPane = lazyPart(() => import('./views/wiki/history-pane').then((m) => m.HistoryPane))
 
 // 중앙은 처음 볼 때 마운트하고 그 뒤로는 숨기기만 한다 — 오가도 입력·선택·스크롤이 남는다.
@@ -123,6 +131,9 @@ function App(): React.JSX.Element {
   useWorkbenchShortcuts()
   useCloseTabKey()
   useWebEvents()
+  // 보관함 도구 열기 단계 — 확인 대화상자는 띄울 것이 있을 때만 받는다
+  useLaunchEvents()
+  const launchActive = useLaunchActive()
 
   // 창이 좁으면 사이드바가 접힌다 — 채팅이 320 까지 먼저 줄고, 그래도 모자랄 때다.
   // 그때는 토글도 잠근다: 펴 봐야 문서가 제 최소 아래로 눌린다. 채팅 칸을 접으면 자리가 나고 풀린다
@@ -340,6 +351,7 @@ function App(): React.JSX.Element {
           </div>
           <Palette />
           <NavigationGuard />
+          {launchActive && <LaunchHost />}
         </>
       </ChatProvider>
     </SetupProvider>

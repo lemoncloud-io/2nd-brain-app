@@ -12,6 +12,8 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::json;
 
+use doki_launch::socket::{Reply, Request, SOCKET_ENV, request, socket_path};
+
 /// 문서 하나를 읽는 상한 — 큰 파일로 대화 창을 채우지 않는다
 pub const MAX_READ_BYTES: u64 = 2 * 1024 * 1024;
 const DEFAULT_LIMIT: usize = 20;
@@ -37,11 +39,106 @@ pub struct ListArgs {
     pub folder: Option<String>,
 }
 
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct LaunchArgs {
+    /// Id of a tool this vault declares (the tool description lists them).
+    pub id: String,
+    /// Optional page of that tool to open, e.g. `/apps/workbench`. Must start with `/`.
+    pub path: Option<String>,
+}
+
+/// 도구 답을 이만큼만 기다린다 — 엔진의 MCP 도구 시간 상한(Codex 기본 60초)보다 짧게. 그 뒤에도 요청은
+/// 이 프로세스 안에서 이어지고(연결을 쥐고 있어 Doki 가 버리지 않는다) 탭은 준비되면 열린다
+const ANSWER_WAIT: std::time::Duration = std::time::Duration::from_secs(45);
+/// 시험이 위 상한을 줄이는 환경 변수(밀리초)
+pub const ANSWER_WAIT_ENV: &str = "DOKI_LAUNCH_ANSWER_WAIT_MS";
+
+fn answer_wait() -> std::time::Duration {
+    std::env::var(ANSWER_WAIT_ENV)
+        .ok()
+        .and_then(|v| v.parse::<u64>().ok())
+        .map_or(ANSWER_WAIT, std::time::Duration::from_millis)
+}
+
+/// 도구 설명에 싣는 항목 수 — 보관함 글이 AI 에 가는 설명을 끝없이 늘리지 못하게(나머지 id 도 launch 로 열린다)
+const MAX_DESCRIBED: usize = 20;
+/// 설명에 싣는 보관함 글(제목·여는 말) 한 칸의 상한
+const MAX_LABEL: usize = 80;
+
 #[derive(Clone)]
 pub struct VaultServer {
     vault: PathBuf,
     pages: Arc<PageCache>,
+    /// Doki 가 듣는 이 보관함의 요청 통로 — launch 도구가 쓴다
+    socket: Option<PathBuf>,
     tool_router: ToolRouter<Self>,
+}
+
+/// 소켓 자리 — `DOKI_LAUNCH_SOCKET` 가 있으면 그것(Doki 채팅이 실어 준다), 없으면 이 실행 파일이 놓인
+/// `<앱 데이터>/mcp/doki-mcp` 에서 앱 데이터를 얻는다(Claude·Codex 에 등록한 고정 자리)
+fn launch_socket(vault: &Path) -> Option<PathBuf> {
+    if let Some(socket) = std::env::var_os(SOCKET_ENV).filter(|s| !s.is_empty()) {
+        return Some(PathBuf::from(socket));
+    }
+    let exe = std::env::current_exe().ok()?;
+    let data_dir = exe.parent()?.parent()?;
+    Some(socket_path(data_dir, vault))
+}
+
+/// 보관함 글을 한 줄로 — 줄바꿈·제어 문자를 빼고 길이를 자른다(팀원이 쓴 등록부가 AI 지시문을 끼워 넣지 못하게)
+fn label(text: &str) -> String {
+    let flat: String = text
+        .chars()
+        .map(|c| if c.is_control() { ' ' } else { c })
+        .collect();
+    let flat = flat.split_whitespace().collect::<Vec<_>>().join(" ");
+    flat.chars().take(MAX_LABEL).collect()
+}
+
+/// launch 도구 설명 — 보관함이 선언한 도구 목록을 싣는다(AI 가 id 를 고른다)
+fn launch_description(tools: &[doki_launch::Launcher]) -> String {
+    let more = tools.len().saturating_sub(MAX_DESCRIBED);
+    let mut list = tools
+        .iter()
+        .take(MAX_DESCRIBED)
+        .map(|t| match &t.ask {
+            Some(ask) => format!("`{}` — {} (\"{}\")", t.id, label(&t.title), label(ask)),
+            None => format!("`{}` — {}", t.id, label(&t.title)),
+        })
+        .collect::<Vec<_>>()
+        .join("; ");
+    if more > 0 {
+        list.push_str(&format!("; and {more} more"));
+    }
+    format!(
+        "Open a local tool this vault declares (a viewer or workbench web app) in a Doki web tab. Doki asks the user before it runs vault code, starts the tool, waits for it and opens the tab; if it is already running it only opens the tab. Tools: {list}."
+    )
+}
+
+/// AI 가 읽는 결과 글 — 화면 문장이 아니다(엔진에 돌려주는 도구 답)
+fn launch_answer(reply: &Reply) -> String {
+    if reply.ok {
+        return format!(
+            "Opened {} in a Doki web tab.",
+            reply.url.as_deref().unwrap_or_default()
+        );
+    }
+    let why = match reply.kind.as_deref().unwrap_or_default() {
+        "declined" => "the user declined to run it",
+        "unknown" => "this vault does not declare that tool id",
+        "noRun" => "the vault declares no way to start it — tell the user how to start it by hand",
+        "programMissing" => "the program it needs (such as node or npm) is not installed",
+        "exited" => "it stopped before it was ready",
+        "timeout" => "it did not become ready in time",
+        "busy" => "it is already being opened",
+        "otherVault" => "this vault is not the one open in Doki",
+        "badPath" => "the path must start with / and stay on the tool",
+        _ => "Doki could not open it",
+    };
+    format!(
+        "Not opened: {why} ({}).",
+        reply.kind.as_deref().unwrap_or("failed")
+    )
 }
 
 fn bad(message: impl Into<String>) -> ErrorData {
@@ -54,10 +151,23 @@ fn failed(what: &str, err: std::io::Error) -> ErrorData {
 
 impl VaultServer {
     pub fn new(vault: &Path) -> Self {
+        let mut tool_router = Self::tool_router();
+        // 선언한 도구가 없으면 launch 를 내놓지 않는다 — 선언 없는 보관함의 tools/list 는 그대로
+        let runnable: Vec<doki_launch::Launcher> = doki_launch::load(vault)
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|t| t.run.is_some())
+            .collect();
+        if runnable.is_empty() {
+            tool_router.remove_route("launch");
+        } else if let Some(route) = tool_router.map.get_mut("launch") {
+            route.attr.description = Some(launch_description(&runnable).into());
+        }
         Self {
             vault: vault.to_path_buf(),
             pages: Arc::new(PageCache::default()),
-            tool_router: Self::tool_router(),
+            socket: launch_socket(vault),
+            tool_router,
         }
     }
 
@@ -176,6 +286,35 @@ impl VaultServer {
             .collect();
         Ok(serde_json::Value::Array(out).to_string())
     }
+
+    // 보관함이 run 을 선언한 도구가 있을 때만 남는다(`VaultServer::new`) — 실행 여부는 Doki 의 확인 화면이 정한다
+    #[tool(
+        name = "launch",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            open_world_hint = false
+        ),
+        description = "Open a local tool this vault declares in a Doki web tab."
+    )]
+    async fn launch(&self, Parameters(args): Parameters<LaunchArgs>) -> Result<String, ErrorData> {
+        let Some(socket) = self.socket.as_ref() else {
+            return Ok("Not opened: Doki's address is unknown.".into());
+        };
+        let req = Request {
+            vault: self.vault.to_string_lossy().into_owned(),
+            id: args.id.trim().to_string(),
+            path: args.path,
+        };
+        let socket = socket.clone();
+        let mut call = tokio::spawn(async move { request(&socket, &req).await });
+        Ok(match tokio::time::timeout(answer_wait(), &mut call).await {
+            Ok(Ok(Ok(reply))) => launch_answer(&reply),
+            Ok(Ok(Err(_)) | Err(_)) => "Not opened: Doki is not running with this vault open. Ask the user to open the vault in Doki.".into(),
+            // 놓아 둔 작업이 연결을 쥐고 끝까지 기다린다
+            Err(_) => "Still opening: Doki is asking the user to confirm or is starting the tool, and opens its tab by itself when it is ready. Do not call launch again for it.".into(),
+        })
+    }
 }
 
 // 보관함마다 따로 등록되니 지시문에 보관함 이름을 실어 AI 가 어느 보관함인지 고르게 한다
@@ -196,7 +335,7 @@ impl ServerHandler for VaultServer {
             env!("CARGO_PKG_VERSION"),
         ))
         .with_instructions(format!(
-            "Read-only access to the user's Doki vault \"{name}\": a personal wiki and notes in markdown. Search first, then read documents by path."
+            "Read-only access to the user's Doki vault \"{name}\": a personal wiki and notes in markdown. Search first, then read documents by path. The launch tool, when listed, only asks Doki to open a tool the vault declares."
         ))
     }
 }

@@ -22,6 +22,7 @@ import {
 } from '../../components/ui/alert-dialog'
 import { useT } from '../../lib/i18n'
 import { DROP_ZONE_ATTR, useDropPaths } from '../../lib/drop-paths'
+import type { LaunchItem } from '../../../../shared/ipc-contract'
 
 /**
  * 압축 미리보기 — 요약 대상(지금까지 주고받은 것)과 되돌릴 수 없는 이유를 확정 전에 보인다.
@@ -61,7 +62,9 @@ export const ChatComposer = ({
   inputRef,
   showMeters,
   compactAsk,
-  onCompactAsk
+  onCompactAsk,
+  launchOffer,
+  onLaunch
 }: {
   chat: ChatSession
   assist: ReturnType<typeof useComposerAssist>
@@ -81,6 +84,9 @@ export const ChatComposer = ({
   showMeters: boolean
   compactAsk: boolean
   onCompactAsk: (open: boolean) => void
+  /** 입력이 보관함이 선언한 도구를 여는 말이면 그 도구 — 단추로 AI 없이 연다 */
+  launchOffer: LaunchItem | null
+  onLaunch: (item: LaunchItem) => void
 }): React.JSX.Element => {
   const t = useT()
   const { running } = chat
@@ -149,6 +155,24 @@ export const ChatComposer = ({
               onClick={onDismissUrl}
             >
               {t.chatView.composer.urlAsk}
+            </Button>
+          </div>
+        )}
+        {launchOffer && !running && (
+          <div
+            data-testid="launch-offer"
+            className="mb-2 flex flex-wrap items-center gap-2 text-caption text-label"
+          >
+            <span className="min-w-0 flex-1">{t.launch.offer(launchOffer.title)}</span>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-6 px-1.5 text-caption"
+              data-testid="launch-offer-open"
+              aria-label={t.launch.openLabel(launchOffer.title)}
+              onClick={() => onLaunch(launchOffer)}
+            >
+              {t.launch.open}
             </Button>
           </div>
         )}

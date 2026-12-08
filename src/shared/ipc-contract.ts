@@ -4,6 +4,7 @@ import type { AppApiClipIngest } from './ipc/clip-ingest'
 import type { AppApiDiagnostics } from './ipc/diagnostics'
 import type { AppApiEngine } from './ipc/engine'
 import type { AppApiGithub } from './ipc/github'
+import type { AppApiLaunch } from './ipc/launch'
 import type { AppApiLint } from './ipc/lint'
 import type { AppApiMiniApp } from './ipc/mini-app'
 import type { AppApiPrReview } from './ipc/pr-review'
@@ -20,6 +21,7 @@ export * from './ipc/clip-ingest'
 export * from './ipc/diagnostics'
 export * from './ipc/engine'
 export * from './ipc/github'
+export * from './ipc/launch'
 export * from './ipc/lint'
 export * from './ipc/mini-app'
 export * from './ipc/pr-review'
@@ -50,4 +52,5 @@ export type AppApi = AppApiApp &
   AppApiWeb &
   AppApiDiagnostics &
   AppApiMiniApp &
+  AppApiLaunch &
   AppApiPrReview

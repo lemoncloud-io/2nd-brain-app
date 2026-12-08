@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // fake codex (켜 둔 채팅 세션): `codex app-server` 의 줄 모양(codex-cli 0.163.0 실측 — `jsonrpc` 필드 없음)을 흉내 낸다.
-// initialize → thread/start·thread/resume → 턴마다 turn/start. 질문 글로 동작을 고른다 — 기억해 <말>·무엇을 기억해·천천히·죽어
+// initialize → thread/start·thread/resume → 턴마다 turn/start. 질문 글로 동작을 고른다 — 도구 열기 <id> [/경로]·기억해 <말>·무엇을 기억해·천천히·죽어
 // FAKE_CODEX_SPAWN_LOG: 띄울 때마다 인자 한 줄 · FAKE_CODEX_REQUEST_LOG: 받은 요청 한 줄씩(method + 요약)
 // FAKE_CODEX_ORPHAN: 죽어 때 stdout 을 물려받은 손주(sleep)를 남기고 끝난다 ·
 // FAKE_CODEX_PID_LOG: app-server 로 뜬 프로세스 pid 한 줄 · FAKE_CODEX_LATE_TURN_ID: turn/start 답과 턴 시작을 0.5초 늦춘다
@@ -10,6 +10,7 @@
 // contextCompaction item 으로만 알리고 turn 알림 없이 끝낸다(타입 정의가 thread/compacted 를 deprecated 로 둔다)
 const { appendFileSync, existsSync } = require('node:fs')
 const readline = require('node:readline')
+const { callTool, codexServer, launchAsk } = require('../../mcp-call')
 let resumeFailed = false
 
 const args = process.argv.slice(2)
@@ -55,6 +56,20 @@ const startTurn = (params) => {
   const id = `turn-${++turnNo}`
   running = { id, timer: null }
   notify('turn/started', { threadId: thread, turn: { id, items: [], status: 'inProgress', error: null } })
+  // 도구 열기 <id> [/경로]: Doki 가 -c mcp_servers.doki-tools.* 로 실어 준 서버의 launch 를 부른다
+  const launch = launchAsk(text)
+  if (launch) {
+    const server = codexServer(args)
+    if (!server) {
+      say('no tool server')
+      return finish('completed')
+    }
+    callTool(server, 'launch', launch).then((reply) => {
+      say(reply)
+      finish('completed')
+    })
+    return
+  }
   const remember = /기억해 (\S+)/.exec(text)
   if (remember) {
     remembered = remember[1]

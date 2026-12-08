@@ -6,6 +6,7 @@ pub mod diagnostics;
 pub mod doc_extras;
 pub mod engine;
 pub mod ingest;
+pub mod launch;
 pub mod lint;
 pub mod mcp;
 pub mod miniapp;

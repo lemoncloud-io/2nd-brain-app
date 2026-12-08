@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 // fake claude (켜 둔 채팅 세션): Agent SDK 가 띄우는 stream-json 입력 모드를 흉내 낸다.
 // 첫 줄 initialize 에 명령 목록으로 답하고, 사용자 줄마다 턴 하나를 돈다. 프로세스는 stdin 이 닫힐 때까지 산다.
-// 질문 글로 동작을 고른다 — 기억해 <말>·무엇을 기억해·천천히·써 줘·노트 만들기·노트 다듬기·죽어·조용히·/compact
+// 질문 글로 동작을 고른다 — 도구 열기 <id> [/경로]·기억해 <말>·무엇을 기억해·천천히·써 줘·노트 만들기·노트 다듬기·죽어·조용히·/compact
 // FAKE_CLAUDE_SPAWN_LOG: 띄울 때마다 인자 한 줄 · FAKE_CLAUDE_CONTROL_LOG: 받은 제어 요청 한 줄씩
 // FAKE_CLAUDE_OLD: initialize 를 모르는 구버전처럼 곧바로 끝난다
 // --resume=gone: 없는 세션 — claude 2.1.309 실측(2026-10-23)처럼 initialize 전에 오류 result 를 내고 끝난다
 const { appendFileSync } = require('node:fs')
 const readline = require('node:readline')
+const { callTool, claudeServer, launchAsk } = require('../../mcp-call')
 
 const args = process.argv.slice(2)
 if (args[0] === '--version') {
@@ -64,6 +65,20 @@ const startTurn = (prompt) => {
   if (prompt === '/compact') {
     out({ type: 'system', subtype: 'compact_boundary', session_id: session })
     return result('')
+  }
+  // 도구 열기 <id> [/경로]: Doki 가 실어 준 도구 서버(doki-tools)의 launch 를 실제 엔진처럼 부른다
+  const launch = launchAsk(prompt)
+  if (launch) {
+    const server = claudeServer(args)
+    if (!server) {
+      say('no tool server')
+      return result('no tool server')
+    }
+    callTool(server, 'launch', launch).then((text) => {
+      say(text)
+      result(text)
+    })
+    return
   }
   const remember = /^기억해 (.+)$/.exec(prompt)
   if (remember) {

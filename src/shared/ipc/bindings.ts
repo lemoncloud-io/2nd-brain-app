@@ -277,6 +277,12 @@ export const commands = {
 	diagnosticsSetDeveloperMode: (on: boolean, confirm: ConfirmText, options?: InvokeOptions) => __TAURI_INVOKE<DiagnosticsState_Serialize>("diagnostics_set_developer_mode", { on, confirm }, options),
 	/**  개발자 모드일 때만 — 렌더러가 버튼을 숨긴 것만 믿지 않는다 */
 	diagnosticsOpenDevtools: (options?: InvokeOptions) => __TAURI_INVOKE<null>("diagnostics_open_devtools", undefined, options),
+	/**  열린 보관함이 선언한 도구 — 없으면 빈 목록 */
+	launchList: (options?: InvokeOptions) => __TAURI_INVOKE<LaunchItem_Serialize[]>("launch_list", undefined, options),
+	/**  입력칸 "열기" 단추 — 곧바로 돌아오고 단계는 `launch:event` 로 흐른다 */
+	launchOpen: (id: string, path: string | null, options?: InvokeOptions) => __TAURI_INVOKE<null>("launch_open", { id, path }, options),
+	/**  확인 대화상자의 답 — 기다리는 요청이 없으면 false */
+	launchAnswer: (requestId: number, allow: boolean, options?: InvokeOptions) => __TAURI_INVOKE<boolean>("launch_answer", { requestId, allow }, options),
 	/**  열린 보관함의 미니앱 — 보관함이 없으면 빈 목록. 고장 난 앱도 까닭과 함께 싣는다 */
 	miniappList: (options?: InvokeOptions) => __TAURI_INVOKE<MiniAppEntry[]>("miniapp_list", undefined, options),
 	/**  미니앱 창을 연다 — 이미 열려 있으면 앞으로 */
@@ -1340,6 +1346,26 @@ export type Journey = {
 };
 
 export type Language = "ko" | "en";
+
+export type LaunchItem = LaunchItem_Serialize | LaunchItem_Deserialize;
+
+export type LaunchItem_Deserialize = {
+	id: string,
+	title: string,
+	description: string,
+	ask?: string | null,
+	/**  Doki 가 켤 수 있다(`run` 선언) — 없으면 입력칸 단추를 내지 않고 AI 에 넘긴다 */
+	runnable: boolean,
+};
+
+export type LaunchItem_Serialize = {
+	id: string,
+	title: string,
+	description: string,
+	ask: string | null,
+	/**  Doki 가 켤 수 있다(`run` 선언) — 없으면 입력칸 단추를 내지 않고 AI 에 넘긴다 */
+	runnable: boolean,
+};
 
 export type LineKind = "add" | "del" | "context" | 
 /**  "\ No newline at end of file" 같은 알림 */

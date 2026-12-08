@@ -284,6 +284,8 @@ pub struct AppState {
     chat: Arc<ChatService>,
     /// 대화마다 켜 둔 AI 프로그램(최대 3개·10분 쉬면 끔)
     chat_sessions: ChatSessions,
+    /// 보관함 선언 도구 열기 — 확인·실행·띄운 자식(`crate::launcher`)
+    launcher: Arc<crate::launcher::LaunchDesk>,
     /// 앱에 실린 보관함 MCP 서버 실행 파일(`doki-mcp`) — 찾지 못했으면 None(Claude 연결이 "서버 없음" 으로 끝난다)
     mcp_server: Option<PathBuf>,
     /// GitHub 로그인·팀 변경 받기·내 수정 보내기
@@ -348,6 +350,7 @@ impl AppState {
     ) -> Self {
         let quitting = Arc::new(AtomicBool::new(false));
         let ingest_queue = QueueStore::new(settings.dir());
+        let launcher_dir = settings.dir().to_path_buf();
         let review_items = ReviewItemStore::new(settings.dir());
         let team = Arc::new(crate::team::TeamDesk::in_memory(settings.dir()));
         let badge: Arc<Mutex<Option<Badge>>> = Arc::default();
@@ -384,6 +387,10 @@ impl AppState {
                 open_claude_session(spec, ClaudeSessionOptions::default())
             }
         }));
+        let launcher = Arc::new(crate::launcher::LaunchDesk::new(
+            &launcher_dir,
+            Arc::clone(&emit),
+        ));
         Self {
             settings,
             settings_lock: Mutex::new(()),
@@ -412,6 +419,7 @@ impl AppState {
             review_items,
             chat,
             chat_sessions,
+            launcher,
             mcp_server: None,
             team,
             lint: crate::lint::LintDesk::default(),
@@ -851,6 +859,11 @@ impl AppState {
         self.mcp_probe_timeout
     }
 
+    /// 보관함 선언 도구 열기 — 명령·작업이 들고 갈 손잡이
+    pub fn launcher(&self) -> Arc<crate::launcher::LaunchDesk> {
+        Arc::clone(&self.launcher)
+    }
+
     pub fn mcp_server(&self) -> Option<&Path> {
         self.mcp_server.as_deref()
     }
@@ -1132,6 +1145,8 @@ impl AppState {
             dir: dir.to_path_buf(),
             _watcher: watcher,
         });
+        // 채팅 AI 의 launch 도구(doki-mcp)가 이 보관함 도구를 열어 달라고 보내는 통로
+        self.launcher.listen(dir, self.cli_env());
     }
 
     pub fn settings(&self) -> &SettingsStore {

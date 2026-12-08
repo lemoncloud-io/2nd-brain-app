@@ -19,6 +19,7 @@ pub mod engine;
 pub mod error;
 pub mod inline;
 pub mod launch;
+pub mod launcher;
 pub mod lint;
 pub mod miniapp;
 pub mod nav;
@@ -62,6 +63,8 @@ pub mod events {
     pub const WEB_STATE: &str = "web:state";
     /// 웹 페이지가 새 창을 열려 했다 — 그 주소(문자열)
     pub const WEB_OPEN_REQUEST: &str = "web:open-request";
+    /// 보관함 선언 도구 열기 단계(확인·실행·준비·실패) — `launcher::LaunchEvent`
+    pub const LAUNCH_EVENT: &str = "launch:event";
 }
 
 /// 번들 git 폴더를 바꾸는 환경 변수 — 개발·시험용
@@ -233,6 +236,9 @@ pub fn specta_builder<R: Runtime>() -> Builder<R> {
             commands::diagnostics::diagnostics_get_state,
             commands::diagnostics::diagnostics_set_developer_mode,
             commands::diagnostics::diagnostics_open_devtools,
+            commands::launch::launch_list,
+            commands::launch::launch_open,
+            commands::launch::launch_answer,
             commands::miniapp::miniapp_list,
             commands::miniapp::miniapp_open,
             commands::pr_review::pr_review_list,
@@ -870,6 +876,8 @@ pub fn run() {
                 // 켜 둔 채팅 AI 프로그램(과 그 MCP 손주)이 앱 뒤에 남지 않게
                 state.chat().cancel_all();
                 state.chat_sessions().close_all();
+                // 채팅에서 연 보관함 도구(뷰어 서버 등)도 앱과 함께 끝난다
+                state.launcher().stop_all();
             }
         });
 }

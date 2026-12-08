@@ -27,6 +27,7 @@ import { ingestMain } from './ingest-main'
 import { install } from './install'
 import { knowledge } from './knowledge'
 import { library } from './library'
+import { launch } from './launch'
 import { lintMain } from './lint-main'
 import { lintView } from './lint-view'
 import { mainErrors } from './main-errors'
@@ -88,6 +89,7 @@ export const en: typeof ko = {
   install,
   knowledge,
   library,
+  launch,
   lintMain,
   lintView,
   mainErrors,
