@@ -13,6 +13,7 @@ use doki_cli::{AuthState, CliInfo, EngineKind, EngineStatus, MissingKind};
 use doki_engine::codex::codex_oneshot;
 use doki_engine::mcp::{McpServer, normalize_mcp_servers};
 use doki_engine::oneshot::{OneShot, Profile, claude_oneshot};
+use doki_engine::opencode::opencode_oneshot;
 use doki_engine::pi::{pi_oneshot, write_pi_extension};
 
 use crate::error::{CommandError, ErrorCode};
@@ -125,17 +126,6 @@ pub async fn engine_status(state: &AppState) -> EngineStatus {
     EngineStatus { engine, cli, auth }
 }
 
-/// 슬라이스 s03 이 opencode 원샷으로 바꾼다 — 그 전까지는 띄울 실행 파일이 없어 엔진 실패로 끝난다
-fn not_wired_oneshot(
-    _cli: PathBuf,
-    profile: Profile,
-    model: Option<&str>,
-    mcp: &[McpServer],
-    env: Option<Vec<(String, String)>>,
-) -> OneShot {
-    claude_oneshot(PathBuf::new(), profile, model, mcp, env)
-}
-
 /// pi 에 MCP 서버를 넘길 확장 파일 — 켜 둔 서버가 있을 때만 앱 데이터 폴더에 쓴다. 못 쓰면 MCP 없이 돈다
 fn pi_extension(state: &AppState, mcp: &[McpServer]) -> Option<PathBuf> {
     if !mcp.iter().any(|s| s.enabled) {
@@ -174,6 +164,6 @@ pub fn create_engine(state: &AppState, run: EngineRun, cli: &EngineCli) -> OneSh
             let extension = pi_extension(state, &mcp);
             pi_oneshot(path, profile, model, &mcp, env, extension.as_deref())
         }
-        EngineKind::Opencode => not_wired_oneshot(path, profile, model, &mcp, env),
+        EngineKind::Opencode => opencode_oneshot(path, profile, model, &mcp, env),
     }
 }

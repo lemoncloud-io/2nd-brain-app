@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 
 use serde_json::{Map, Value, json};
 
-use crate::mcp::{McpKind, McpServer};
+use crate::mcp::{McpKind, McpServer, safe_server_name};
 use crate::oneshot::{DEFAULT_TIMEOUT, LineParser, OneShot, OneShotSpec, Profile, fixed_args};
 use crate::stream::{Parsed, ResultLine, oneshot_target};
 use crate::{EngineEvent, FailReason};
@@ -59,22 +59,9 @@ pub fn write_pi_extension(dir: &Path) -> io::Result<PathBuf> {
     Ok(path)
 }
 
-/// pi 서버 이름은 글자·숫자·`_`·`-` 만 — 나머지는 `_`
-fn server_name(name: &str) -> String {
-    name.chars()
-        .map(|c| {
-            if c.is_ascii_alphanumeric() || c == '-' {
-                c
-            } else {
-                '_'
-            }
-        })
-        .collect()
-}
-
 /// 도구 이름 `mcp__<서버>__<도구>` 는 글자·숫자·`_` 밖을 `_` 로 바꾼다(pi docs/mcp.md)
 fn tool_pattern(name: &str) -> String {
-    let server: String = server_name(name)
+    let server: String = safe_server_name(name)
         .chars()
         .map(|c| if c == '-' { '_' } else { c })
         .collect();
@@ -96,7 +83,7 @@ pub fn pi_extension_config(mcp: &[McpServer]) -> Option<String> {
                     "exposure": "direct",
                 }),
             };
-            (server_name(&s.name), entry)
+            (safe_server_name(&s.name), entry)
         })
         .collect();
     (!servers.is_empty()).then(|| json!({ "mcpServers": servers }).to_string())
@@ -387,7 +374,7 @@ mod tests {
             json!({"mcpServers": {"my-docs": {"command": "node", "args": ["s.mjs"], "env": {"KEY": "v"}, "exposure": "direct"}}})
         );
         assert_eq!(pi_extension_config(&[server("off", false)]), None);
-        assert_eq!(server_name("a.b c"), "a_b_c");
+        assert_eq!(safe_server_name("a.b c"), "a_b_c");
     }
 
     #[test]

@@ -1,0 +1,4 @@
+#!/bin/sh
+# fake opencode: 도구 단계에서 끝난다(stop 없는 step_finish)
+cat > /dev/null
+head -n 3 "$(dirname "$0")/../recorded/run-read-only.jsonl"
