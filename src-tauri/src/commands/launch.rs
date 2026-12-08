@@ -32,7 +32,14 @@ pub fn launch_open(
     let env = state.cli_env();
     tauri::async_runtime::spawn(async move {
         launcher
-            .open(&vault, &env, &id, path.as_deref(), LaunchOrigin::Button)
+            .open(
+                &vault,
+                &env,
+                &id,
+                path.as_deref(),
+                LaunchOrigin::Button,
+                None,
+            )
             .await;
     });
     Ok(())

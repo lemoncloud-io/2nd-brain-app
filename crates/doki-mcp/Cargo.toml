@@ -11,6 +11,7 @@ name = "doki-mcp"
 path = "src/main.rs"
 
 [dependencies]
+doki-launch = { path = "../doki-launch", default-features = false }
 doki-vault = { path = "../doki-vault" }
 doki-wiki = { path = "../doki-wiki" }
 dunce = "1"
@@ -18,7 +19,7 @@ rmcp = { version = "3.12", default-features = false, features = ["macros", "serv
 schemars = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-tokio = { version = "1", features = ["rt", "macros", "io-std"] }
+tokio = { version = "1", features = ["rt", "macros", "io-std", "net", "time"] }
 
 [dev-dependencies]
 tempfile = "3"

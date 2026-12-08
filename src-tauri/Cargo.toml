@@ -38,6 +38,7 @@ doki-vault = { path = "../crates/doki-vault" }
 doki-verify = { path = "../crates/doki-verify" }
 doki-web = { path = "../crates/doki-web" }
 doki-wiki = { path = "../crates/doki-wiki" }
+dunce = "1"
 jiff = "0.2"
 percent-encoding = "2"
 serde = { version = "1", features = ["derive"] }
@@ -60,7 +61,7 @@ zip = { version = "9", default-features = false, features = ["deflate"] }
 [target.'cfg(unix)'.dev-dependencies]
 nix = { version = "0.30", default-features = false, features = ["signal"] }
 tempfile = "3"
-tokio = { version = "1", features = ["rt", "time"] }
+tokio = { version = "1", features = ["net", "rt", "time"] }
 
 [lints]
 workspace = true

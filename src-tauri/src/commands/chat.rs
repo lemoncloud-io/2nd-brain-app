@@ -15,7 +15,7 @@ use doki_chat::{
     ChatPermissionMode, ChatPermissionRequest, ChatSkill, ChatSummary, EngineMaker, SessionBase,
 };
 use doki_cli::EngineKind;
-use doki_engine::mcp::normalize_mcp_servers;
+use doki_engine::mcp::{McpServer, normalize_mcp_servers};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::State;
@@ -84,6 +84,19 @@ async fn ready_cli(state: &AppState) -> Result<EngineCli, ChatFailure> {
     })
 }
 
+/// 보관함이 도구를 선언했으면 launch 도구 서버(doki-mcp)를 더한다 — 같은 이름을 사용자가 두었으면 그대로
+fn with_launch_server(state: &AppState, mut mcp: Vec<McpServer>) -> Vec<McpServer> {
+    let server = state
+        .vault_dir()
+        .and_then(|vault| state.launcher().chat_server(&vault, state.mcp_server()));
+    if let Some(server) = server
+        && !mcp.iter().any(|s| s.name == server.name)
+    {
+        mcp.push(server);
+    }
+    mcp
+}
+
 /// 켜 두는 채팅 세션이 열 때 쓰는 것 — 모델·MCP 는 엔진 설정, 내 Claude 설정 같이 쓰기는 채팅 기본값(질문마다 읽는다)
 fn session_base(state: &AppState, cli: &EngineCli) -> SessionBase {
     let settings = state.load_settings();
@@ -95,7 +108,7 @@ fn session_base(state: &AppState, cli: &EngineCli) -> SessionBase {
     SessionBase {
         engine: cli.kind.name().to_string(),
         cli: cli.path.clone(),
-        mcp: normalize_mcp_servers(settings.mcp_servers_raw()),
+        mcp: with_launch_server(state, normalize_mcp_servers(settings.mcp_servers_raw())),
         user_settings,
         model: settings.engine_settings().model,
         env: state.cli_env().into_iter().collect(),

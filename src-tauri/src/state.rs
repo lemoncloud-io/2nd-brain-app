@@ -1145,6 +1145,8 @@ impl AppState {
             dir: dir.to_path_buf(),
             _watcher: watcher,
         });
+        // 채팅 AI 의 launch 도구(doki-mcp)가 이 보관함 도구를 열어 달라고 보내는 통로
+        self.launcher.listen(dir, self.cli_env());
     }
 
     pub fn settings(&self) -> &SettingsStore {

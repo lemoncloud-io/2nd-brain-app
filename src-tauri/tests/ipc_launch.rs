@@ -65,15 +65,44 @@ struct Harness {
     _tmp: tempfile::TempDir,
 }
 
+/// 채팅 엔진 — None 이면 엔진 없음(단추 길만)
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Engine {
+    None,
+    Claude,
+    Codex,
+}
+
+fn fake_engine(name: &str) -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join(format!("../test/fixtures/fake-{name}/session/{name}"))
+}
+
+/// `cargo build -p doki-mcp` 가 놓은 실행 파일 — 시험 실행 파일(`target/<프로필>/deps/…`) 위 폴더
+fn doki_mcp() -> PathBuf {
+    let exe = std::env::current_exe().unwrap();
+    let bin = exe.parent().unwrap().parent().unwrap().join("doki-mcp");
+    assert!(
+        bin.is_file(),
+        "{} is missing — run `cargo build -p doki-mcp` first",
+        bin.display()
+    );
+    bin
+}
+
 impl Harness {
     fn new(extra: &str) -> Self {
+        Self::with_engine(Engine::None, extra)
+    }
+
+    fn with_engine(engine: Engine, extra: &str) -> Self {
         let tmp = tempfile::tempdir().unwrap();
         let root = fs::canonicalize(tmp.path()).unwrap();
         let data = root.join("data");
         fs::create_dir_all(&data).unwrap();
         let port = free_port();
         let vault = vault(&root, port, extra);
-        let env: Env = [
+        let mut env: Env = [
             ("HOME".to_string(), data.to_string_lossy().into_owned()),
             (
                 "PATH".to_string(),
@@ -82,6 +111,19 @@ impl Harness {
         ]
         .into_iter()
         .collect();
+        let settings = match engine {
+            Engine::None => json!({}),
+            Engine::Claude => json!({ "claudePath": fake_engine("claude") }),
+            Engine::Codex => {
+                env.insert(
+                    "CODEX_CLI_PATH".into(),
+                    fake_engine("codex").to_string_lossy().into_owned(),
+                );
+                json!({ "engine": "codex" })
+            }
+        };
+        fs::write(data.join("settings.json"), settings.to_string()).unwrap();
+        let server = (engine != Engine::None).then(doki_mcp);
         let events: Seen = Arc::default();
         let sink = Arc::clone(&events);
         let picked = vault.clone();
@@ -91,6 +133,7 @@ impl Harness {
             move |e, p| sink.lock().unwrap().push((e.to_string(), p)),
         )
         .with_base_env(env)
+        .with_mcp_server(server)
         .with_folder_picker(move || Some(picked.clone()));
         let app = mock_builder()
             .manage(state)
@@ -181,6 +224,39 @@ impl Harness {
             json!({ "requestId": confirm["requestId"], "allow": allow }),
         );
         assert_eq!(ok, json!(true));
+    }
+
+    /// 채팅으로 묻는다 — 곧바로 돌아온다(대화 id)
+    fn ask(&self, question: &str) -> Value {
+        let outcome = self.call(
+            "chat_ask",
+            json!({ "question": question, "conversationId": null, "context": null }),
+        );
+        assert_eq!(outcome["status"], "started", "{outcome}");
+        outcome["conversationId"].clone()
+    }
+
+    /// 그 대화의 done 까지 — 그 대화 이벤트 전부(글)
+    fn answer_of(&self, conversation: &Value) -> String {
+        let start = Instant::now();
+        loop {
+            let seen: Vec<Value> = self
+                .events
+                .lock()
+                .unwrap()
+                .iter()
+                .filter(|(e, p)| e == events::CHAT_EVENT && p["conversationId"] == *conversation)
+                .map(|(_, p)| p["event"].clone())
+                .collect();
+            if seen.iter().any(|e| e["type"] == "done") {
+                return serde_json::to_string(&seen).unwrap();
+            }
+            assert!(
+                start.elapsed() < Duration::from_secs(30),
+                "no done: {seen:?}"
+            );
+            std::thread::sleep(Duration::from_millis(20));
+        }
     }
 
     fn launcher(&self) -> Arc<doki_lib::launcher::Launcher> {
@@ -412,4 +488,143 @@ fn trust_is_asked_again_when_the_script_changes_during_the_question() {
     );
     h.answer(&second, true);
     h.wait_phase("ready", 1);
+}
+/// 단추·fake-claude·fake-codex 가 같은 확인 → 실행 → ready 를 지난다. AI 길은 Doki 가 채팅에 실은 doki-mcp 의
+/// launch 도구가 소켓으로 요청하고, 확인 답이 올 때까지 도구 답을 쥐고 있다
+#[test]
+fn three_paths_walk_the_same_confirm_start_ready_events() {
+    for engine in [Engine::None, Engine::Claude, Engine::Codex] {
+        let h = Harness::with_engine(engine, "");
+        let asked = (engine != Engine::None).then(|| h.ask("도구 열기 fake"));
+        if engine == Engine::None {
+            h.open();
+        }
+        let confirm = h.wait_phase("confirm", 1);
+        let origin = if engine == Engine::None {
+            "button"
+        } else {
+            "agent"
+        };
+        assert_eq!(confirm["origin"], origin);
+        h.answer(&confirm, true);
+        let answer = asked.map(|c| h.answer_of(&c));
+        let ready = h.wait_phase("ready", 1);
+        assert_eq!(h.phases(), ["confirm", "starting", "ready"]);
+        let url = format!("http://127.0.0.1:{}/", h.port);
+        assert_eq!(ready["url"], url);
+        assert_eq!(h.get("/"), "LAUNCH-SERVER /");
+        if let Some(answer) = answer {
+            assert!(
+                answer.contains(&format!("Opened {url} in a Doki web tab.")),
+                "{answer}"
+            );
+        }
+    }
+}
+
+#[test]
+fn app_path_is_joined_to_the_tool_origin() {
+    let h = Harness::with_engine(Engine::Claude, "");
+    let asked = h.ask("도구 열기 fake /apps/workbench");
+    let confirm = h.wait_phase("confirm", 1);
+    h.answer(&confirm, true);
+    let answer = h.answer_of(&asked);
+    let ready = h.wait_phase("ready", 1);
+    assert_eq!(
+        ready["url"],
+        format!("http://127.0.0.1:{}/apps/workbench", h.port)
+    );
+    assert_eq!(h.get("/apps/workbench"), "LAUNCH-SERVER /apps/workbench");
+    assert!(
+        answer.contains("/apps/workbench in a Doki web tab"),
+        "{answer}"
+    );
+}
+
+#[test]
+fn socket_refuses_another_vault_and_reports_declines() {
+    let h = Harness::new("");
+    let socket = h.launcher().socket_for(&h.vault);
+    // 통로는 보관함을 열 때 비동기로 열린다
+    let start = Instant::now();
+    while !socket.exists() {
+        assert!(
+            start.elapsed() < Duration::from_secs(5),
+            "no socket at {}",
+            socket.display()
+        );
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let rt = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap();
+    let send = |vault: &Path, id: &str| {
+        let req = doki_launch::socket::Request {
+            vault: vault.to_string_lossy().into_owned(),
+            id: id.into(),
+            path: None,
+        };
+        rt.block_on(doki_launch::socket::request(&socket, &req))
+            .unwrap()
+    };
+    let other = send(h.vault.parent().unwrap(), "fake");
+    assert_eq!(other.kind.as_deref(), Some("otherVault"));
+    assert_eq!(send(&h.vault, "nope").kind.as_deref(), Some("unknown"));
+    assert!(
+        h.phases().iter().all(|p| p != "confirm"),
+        "nothing was asked"
+    );
+    let (vault, socket2) = (h.vault.clone(), socket.clone());
+    let declined = std::thread::scope(|s| {
+        let asked = s.spawn(move || {
+            let rt = tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()
+                .unwrap();
+            let req = doki_launch::socket::Request {
+                vault: vault.to_string_lossy().into_owned(),
+                id: "fake".into(),
+                path: None,
+            };
+            rt.block_on(doki_launch::socket::request(&socket2, &req))
+                .unwrap()
+        });
+        let confirm = h.wait_phase("confirm", 1);
+        h.answer(&confirm, false);
+        asked.join().unwrap()
+    });
+    assert_eq!(declined.kind.as_deref(), Some("declined"));
+}
+/// AI 쪽이 포기하면(연결을 닫음) 띄워 둔 확인을 거두고, 그 뒤의 "실행" 은 아무것도 열지 않는다
+#[test]
+fn socket_request_abandoned_by_the_engine_withdraws_its_question() {
+    use std::io::Write;
+    let h = Harness::new("");
+    let socket = h.launcher().socket_for(&h.vault);
+    let start = Instant::now();
+    while !socket.exists() {
+        assert!(start.elapsed() < Duration::from_secs(5));
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let mut stream = loop {
+        match std::os::unix::net::UnixStream::connect(&socket) {
+            Ok(stream) => break stream,
+            Err(err) => {
+                assert!(start.elapsed() < Duration::from_secs(5), "{err}");
+                std::thread::sleep(Duration::from_millis(20));
+            }
+        }
+    };
+    let line = json!({ "vault": h.vault, "id": "fake" }).to_string() + "\n";
+    stream.write_all(line.as_bytes()).unwrap();
+    let confirm = h.wait_phase("confirm", 1);
+    drop(stream);
+    h.wait_phase("declined", 1);
+    let late = h.call(
+        "launch_answer",
+        json!({ "requestId": confirm["requestId"], "allow": true }),
+    );
+    assert_eq!(late, json!(false));
+    assert!(h.launcher().running_pids().is_empty());
 }

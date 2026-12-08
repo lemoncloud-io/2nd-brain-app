@@ -8,19 +8,24 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::process::Child;
 use std::sync::atomic::{AtomicU32, Ordering};
-use std::sync::{Mutex, PoisonError};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use doki_cli::resolve::{Env, resolve_program};
 use doki_launch::run::{ChildState, Wait, log_tail, port_open, spawn, wait_port};
-use doki_launch::socket::Reply;
+use doki_launch::socket::{Closed, Reply, Request, SOCKET_ENV, bind, serve, socket_path};
 use doki_launch::trust::TrustStore;
 use doki_launch::{Prepared, Problem, Run, fingerprint, is_local_url, load, prepare};
 use serde::Serialize;
 use specta::Type;
 use tokio::sync::oneshot;
 
+use doki_engine::mcp::{McpKind, McpServer};
+
 use crate::state::Emit;
+
+/// 채팅 세션에 싣는 보관함 도구 서버 이름 — 사용자가 같은 이름의 MCP 서버를 두었으면 그쪽이 이긴다
+pub const CHAT_SERVER_NAME: &str = "doki-tools";
 
 /// 첫 실행(의존성 설치·빌드)까지 덮는 포트 대기 상한
 pub const PORT_WAIT: Duration = Duration::from_secs(15 * 60);
@@ -131,6 +136,8 @@ pub fn target(base: &str, path: Option<&str>) -> Option<String> {
     Some(format!("http://{host}{path}"))
 }
 
+/// 같은 보관함을 연 다른 창이 통로를 쥐고 있을 때 다시 열어 보는 간격
+const REBIND_EVERY: Duration = Duration::from_secs(2);
 /// 확인을 이만큼 다시 묻고도 파일이 계속 바뀌면 멈춘다
 const MAX_ASKS: usize = 3;
 
@@ -149,6 +156,8 @@ pub struct Launcher {
     /// 띄운 자식 — 포트를 기다리는 중인 것도 여기 있다(그 사이 앱을 끄면 함께 끈다)
     children: Mutex<Vec<Running>>,
     port_wait: Mutex<Duration>,
+    /// 지금 열린 보관함의 요청 통로(doki-mcp → Doki)
+    listener: Mutex<Option<(PathBuf, tauri::async_runtime::JoinHandle<()>)>>,
 }
 
 /// 진행 중 표시를 끝에 지운다(실패·거절 길 포함)
@@ -210,6 +219,7 @@ impl Launcher {
             busy: Mutex::default(),
             children: Mutex::default(),
             port_wait: Mutex::new(PORT_WAIT),
+            listener: Mutex::default(),
         }
     }
 
@@ -238,15 +248,31 @@ impl Launcher {
         sender.is_some_and(|s| s.send(allow).is_ok())
     }
 
-    /// 확인 화면을 띄우고 답을 기다린다 — 답이 없으면(상한) 거절
-    async fn ask(&self, request_id: u32, confirm: LaunchEvent) -> bool {
+    /// 확인 화면을 띄우고 답을 기다린다 — 답이 없거나(상한) 요청한 쪽(AI)이 연결을 닫으면 거절
+    async fn ask(
+        &self,
+        request_id: u32,
+        confirm: LaunchEvent,
+        abandoned: &mut Option<Closed>,
+    ) -> bool {
         let (tx, rx) = oneshot::channel();
         self.pending
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .insert(request_id, tx);
         self.send(confirm);
-        let allowed = matches!(tokio::time::timeout(CONFIRM_WAIT, rx).await, Ok(Ok(true)));
+        let gone = async {
+            match abandoned.as_mut() {
+                Some(closed) => {
+                    let _ = closed.await;
+                }
+                None => std::future::pending::<()>().await,
+            }
+        };
+        let allowed = tokio::select! {
+            answer = tokio::time::timeout(CONFIRM_WAIT, rx) => matches!(answer, Ok(Ok(true))),
+            () = gone => false,
+        };
         self.pending
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
@@ -262,6 +288,7 @@ impl Launcher {
         id: &str,
         path: Option<&str>,
         origin: LaunchOrigin,
+        mut abandoned: Option<Closed>,
     ) -> Reply {
         let started = Instant::now();
         let request_id = self.next.fetch_add(1, Ordering::Relaxed);
@@ -355,7 +382,10 @@ impl Launcher {
                 return fail("changed", None);
             }
             asks += 1;
-            if !self.ask(request_id, event(LaunchPhase::Confirm)).await {
+            if !self
+                .ask(request_id, event(LaunchPhase::Confirm), &mut abandoned)
+                .await
+            {
                 self.send(event(LaunchPhase::Declined));
                 return Reply::failed("declined");
             }
@@ -371,6 +401,12 @@ impl Launcher {
                 break;
             }
         }
+        // 보관함 안 실행 파일이면 확인 뒤 다시 낸 경로를 쓴다(답을 기다리는 사이 바뀐 링크를 따르지 않게)
+        let program = if Path::new(&prepared.program).is_absolute() {
+            prepared.program.clone()
+        } else {
+            program
+        };
         self.stop_key(&key);
         let log = self.data_dir.join("launch-logs").join(format!("{id}.log"));
         let child_env = path_with(Path::new(&program).parent(), env);
@@ -457,7 +493,98 @@ impl Launcher {
 
     /// 띄운 도구를 모두 끈다(포트를 기다리는 것 포함) — 앱 종료 때
     pub fn stop_all(&self) {
+        if let Some((_, task)) = self
+            .listener
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .take()
+        {
+            task.abort();
+        }
         self.stop_where(|_| true);
+    }
+
+    /// 이 보관함의 요청 통로 자리
+    pub fn socket_for(&self, vault: &Path) -> PathBuf {
+        socket_path(&self.data_dir, vault)
+    }
+
+    /// 보관함이 열릴 때 그 보관함의 통로를 연다 — 같은 보관함이면 그대로, 다른 보관함이면 옛 통로를 닫는다
+    pub fn listen(self: &Arc<Self>, vault: &Path, env: Env) {
+        let socket = self.socket_for(vault);
+        let mut slot = self.listener.lock().unwrap_or_else(PoisonError::into_inner);
+        if slot.as_ref().is_some_and(|(p, _)| *p == socket) {
+            return;
+        }
+        if let Some((_, old)) = slot.take() {
+            old.abort();
+        }
+        let me = Arc::clone(self);
+        let bound = dunce::canonicalize(vault).unwrap_or_else(|_| vault.to_path_buf());
+        let path = socket.clone();
+        let task = tauri::async_runtime::spawn(async move {
+            // 같은 보관함을 연 다른 창이 이미 듣고 있으면 그 창이 받는다 — 그 창이 닫히면 이어받도록 잠시 뒤 다시 본다
+            let listener = loop {
+                match bind(&path) {
+                    Ok(listener) => break listener,
+                    Err(err) if err.kind() == std::io::ErrorKind::AddrInUse => {
+                        tokio::time::sleep(REBIND_EVERY).await;
+                    }
+                    Err(err) => {
+                        crate::doki_warn!("launch socket {}: {err}", path.display());
+                        return;
+                    }
+                }
+            };
+            let handler = move |req: Request, closed: Closed| {
+                let me = Arc::clone(&me);
+                let bound = bound.clone();
+                let env = env.clone();
+                async move {
+                    let asked = dunce::canonicalize(&req.vault)
+                        .unwrap_or_else(|_| PathBuf::from(&req.vault));
+                    if asked != bound {
+                        return Reply::failed("otherVault");
+                    }
+                    me.open(
+                        &bound,
+                        &env,
+                        &req.id,
+                        req.path.as_deref(),
+                        LaunchOrigin::Agent,
+                        Some(closed),
+                    )
+                    .await
+                }
+            };
+            if let Err(err) = serve(listener, handler).await {
+                crate::doki_warn!("launch socket {}: {err}", path.display());
+            }
+        });
+        *slot = Some((socket, task));
+    }
+
+    /// 채팅 세션에 싣는 보관함 도구 MCP 서버 — 보관함이 run 을 선언한 도구가 있고 앱에 doki-mcp 가 실렸을 때만.
+    /// 소켓 자리를 환경 변수로 넘겨 개발 빌드·옮긴 앱에서도 같은 통로로 온다
+    pub fn chat_server(&self, vault: &Path, server: Option<&Path>) -> Option<McpServer> {
+        let server = server?;
+        if !has_runnable(vault) {
+            return None;
+        }
+        Some(McpServer {
+            name: CHAT_SERVER_NAME.to_string(),
+            enabled: true,
+            kind: McpKind::Stdio,
+            command: server.to_string_lossy().into_owned(),
+            args: vec!["--vault".into(), vault.to_string_lossy().into_owned()],
+            env: [(
+                SOCKET_ENV.to_string(),
+                self.socket_for(vault).to_string_lossy().into_owned(),
+            )]
+            .into_iter()
+            .collect(),
+            url: String::new(),
+        })
     }
 
     /// 띄운 도구의 프로세스 번호(시험이 종료 정리를 본다)
