@@ -127,7 +127,8 @@ const cellOf = (key: string, note: BaseNote, context: ExprContext): BaseCell => 
 }
 
 /**
- * 이 앱이 읽는 뷰 키. 행을 바꾸는 키(filters·sort·groupBy·groupOrder·limit)는 모두 안다 —
+ * 이 앱이 읽는 뷰 키. 행을 바꾸는 키(filters·sort·groupBy·groupOrder·limit)는 모두 안다 — Bases 문서
+ * (obsidian.md/help/bases/syntax, 2026-12-08)에 적힌 보기 키 기준이고, 문서에 없는 키가 행을 바꾸는지는 확인하지 못했다 —
  * 그래서 이 밖의 키는 모양만 바꾸는 설정이라 넘기고 `ignored` 로 알린다.
  * `columnSize`·`rowHeight` 는 칸 너비·줄 높이라 알리지도 않는다(칸 너비를 한 번 끌면 파일에 적힌다).
  * 카드 키(image·imageFit·imageAspectRatio·cardSize)는 Bases 화면의 카드 설정 이름을 따랐다 — 원문으로는 확인하지 못했다
