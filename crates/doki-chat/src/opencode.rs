@@ -15,9 +15,10 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
 use std::time::Duration;
 
 use base64::Engine as _;
+use doki_engine::local::take_local_models;
 use doki_engine::opencode::{
     OPENCODE_AGENT, OPENCODE_CONFIG_ENV, OPENCODE_NO_PROJECT_CONFIG_ENV, opencode_chat_config,
-    opencode_tool_name,
+    opencode_tool_name, with_local_provider,
 };
 use doki_engine::process::kill_tree;
 use doki_engine::stream::oneshot_target;
@@ -148,6 +149,7 @@ pub fn open_opencode_session(
 ) -> Arc<dyn ChatSession> {
     let password = uuid::Uuid::new_v4().simple().to_string();
     let mut env = spec.env.clone();
+    let local = take_local_models(&mut env);
     env.retain(|(k, _)| {
         ![
             OPENCODE_CONFIG_ENV,
@@ -156,7 +158,10 @@ pub fn open_opencode_session(
         ]
         .contains(&k.as_str())
     });
-    env.push((OPENCODE_CONFIG_ENV.into(), opencode_chat_config(&spec.mcp)));
+    env.push((
+        OPENCODE_CONFIG_ENV.into(),
+        with_local_provider(&opencode_chat_config(&spec.mcp), local.as_ref()),
+    ));
     // 보관함 안의 opencode 설정·플러그인은 읽지 않는다(원샷과 같은 까닭)
     env.push((OPENCODE_NO_PROJECT_CONFIG_ENV.into(), "1".into()));
     env.push((OPENCODE_PASSWORD_ENV.into(), password.clone()));

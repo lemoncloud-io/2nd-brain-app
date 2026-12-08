@@ -12,6 +12,7 @@ use std::process::Stdio;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
 use std::time::Duration;
 
+use doki_engine::local::take_local_models;
 use doki_engine::pi::{
     PI_EXTENSION_ENV, PI_ISOLATION_ARGS, PI_PERMISSION_TITLE, PI_READ_TOOLS, PiParser,
     pi_extension_config, pi_mcp_tool_pattern, pi_tool_name,
@@ -188,9 +189,10 @@ pub struct PiSession {
 pub fn open_pi_session(spec: SessionSpec, options: PiSessionOptions) -> Arc<dyn ChatSession> {
     let extension = options.extension.as_deref();
     let mut env = spec.env.clone();
+    let local = take_local_models(&mut env);
     env.retain(|(k, _)| k != PI_EXTENSION_ENV);
     if extension.is_some()
-        && let Some(config) = pi_extension_config(&spec.mcp, true)
+        && let Some(config) = pi_extension_config(&spec.mcp, true, local.as_ref())
     {
         env.push((PI_EXTENSION_ENV.into(), config));
     }

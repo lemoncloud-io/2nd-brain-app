@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 use serde_json::{Map, Value, json};
 
 use crate::EngineEvent;
+use crate::local::{LocalModels, OLLAMA_PROVIDER, opencode_local_provider, take_local_models};
 use crate::mcp::{McpKind, McpServer, safe_server_name};
 use crate::oneshot::{DEFAULT_TIMEOUT, LineParser, OneShot, OneShotSpec, Profile};
 use crate::stream::{Parsed, ResultLine, oneshot_target};
@@ -92,6 +93,16 @@ fn agent_config(
         config["mcp"] = Value::Object(servers);
     }
     config.to_string()
+}
+
+/// 감지한 로컬 모델이 있으면 설정에 `provider.ollama` 를 덧붙인다 — 원샷과 켜 둔 채팅이 같이 쓴다
+pub fn with_local_provider(config: &str, local: Option<&LocalModels>) -> String {
+    let Some(local) = local else {
+        return config.to_string();
+    };
+    let mut value: Value = serde_json::from_str(config).unwrap_or_else(|_| json!({}));
+    value["provider"][OLLAMA_PROVIDER] = opencode_local_provider(local);
+    value.to_string()
 }
 
 /// `opencode run` 인자 — 프롬프트는 stdin. 모델이 없으면 사용자 기본 모델로 돈다(실측)
@@ -233,8 +244,10 @@ pub fn opencode_oneshot(
     env: Option<Vec<(String, String)>>,
 ) -> OneShot {
     let mut env: Vec<(String, String)> = env.unwrap_or_else(|| std::env::vars().collect());
+    let local = take_local_models(&mut env);
     env.retain(|(k, _)| k != OPENCODE_CONFIG_ENV && k != OPENCODE_NO_PROJECT_CONFIG_ENV);
-    env.push((OPENCODE_CONFIG_ENV.into(), opencode_config(profile, mcp)));
+    let config = with_local_provider(&opencode_config(profile, mcp), local.as_ref());
+    env.push((OPENCODE_CONFIG_ENV.into(), config));
     env.push((OPENCODE_NO_PROJECT_CONFIG_ENV.into(), "1".into()));
     let model = model.map(str::to_string);
     OneShot::new(OneShotSpec {
@@ -390,5 +403,31 @@ mod tests {
                 EngineEvent::FileChange { path: "/v/a.md".into() }
             ]
         );
+    }
+
+    #[test]
+    fn local_models_add_an_ollama_provider_and_keep_the_doki_agent() {
+        let local = crate::local::LocalModels {
+            base: "http://127.0.0.1:11434".into(),
+            models: vec![crate::local::LocalModel {
+                id: "qwen3:4b".into(),
+                context: None,
+                reasoning: false,
+                vision: false,
+            }],
+        };
+        let base = opencode_config(Profile::Query, &[]);
+        assert_eq!(with_local_provider(&base, None), base);
+        let merged: Value =
+            serde_json::from_str(&with_local_provider(&base, Some(&local))).unwrap();
+        assert_eq!(
+            merged["provider"]["ollama"]["options"]["baseURL"],
+            "http://127.0.0.1:11434/v1"
+        );
+        assert_eq!(
+            merged["provider"]["ollama"]["models"]["qwen3:4b"]["name"],
+            "qwen3:4b"
+        );
+        assert_eq!(merged["agent"]["doki"]["permission"]["*"], "deny");
     }
 }

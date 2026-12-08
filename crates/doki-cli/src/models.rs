@@ -1,12 +1,14 @@
 //! pi·opencode 의 모델 목록 — 준비 상태(로그인한 provider·API 키가 있나)와 모델 고르기가 같은 목록을 본다.
 //! 두 CLI 는 provider 마다 로그인이 따로라 "로그인했나" 대신 "쓸 수 있는 모델이 있나" 를 묻는다. ui-hangul-ignore: 개발자 주석
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
+use doki_engine::local::LocalModels;
 use doki_settings::is_valid_model_name;
 
+use crate::local::detect_local_models;
 use crate::resolve::{Env, exec, with_cli_dir};
 use crate::{AuthState, EngineKind};
 
@@ -84,6 +86,9 @@ type CachedModels = HashMap<(EngineKind, String), (Instant, Vec<String>)>;
 pub struct ModelCache {
     ttl: Duration,
     entries: Mutex<CachedModels>,
+    local: Mutex<Option<LocalModels>>,
+    /// CLI 목록이 비고 로컬 모델만 있는 (엔진, CLI 경로) — 모델을 안 고른 실행은 첫 로컬 모델로 돈다
+    local_only: Mutex<HashSet<(EngineKind, String)>>,
 }
 
 impl ModelCache {
@@ -91,10 +96,66 @@ impl ModelCache {
         Self {
             ttl,
             entries: Mutex::new(HashMap::new()),
+            local: Mutex::new(None),
+            local_only: Mutex::new(HashSet::new()),
         }
     }
 
+    /// CLI 가 아는 모델 + 이 PC 의 ollama 모델(`ollama/<이름>`). 로컬 감지는 부를 때마다 한다 — 늦게 켠 ollama 도 바로 뜨게
     pub async fn models(
+        &self,
+        engine: EngineKind,
+        cli: &str,
+        env: &Env,
+    ) -> Result<Vec<String>, String> {
+        if !engine.lists_models() {
+            return self.cli_models(engine, cli, env).await;
+        }
+        // 둘을 같이 — 멈춘 ollama 가 목록 읽기를 300ms 더 늦추지 않게
+        let (local, listed) =
+            tokio::join!(detect_local_models(env), self.cli_models(engine, cli, env));
+        *self.local.lock().unwrap_or_else(PoisonError::into_inner) = local.clone();
+        let mut models = listed?;
+        {
+            let key = (engine, cli.to_string());
+            let mut only = self
+                .local_only
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner);
+            if models.is_empty() && local.is_some() {
+                only.insert(key);
+            } else {
+                only.remove(&key);
+            }
+        }
+        for name in local.map(|l| l.names()).unwrap_or_default() {
+            if !models.contains(&name) {
+                models.push(name);
+            }
+        }
+        Ok(models)
+    }
+
+    /// 마지막으로 감지한 로컬 모델 — 실행마다 provider 를 덧씌울 때 쓴다(감지를 다시 하지 않는다)
+    pub fn local(&self) -> Option<LocalModels> {
+        self.local
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+
+    /// 모델을 안 고른 실행의 모델 — CLI 쪽에 쓸 모델이 없고 로컬 모델만 있으면 첫 로컬 모델(CLI 기본 모델은 자격 증명이 없어 실패한다)
+    pub fn local_default(&self, engine: EngineKind, cli: &str) -> Option<String> {
+        let only = self
+            .local_only
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .contains(&(engine, cli.to_string()));
+        only.then(|| self.local()?.names().into_iter().next())
+            .flatten()
+    }
+
+    async fn cli_models(
         &self,
         engine: EngineKind,
         cli: &str,

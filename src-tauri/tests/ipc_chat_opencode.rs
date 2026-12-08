@@ -1,5 +1,5 @@
 //! opencode 로 채팅 명령을 불러 본다 — 설정 엔진이 opencode 면 켜 둔 세션이 `opencode serve`(127.0.0.1·비밀번호)로 열리고, 질문이
-//! `chat:event` 로 흐르며 같은 대화는 같은 서버로 이어 묻는지, 대화를 지우면 서버가 끝나는지. 가짜 CLI 가 node 스크립트라 unix 에서만 돈다.
+//! `chat:event` 로 흐르며 같은 대화는 같은 서버로 이어 묻는지, 감지한 ollama 모델이 provider 로 덧씌워지는지, 대화를 지우면 서버가 끝나는지. 가짜 CLI 가 node 스크립트라 unix 에서만 돈다.
 //! ui-hangul-ignore: 테스트 — 가짜 CLI 가 고르는 질문 글
 #![cfg(unix)]
 
@@ -20,6 +20,27 @@ use tauri::webview::InvokeRequest;
 use tauri::{App, WebviewWindow, WebviewWindowBuilder};
 
 type Seen = Arc<Mutex<Vec<(String, Value)>>>;
+
+/// `/api/tags` 만 답하는 가짜 ollama — 도구 모델 하나
+fn fake_ollama() -> String {
+    use std::io::{Read, Write};
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}", listener.local_addr().unwrap());
+    std::thread::spawn(move || {
+        for stream in listener.incoming() {
+            let Ok(mut stream) = stream else { return };
+            let mut buf = [0u8; 4096];
+            let _ = stream.read(&mut buf);
+            let body = r#"{"models":[{"name":"qwen3:4b","capabilities":["tools"]}]}"#;
+            let reply = format!(
+                "HTTP/1.1 200 OK\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                body.len()
+            );
+            let _ = stream.write_all(reply.as_bytes());
+        }
+    });
+    url
+}
 
 fn fake_session() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -56,6 +77,7 @@ impl Harness {
             ),
             ("FAKE_OPENCODE_SPAWN_LOG".to_string(), path("spawn.log")),
             ("FAKE_OPENCODE_PID_LOG".to_string(), path("pids.log")),
+            ("DOKI_OLLAMA_URL".to_string(), fake_ollama()),
         ]
         .into_iter()
         .collect();
@@ -152,6 +174,8 @@ fn an_opencode_chat_runs_in_one_local_server() {
     fs::create_dir_all(vault.join("wiki")).unwrap();
     fs::write(vault.join("wiki/a.md"), "# A\n\napple\n").unwrap();
     let h = Harness::new(&data, vault);
+    // 상태 확인이 ollama 를 감지한다 — 그 뒤 켜는 서버에 provider 가 덧씌워진다
+    h.call("engine_get_status", json!({}));
 
     let id = h.ask("안녕", None);
     let first = h.wait_done(&id, 1);
@@ -186,6 +210,12 @@ fn an_opencode_chat_runs_in_one_local_server() {
             .is_some_and(|p| p.len() >= 32)
     );
     assert_eq!(h.log("pids.log").len(), 1);
+    // 로컬 모델은 설정 덧씌우기로만 — 앱 내부 환경 변수는 CLI 에 닿지 않는다
+    assert_eq!(
+        spawns[0]["config"]["provider"]["ollama"]["models"]["qwen3:4b"]["name"],
+        "qwen3:4b"
+    );
+    assert_eq!(spawns[0]["localLeak"], Value::Null);
     // 대화를 지우면 켜 둔 opencode 서버도 끝난다
     let pid: u32 = h.log("pids.log")[0].parse().unwrap();
     h.call("chat_remove", json!({ "conversationId": id }));

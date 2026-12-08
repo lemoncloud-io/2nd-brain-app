@@ -441,3 +441,37 @@ async fn a_new_model_is_switched_in_the_open_process_and_a_bad_one_fails_the_tur
     );
     session.close();
 }
+#[tokio::test]
+async fn detected_local_models_reach_pi_only_through_the_extension() {
+    let run = Run::new();
+    let mut spec = run.spec(Some("ollama/qwen3:4b"));
+    let local = doki_engine::local::LocalModels {
+        base: "http://127.0.0.1:11434".into(),
+        models: vec![doki_engine::local::LocalModel {
+            id: "qwen3:4b".into(),
+            context: None,
+            reasoning: false,
+            vision: false,
+        }],
+    };
+    spec.env.push((
+        doki_engine::local::LOCAL_MODELS_ENV.into(),
+        serde_json::to_string(&local).unwrap(),
+    ));
+    spec.env.push((
+        "FAKE_PI_LOCAL_LOG".into(),
+        run.dir.join("local.log").to_string_lossy().into_owned(),
+    ));
+    let session = open_pi_session(
+        spec,
+        PiSessionOptions {
+            extension: Some(run.dir.join("doki-pi-extension.ts")),
+        },
+    );
+    run.wait_for("local.log", "none").await;
+    let config: serde_json::Value =
+        serde_json::from_str(run.log("env.log").lines().next().unwrap()).unwrap();
+    assert_eq!(config["ollama"]["baseUrl"], "http://127.0.0.1:11434/v1");
+    assert_eq!(config["ollama"]["models"][0]["id"], "qwen3:4b");
+    session.close();
+}

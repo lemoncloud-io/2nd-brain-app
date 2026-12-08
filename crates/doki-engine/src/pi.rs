@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 
 use serde_json::{Map, Value, json};
 
+use crate::local::{LocalModels, OLLAMA_PROVIDER, pi_local_provider, take_local_models};
 use crate::mcp::{McpKind, McpServer, safe_server_name};
 use crate::oneshot::{DEFAULT_TIMEOUT, LineParser, OneShot, OneShotSpec, Profile, fixed_args};
 use crate::stream::{Parsed, ResultLine, oneshot_target};
@@ -28,6 +29,7 @@ export default function (pi: any): void {
   if (!raw) return
   const config = JSON.parse(raw)
   for (const [name, server] of Object.entries(config.mcpServers ?? {})) pi.registerMcpServer(name, server)
+  if (config.ollama) pi.registerProvider('ollama', config.ollama)
   if (!config.approve) return
   const free = new Set(config.approve.free ?? [])
   pi.on('tool_call', async (event: any, ctx: any) => {
@@ -78,7 +80,11 @@ pub fn pi_mcp_tool_pattern(name: &str) -> String {
 }
 
 /// 확장에 넘길 설정 — MCP 서버와 승인 묻기(`approve`). 둘 다 없으면 None
-pub fn pi_extension_config(mcp: &[McpServer], approve: bool) -> Option<String> {
+pub fn pi_extension_config(
+    mcp: &[McpServer],
+    approve: bool,
+    local: Option<&LocalModels>,
+) -> Option<String> {
     let servers: Map<String, Value> = mcp
         .iter()
         .filter(|s| s.enabled)
@@ -95,10 +101,13 @@ pub fn pi_extension_config(mcp: &[McpServer], approve: bool) -> Option<String> {
             (safe_server_name(&s.name), entry)
         })
         .collect();
-    if servers.is_empty() && !approve {
+    if servers.is_empty() && !approve && local.is_none() {
         return None;
     }
     let mut config = json!({ "mcpServers": servers });
+    if let Some(local) = local {
+        config[OLLAMA_PROVIDER] = pi_local_provider(local);
+    }
     if approve {
         config["approve"] = json!({ "free": PI_READ_TOOLS });
     }
@@ -123,15 +132,17 @@ pub fn pi_args(
         Profile::Query | Profile::Lint | Profile::Draft => PI_READ_TOOLS.join(","),
     };
     let servers: Vec<&McpServer> = mcp.iter().filter(|s| s.enabled).collect();
-    match extension {
-        Some(path) if !servers.is_empty() => {
-            for s in &servers {
-                tools.push(',');
-                tools.push_str(&pi_mcp_tool_pattern(&s.name));
-            }
-            args.extend(["-e".to_string(), path.to_string_lossy().into_owned()]);
+    if extension.is_some() && !servers.is_empty() {
+        for s in &servers {
+            tools.push(',');
+            tools.push_str(&pi_mcp_tool_pattern(&s.name));
         }
-        _ => args.push("--no-mcp".into()),
+    } else {
+        args.push("--no-mcp".into());
+    }
+    // 확장은 MCP 서버나 로컬 모델을 넘길 때 싣는다
+    if let Some(path) = extension {
+        args.extend(["-e".to_string(), path.to_string_lossy().into_owned()]);
     }
     args.extend(["--tools".to_string(), tools]);
     if let Some(model) = model {
@@ -303,16 +314,16 @@ pub fn pi_oneshot(
     env: Option<Vec<(String, String)>>,
     extension: Option<&Path>,
 ) -> OneShot {
-    let config = extension.and_then(|_| pi_extension_config(mcp, false));
-    let env = match config {
-        Some(config) => {
-            let mut env: Vec<(String, String)> = env.unwrap_or_else(|| std::env::vars().collect());
-            env.retain(|(k, _)| k != PI_EXTENSION_ENV);
-            env.push((PI_EXTENSION_ENV.into(), config));
-            Some(env)
-        }
-        None => env,
-    };
+    let mut env: Vec<(String, String)> = env.unwrap_or_else(|| std::env::vars().collect());
+    let local = take_local_models(&mut env);
+    env.retain(|(k, _)| k != PI_EXTENSION_ENV);
+    let config = extension.and_then(|_| pi_extension_config(mcp, false, local.as_ref()));
+    // 넘길 것이 없으면 확장도 싣지 않는다
+    let extension = extension.filter(|_| config.is_some());
+    if let Some(config) = config {
+        env.push((PI_EXTENSION_ENV.into(), config));
+    }
+    let env = Some(env);
     OneShot::new(OneShotSpec {
         name: "pi".into(),
         cli,
@@ -388,14 +399,18 @@ mod tests {
         // 확장을 못 쓰면 MCP 없이 돈다
         assert!(pi_args(Profile::Query, None, &servers, None).contains(&"--no-mcp".to_string()));
         let config: Value =
-            serde_json::from_str(&pi_extension_config(&servers, false).unwrap()).unwrap();
+            serde_json::from_str(&pi_extension_config(&servers, false, None).unwrap()).unwrap();
         assert_eq!(
             config,
             json!({"mcpServers": {"my-docs": {"command": "node", "args": ["s.mjs"], "env": {"KEY": "v"}, "exposure": "direct"}}})
         );
-        assert_eq!(pi_extension_config(&[server("off", false)], false), None);
+        assert_eq!(
+            pi_extension_config(&[server("off", false)], false, None),
+            None
+        );
         // 채팅은 서버가 없어도 승인 묻기를 싣는다
-        let chat: Value = serde_json::from_str(&pi_extension_config(&[], true).unwrap()).unwrap();
+        let chat: Value =
+            serde_json::from_str(&pi_extension_config(&[], true, None).unwrap()).unwrap();
         assert_eq!(
             chat["approve"]["free"],
             json!(["read", "grep", "find", "ls"])
@@ -500,5 +515,38 @@ mod tests {
                 .contains("registerMcpServer")
         );
         assert_eq!(write_pi_extension(dir.path()).unwrap(), path);
+    }
+
+    #[test]
+    fn local_models_ride_the_extension_even_without_mcp_servers() {
+        let local = crate::local::LocalModels {
+            base: "http://127.0.0.1:11434".into(),
+            models: vec![crate::local::LocalModel {
+                id: "qwen3:4b".into(),
+                context: None,
+                reasoning: false,
+                vision: false,
+            }],
+        };
+        let config: Value =
+            serde_json::from_str(&pi_extension_config(&[], false, Some(&local)).unwrap()).unwrap();
+        assert_eq!(config["ollama"]["baseUrl"], "http://127.0.0.1:11434/v1");
+        assert_eq!(config["ollama"]["models"][0]["id"], "qwen3:4b");
+        let args = pi_args(
+            Profile::Query,
+            Some("ollama/qwen3:4b"),
+            &[],
+            Some(Path::new("/data/doki-pi-extension.ts")),
+        );
+        assert_eq!(
+            value_of(&args, "-e").as_deref(),
+            Some("/data/doki-pi-extension.ts")
+        );
+        assert!(args.contains(&"--no-mcp".to_string()));
+        assert_eq!(
+            value_of(&args, "--tools").as_deref(),
+            Some("read,grep,find,ls")
+        );
+        assert!(PI_EXTENSION_SOURCE.contains("pi.registerProvider('ollama', config.ollama)"));
     }
 }

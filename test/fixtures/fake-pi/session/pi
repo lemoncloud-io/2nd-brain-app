@@ -12,6 +12,7 @@ const log = (name, text) => process.env[name] && appendFileSync(process.env[name
 log('FAKE_PI_SPAWN_LOG', JSON.stringify(process.argv.slice(2)))
 log('FAKE_PI_PID_LOG', String(process.pid))
 log('FAKE_PI_ENV_LOG', process.env.DOKI_PI_EXTENSION ?? '')
+log('FAKE_PI_LOCAL_LOG', process.env.DOKI_LOCAL_MODELS ?? 'none')
 const out = (m) => process.stdout.write(JSON.stringify(m) + '\n')
 const answer = (text, extra = {}) => {
   out({ type: 'message_start', message: { role: 'assistant', content: [] } })

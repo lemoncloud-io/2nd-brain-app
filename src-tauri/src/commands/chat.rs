@@ -110,7 +110,10 @@ fn session_base(state: &AppState, cli: &EngineCli) -> SessionBase {
         cli: cli.path.clone(),
         mcp: with_launch_server(state, normalize_mcp_servers(settings.mcp_servers_raw())),
         user_settings,
-        model: settings.engine_settings().model,
+        model: settings
+            .engine_settings()
+            .model
+            .or_else(|| crate::engine::default_model(state, cli)),
         env: crate::engine::engine_env(state, cli).into_iter().collect(),
     }
 }

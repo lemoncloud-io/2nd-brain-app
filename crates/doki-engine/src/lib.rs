@@ -4,6 +4,7 @@
 
 pub mod claude;
 pub mod codex;
+pub mod local;
 pub mod mcp;
 pub mod mcp_probe;
 pub mod oneshot;
