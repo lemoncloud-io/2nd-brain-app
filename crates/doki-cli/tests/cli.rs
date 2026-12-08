@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 use doki_cli::claude::{claude_auth_status, logout_claude};
 use doki_cli::codex::{codex_auth_status, logout_codex};
 use doki_cli::install::{InstallFailure, InstallOptions, InstallResult, Installer};
-use doki_cli::resolve::{Env, exec, resolve_cli};
+use doki_cli::resolve::{Env, exec, resolve_cli, resolve_program};
 use doki_cli::{AuthState, CliInfo, EngineKind, MissingKind};
 
 fn fixtures() -> PathBuf {
@@ -498,4 +498,19 @@ async fn codex_is_found_and_its_login_status_and_logout_are_read() {
     );
     assert_eq!(logout_codex(&fake_codex("logged-in"), &e).await, Ok(()));
     assert!(logout_codex(&fake_codex("logged-out"), &e).await.is_err());
+}
+/// 엔진이 아닌 프로그램도 PATH 에서 `--version` 이 통하는 첫 후보를 쓰고, 없으면 None
+#[tokio::test]
+async fn resolve_program_finds_a_named_program_on_path() {
+    let dir = tempfile::tempdir().unwrap();
+    let tool = dir.path().join("doki-fake-tool");
+    fs::write(&tool, "#!/bin/sh\necho v1.2.3\n").unwrap();
+    fs::set_permissions(&tool, fs::Permissions::from_mode(0o755)).unwrap();
+    let path = dir.path().to_string_lossy().into_owned();
+    let e = env(&[("PATH", path.as_str()), ("HOME", "/nonexistent")]);
+    assert_eq!(
+        resolve_program("doki-fake-tool", &e).await.as_deref(),
+        Some(tool.to_string_lossy().as_ref())
+    );
+    assert_eq!(resolve_program("doki-no-such-tool", &e).await, None);
 }
