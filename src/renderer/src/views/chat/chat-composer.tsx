@@ -10,6 +10,7 @@ import { shortModel } from '../../lib/model-label'
 import type { ChatSession } from './use-chat-session'
 import { ChatStatusBar } from './chat-status-bar'
 import { ChatModeLine } from './chat-mode-line'
+import { ChatEngineLine } from './chat-engine-line'
 import type { useComposerAssist } from './composer-assist'
 import {
   AlertDialog,
@@ -393,9 +394,13 @@ export const ChatComposer = ({
             </button>
           )}
         </div>
-        {/* 설정에서 바꾼 AI·묻는 방식이 붙었는지 질문하는 자리에서 본다 */}
-        <div className="mt-0.5 flex px-0.5">
-          <ChatModeLine permissionMode={chat.permissionMode} />
+        {/* 설정에서 바꾼 AI·묻는 방식이 붙었는지, AI 가 연결돼 있는지 질문하는 자리에서 본다 */}
+        <div className="mt-0.5 flex min-w-0 items-center gap-1 px-0.5">
+          <ChatEngineLine />
+          {/* 묻는 방식 줄은 오른쪽 끝에 서고 줄지 않는다(Onlook 맨 아래 줄처럼 좌우로 갈린다) — "전부 바로" 경고가 잘리면 안 된다. 좁으면 연결 줄이 먼저 준다 */}
+          <div className="ml-auto flex max-w-full shrink-0">
+            <ChatModeLine permissionMode={chat.permissionMode} />
+          </div>
         </div>
         <AlertDialog open={compactAsk} onOpenChange={(open) => !open && onCompactAsk(false)}>
           <AlertDialogContent data-testid="chat-compact-dialog">

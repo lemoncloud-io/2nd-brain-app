@@ -1,7 +1,8 @@
 // 왼쪽 사이드바 = 레일 + 패널 2단(Onlook 레퍼런스, 2026-12-08).
 // 레일: 로고 · 파일 · 태그 · (시작하기) · 지식 관리 · 사용 안내 · 설정 — 칸마다 아이콘 아래 글자가 붙는다
 // (예전 "아이콘 레일이 아니라 글자다" 결정은 글자를 늘 보이는 레일로 바꿨다 — DESIGN.md § 셸).
-// 패널: 보관함 이름(바꾸기) · 동기화·공유 줄 · 레일이 고른 칸(파일 트리·태그) · 아래 사용 안내 알약.
+// 패널: 보관함 이름(바꾸기) · 동기화·공유 줄 · 레일이 고른 칸(파일 트리·태그) · 아래 둘러보기 알약.
+// AI 연결 줄은 채팅 입력 아래로 옮겼다(views/chat/chat-engine-line.tsx, 2026-12-08).
 import { useCallback, useEffect, useState } from 'react'
 import {
   Boxes,
@@ -32,7 +33,6 @@ import { UpdateRestart } from './update-restart'
 import type { PanelWidth } from './use-panel-width'
 import { getT } from '../../lib/i18n'
 import { useT } from '../../lib/i18n'
-import { ENGINE_NAME } from '../../lib/install-guide'
 
 const vaultName = (dir: string | null): string =>
   dir === null ? getT().shell.vaultNotChosen : (dir.split(/[\\/]/).filter(Boolean).pop() ?? dir)
@@ -82,21 +82,6 @@ export const Sidebar = ({
     [refresh]
   )
 
-  // 연결 줄은 시작하기·설정과 같은 준비 상태를 읽는다 — 따로 읽어 두면 시작하기에서 연결해도
-  // 보관함을 만들 때까지 "설치 안 됨" 으로 남았다(2026-12-07 처음 쓰는 사람)
-  const engine = setup.engineStatus ?? null
-  const engineName = ENGINE_NAME[engine?.engine ?? 'claude']
-  const engineOk = engine !== null && !('missing' in engine.cli) && engine.auth.loggedIn
-  const engineText =
-    engine === null
-      ? t.shell.checking
-      : 'missing' in engine.cli
-        ? t.shell.engineMissing
-        : engine.auth.loggedIn
-          ? t.shell.engineConnected(engine.auth.email ?? null)
-          : engine.auth.unknown
-            ? t.shell.engineUnknown
-            : t.shell.engineLoggedOut
   // 이름 아래 줄은 확인 중이거나 보관함이 망가졌을 때만 뜬다
   const vaultText =
     vault === null || vault.vaultDir === null
@@ -250,19 +235,6 @@ export const Sidebar = ({
           </button>
           <p data-testid="app-version" className="sr-only">
             {info ? t.shell.appVersion(info.version) : t.shell.loading}
-          </p>
-          {/* 보이는 줄 하나만 — 같은 말을 sr-only 로 한 번 더 두지 않는다 */}
-          <p
-            data-testid="sidebar-claude"
-            className="mt-1.5 flex items-center gap-1.5 px-1 text-caption text-muted-foreground"
-          >
-            <StatusDot
-              className="mt-0"
-              tone={engine === null ? 'idle' : engineOk ? 'ok' : 'warn'}
-            />
-            <span className="truncate">
-              {engineName} {engineText}
-            </span>
           </p>
         </div>
       </div>

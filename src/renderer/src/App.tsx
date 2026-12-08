@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { PanelLeft, PanelRight } from 'lucide-react'
+import { PanelLeft } from 'lucide-react'
 import { Sidebar } from './components/layout/sidebar'
+import { ChatToggle } from './components/layout/chat-toggle'
 import { PanelResizeHandle } from './components/layout/panel-resize-handle'
 import { ViewIdProvider } from './components/layout/view-id-provider'
 import { DocTabs } from './components/layout/doc-tabs'
@@ -273,17 +274,8 @@ function App(): React.JSX.Element {
                 </Button>
               }
               trailing={
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label={chatOpen ? t.shell.chatCollapse : t.shell.chatExpand}
-                  aria-pressed={chatOpen}
-                  data-testid="toggle-chat"
-                  onClick={toggleChat}
-                  className="size-8"
-                >
-                  <PanelRight aria-hidden />
-                </Button>
+                // 접힌 채팅 칸이면 입력 아래 AI 연결 줄이 안 보인다 — 끊겼을 때만 점으로 알린다
+                <ChatToggle open={chatOpen} onToggle={toggleChat} />
               }
             >
               <DocTabs />

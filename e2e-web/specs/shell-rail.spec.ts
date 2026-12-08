@@ -33,3 +33,19 @@ test('AI 연결 상태는 사이드바가 아니라 채팅 입력 아래에 있�
   await expect(page.getByTestId('chat-pane').getByTestId('chat-engine-line')).toBeVisible()
   await expectClean(page, watched)
 })
+
+// 연결 줄은 채팅 입력 아래에 있어서 칸을 접으면 안 보인다 — 그때 끊긴 연결은 창 머리줄 채팅 토글이 알린다
+test('AI 연결이 끊긴 채 채팅 칸을 접으면 채팅 토글에 점이 찍히고 읽힌다', async ({ page }) => {
+  const watched = await openApp(page, 'ready', { query: 'engine=missing' })
+  const toggle = page.getByTestId('toggle-chat')
+  await expect(page.getByTestId('toggle-chat-alert')).toHaveCount(0)
+  if ((await toggle.getAttribute('aria-pressed')) === 'true') await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+  await expect(page.getByTestId('toggle-chat-alert')).toBeAttached()
+  const described = await toggle.getAttribute('aria-describedby')
+  expect(described).not.toBeNull()
+  await expect(page.locator('#' + described)).toHaveText(/Claude/)
+  await toggle.click()
+  await expect(page.getByTestId('toggle-chat-alert')).toHaveCount(0)
+  await expectClean(page, watched)
+})
