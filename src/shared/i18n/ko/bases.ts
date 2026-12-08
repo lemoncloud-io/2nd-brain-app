@@ -29,10 +29,5 @@ export const bases = {
   unreadable: (reason: string): string => `이 파일을 읽지 못했어요 — ${reason}`,
   noTables: '이 파일에는 표가 없어요',
   tableN: (n: number): string => `표 ${n}`,
-  unknownViewType: '모름',
-  tablesOnly: (type: string): string =>
-    `이 앱은 표만 그릴 수 있어요. 이 보기(${type})는 Obsidian에서 봐 주세요`,
-  unknownViewKeys: (keys: string): string =>
-    `이 앱이 모르는 표 설정이에요(${keys}). Obsidian에서 봐 주세요`,
-  seeInObsidian: (reason: string): string => `${reason}. Obsidian에서 봐 주세요`
+  cantCompute: (reason: string): string => `이 보기는 계산하지 못했어요 — ${reason}`
 }

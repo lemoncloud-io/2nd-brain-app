@@ -109,7 +109,6 @@ export const shell: typeof ko = {
     'If you discard, what you wrote this time is gone for good. To keep it, keep editing and save',
   keepEditing: 'Keep editing',
   discard: 'Discard',
-  openInObsidian: 'Open in Obsidian',
   revealIn: (app: string): string => `Show in ${app}`,
   fileExplorer: 'File Explorer',
   fileManager: 'file manager',

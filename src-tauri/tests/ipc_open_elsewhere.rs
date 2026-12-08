@@ -1,4 +1,4 @@
-//! 바깥 열기 명령(openExternal·openInBrowser·revealInFinder·openInObsidian)·창 닫기를 이름·인자로 불러 본다(AC-48).
+//! 바깥 열기 명령(openExternal·openInBrowser·revealInFinder)·창 닫기를 이름·인자로 불러 본다(AC-48).
 //! 실제 OS 열기는 주입한 훅이 기록으로 대신한다. ui-hangul-ignore: 테스트 주석
 
 use std::collections::BTreeMap;
@@ -51,8 +51,7 @@ struct Harness {
     closed: Arc<Mutex<Vec<CloseAction>>>,
 }
 
-/// `fail_url` 이면 주소 열기만 Err — 설치 안 된 앱의 주소(obsidian://)를 흉내 낸다
-fn harness(data: &Path, pick: PathBuf, fail_url: bool) -> Harness {
+fn harness(data: &Path, pick: PathBuf) -> Harness {
     let log: Log = Arc::default();
     let seen = log.clone();
     let closed: Arc<Mutex<Vec<CloseAction>>> = Arc::default();
@@ -62,13 +61,8 @@ fn harness(data: &Path, pick: PathBuf, fail_url: bool) -> Harness {
         .with_folder_picker(move || Some(pick.clone()))
         .with_window_closer(move |action| closes.lock().unwrap().push(action))
         .with_opener(move |req| {
-            let refuse = fail_url && matches!(req, OpenRequest::Url(_));
             seen.lock().unwrap().push(req);
-            if refuse {
-                Err("no handler".into())
-            } else {
-                Ok(())
-            }
+            Ok(())
         });
     let app = mock_builder()
         .manage(state)
@@ -115,9 +109,9 @@ struct Opened {
     _data: tempfile::TempDir,
 }
 
-/// 뼈대 full 보관함 — 폴더 이름 앞에 `prefix`(공백·한글 시험용)
-fn opened_named(fail_url: bool, prefix: &str) -> Opened {
-    let v = tempfile::Builder::new().prefix(prefix).tempdir().unwrap();
+/// 뼈대 full 보관함
+fn opened() -> Opened {
+    let v = tempfile::tempdir().unwrap();
     let d = v.path();
     for dir in ["wiki", "raw", "Clippings", "templates"] {
         fs::create_dir_all(d.join(dir)).unwrap();
@@ -126,7 +120,7 @@ fn opened_named(fail_url: bool, prefix: &str) -> Opened {
     fs::write(d.join("VAULT_RULES.md"), "# rules\n").unwrap();
     fs::write(d.join("wiki/INDEX.md"), "# 목차\n").unwrap();
     let data = tempfile::tempdir().unwrap();
-    let h = harness(data.path(), d.to_path_buf(), fail_url);
+    let h = harness(data.path(), d.to_path_buf());
     let status = h.call("vault_open", json!({})).unwrap();
     assert_eq!(status["valid"], true, "{status}");
     let dir = PathBuf::from(status["vaultDir"].as_str().unwrap());
@@ -138,14 +132,10 @@ fn opened_named(fail_url: bool, prefix: &str) -> Opened {
     }
 }
 
-fn opened() -> Opened {
-    opened_named(false, "v")
-}
-
 #[test]
 fn only_http_https_and_mailto_reach_the_os() {
     let data = tempfile::tempdir().unwrap();
-    let h = harness(data.path(), data.path().to_path_buf(), false);
+    let h = harness(data.path(), data.path().to_path_buf());
     for ok in [
         "https://example.com/a?b=1",
         "http://example.com",
@@ -201,7 +191,7 @@ fn a_html_link_to_a_file_outside_or_of_another_kind_is_refused() {
 #[test]
 fn nothing_opens_without_a_vault() {
     let data = tempfile::tempdir().unwrap();
-    let h = harness(data.path(), data.path().to_path_buf(), false);
+    let h = harness(data.path(), data.path().to_path_buf());
     h.call("open_in_browser", json!({ "rel": "a.html" }))
         .unwrap();
     h.call("reveal_in_finder", json!({ "rel": "a.md" }))
@@ -222,68 +212,6 @@ fn reveal_shows_inside_paths_and_refuses_outside_ones() {
         o.h.call("reveal_in_finder", json!({ "rel": rel })).unwrap();
         assert_eq!(o.h.taken(), vec![], "{rel}");
     }
-}
-
-#[test]
-fn obsidian_needs_a_vault_and_a_path_inside_it() {
-    let data = tempfile::tempdir().unwrap();
-    let none = harness(data.path(), data.path().to_path_buf(), false);
-    let err = none
-        .call("open_in_obsidian", json!({ "rel": null }))
-        .unwrap_err();
-    assert_eq!(err["kind"], "no-vault");
-    assert_eq!(none.taken(), vec![]);
-
-    let o = opened();
-    let err =
-        o.h.call("open_in_obsidian", json!({ "rel": "../x" }))
-            .unwrap_err();
-    assert_eq!(err["kind"], "outside-vault");
-    assert_eq!(o.h.taken(), vec![]);
-}
-
-#[test]
-fn obsidian_opens_the_vault_or_a_page_with_a_percent_encoded_path() {
-    let o = opened_named(false, "내 보관함 ");
-    let ok =
-        o.h.call("open_in_obsidian", json!({ "rel": null }))
-            .unwrap();
-    assert_eq!(ok["via"], "obsidian");
-    let taken = o.h.taken();
-    let [OpenRequest::Url(url)] = taken.as_slice() else {
-        panic!("one url request, got {taken:?}");
-    };
-    // 절대 경로의 머리 — POSIX 는 `/`, Windows 는 드라이브(`C:\`)
-    let head = if cfg!(windows) { "%3A%5C" } else { "path=%2F" };
-    assert!(url.starts_with("obsidian://open?path="), "{url}");
-    assert!(url.contains(head), "{url}");
-    assert!(
-        url.contains("%EB%82%B4%20%EB%B3%B4%EA%B4%80%ED%95%A8%20"),
-        "{url}"
-    );
-    assert!(!url.contains(' ') && !url.contains('내'), "{url}");
-
-    o.h.call("open_in_obsidian", json!({ "rel": "wiki/INDEX.md" }))
-        .unwrap();
-    let taken = o.h.taken();
-    let [OpenRequest::Url(url)] = taken.as_slice() else {
-        panic!("one url request, got {taken:?}");
-    };
-    let sep = if cfg!(windows) { "%5C" } else { "%2F" };
-    assert!(url.ends_with(&format!("{sep}wiki{sep}INDEX.md")), "{url}");
-}
-
-#[test]
-fn obsidian_falls_back_to_the_folder_when_the_url_has_no_handler() {
-    let o = opened_named(true, "v");
-    let ok =
-        o.h.call("open_in_obsidian", json!({ "rel": "wiki/INDEX.md" }))
-            .unwrap();
-    assert_eq!(ok["via"], "folder");
-    let taken = o.h.taken();
-    assert_eq!(taken.len(), 2, "{taken:?}");
-    assert!(matches!(taken[0], OpenRequest::Url(_)), "{taken:?}");
-    assert_eq!(taken[1], OpenRequest::Path(o.dir.join("wiki/INDEX.md")));
 }
 
 #[test]

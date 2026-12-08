@@ -271,10 +271,10 @@ describe('evaluateBase 가 계산하지 않는 것', () => {
     expect(view.rows).toHaveLength(notes.length)
   })
 
-  it('table 아닌 보기는 행 대신 이유를 준다', () => {
+  it('table 아닌 보기(cards)도 행을 낸다', () => {
     const { views } = evaluateBase('views:\n  - type: cards\n    name: 카드\n', notes)
-    expect(views[0]!.rows).toEqual([])
-    expect(views[0]!.unsupported).toContain('Obsidian')
+    expect(views[0]!.unsupported).toBeUndefined()
+    expect(views[0]!.rows).toHaveLength(notes.length)
   })
 
   it('이 앱이 모르는 수식이 칸에 쓰이면 그 뷰만 멈춘다', () => {
@@ -367,8 +367,10 @@ describe('evaluateBase 가 멈추는 모양들', () => {
     )
   })
 
-  it('모르는 표 설정 키는 그 뷰를 멈춘다', () => {
-    expect(stopped(viewWith(['    futureKey: 1']))).toContain('futureKey')
+  it('모르는 보기 설정 키는 넘기고 그 이름을 알린다', () => {
+    const view = evaluateBase(viewWith(['    futureKey: 1']), notes).views[0]!
+    expect(view.unsupported).toBeUndefined()
+    expect(view.ignored).toEqual(['futureKey'])
   })
 
   it('limit 문자열·무한대는 전체 행을 그린다', () => {

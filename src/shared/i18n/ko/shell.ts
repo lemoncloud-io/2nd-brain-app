@@ -111,7 +111,6 @@ export const shell = {
     '버리면 이번에 쓴 글이 사라지고 되돌릴 수 없어요. 남기려면 계속 편집해서 저장해 주세요',
   keepEditing: '계속 편집',
   discard: '버리기',
-  openInObsidian: 'Obsidian에서 열기',
   revealIn: (app: string): string => `${app}에서 보기`,
   fileExplorer: '파일 탐색기',
   fileManager: '파일 관리자',

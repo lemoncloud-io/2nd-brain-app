@@ -1,4 +1,4 @@
-// 앱이 못 여는 파일의 막다른 길을 막는다 — Obsidian·파일 탐색기로 가는 길.
+// 앱이 못 여는 파일의 막다른 길을 막는다 — 파일 탐색기로 가는 길.
 // 미리보기 폴백과 재생 실패 안내가 같은 버튼을 쓴다.
 import { FolderSearch } from 'lucide-react'
 import { Button } from './ui/button'
@@ -9,19 +9,14 @@ export const OpenElsewhere = ({ rel }: { rel: string }): React.JSX.Element => {
   const t = useT()
   const platform = usePlatform()
   return (
-    <div className="flex gap-2">
-      <Button
-        variant="outline"
-        size="sm"
-        data-testid="sources-open-obsidian"
-        onClick={() => void window.api.openInObsidian(rel)}
-      >
-        {t.shell.openInObsidian}
-      </Button>
-      <Button variant="ghost" size="sm" onClick={() => void window.api.revealInFinder(rel)}>
-        {t.shell.revealIn(fileManagerName(platform))}
-      </Button>
-    </div>
+    <Button
+      variant="outline"
+      size="sm"
+      data-testid="sources-reveal"
+      onClick={() => void window.api.revealInFinder(rel)}
+    >
+      {t.shell.revealIn(fileManagerName(platform))}
+    </Button>
   )
 }
 

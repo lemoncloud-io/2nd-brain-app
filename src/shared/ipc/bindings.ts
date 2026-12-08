@@ -58,8 +58,6 @@ export const commands = {
 	openInBrowser: (rel: string, options?: InvokeOptions) => __TAURI_INVOKE<void>("open_in_browser", { rel }, options),
 	/**  Finder 에서 보기 — 보관함 안 경로만 */
 	revealInFinder: (rel: string, options?: InvokeOptions) => __TAURI_INVOKE<void>("reveal_in_finder", { rel }, options),
-	/**  보관함(또는 그 안 한 쪽)을 Obsidian 으로 — 열리지 않으면 같은 경로를 기본 앱(폴더)으로 */
-	openInObsidian: (rel: string | null, options?: InvokeOptions) => __TAURI_INVOKE<ObsidianOpened>("open_in_obsidian", { rel }, options),
 	/**
 	 *  창을 닫는다. 옛 판의 "저장 안 한 글에 막혔던 업데이트 설치를 버리기 뒤에 잇기"는 없다 — Tauri 에는 종료가 막혔다는
 	 *  신호(will-prevent-unload)가 없고, 설치는 렌더러가 저장 안 한 글을 먼저 정리한 뒤에만 부른다.
@@ -1570,17 +1568,6 @@ export type NoteUndoOutcome_Deserialize = { status: "done"; changes: ChangeSet_D
 
 /**  통째 되돌리기 결과 */
 export type NoteUndoOutcome_Serialize = { status: "done"; changes: ChangeSet_Serialize } | { status: "failed"; reason: NoteRefusal };
-
-/**  Obsidian 열기가 안 된 이유 — 문장은 어댑터가 사전으로 */
-export type ObsidianFailure = { kind: "no-vault" } | { kind: "outside-vault" };
-
-/**  Obsidian 열기 결과 — 성공 */
-export type ObsidianOpened = {
-	via: ObsidianVia,
-};
-
-/**  Obsidian 으로 연 방법 — 앱이 안 열리면 폴더로 */
-export type ObsidianVia = "obsidian" | "folder";
 
 export type OrgsOutcome = OrgsOutcome_Serialize | OrgsOutcome_Deserialize;
 

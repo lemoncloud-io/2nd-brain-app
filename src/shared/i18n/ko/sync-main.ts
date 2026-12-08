@@ -68,7 +68,7 @@ export const syncMain = {
   cloneReadOnly: '읽기 중심 폴더라서 팀 보관함으로 받을 수 없어요',
   cloneFailed: '보관함을 가져오지 못했어요',
   cloneExists: (name: string): string =>
-    `${name} 폴더가 이미 있어요. 다른 곳을 고르거나, 그 폴더를 '이미 쓰던 보관함·Obsidian 폴더 열기'로 열어 주세요`,
+    `${name} 폴더가 이미 있어요. 다른 곳을 고르거나, 그 폴더를 '이미 쓰던 보관함·노트 폴더 열기'로 열어 주세요`,
   cloneMissing: (missing: string): string => `보관함에 있어야 할 ${josa(missing, '이/가')} 없어요`,
   cloneNotVault: (detail: string): string => `받아 온 저장소는 자료 보관함이 아니에요. ${detail}`,
   createdNotLinked:

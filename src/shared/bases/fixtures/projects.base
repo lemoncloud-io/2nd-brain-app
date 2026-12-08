@@ -1,0 +1,102 @@
+filters:
+  and:
+    - type == "project"
+    - '!file.inFolder("templates")'
+    - '!file.inFolder("archive")'
+formulas:
+  project: link(file.path, file.folder.replace(/^.*\//, ""))
+properties:
+  formula.project:
+    displayName: Project
+  note.next_action:
+    displayName: Next Action
+  note.last_synced:
+    displayName: Synced
+  note.review:
+    displayName: Review
+  note.review_since:
+    displayName: Since
+  note.review_gate:
+    displayName: Gate
+views:
+  - type: table
+    name: 검토 대기
+    filters:
+      and:
+        - review == "pending"
+    order:
+      - formula.project
+      - status
+      - review_since
+      - review_gate
+      - next_action
+    sort:
+      - property: review_since
+        direction: ASC
+    columnSize:
+      note.review_gate: 360
+      note.next_action: 360
+  - type: table
+    name: Working
+    filters:
+      and:
+        - repo.isEmpty()
+        - status != "done"
+    order:
+      - formula.project
+      - status
+      - next_action
+      - due
+    sort:
+      - property: file.mtime
+        direction: DESC
+    columnSize:
+      note.next_action: 429
+  - type: table
+    name: GitHub · Team
+    filters:
+      and:
+        - "!repo.isEmpty()"
+        - scope != "personal"
+    order:
+      - formula.project
+      - repo
+      - status
+      - goal
+      - next_action
+      - last_synced
+    sort:
+      - property: last_synced
+        direction: DESC
+      - property: formula.project
+        direction: ASC
+  - type: table
+    name: GitHub · Personal
+    filters:
+      and:
+        - "!repo.isEmpty()"
+        - scope == "personal"
+    order:
+      - formula.project
+      - repo
+      - status
+      - goal
+      - next_action
+      - last_synced
+    sort:
+      - property: formula.project
+        direction: ASC
+  - type: table
+    name: All
+    order:
+      - formula.project
+      - repo
+      - status
+      - due
+      - next_action
+      - goal
+    sort:
+      - property: status
+        direction: ASC
+      - property: formula.project
+        direction: ASC

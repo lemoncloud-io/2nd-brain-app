@@ -132,7 +132,6 @@ pub fn specta_builder<R: Runtime>() -> Builder<R> {
             commands::open::open_external,
             commands::open::open_in_browser,
             commands::open::reveal_in_finder,
-            commands::open::open_in_obsidian,
             commands::open::close_window,
             commands::update::update_get_state,
             commands::update::update_check,
