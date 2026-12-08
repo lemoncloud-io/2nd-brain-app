@@ -8,6 +8,7 @@ import { WindowBar } from './components/layout/window-bar'
 import {
   CHAT_DEFAULT_WIDTH,
   CHAT_MIN_WIDTH,
+  RAIL_WIDTH,
   SIDEBAR_DEFAULT_WIDTH,
   SIDEBAR_MIN_WIDTH,
   chatFloats,
@@ -196,7 +197,8 @@ function App(): React.JSX.Element {
   })
   // 채팅 칸은 사이드바가 실제로 쓰는 폭을 빼고 남은 자리까지 — 사이드바 상한이 채팅 최소를
   // 지켜 주므로 이 값은 320 아래로 내려가지 않는다
-  const chatWidth = sidebarOpen ? sidebarPanel.width : 0
+  // 패널을 접어도 레일은 자리를 차지한다
+  const chatWidth = sidebarOpen ? sidebarPanel.width : RAIL_WIDTH
   const chatMax = useCallback(() => chatMaxFor(window.innerWidth, chatWidth), [chatWidth])
   const chatPanel = usePanelWidth({
     storageKey: 'second-brain.chat.width',
@@ -288,7 +290,11 @@ function App(): React.JSX.Element {
             </WindowBar>
             <div className="relative flex min-h-0 flex-1">
               {/* 접어도 언마운트하지 않는다 — 편 폴더·스크롤과 센 수가 살아 있어야 한다 */}
-              <Sidebar panel={sidebarPanel} shown={sidebarOpen} />
+              <Sidebar
+                panel={sidebarPanel}
+                shown={sidebarOpen}
+                onShowPanel={roomy ? () => setSidebarShown(true) : undefined}
+              />
 
               {/* 문서 자리는 이 폭 아래로 줄지 않는다(창이 그보다 좁을 때만 창 폭) — 창이 좁으면 채팅 칸이 먼저, 그다음 사이드바가 준다.
               최소 폭은 shell-fit 의 상수 하나다 — 클래스로 또 적으면 두 곳이 갈라진다 */}

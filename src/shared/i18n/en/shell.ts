@@ -29,7 +29,7 @@ export const shell: typeof ko = {
   vaultSettings: 'Open library settings',
   vaultAt: (dir: string): string => `Library location: ${dir}`,
   change: 'Change',
-  backToDoc: 'Back to page',
+  tourPill: 'Tour',
   knowledgeHint: "Sources, search, graph, checks, approvals — the things you don't use every day",
   appVersion: (version: string): string => `App version: ${version}`,
   syncPick: 'Choose in Approvals',

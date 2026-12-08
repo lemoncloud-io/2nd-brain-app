@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// 사이드바 칸 — 파일·태그 보기 전환.
+// 사이드바 패널 몸통 — 레일이 고른 칸(파일·태그)만 보이고, 칸을 오가도 거르개가 남는다.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -32,19 +32,12 @@ const mount = (): HTMLElement => {
 }
 
 describe('보기 전환', () => {
-  const tab = (c: HTMLElement, id: string): HTMLElement | null =>
-    c.querySelector(`[data-testid="sidebar-pane-${id}"]`)
-
-  const click = (el: HTMLElement): void => {
-    act(() => {
-      el.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-    })
-  }
-
-  it('파일·태그가 글자로 보인다', () => {
+  it('레일이 고른 칸만 보인다', () => {
     const container = mount()
-    expect(tab(container, 'files')?.textContent).toContain('파일')
-    expect(tab(container, 'tags')?.textContent).toContain('태그')
+    const tags = container.querySelector('[data-testid="tag-pane"]')!.parentElement!
+    expect(tags.className).toContain('hidden')
+    act(() => useWorkbench.getState().setSidebarPane('tags'))
+    expect(tags.className).not.toContain('hidden')
   })
 
   it('태그 칸에 친 거르개는 보기를 오가도 남는다', async () => {
@@ -64,8 +57,9 @@ describe('보기 전환', () => {
       nativeSetter?.call(filter, '회의')
       filter.dispatchEvent(new Event('input', { bubbles: true }))
     })
-    click(tab(container, 'files')!)
-    click(tab(container, 'tags')!)
+    // 칸은 레일이 고른다(sidebar-rail) — 여기서는 store 로 오간다
+    act(() => useWorkbench.getState().setSidebarPane('files'))
+    act(() => useWorkbench.getState().setSidebarPane('tags'))
     await act(async () => {
       await Promise.resolve()
     })

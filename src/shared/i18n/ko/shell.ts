@@ -31,7 +31,8 @@ export const shell = {
   vaultSettings: '자료 보관함 설정 열기',
   vaultAt: (dir: string): string => `보관함 위치: ${dir}`,
   change: '바꾸기',
-  backToDoc: '문서로 돌아가기',
+  // 사이드바 패널 아래 알약(Onlook Tips 자리) — 레일 "사용 안내" 와 이름이 겹치지 않게
+  tourPill: '둘러보기',
   knowledgeHint: '자료·검색·그래프·점검·승인 — 매일 쓰지 않는 것',
   appVersion: (version: string): string => `앱 버전: ${version}`,
   syncPick: '승인에서 고르기',

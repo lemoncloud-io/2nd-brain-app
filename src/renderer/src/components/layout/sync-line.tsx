@@ -72,7 +72,8 @@ export const SyncLine = (): React.JSX.Element => {
                     ? 'waiting'
                     : 'idle'
         }
-        className="flex w-full items-start gap-1.5 rounded-md px-1.5 py-1"
+        // 좁은 패널(영어 단추 이름이 길다)에서는 단추가 다음 줄로 내려간다 — 넘치거나 잘리지 않게
+        className="flex w-full flex-wrap items-start gap-x-1.5 gap-y-0.5 rounded-md px-1.5 py-1"
       >
         {sync.running ? (
           <LoaderCircle
@@ -96,7 +97,7 @@ export const SyncLine = (): React.JSX.Element => {
           className={cn(
             // 막힌 상태의 문장은 끝에 할 일이 온다 — 두 줄까지는 그 자리에서 보인다.
             // 좁은 사이드바에서 어절 중간에 갈리지 않게 어절 단위로 줄을 바꾼다
-            'line-clamp-2 min-w-0 flex-1 text-caption break-keep',
+            'line-clamp-2 min-w-0 flex-[1_1_7rem] text-caption break-keep',
             sync.behind > 0 && !sync.running ? 'text-foreground' : 'text-muted-foreground'
           )}
           title={text}
@@ -117,7 +118,7 @@ export const SyncLine = (): React.JSX.Element => {
                   : t.shell.syncReceiveLabel
             }`}
             onClick={action.run}
-            className="focus-ring tactile mt-0.5 min-h-6 shrink-0 rounded-md px-1.5 py-0.5 text-caption font-medium text-primary-ink hover:bg-accent"
+            className="focus-ring tactile mt-0.5 min-h-6 max-w-full rounded-md px-1.5 py-0.5 text-left text-caption font-medium break-keep text-primary-ink hover:bg-accent"
           >
             {action.label}
           </button>

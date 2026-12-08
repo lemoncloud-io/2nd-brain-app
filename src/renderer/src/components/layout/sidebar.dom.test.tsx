@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-// 사이드바 머리와 아래 묶음 — 보관함 "바꾸기" 는 설정의 보관함 묶음으로 가고, 위치는 단추 설명으로 들리고,
-// "문서로 돌아가기" 는 트리를 밀지 않는 자리에 뜬다.
+// 사이드바 레일+패널 — 보관함 "바꾸기" 는 설정의 보관함 묶음으로 가고, 위치는 단추 설명으로 들리고,
+// 레일 칸은 글자가 보이며 파일 칸이 문서 자리로 데려온다.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -85,14 +85,43 @@ describe('Sidebar', () => {
     expect(described?.textContent).toBe(`보관함 위치: ${VAULT}`)
   })
 
-  it('문서로 돌아가기는 파일 트리 아래에 떠서 트리를 밀지 않는다', async () => {
+  // 옛 "문서로 돌아가기" 단추 자리 — 레일 파일 칸이 문서 자리로 데려온다(DESIGN.md § 셸)
+  it('지식 관리에서 레일 파일 칸을 누르면 문서 자리와 파일 트리로 돌아온다', async () => {
+    useWorkbench.setState({ view: 'knowledge', sidebarPane: 'tags' })
     await mount()
-    expect(byTestId('nav-back-doc')).toBeNull()
-    await act(async () => useWorkbench.setState({ view: 'knowledge' }))
-    const back = byTestId('nav-back-doc')!
+    const files = byTestId('nav-files')!
+    expect(files.getAttribute('aria-current')).toBeNull()
+    act(() => files.click())
+    expect(useWorkbench.getState().view).toBe('doc')
+    expect(useWorkbench.getState().sidebarPane).toBe('files')
+    expect(files.getAttribute('aria-current')).toBe('page')
+  })
+
+  it('레일 칸마다 글자가 보이고 레일은 패널 왼쪽에 선다', async () => {
+    await mount()
+    const rail = byTestId('sidebar-rail')!
+    for (const id of ['files', 'tags', 'knowledge', 'guide', 'settings']) {
+      expect(rail.querySelector(`[data-testid="nav-${id}"]`)?.textContent?.trim()).not.toBe('')
+    }
     expect(
-      byTestId('panes')!.compareDocumentPosition(back) & Node.DOCUMENT_POSITION_FOLLOWING
+      rail.compareDocumentPosition(byTestId('panes')!) & Node.DOCUMENT_POSITION_FOLLOWING
     ).not.toBe(0)
+  })
+
+  // 접어도 언마운트하지 않는다 — 편 폴더·스크롤·센 수가 다시 시작되면 안 된다
+  it('접은 사이드바도 패널 몸통이 마운트된 채다', async () => {
+    await act(async () =>
+      root.render(
+        <SetupContext.Provider value={setup}>
+          <Sidebar panel={{ width: 240 } as PanelWidth} shown={false} />
+        </SetupContext.Provider>
+      )
+    )
+    expect(byTestId('panes')).not.toBeNull()
+    expect(byTestId('sidebar-panel')!.className).toContain('hidden')
+    // 패널을 접어도 레일은 남는다 — 좁은 창에서 설정·지식 관리 입구가 사라지지 않게
+    expect(byTestId('sidebar')!.className).not.toContain('hidden')
+    expect(byTestId('nav-settings')).not.toBeNull()
   })
 
   it('사용 안내는 설정 바로 위에 있고 누르면 사용 안내를 연다', async () => {

@@ -1,20 +1,14 @@
-// 사이드바 위 칸 — 파일·태그(Obsidian 왼쪽 칸의 탭). 파일 트리는 숨겨도 마운트된 채다 —
-// 편 폴더·스크롤·센 수가 탭을 오가도 남아야 한다.
+// 사이드바 패널 몸통 — 레일이 고른 칸(파일·태그)만 보인다(고르기는 sidebar-rail). 파일 트리는 숨겨도 마운트된 채다 —
+// 편 폴더·스크롤·센 수가 칸을 오가도 남아야 한다.
 import { useEffect, useMemo, useState } from 'react'
-import { Files, Hash } from 'lucide-react'
 import { FileTree } from '../tree/file-tree'
-import { useWorkbench, type SidebarPane } from '../../store/workbench'
+import { useWorkbench } from '../../store/workbench'
 import { useSetup } from '../../hooks/use-setup'
 import { errorLine } from '../../lib/user-error'
 import type { TagEntry } from '../../../../shared/wiki/tags'
 import { cn } from '../../lib/utils'
 import { getT } from '../../lib/i18n'
 import { useT } from '../../lib/i18n'
-
-const PANES: { id: SidebarPane; icon: typeof Files }[] = [
-  { id: 'files', icon: Files },
-  { id: 'tags', icon: Hash }
-]
 
 const ROW =
   'focus-ring flex h-7 w-full items-center gap-1.5 rounded-md px-2 text-left text-callout text-foreground hover:bg-accent'
@@ -98,36 +92,9 @@ const TagPane = (): React.JSX.Element => {
 }
 
 export const SidebarPanes = (): React.JSX.Element => {
-  const t = useT()
   const pane = useWorkbench((s) => s.sidebarPane)
-  const setPane = useWorkbench((s) => s.setSidebarPane)
   return (
     <>
-      <div
-        role="tablist"
-        aria-label={t.shell.sidebarViews}
-        className="flex shrink-0 gap-1 px-2 pb-1"
-      >
-        {PANES.map(({ id, icon: Icon }) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={pane === id}
-            data-testid={`sidebar-pane-${id}`}
-            onClick={() => setPane(id)}
-            className={cn(
-              'focus-ring flex h-7 min-w-0 flex-1 items-center justify-center gap-1 rounded-md px-1 text-caption hover:bg-accent hover:text-foreground',
-              pane === id
-                ? 'bg-accent font-semibold text-foreground underline underline-offset-4'
-                : 'text-muted-foreground'
-            )}
-          >
-            <Icon aria-hidden className="size-3.5 shrink-0" />
-            <span className="truncate">{t.files.panes[id]}</span>
-          </button>
-        ))}
-      </div>
       {/* 파일 트리는 숨겨도 마운트된 채다 — 편 폴더·스크롤·센 수가 탭을 오가도 남아야 한다.
           태그도 같다 — 거르개가 보기를 오가도 남는다 */}
       <div className={cn('min-h-0 flex-1 flex-col', pane === 'files' ? 'flex' : 'hidden')}>
