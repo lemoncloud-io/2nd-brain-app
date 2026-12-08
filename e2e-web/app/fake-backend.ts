@@ -52,6 +52,8 @@ export interface FakeControl {
   /** 렌더러가 diagnostics 로 보고한 오류 — spec 이 0 을 본다 */
   reported: string[]
   emit: (event: string, payload: unknown) => Promise<void>
+  /** ?holdIngest — 위키화가 글 조각을 보낸 뒤 이것을 부를 때까지 멈춘다(도는 중 화면을 보는 spec) */
+  releaseIngest: () => void
 }
 
 declare global {
@@ -121,7 +123,8 @@ export const installFakeBackend = (params: URLSearchParams): void => {
     unknown: [],
     badArgs: [],
     reported: [],
-    emit: (event, payload) => emit(event, payload)
+    emit: (event, payload) => emit(event, payload),
+    releaseIngest: () => undefined
   }
   window.__fake = control
 
@@ -392,14 +395,42 @@ export const installFakeBackend = (params: URLSearchParams): void => {
       const clips = waiting()
       if (clips.length === 0) return { status: 'failed', reason: { kind: 'nothing-queued' } }
       await emit('activity:changed', true)
-      await ingestEvent({ type: 'phase', phase: 'engine', progress: null })
-      await sleep(50)
-      await ingestEvent({ type: 'text', text: 'e2e ingest done' })
-      await ingestEvent({
+      // 멈춤 문은 조각을 보내기 전에 단다 — spec 이 조각을 본 뒤 바로 풀어도 놓치지 않게
+      const hold = params.has('holdIngest')
+        ? new Promise<void>((release) => {
+            control.releaseIngest = release
+          })
+        : Promise.resolve()
+      const names = clips.map((rel) => rel.slice(INBOX.length))
+      const progress = (
+        state: 'waiting' | 'writing' | 'done',
+        pages: string[]
+      ): EngineEvent_Serialize => ({
         type: 'phase',
-        phase: 'assemble',
-        progress: { done: clips.length, total: clips.length, pages: 2, sources: [] }
+        phase: 'draft',
+        progress: {
+          done: state === 'done' ? names.length : 0,
+          total: names.length,
+          pages: pages.length * names.length,
+          sources: names.map((name) => ({
+            name,
+            title: name.replace(/\.md$/, ''),
+            state,
+            pages
+          }))
+        }
       })
+      await ingestEvent({ type: 'phase', phase: 'engine', progress: null })
+      await ingestEvent(progress('waiting', []))
+      await ingestEvent(progress('writing', []))
+      await sleep(50)
+      for (const text of ['@@ wiki/new-page.md\n', '# New page\n']) {
+        await ingestEvent({ type: 'text-delta', text })
+      }
+      await hold
+      await ingestEvent({ type: 'text', text: '@@ wiki/new-page.md\n# New page\n' })
+      await ingestEvent(progress('done', ['New page', 'Drop page']))
+      await ingestEvent({ type: 'phase', phase: 'assemble', progress: null })
       // 자료는 raw/ 로 옮겨 간다 — 위키화가 끝난 자료는 기다리는 목록에서 빠진다
       for (const rel of clips) {
         w.files.set('raw/' + rel.slice(INBOX.length), w.files.get(rel) ?? '')

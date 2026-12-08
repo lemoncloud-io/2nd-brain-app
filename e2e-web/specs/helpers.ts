@@ -41,11 +41,14 @@ export interface Watched {
   notPorted: string[]
 }
 
-/** firstRun: 사용 안내를 본 기록 없이 연다 — 처음 실행 자동 열기를 보는 spec 만 쓴다 */
+/**
+ * firstRun: 사용 안내를 본 기록 없이 연다 — 처음 실행 자동 열기를 보는 spec 만 쓴다.
+ * holdIngest: 가짜 위키화가 글 조각을 보낸 뒤 `__fake.releaseIngest()` 까지 멈춘다 — 도는 중 화면을 보는 spec 만 쓴다
+ */
 export const openApp = async (
   page: Page,
   world: WorldName,
-  { firstRun = false }: { firstRun?: boolean } = {}
+  { firstRun = false, holdIngest = false }: { firstRun?: boolean; holdIngest?: boolean } = {}
 ): Promise<Watched> => {
   const watched: Watched = { errors: [], notPorted: [] }
   const take = (text: string): void => {
@@ -60,7 +63,9 @@ export const openApp = async (
       return
     take(m.text())
   })
-  await page.goto('/?world=' + world + (firstRun ? '&firstRun' : ''))
+  await page.goto(
+    '/?world=' + world + (firstRun ? '&firstRun' : '') + (holdIngest ? '&holdIngest' : '')
+  )
   // 첫 열기는 개발 서버가 모듈을 처음 변환하는 몫까지 기다린다 — CI 러너(작업자 2)에서 5초를 넘긴다
   await expect(page.getByTestId('chat-pane')).toBeAttached({ timeout: 30000 })
   return watched

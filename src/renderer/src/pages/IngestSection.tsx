@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowRight, Check, LoaderCircle, Sparkles } from 'lucide-react'
+import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { ArrowRight, Check, ChevronDown, LoaderCircle, Sparkles } from 'lucide-react'
 import type { EngineEvent, IngestOutcome } from '../../../shared/ipc-contract'
 import { EmptyState } from '../components/layout/view'
 import { Button } from '../components/ui/button'
 import { ResultCard } from '../components/result-card'
 import { cn } from '../lib/utils'
 import { describeEvents, splitIngestLog, type LogLine } from '../lib/engine-log'
+import { EMPTY_LIVE, nextLive } from '../lib/ingest-live'
+import { IngestProcess } from '../components/ingest-process'
 import { runLabel } from '../lib/ingest-run'
 import { useWorkbench } from '../store/workbench'
 import { useSidecarFocus } from '../hooks/use-sidecar-focus'
@@ -77,6 +79,10 @@ export const IngestSection = ({
 }: IngestSectionProps): React.JSX.Element => {
   const t = useT()
   const [events, setEvents] = useState<EngineEvent[]>([])
+  // 지금 쓰는 글 — 조각은 기록(events)에 쌓지 않는다. 조각이 수백 개라 기록을 다시 그리는 값이 커진다
+  const [live, setLive] = useState(EMPTY_LIVE)
+  const [processOpen, setProcessOpen] = useState(false)
+  const processId = useId()
   const [running, setRunning] = useState(false)
   const [outcome, setOutcome] = useState<Outcome | null>(null)
   const [canceling, setCanceling] = useState(false)
@@ -111,6 +117,7 @@ export const IngestSection = ({
     }
     return null
   }, [events])
+  const sources = progress?.sources ?? []
 
   useEffect(() => {
     const load = (): void => {
@@ -125,7 +132,15 @@ export const IngestSection = ({
     })
   }, [])
 
-  useEffect(() => window.api.onIngestEvent((event) => setEvents((prev) => [...prev, event])), [])
+  useEffect(
+    () =>
+      window.api.onIngestEvent((event) => {
+        setLive((prev) => nextLive(prev, event))
+        if (event.type === 'text-delta' || event.type === 'thinking-delta') return
+        setEvents((prev) => [...prev, event])
+      }),
+    []
+  )
 
   useEffect(() => onRunningChange(running), [running, onRunningChange])
 
@@ -139,6 +154,7 @@ export const IngestSection = ({
       // 지난 실행 기록도 같이 내린다 — 결과만 내리면 마지막 단계가 "…하는 중이에요" 로 돌아가 다시 도는 것처럼 읽혔다(2026-12-02 실기)
       setOutcome(null)
       setEvents([])
+      setLive(EMPTY_LIVE)
     }
   }, [outcome, approvals])
 
@@ -163,6 +179,7 @@ export const IngestSection = ({
     if (runningRef.current) return
     runningRef.current = true
     setEvents([])
+    setLive(EMPTY_LIVE)
     setOutcome(null)
     setCancelError(null)
     setCanceling(false)
@@ -360,28 +377,62 @@ export const IngestSection = ({
                     : running
                       ? 'current'
                       : 'stopped'
+                // 초안 단계 줄만 과정을 편다 — 자료별 형편이 온 뒤부터
+                const expandable = line.label === t.ingestMain.phaseDraft && sources.length > 0
                 return (
-                  <li
-                    key={index}
-                    data-testid="ingest-phase"
-                    data-state={state}
-                    aria-current={state === 'current' ? 'step' : undefined}
-                    className={cn(
-                      'flex items-start gap-1.5 wrap-anywhere',
-                      state === 'current' ? LINE_TONE.phase : 'text-caption text-muted-foreground'
+                  <Fragment key={index}>
+                    <li
+                      data-testid="ingest-phase"
+                      data-state={state}
+                      aria-current={state === 'current' ? 'step' : undefined}
+                      className={cn(
+                        'flex items-start gap-1.5 wrap-anywhere',
+                        state === 'current' ? LINE_TONE.phase : 'text-caption text-muted-foreground'
+                      )}
+                    >
+                      {state === 'current' && (
+                        <LoaderCircle
+                          aria-hidden
+                          className="mt-0.5 size-3.5 shrink-0 animate-spin motion-reduce:animate-none"
+                        />
+                      )}
+                      {state === 'done' && (
+                        <Check aria-hidden className="mt-0.5 size-3.5 shrink-0 text-success" />
+                      )}
+                      <span>{state === 'done' ? pastPhase(line.label) : line.label}</span>
+                      {expandable && (
+                        <button
+                          type="button"
+                          data-testid="ingest-process-toggle"
+                          aria-expanded={processOpen}
+                          aria-controls={processId}
+                          onClick={() => setProcessOpen((open) => !open)}
+                          className="focus-ring ml-auto flex shrink-0 items-center gap-0.5 rounded-sm text-caption font-normal text-muted-foreground hover:text-foreground"
+                        >
+                          {processOpen
+                            ? t.sources.ingest.processHide
+                            : t.sources.ingest.processShow}
+                          <ChevronDown
+                            aria-hidden
+                            className={cn(
+                              'size-3.5 transition-transform motion-reduce:transition-none',
+                              processOpen && 'rotate-180'
+                            )}
+                          />
+                        </button>
+                      )}
+                    </li>
+                    {expandable && processOpen && (
+                      <li>
+                        <IngestProcess
+                          id={processId}
+                          sources={sources}
+                          live={live.pieces}
+                          running={running}
+                        />
+                      </li>
                     )}
-                  >
-                    {state === 'current' && (
-                      <LoaderCircle
-                        aria-hidden
-                        className="mt-0.5 size-3.5 shrink-0 animate-spin motion-reduce:animate-none"
-                      />
-                    )}
-                    {state === 'done' && (
-                      <Check aria-hidden className="mt-0.5 size-3.5 shrink-0 text-success" />
-                    )}
-                    <span>{state === 'done' ? pastPhase(line.label) : line.label}</span>
-                  </li>
+                  </Fragment>
                 )
               })}
             </ol>

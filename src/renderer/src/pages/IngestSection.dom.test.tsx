@@ -127,6 +127,33 @@ describe('IngestSection', () => {
     )
   })
 
+  it('초안 단계 줄의 과정 보기 — 자료 형편과 지금 쓰는 글을 펴고, 글 조각은 자세히 기록에 쌓지 않는다', async () => {
+    const { container, emit } = await mount()
+    act(() => byTestId(container, 'ingest-start')!.click())
+    emit({
+      type: 'phase',
+      label: 'AI가 초안을 쓰는 중이에요',
+      progress: {
+        done: 0,
+        total: 1,
+        pages: 0,
+        sources: [{ name: 'a.md', title: '가', state: 'writing', pages: [] }]
+      }
+    })
+    emit({ type: 'text-delta', text: '# 가' })
+    emit({ type: 'text-delta', text: ' 나' })
+
+    const toggle = byTestId(container, 'ingest-process-toggle')!
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    expect(byTestId(container, 'ingest-process')).toBeNull()
+    act(() => toggle.click())
+    expect(toggle.getAttribute('aria-expanded')).toBe('true')
+    expect(byTestId(container, 'ingest-process')!.id).toBe(toggle.getAttribute('aria-controls'))
+    expect(byTestId(container, 'ingest-source')!.textContent).toBe('가AI가 쓰는 중')
+    expect(byTestId(container, 'ingest-live')!.textContent).toBe('# 가 나')
+    expect(byTestId(container, 'ingest-raw')!.textContent).not.toContain('# 가')
+  })
+
   it('지난 단계는 체크와 끝난 말로, 지금 단계만 도는 표시 — 성공으로 끝나면 마지막 단계도 끝난 말', async () => {
     const { container, emit, finish } = await mount()
     act(() => byTestId(container, 'ingest-start')!.click())
