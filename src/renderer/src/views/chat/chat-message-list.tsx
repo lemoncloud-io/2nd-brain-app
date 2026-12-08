@@ -11,7 +11,8 @@ import { cn } from '../../lib/utils'
 import type { ChatSession } from './use-chat-session'
 import { ChangeCard } from './change-card'
 import { ChatMarkdown } from './chat-markdown-part'
-import { ActionCards, RefChips, TypingDots } from './chat-message-parts'
+import { ActionCards, RefChips, TurnSteps, TypingDots } from './chat-message-parts'
+import { formatElapsed } from '../../lib/elapsed'
 import { PermissionCard } from './permission-card'
 import { ImageZoom } from './image-zoom'
 import { useT } from '../../lib/i18n'
@@ -164,6 +165,8 @@ export const ChatMessageList = ({
                 className="group/message flex min-w-0 animate-in flex-col gap-3 fade-in slide-in-from-bottom-1 duration-150"
                 data-testid={streaming ? 'chat-streaming' : 'chat-message-assistant'}
               >
+                {/* 도구를 쓴 턴은 답 위에 "N단계 실행" 접힌 한 줄(Onlook 채팅 턴) — 끝난 턴에만 붙는다 */}
+                {message.turn && <TurnSteps steps={message.turn.steps} />}
                 {/* 답은 markdown·수식·다이어그램으로 — 글자가 오기 전에도 생각 블록은 보인다 */}
                 {streaming && message.text === '' && !message.thinking ? (
                   <TypingDots />
@@ -185,7 +188,22 @@ export const ChatMessageList = ({
                 )}
                 <RefChips rels={message.refs} />
                 {message.changes && <ChangeCard changes={message.changes} />}
-                {!streaming && <ActionCards question={messages[i - 1]?.text ?? ''} />}
+                {/* 다음 행동은 마지막 답에만 — 지난 답마다 카드가 남으면 대화가 지난 행동 더미가 된다(Onlook 채팅 턴) */}
+                {!streaming && i === lastAssistant && (
+                  <ActionCards question={messages[i - 1]?.text ?? ''} />
+                )}
+                {/* 걸린 시간은 정보라 늘 보인다 — 손이 갈 때만 뜨는 단추 줄 밖에 둔다 */}
+                {!streaming && message.turn?.seconds !== undefined && (
+                  <span
+                    data-testid="chat-turn-elapsed"
+                    title={t.chatView.turn.elapsedHint}
+                    className="-mt-2 text-micro text-muted-foreground tabular-nums"
+                  >
+                    {message.turn.seconds === 0
+                      ? t.chatView.turn.underSecond
+                      : formatElapsed(message.turn.seconds)}
+                  </span>
+                )}
                 {!streaming && (
                   <div
                     className={cn(

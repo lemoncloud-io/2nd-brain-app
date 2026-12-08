@@ -1,10 +1,10 @@
 // 대화 메시지 줄의 작은 조각 — 참조 칩·답 아래 실행 카드·입력 대기 점.
-import { FileText, Sparkles } from 'lucide-react'
-import { Button } from '../../components/ui/button'
+import { ArrowUpRight, ChevronRight, FileText, ListChecks } from 'lucide-react'
 import { folderLabel, shortLabel } from '../../lib/vault-path'
 import { suggestActions, type ChatAction } from '../../lib/chat-actions'
 import { cn } from '../../lib/utils'
 import { useWorkbench } from '../../store/workbench'
+import { useT } from '../../lib/i18n'
 
 export const RefChips = ({ rels }: { rels: string[] }): React.JSX.Element | null => {
   const openPeek = useWorkbench((s) => s.openPeek)
@@ -41,6 +41,7 @@ export const RefChips = ({ rels }: { rels: string[] }): React.JSX.Element | null
  * 누르면 기존 경로를 그대로 부른다: 위키화는 requestIngest, 문서 열기는 openFile, 나머지는 그 탭으로 옮긴다.
  */
 export const ActionCards = ({ question }: { question: string }): React.JSX.Element | null => {
+  const t = useT()
   const openKnowledge = useWorkbench((s) => s.openKnowledge)
   const requestIngest = useWorkbench((s) => s.requestIngest)
   const openFile = useWorkbench((s) => s.openFile)
@@ -60,18 +61,29 @@ export const ActionCards = ({ question }: { question: string }): React.JSX.Eleme
     )
   }
   return (
-    <div className="flex flex-wrap gap-1.5" data-testid="chat-actions">
+    // 다음 행동은 제목·설명이 있는 카드(Onlook 채팅 턴) — 누르면 지금과 같은 경로를 그대로 부른다
+    <div className="flex flex-col gap-1.5" data-testid="chat-actions">
       {actions.map((action) => (
-        <Button
+        <button
           key={action.id}
-          variant="outline"
-          size="sm"
-          className="h-7 px-2 text-caption"
+          type="button"
           data-testid={`chat-action-${action.id}`}
           onClick={() => run(action)}
+          className="focus-ring tactile group/action flex w-full items-center gap-3 rounded-lg border border-hairline px-3 py-2.5 text-left hover:bg-accent"
         >
-          <Sparkles aria-hidden /> {action.label}
-        </Button>
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span className="text-callout font-medium text-foreground">{action.label}</span>
+            <span className="text-caption text-muted-foreground">
+              {t.chatView.turn.actionHints[action.id]}
+            </span>
+          </span>
+          <span
+            aria-hidden
+            className="flex size-9 shrink-0 items-center justify-center rounded-md bg-accent text-muted-foreground group-hover/action:bg-background group-hover/action:text-foreground"
+          >
+            <ArrowUpRight className="size-4" />
+          </span>
+        </button>
       ))}
     </div>
   )
@@ -89,3 +101,30 @@ export const TypingDots = (): React.JSX.Element => (
     ))}
   </div>
 )
+/**
+ * 답 턴의 실행 단계 — 도구를 쓴 만큼 "N단계 실행" 접힌 한 줄(Onlook 채팅 턴, 2026-12-08). 펴면 단계마다 한 줄.
+ * 단계가 없으면 줄을 세우지 않는다 — "0단계 실행" 은 뜻 없는 줄이다
+ */
+export const TurnSteps = ({ steps }: { steps: string[] }): React.JSX.Element | null => {
+  const t = useT()
+  if (steps.length === 0) return null
+  return (
+    <details data-testid="chat-steps" className="group/steps text-caption text-muted-foreground">
+      <summary className="focus-ring inline-flex cursor-pointer list-none items-center gap-1.5 rounded-sm hover:text-foreground [&::-webkit-details-marker]:hidden">
+        <ListChecks aria-hidden className="size-3.5" />
+        {t.chatView.turn.steps(steps.length)}
+        <ChevronRight
+          aria-hidden
+          className="size-3 transition-transform group-open/steps:rotate-90"
+        />
+      </summary>
+      <ol className="mt-1.5 flex flex-col gap-0.5 border-l border-hairline pl-3">
+        {steps.map((step, i) => (
+          <li key={i} className="truncate" title={step}>
+            {step}
+          </li>
+        ))}
+      </ol>
+    </details>
+  )
+}

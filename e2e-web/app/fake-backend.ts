@@ -271,6 +271,8 @@ export const installFakeBackend = (params: URLSearchParams): void => {
       return
     }
     const text = 'keep-page 를 보면 웹 e2e 가 여는 위키 페이지예요.'
+    // 진짜 세션처럼 답 전에 도구 하나를 쓴다 — 답 턴의 "N단계 실행" 줄이 선다
+    await chatEvent(chat.id, { type: 'tool', name: 'Read', target: 'wiki/keep-page.md' })
     await chatEvent(chat.id, { type: 'refs', rels: ['wiki/keep-page.md'] })
     await chatEvent(chat.id, { type: 'text', text })
     chat.messages.push(

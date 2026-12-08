@@ -2,6 +2,20 @@ import { josa } from '../../josa'
 
 // 채팅 칸 — 탭 띠·머리글·지표 줄·승인 카드·변경 카드·고친 곳 검토·대화 목록·입력칸 칩(renderer views/chat)
 export const chatView = {
+  // 답 턴(Onlook 레퍼런스 2026-12-08) — 실행 단계 접힘 줄 · 다음 행동 카드의 한 줄 설명
+  turn: {
+    steps: (count: number): string => `${count}단계 실행`,
+    elapsedHint: '질문을 보낸 뒤 답이 끝날 때까지 걸린 시간',
+    underSecond: '1초 안에 끝남',
+    actionHints: {
+      ingest: '넣어 둔 자료로 위키 페이지 초안을 써요',
+      review: 'AI가 쓴 페이지를 보고 위키에 넣을지 정해요',
+      lint: '끊긴 링크·빠진 페이지·모순을 찾아요',
+      clip: '파일이나 웹 글을 보관함에 넣어요',
+      graph: '페이지가 어떻게 이어졌는지 지도로 봐요',
+      open: '질문에 적은 문서를 가운데에 열어요'
+    }
+  },
   /** `back` = 그 탭으로 돌아가는 단추 글자(참고한 페이지 머리의 "← 채팅으로") */
   tabs: {
     chat: { label: '채팅', back: '채팅으로' },

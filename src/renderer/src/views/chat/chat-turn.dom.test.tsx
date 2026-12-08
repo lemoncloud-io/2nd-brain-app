@@ -1,0 +1,41 @@
+// @vitest-environment jsdom
+// 답 턴의 실행 단계 줄 — 단계가 없으면 줄을 세우지 않는다("0단계 실행" 같은 빈 줄이 없다)
+import { afterEach, describe, expect, it } from 'vitest'
+import { act } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { messages } from '../../../../shared/i18n'
+import { TurnSteps } from './chat-message-parts'
+
+;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+
+const ko = messages('ko')
+const roots: Root[] = []
+
+const render = (node: React.ReactNode): HTMLElement => {
+  const container = document.createElement('div')
+  document.body.appendChild(container)
+  const root = createRoot(container)
+  roots.push(root)
+  act(() => root.render(node))
+  return container
+}
+
+afterEach(() => {
+  for (const root of roots.splice(0)) act(() => root.unmount())
+  document.body.innerHTML = ''
+})
+
+describe('TurnSteps — 답 턴의 실행 단계 접힘 줄', () => {
+  it('단계 수를 접힌 한 줄로 말하고 펴면 단계마다 한 줄이다', () => {
+    const c = render(<TurnSteps steps={['문서 읽는 중 apple.md', '찾는 중 사과']} />)
+    const line = c.querySelector<HTMLDetailsElement>('[data-testid="chat-steps"]')!
+    expect(line.open).toBe(false)
+    expect(line.querySelector('summary')!.textContent).toContain(ko.chatView.turn.steps(2))
+    expect(line.querySelectorAll('li')).toHaveLength(2)
+  })
+
+  it('단계가 없으면 아무것도 그리지 않는다', () => {
+    const c = render(<TurnSteps steps={[]} />)
+    expect(c.querySelector('[data-testid="chat-steps"]')).toBeNull()
+  })
+})

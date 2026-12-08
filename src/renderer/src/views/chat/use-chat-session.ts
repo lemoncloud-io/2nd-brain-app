@@ -22,7 +22,14 @@ import { MAX_CHAT_IMAGES } from '../../../../shared/chat-image'
 import { getT } from '../../lib/i18n'
 
 /** imageUrls — 이번 화면에서 보낸 질문의 그림 미리보기. 저장하지 않으므로 다시 열면 그림 수(`images`)만 남는다 */
-export type ViewMessage = ChatMessage & { streaming?: boolean; imageUrls?: string[] }
+/** 답 턴의 실행 단계(도구 사건마다 한 줄)와 걸린 초 — 화면 상태만이다. 대화 파일에 남기지 않으므로 다시 열면 없다 */
+export type TurnInfo = { steps: string[]; seconds?: number }
+
+export type ViewMessage = ChatMessage & {
+  streaming?: boolean
+  imageUrls?: string[]
+  turn?: TurnInfo
+}
 
 /** 답이 아니라 앱이 알리는 줄 — 답 본문에 섞지 않는다 */
 export type Notice = { text: string; at: number }
@@ -113,6 +120,27 @@ export type ChatSession = {
 const EMPTY_ANSWER: ChatMessage = { role: 'assistant', text: '', refs: [] }
 
 /** 아직 안 끝난 답 하나 — thinking·text·refs 중 무엇이 먼저 오든 같은 모양으로 연다 */
+/** 그 대화의 도는 턴을 꺼내 지운다 — 걸린 초는 시작 시각을 안 때만 */
+const takeTurn = (
+  turns: Map<string, { steps: string[]; startedAt?: number }>,
+  id: string
+): TurnInfo => {
+  const state = turns.get(id)
+  turns.delete(id)
+  return {
+    steps: state?.steps ?? [],
+    ...(state?.startedAt !== undefined
+      ? { seconds: Math.max(0, Math.round((Date.now() - state.startedAt) / 1000)) }
+      : {})
+  }
+}
+
+/** 마지막 답에 턴 정보를 붙인다(저장소에서 다시 읽은 대화에) */
+export const withTurn = (messages: ViewMessage[], turn: TurnInfo): ViewMessage[] => {
+  const last = messages.at(-1)
+  return last?.role === 'assistant' ? [...messages.slice(0, -1), { ...last, turn }] : messages
+}
+
 const openAssistant = (partial: Partial<ViewMessage>): ViewMessage => ({
   role: 'assistant',
   text: '',
@@ -205,6 +233,8 @@ export const useChatSession = (): ChatSession => {
    * 저장소는 새 답이 남을 때까지 앞 답을 들고 있으므로, 도는 중에 다시 열면 이것으로 앞 답을 뗀다
    */
   const replacing = useRef(new Map<string, ViewMessage>())
+  // 대화마다 도는 턴의 단계·시작 시각 — 끝날 때 그 대화의 답에 붙인다(다른 대화의 단계가 섞이지 않게 대화별로)
+  const turns = useRef(new Map<string, { steps: string[]; startedAt?: number }>())
   const [vaultDir, setVaultDir] = useState<string | null>(null)
   const [saveNote, setSaveNote] = useState<{
     index: number
@@ -280,6 +310,7 @@ export const useChatSession = (): ChatSession => {
     setPendingByConv({})
     setActivity(null)
     replacing.current.clear()
+    turns.current.clear()
     streamPending.current = null
     if (streamFrame.current !== 0) cancelAnimationFrame(streamFrame.current)
     streamFrame.current = 0
@@ -311,6 +342,16 @@ export const useChatSession = (): ChatSession => {
 
   useEffect(() => {
     const off = window.api.onChatEvent((conversationId, event: ChatEvent) => {
+      // 턴의 실행 단계는 대화마다 센다 — 뒤에서 도는 대화도(돌아왔을 때 수가 모자라지 않게)
+      if (event.type === 'tool') {
+        const turn = turns.current.get(conversationId) ?? { steps: [] }
+        turns.current.set(conversationId, {
+          ...turn,
+          steps: [...turn.steps, toolActivity(event.name, event.target)]
+        })
+      }
+      // 끝난 턴은 그 대화의 기록을 꺼내 지운다 — 뒤에서 끝난 턴도 지워야 다음 다시 답하기가 옛 시작 시각을 물려받지 않는다
+      const finished = event.type === 'done' ? takeTurn(turns.current, conversationId) : null
       if (conversationId !== activeIdRef.current) {
         // 뒷 대화의 진행 — done 만 진행 점을 끈다. 텍스트는 전환 때 저장소에서 읽는다.
         // 승인 요청은 버리지 않고 대화별로 들고 있는다 — 버리면 그 실행이 답 없이 영영 기다린다
@@ -404,6 +445,7 @@ export const useChatSession = (): ChatSession => {
       } else if (event.type === 'error') {
         setError(toUserError(event.message, getT().chatView.session.answerFailed))
       } else if (event.type === 'done') {
+        const turn = finished ?? { steps: [] }
         const replaced = replacing.current.get(conversationId) ?? null
         replacing.current.delete(conversationId)
         // 다시 답하기는 끝나면 저장소를 다시 읽는다 — main 은 저장한 뒤에 끝을 알리므로 저장소가 최종 모양이다.
@@ -415,7 +457,12 @@ export const useChatSession = (): ChatSession => {
               // 그 사이 같은 대화에 다시 답하기가 또 걸렸으면 낡은 모양이다 — 덮지 않는다
               const stale =
                 activeIdRef.current !== conversationId || replacing.current.has(conversationId)
-              if (!stale) setMessages(loaded?.messages ?? [])
+              // 다시 읽은 답에도 이 턴의 단계·시간을 붙인다 — 저장소에는 없는 화면 상태다
+              // 새 답이 남았을 때만 — 실패·멈춤이면 저장소가 앞 답을 지킨다. 그 앞 답에 이번 시도의 단계를 붙이지 않는다.
+              // 글로 가른다: 새 답이 앞 답과 글자까지 같으면 단계 줄이 빠진다(틀린 값을 보이지는 않는다)
+              const reread = loaded?.messages ?? []
+              const keptNew = reread.at(-1)?.text !== replaced.text
+              if (!stale) setMessages(keptNew ? withTurn(reread, turn) : reread)
             })
             .catch((e: unknown) => setError(toUserError(e, getT().chatView.session.rereadFailed)))
         }
@@ -442,7 +489,8 @@ export const useChatSession = (): ChatSession => {
             const final: ViewMessage = {
               ...last,
               text: last.text === '' && event.canceled ? STOPPED_MARK : last.text,
-              streaming: undefined
+              streaming: undefined,
+              turn
             }
             return [...prev.slice(0, -1), final]
           }
@@ -595,6 +643,7 @@ export const useChatSession = (): ChatSession => {
         }
         if (sent.length > 0) setImages((prev) => (prev.length === 0 ? sent : prev))
       }
+      const startedAt = Date.now()
       window.api
         .askChat(question, activeIdRef.current ?? undefined, context)
         .then((result) => {
@@ -603,6 +652,8 @@ export const useChatSession = (): ChatSession => {
             return
           }
           const id = result.conversationId
+          // 이미 열린 대화면 답 사건이 대화 id 보다 먼저 왔을 수 있다 — 그새 모인 단계는 지키고 시작 시각만 단다
+          turns.current.set(id, { steps: turns.current.get(id)?.steps ?? [], startedAt })
           questionSaved.current = true
           setActiveId(id)
           activeIdRef.current = id
@@ -666,6 +717,7 @@ export const useChatSession = (): ChatSession => {
       setLastQuestion(turn.question)
       questionSaved.current = true
       if (dropped !== null) replacing.current.set(id, dropped)
+      turns.current.set(id, { steps: [], startedAt: Date.now() })
       setError(null)
       setNotice(null)
       setSaveNote(null)

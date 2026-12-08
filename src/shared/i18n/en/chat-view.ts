@@ -1,6 +1,19 @@
 import type { chatView as ko } from '../ko/chat-view'
 
 export const chatView: typeof ko = {
+  turn: {
+    steps: (count: number): string => `Ran ${count} ${count === 1 ? 'step' : 'steps'}`,
+    elapsedHint: 'Time from sending the question to the end of the answer',
+    underSecond: 'Under 1s',
+    actionHints: {
+      ingest: 'Write wiki page drafts from the sources you added',
+      review: 'Look at the pages the AI wrote and decide what goes in',
+      lint: 'Find broken links, missing pages and contradictions',
+      clip: 'Add files or web articles to your library',
+      graph: 'See how pages link together on a map',
+      open: 'Open the document named in your question'
+    }
+  },
   tabs: {
     chat: { label: 'Chat', back: 'Back to chat' },
     peek: { label: 'Pages used', back: 'Back to pages used' },

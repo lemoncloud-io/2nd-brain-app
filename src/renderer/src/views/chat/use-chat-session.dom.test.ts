@@ -104,6 +104,35 @@ describe('useChatSession — 엔진이 알려 오는 형편', () => {
     expect(session?.usage).toEqual({ model: 'claude-opus-5', contextPercent: 31 })
   })
 
+  // 답 턴의 "N단계 실행" 줄과 걸린 시간 — 화면 상태만, 대화 파일에는 남기지 않는다(2026-12-08 Onlook 채팅 턴)
+  it('도구를 쓴 턴은 끝날 때 실행 단계와 걸린 시간이 답에 붙는다', async () => {
+    window.api = {
+      ...window.api,
+      askChat: () => Promise.resolve({ conversationId: 'c1' })
+    } as unknown as typeof window.api
+    mount()
+    open('c1')
+    act(() => session?.setDraft('사과는?'))
+    await act(async () => session?.ask())
+    send({ type: 'tool', name: 'Read', target: 'wiki/apple.md' })
+    send({ type: 'tool', name: 'Grep', target: '사과' })
+    send({ type: 'text', text: '빨갛다' })
+    send({ type: 'done', ok: true, canceled: false })
+    const turn = session?.messages.at(-1)?.turn
+    expect(turn?.steps).toHaveLength(2)
+    expect(turn?.seconds).toBeGreaterThanOrEqual(0)
+  })
+
+  it('도구 없이 끝난 턴은 단계가 비고, 다른 대화의 단계가 섞이지 않는다', () => {
+    mount()
+    open('c1')
+    // 뒤에서 도는 다른 대화의 도구 사건
+    act(() => listener?.('c2', { type: 'tool', name: 'Read', target: 'wiki/other.md' }))
+    send({ type: 'text', text: '빨갛다' })
+    send({ type: 'done', ok: true, canceled: false })
+    expect(session?.messages.at(-1)?.turn?.steps ?? []).toEqual([])
+  })
+
   // 앞 턴의 수가 다음 턴의 "지금 형편" 인 척하면, 모델이 바뀐 턴에는 딴 창의 비율을 읽게 된다
   it('턴이 시작되면 앞 턴의 사용률을 지운다', () => {
     mount()
@@ -330,6 +359,47 @@ describe('useChatSession — 다시 답하기', () => {
   const send = (event: ChatEvent): void => {
     act(() => listener?.('c1', event))
   }
+
+  // 뒤에서 끝난 턴의 시작 시각이 남으면 다시 답하기가 그 시각으로 "수십 분" 을 잰다(2026-12-08 리뷰)
+  it('다시 답하기의 걸린 시간은 그 턴부터 잰다 — 뒤에서 끝난 앞 턴의 시각을 물려받지 않는다', async () => {
+    const now = vi.spyOn(Date, 'now')
+    try {
+      now.mockReturnValue(0)
+      await start()
+      act(() => session?.setDraft('사과는?'))
+      await act(async () => session?.ask())
+      // 답이 도는 중에 다른 대화로 갔다가 그 턴이 뒤에서 끝난다
+      await act(async () => session?.openConversation('c2'))
+      now.mockReturnValue(600_000)
+      act(() => listener?.('c1', { type: 'done', ok: true, canceled: false }))
+      await act(async () => session?.openConversation('c1'))
+
+      now.mockReturnValue(601_000)
+      await act(async () => session?.regenerate?.())
+      send({ type: 'tool', name: 'Read', target: 'wiki/apple.md' })
+      send({ type: 'text', text: '초록도 있다' })
+      stored = [stored[0]!, { role: 'assistant', text: '초록도 있다', refs: [] }]
+      now.mockReturnValue(603_000)
+      await act(async () => listener?.('c1', { type: 'done', ok: true, canceled: false }))
+      // 저장소에서 다시 읽은 답에도 이 턴의 단계·시간이 붙는다
+      const turn = session?.messages.at(-1)?.turn
+      expect(turn?.seconds).toBe(2)
+      expect(turn?.steps).toHaveLength(1)
+    } finally {
+      now.mockRestore()
+    }
+  })
+
+  it('멈춘 다시 답하기의 단계는 되살린 앞 답에 붙지 않는다', async () => {
+    await start()
+    await act(async () => session?.regenerate?.())
+    send({ type: 'tool', name: 'Read', target: 'wiki/apple.md' })
+    // 글 없이 멈춤 — 저장소는 앞 답을 지킨다
+    await act(async () => listener?.('c1', { type: 'done', ok: false, canceled: true }))
+    const last = session?.messages.at(-1)
+    expect(last?.text).toBe('빨갛다')
+    expect(last?.turn).toBeUndefined()
+  })
 
   it('마지막 답을 지우고 그 대화에 다시 답하라고 보낸다 — 새 답이 그 자리에 온다', async () => {
     await start()
