@@ -22,6 +22,7 @@ import { files } from './files'
 import { github } from './github'
 import { githubMain } from './github-main'
 import { graph } from './graph'
+import { guide } from './guide'
 import { ingestMain } from './ingest-main'
 import { install } from './install'
 import { knowledge } from './knowledge'
@@ -82,6 +83,7 @@ export const en: typeof ko = {
   github,
   githubMain,
   graph,
+  guide,
   ingestMain,
   install,
   knowledge,

@@ -41,7 +41,12 @@ export interface Watched {
   notPorted: string[]
 }
 
-export const openApp = async (page: Page, world: WorldName): Promise<Watched> => {
+/** firstRun: 사용 안내를 본 기록 없이 연다 — 처음 실행 자동 열기를 보는 spec 만 쓴다 */
+export const openApp = async (
+  page: Page,
+  world: WorldName,
+  { firstRun = false }: { firstRun?: boolean } = {}
+): Promise<Watched> => {
   const watched: Watched = { errors: [], notPorted: [] }
   const take = (text: string): void => {
     if (onlyKnownNotPorted(text)) watched.notPorted.push(text)
@@ -55,7 +60,7 @@ export const openApp = async (page: Page, world: WorldName): Promise<Watched> =>
       return
     take(m.text())
   })
-  await page.goto('/?world=' + world)
+  await page.goto('/?world=' + world + (firstRun ? '&firstRun' : ''))
   // 첫 열기는 개발 서버가 모듈을 처음 변환하는 몫까지 기다린다 — CI 러너(작업자 2)에서 5초를 넘긴다
   await expect(page.getByTestId('chat-pane')).toBeAttached({ timeout: 30000 })
   return watched

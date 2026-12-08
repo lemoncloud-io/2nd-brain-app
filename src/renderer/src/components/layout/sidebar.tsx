@@ -1,7 +1,7 @@
-// 왼쪽 사이드바 — 위에서부터 머리(로고·보관함) · 상태 줄 · 파일 트리 · 문서 복귀(문서가 아닐 때) · 지식 관리 · 설정.
+// 왼쪽 사이드바 — 위에서부터 머리(로고·보관함) · 상태 줄 · 파일 트리 · 문서 복귀(문서가 아닐 때) · 지식 관리 · 사용 안내 · 설정.
 // 아이콘 레일이 아니라 글자다: 처음 여는 사람이 아이콘 뜻을 배우지 않아도 읽을 수 있어야 한다.
 import { useCallback, useEffect, useState } from 'react'
-import { ArrowLeft, Boxes, ChevronDown, ListChecks, Settings } from 'lucide-react'
+import { ArrowLeft, Boxes, ChevronDown, CircleHelp, ListChecks, Settings } from 'lucide-react'
 import type { AppInfo, VaultStatus } from '../../../../shared/ipc-contract'
 import { cn } from '../../lib/utils'
 import { BrandMark } from '../brand-mark'
@@ -241,6 +241,13 @@ export const Sidebar = ({
           badge={badge}
           detail={knowledgeBadgeLabel(counts)}
           onClick={() => setView('knowledge')}
+        />
+        <RowButton
+          id="guide"
+          label={t.views.guide}
+          icon={CircleHelp}
+          active={view === 'guide'}
+          onClick={() => setView('guide')}
         />
         <RowButton
           id="settings"

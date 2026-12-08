@@ -2,7 +2,7 @@
 // 처음 쓰는 사람 테스트(2026-12-07) — 시작하기.
 // s02: N#21 첫 문단 · N#23 준비 요약 접기 · N#24 건너뜀 표시 · UX#19 끝난 단계 다시 열기
 // s03: N#9 GitHub 안내 · N#10 GitHub 실패 다음 할 일 · N#20 설치 실패 다음 할 일 · N#25 직접 설치 말 · UX#10 주 단추 하나
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { SetupContext } from '../hooks/use-setup'
@@ -52,6 +52,9 @@ const installApi = (api: Record<string, unknown> = {}): void => {
     ...api
   }
 }
+
+// 시작하기 화면이 보이는 자리에서 그린다 — 첫 실행의 첫 화면은 사용 안내라(store/document.ts) 기본값에 기대지 않는다
+beforeEach(() => useWorkbench.setState({ view: 'start' }))
 
 afterEach(() => {
   for (const root of roots.splice(0)) act(() => root.unmount())

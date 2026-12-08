@@ -4,10 +4,10 @@
 import { getT } from '../lib/i18n'
 
 /**
- * 중앙 자리 — 문서 하나, 웹 페이지 하나, 지식 관리 한 페이지, 설정, 처음 여는 사람의 시작하기.
+ * 중앙 자리 — 문서 하나, 웹 페이지 하나, 지식 관리 한 페이지, 설정, 처음 여는 사람의 시작하기, 사용 안내.
  * 채팅은 뷰가 아니라 옆 칸이다(`chatOpen`).
  */
-export type ViewId = 'start' | 'doc' | 'web' | 'knowledge' | 'settings'
+export type ViewId = 'start' | 'doc' | 'web' | 'knowledge' | 'guide' | 'settings'
 
 /** 뷰 이름 — 사이드바·탭·리더의 ← 버튼이 같이 쓴다 */
 export const viewLabel = (id: ViewId): string => getT().views[id]

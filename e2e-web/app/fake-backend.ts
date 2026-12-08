@@ -63,6 +63,7 @@ declare global {
 export const VAULT_DIR = '/Users/e2e/Documents/Doki'
 const EMAIL = 'e2e@example.com'
 const START_DONE_KEY = 'second-brain.start.done'
+const GUIDE_SEEN_KEY = 'second-brain.guide.seen'
 /** 위키화를 기다리는 자료가 놓이는 곳(renderer lib/clippings.ts INBOX) */
 const INBOX = 'Clippings/'
 
@@ -111,6 +112,8 @@ export const installFakeBackend = (params: URLSearchParams): void => {
   const w = worldName === 'ready' ? readyWorld() : freshWorld()
   // 준비가 끝난 사람은 시작하기가 아니라 문서 자리로 연다 — 앱이 그 힌트를 localStorage 에서 읽는다(lib/start-done.ts)
   if (worldName === 'ready') localStorage.setItem(START_DONE_KEY, '1')
+  // 처음 실행의 사용 안내 자동 열기는 guide.spec 만 본다(?firstRun) — 다른 spec 은 시작하기·문서 자리에서 시작한다(lib/guide-seen.ts)
+  if (!params.has('firstRun')) localStorage.setItem(GUIDE_SEEN_KEY, '1')
 
   const control: FakeControl = {
     world: worldName,

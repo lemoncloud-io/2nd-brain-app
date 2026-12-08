@@ -46,6 +46,7 @@ const DocView = lazyPart(() => import('./views/doc-view').then((m) => m.DocView)
 const WebView = lazyPart(() => import('./views/web-view').then((m) => m.WebView))
 const KnowledgeView = lazyPart(() => import('./views/knowledge-view').then((m) => m.KnowledgeView))
 const SettingsView = lazyPart(() => import('./views/settings-view').then((m) => m.default))
+const GuideView = lazyPart(() => import('./views/guide-view').then((m) => m.GuideView))
 const PeekPane = lazyPart(() => import('./views/wiki/peek-pane').then((m) => m.PeekPane))
 const HistoryPane = lazyPart(() => import('./views/wiki/history-pane').then((m) => m.HistoryPane))
 
@@ -58,6 +59,8 @@ const VIEWS: { id: ViewId; needs: SetupNeed[]; Content: React.ComponentType }[] 
   // 웹 탭은 보관함 없이도 연다 — 담기만 보관함을 쓴다
   { id: 'web', needs: [], Content: WebView },
   { id: 'knowledge', needs: ['vault'], Content: KnowledgeView },
+  // 사용 안내는 준비 전에도 연다 — 준비가 안 끝났으면 안내가 시작하기로 보낸다
+  { id: 'guide', needs: [], Content: GuideView },
   { id: 'settings', needs: [], Content: SettingsView }
 ]
 

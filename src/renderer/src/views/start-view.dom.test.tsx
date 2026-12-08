@@ -124,6 +124,17 @@ describe('시작하기', () => {
     expect(filledCount(container)).toBe(0)
   })
 
+  it('처음 2걸음을 마치면 사용 안내 보기가 있고, 누르면 사용 안내를 연다', () => {
+    const container = mountStart({ clippings: 0, ingested: true, merged: true })
+    act(() => container.querySelector<HTMLElement>('[data-testid="start-guide"]')!.click())
+    expect(useWorkbench.getState().view).toBe('guide')
+  })
+
+  it('처음 2걸음이 남았으면 사용 안내 보기 대신 걸음 목록이다', () => {
+    const container = mountStart({ clippings: 0, ingested: false, merged: false })
+    expect(container.querySelector('[data-testid="start-guide"]')).toBeNull()
+  })
+
   it('설정에서 왔으면 설정으로 돌아가는 단추가 있고, 누르면 돌아간다', () => {
     useWorkbench.setState({ startFrom: 'settings' })
     const container = mountStart({ clippings: 0, ingested: false, merged: false })

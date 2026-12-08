@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowRight, Check } from 'lucide-react'
+import { ArrowRight, Check, CircleHelp } from 'lucide-react'
 import { BrandMark } from '../components/brand-mark'
 import { EngineConnect } from '../components/start/engine-connect'
 import { ENGINE_NAME } from '../lib/install-guide'
@@ -63,6 +63,7 @@ export const FirstSteps = (): React.JSX.Element => {
   const { journey } = useSetup()
   const openKnowledge = useWorkbench((s) => s.openKnowledge)
   const requestIngest = useWorkbench((s) => s.requestIngest)
+  const setView = useWorkbench((s) => s.setView)
 
   const waiting = journey?.clippings ?? 0
   const first = firstRunOf(journey ?? null)
@@ -123,7 +124,18 @@ export const FirstSteps = (): React.JSX.Element => {
         <p className="mt-1 text-caption text-muted-foreground">{t.start.first.intro}</p>
       </div>
       {first.complete ? (
-        <p className="text-callout text-label">{t.start.first.complete}</p>
+        <div className="flex flex-col items-start gap-3">
+          <p className="text-callout text-label">{t.start.first.complete}</p>
+          {/* 처음 2걸음을 마친 자리 — 매일 쓰는 흐름과 자주 묻는 질문은 사용 안내에 모아 두었다 */}
+          <Button
+            variant="outline"
+            size="sm"
+            data-testid="start-guide"
+            onClick={() => setView('guide')}
+          >
+            <CircleHelp aria-hidden /> {t.start.first.guide}
+          </Button>
+        </div>
       ) : (
         <ol data-testid="start-first-list" className="flex flex-col">
           {FIRST_STEPS.map((id, index) => {
