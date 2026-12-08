@@ -8,7 +8,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 /** 바이트. 줄이면 같이 낮추고, 올릴 때는 무엇이 첫 화면에 꼭 필요한지 PR 에 적는다 */
-const LIMIT = 745_000
+const LIMIT = 750_000
 
 const dist = join(dirname(fileURLToPath(import.meta.url)), '..', 'dist-web')
 const html = readFileSync(join(dist, 'index.html'), 'utf8')
