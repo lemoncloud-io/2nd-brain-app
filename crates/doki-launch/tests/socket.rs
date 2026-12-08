@@ -36,8 +36,38 @@ async fn a_deep_data_folder_gets_a_short_socket_that_still_answers() {
     task.abort();
     let _ = task.await;
     assert!(!socket.exists(), "the socket file goes with the listener");
+    std::fs::remove_dir(socket.parent().unwrap()).unwrap();
     // 짧은 데이터 폴더는 그 안 자리 그대로
     assert!(socket_path(tmp.path(), tmp.path()).starts_with(tmp.path()));
+}
+
+/// 공용 /tmp 자리에 남이 심은 링크 폴더·링크 소켓은 듣지도 보내지도 않는다
+#[tokio::test(flavor = "multi_thread")]
+async fn a_linked_folder_or_socket_is_refused() {
+    let tmp = tempfile::tempdir().unwrap();
+    let elsewhere = tmp.path().join("elsewhere");
+    std::fs::create_dir_all(&elsewhere).unwrap();
+    std::os::unix::fs::symlink(&elsewhere, tmp.path().join("planted")).unwrap();
+    let denied = bind(&tmp.path().join("planted/v.sock"))
+        .err()
+        .expect("refused");
+    assert_eq!(denied.kind(), std::io::ErrorKind::PermissionDenied);
+
+    let real = tmp.path().join("real/v.sock");
+    let listener = bind(&real).unwrap();
+    let task = tokio::spawn(serve(listener, |_req: Request, _closed: Closed| async {
+        Reply::opened("http://127.0.0.1:1/".into())
+    }));
+    std::fs::create_dir_all(tmp.path().join("mine")).unwrap();
+    let link = tmp.path().join("mine/v.sock");
+    std::os::unix::fs::symlink(&real, &link).unwrap();
+    let denied = request(&link, &req()).await.expect_err("refused");
+    assert_eq!(denied.kind(), std::io::ErrorKind::PermissionDenied);
+    assert!(
+        request(&real, &req()).await.unwrap().ok,
+        "a plain own path still answers"
+    );
+    task.abort();
 }
 
 #[tokio::test(flavor = "multi_thread")]

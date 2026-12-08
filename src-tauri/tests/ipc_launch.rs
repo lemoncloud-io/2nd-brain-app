@@ -411,6 +411,56 @@ fn running_port_held_by_another_program_takes_no_query_until_doki_started_it() {
     );
 }
 
+/// 이름만 준 프로그램 찾기는 후보를 `--version` 으로 돌려 본다 — 그래서 확인 뒤에만 한다
+#[test]
+fn trust_comes_before_looking_up_a_program_the_vault_names() {
+    let h = Harness::new("");
+    let home = h.vault.parent().unwrap().join("data");
+    let bin = home.join(".local/bin");
+    fs::create_dir_all(&bin).unwrap();
+    let marker = home.join("probed");
+    let probe = bin.join("doki-launch-probe");
+    fs::write(
+        &probe,
+        format!("#!/bin/sh\ntouch '{}'\necho 1.0\n", marker.display()),
+    )
+    .unwrap();
+    fs::set_permissions(&probe, {
+        let mut p = fs::metadata(&probe).unwrap().permissions();
+        std::os::unix::fs::PermissionsExt::set_mode(&mut p, 0o755);
+        p
+    })
+    .unwrap();
+    let name = |program: &str| {
+        let registry = h.vault.join(doki_launch::REGISTRY_PATH);
+        let text = fs::read_to_string(&registry).unwrap();
+        let start = text.find("command: [").unwrap() + "command: [".len();
+        let end = start + text[start..].find(',').unwrap();
+        fs::write(
+            &registry,
+            format!("{}{program}{}", &text[..start], &text[end..]),
+        )
+        .unwrap();
+    };
+    name("doki-launch-probe");
+    h.open();
+    let confirm = h.wait_phase("confirm", 1);
+    assert!(
+        !marker.exists(),
+        "nothing the vault names runs before the confirm"
+    );
+    h.answer(&confirm, false);
+    h.wait_phase("declined", 1);
+    assert!(!marker.exists(), "a declined run looks nothing up");
+    name("doki-launch-missing-program");
+    h.open();
+    let confirm = h.wait_phase("confirm", 2);
+    h.answer(&confirm, true);
+    let failed = h.wait_phase("failed", 1);
+    assert_eq!(failed["problem"], "programMissing");
+    assert_eq!(h.phases(), ["confirm", "declined", "confirm", "failed"]);
+}
+
 #[test]
 fn running_children_stop_with_the_app() {
     let h = Harness::new(", --child");
