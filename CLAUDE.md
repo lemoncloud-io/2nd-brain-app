@@ -83,13 +83,14 @@ import 하는 순수 TS 다(Node·DOM API 를 쓰지 않는다).
 `doki-engine`(CLI 자식 프로세스 + `EngineEvent` 스트림) · `doki-cli`(Claude·Codex 찾기·로그인·설치·사용량) · `doki-chat`(채팅 세션 풀·대화 저장) ·
 `doki-ingest`(위키화) · `doki-review`(승인·병합·되돌리기) · `doki-verify`(병합 전 검증) · `doki-lint`(AI 점검·페이지 합치기) ·
 `doki-clip`(문서→글 변환) · `doki-note`(채팅 노트 쓰기·되돌리기) · `doki-github`(로그인·PR·팀 동기화·팀 저장소) · `doki-settings`(settings.json) ·
-`doki-diagnostics`(기록·진단 묶음) · `doki-web`(웹 탭 자식 webview 정책) · `doki-miniapp`(보관함 미니앱) · `doki-mcp`(보관함 MCP 서버 바이너리).
+`doki-diagnostics`(기록·진단 묶음) · `doki-web`(웹 탭 자식 webview 정책) · `doki-miniapp`(보관함 미니앱) · `doki-launch`(보관함 선언 도구 — 등록부·확인 해시·실행·요청 소켓) · `doki-mcp`(보관함 MCP 서버 바이너리).
 `src-tauri/src` 의 `state.rs`(앱 상태)·`window.rs`·`update.rs`·`nav.rs`·`launch.rs`·`team.rs` 등은 셸 쪽 일이다.
 
 **엔진** — `doki-engine` 의 한 번 돌고 끝나는 실행(위키화·AI 점검·위키 초안·선택 영역 고치기)은 웹 도구 없이 보관함 안에서만 돈다.
 **채팅**은 대화마다 AI 프로그램을 켜 두고 질문을 다음 턴으로 보낸다(`docs/decisions/2026-10-23-chat-keeps-session-open.md`, 구현 `crates/doki-chat`):
 Claude 는 stream-json 세션, Codex 는 `codex app-server` JSON-RPC thread 하나. 승인은 `permission` 이벤트 → `respond`, 읽기 전용 턴은 쓰기 도구를 거절한다.
 MCP 서버(`doki-mcp`)와 웹 도구는 채팅 세션과 선택 영역 고치기(MCP 만)에만 넘긴다.
+보관함이 `viewers.yml` 에 실행 방법(`run`)을 선언한 도구는 Doki 만 켠다 — 입력칸 "열기" 단추와 `doki-mcp` `launch` 도구(로컬 소켓)가 같은 확인 → 실행 → 웹 탭을 지난다(`src-tauri/src/launcher.rs`, 결정 = `docs/decisions/2026-12-08-chat-launches-vault-tools.md`).
 
 **볼트 = git 저장소** — 볼트의 모든 변경은 커밋이다.
 
@@ -121,6 +122,7 @@ MCP 서버(`doki-mcp`)와 웹 도구는 채팅 세션과 선택 영역 고치기
   `#![cfg(unix)]`) — `crates/doki-engine`·`crates/doki-cli`·`src-tauri/tests/ipc_engine_*.rs`·`ipc_chat_*.rs`. 설치 스크립트는
   `DOKI_INSTALL_CMD_<ENGINE>` env 로 갈아 끼운다(`test/fixtures/fake-installer`). 보관함 뼈대는 `test/fixtures/vault-template`.
 - `src-tauri/tests/ipc_*.rs` 는 명령을 가짜 CLI·번들 git 으로 끝까지 돈다(먼저 `pnpm build:web`·`node scripts/fetch-git.mjs`).
+  `ipc_launch.rs` 는 `cargo build -p doki-mcp` 도 먼저 — 가짜 서버 `test/fixtures/launch-server/server`·MCP 호출기 `test/fixtures/mcp-call` 는 확장자 없는 node 스크립트다(eslint 밖).
   `brand.rs` 는 옛 이름 잔존, `bindings_fresh.rs` 는 생성물 최신 여부, `release_config.rs` 는 릴리스 설정, `capabilities.rs` 는 웹뷰 권한을 본다.
 - 웹 e2e(`e2e-web/`): `app/` 이 가짜 백엔드(`fake-backend.ts`, tauri `mockIPC`)를 먼저 깔고 렌더러를 띄우고, `specs/*.spec.ts` 가
   Playwright 로 화면을 훑는다. 화면 이동은 `e2e-web/specs/helpers.ts` 의 함수로만 한다 — 셸 구조가 바뀌면 거기만 고친다.
