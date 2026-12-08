@@ -82,8 +82,9 @@ GitHub 설정에서 사람이 한다. 코드에는 없다.
 
 1. 레포 이력의 비밀값을 스캔하고 공개로 바꾼다. `src-tauri/licenses/THIRD-PARTY-NOTICES.md` 의 소스 요청 연락처(지금은
    `https://lemoncloud.io`)가 외부 사람에게 닿는지 확인한다. 피드 주소(`plugins.updater.endpoints`)는
-   이름을 바꾼 뒤의 레포 `lemoncloud-io/doki-app` 의 `releases/latest/download/latest.json` 이다 — 공개 전에 레포 이름을
-   `2nd-brain-app` 에서 `doki-app` 으로 바꾼다(GitHub 이 옛 주소를 새 주소로 넘겨 준다. 반대 방향은 없다).
+   레포 `lemoncloud-io/doki-app` 의 `releases/latest/download/latest.json` 이다 — 레포 이름은 2026-12-08 에
+   `2nd-brain-app` 에서 `doki-app` 으로 바꿨다(GitHub 이 옛 주소를 새 주소로 넘겨 준다).
+   설치 경로·앱 데이터 폴더의 `2nd-brain-app`(`%APPDATA%\2nd-brain-app` 등)은 레포 이름이 아니다 — 바꾸면 기존 설치의 데이터를 못 찾으므로 그대로 둔다.
 2. 앱에 `tauri-plugin-updater` 를 넣고 시작 30초 뒤·6시간마다 확인하는 흐름과 설정 → 앱 업데이트 화면을 Tauri 판으로 옮긴다.
 3. Windows 서명을 먼저 붙인다 — 서명 없는 설치 파일을 앱이 스스로 받아 실행하게 두지 않는다.
 4. 새 버전을 태그로 내고 draft 를 **공개**한다.

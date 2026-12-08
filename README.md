@@ -64,7 +64,7 @@
 
 ## 시작하기
 
-**설치본으로** — [Releases](https://github.com/lemoncloud-io/2nd-brain-app/releases) 에서 mac(`.dmg`) 또는 Windows(`setup.exe`)를 받아 설치하세요. 첫 실행은 질문 하나("무엇을 정리하고 싶으세요?"), AI 연결, 보관함 만들기 순으로 안내합니다. GitHub 로그인은 나중에 해도 돼요. 자세한 설치·삭제는 [아래](#설치와-삭제).
+**설치본으로** — [Releases](https://github.com/lemoncloud-io/doki-app/releases) 에서 mac(`.dmg`) 또는 Windows(`setup.exe`)를 받아 설치하세요. 첫 실행은 질문 하나("무엇을 정리하고 싶으세요?"), AI 연결, 보관함 만들기 순으로 안내합니다. GitHub 로그인은 나중에 해도 돼요. 자세한 설치·삭제는 [아래](#설치와-삭제).
 
 **소스에서** — Node 22, pnpm 10, Rust 툴체인(`pnpm dev` 가 `tauri dev` 를 돌린다).
 
