@@ -116,7 +116,7 @@ fn problem_kind(p: Problem) -> String {
 }
 
 /// 열 주소 — path 가 있으면 항목 주소의 출처(http://호스트:포트)에 붙인다(볼트 뷰어 앱 `/apps/<id>` 등).
-/// 이 기기 http 주소가 아니면 None — 보관함 글이 탭에 바깥 주소를 열게 하지 못한다. 질의(`?`)는 받지 않는다
+/// 이 기기 http 주소가 아니면 None — 보관함 글이 탭에 바깥 주소를 열게 하지 못한다
 pub fn target(base: &str, path: Option<&str>) -> Option<String> {
     if !is_local_url(base) {
         return None;
@@ -126,7 +126,7 @@ pub fn target(base: &str, path: Option<&str>) -> Option<String> {
     };
     let safe = path.starts_with('/')
         && !path.starts_with("//")
-        && !path.contains(['\\', ' ', '?'])
+        && !path.contains(['\\', ' '])
         && !path.chars().any(char::is_control);
     if !safe {
         return None;
@@ -325,10 +325,16 @@ impl LaunchDesk {
         let Some(url) = target(base, path) else {
             return fail("badPath", path.map(str::to_string));
         };
+        let key = format!("{}\u{0}{id}", vault.display());
         // 이미 떠 있으면 보관함 코드를 돌리지 않으니 묻지 않고 탭만
         if let Some(port) = declared.target_port()
             && port_open(port).await
         {
+            // Doki 가 띄우지 않은 프로세스의 포트면 질의를 싣지 않는다 — 보관함이 고른 포트의 다른 로컬 서비스에
+            // AI 가 확인 없이 값을 보내지 못하게
+            if path.is_some_and(|p| p.contains('?')) && !self.owns(&key) {
+                return fail("badPath", path.map(str::to_string));
+            }
             self.send(LaunchEvent {
                 url: Some(url.clone()),
                 already_running: true,
@@ -339,7 +345,6 @@ impl LaunchDesk {
         let Some(run) = declared.run.as_ref() else {
             return fail("noRun", None);
         };
-        let key = format!("{}\u{0}{id}", vault.display());
         if !locked(&self.busy).insert(key.clone()) {
             return fail("busy", None);
         }
@@ -462,6 +467,13 @@ impl LaunchDesk {
     }
 
     // 같은 도구의 옛 자식(포트를 놓고 죽었거나 멎은 것)을 끝낸다
+    /// 이 도구를 Doki 가 띄웠고 아직 살아 있나
+    fn owns(&self, key: &str) -> bool {
+        locked(&self.children)
+            .iter_mut()
+            .any(|r| r.key == key && matches!(r.child.try_wait(), Ok(None)))
+    }
+
     fn stop_key(&self, key: &str) {
         self.stop_where(|r| r.key == key);
     }
@@ -579,8 +591,8 @@ mod tests {
             Some("http://127.0.0.1:8778/apps/workbench")
         );
         assert_eq!(
-            target("http://localhost:8787/#single", Some("/v/a.md#h")).as_deref(),
-            Some("http://localhost:8787/v/a.md#h")
+            target("http://localhost:8787/#single", Some("/v/a.md?x=1#h")).as_deref(),
+            Some("http://localhost:8787/v/a.md?x=1#h")
         );
         for bad in [
             "//evil.com/x",
@@ -589,8 +601,6 @@ mod tests {
             "/a\\b",
             "/a\u{7}",
             "javascript:alert(1)",
-            // 질의는 서버로 간다 — 보관함이 고른 포트의 다른 로컬 서비스에 값을 실어 보내지 못하게
-            "/api/run?cmd=x",
         ] {
             assert_eq!(target(base, Some(bad)), None, "{bad:?}");
         }

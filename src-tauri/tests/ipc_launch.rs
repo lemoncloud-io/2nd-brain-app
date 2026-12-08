@@ -380,6 +380,38 @@ fn running_tool_opens_the_tab_without_asking_and_is_timed() {
 }
 
 #[test]
+fn running_port_held_by_another_program_takes_no_query_until_doki_started_it() {
+    let h = Harness::new("");
+    let open_path = |path: &str| {
+        h.call("launch_open", json!({ "id": "fake", "path": path }));
+    };
+    let server = TcpListener::bind(("127.0.0.1", h.port)).unwrap();
+    // 확인 없이 여는 길 — Doki 가 띄우지 않은 포트에는 질의를 싣지 않는다
+    open_path("/v/a.md?src=pr:1");
+    let failed = h.wait_phase("failed", 1);
+    assert_eq!(failed["problem"], "badPath");
+    open_path("/v/a.md#h");
+    let ready = h.wait_phase("ready", 1);
+    assert_eq!(
+        ready["url"],
+        format!("http://127.0.0.1:{}/v/a.md#h", h.port)
+    );
+    drop(server);
+    // Doki 가 확인을 받고 띄운 도구면 질의도 연다
+    h.open();
+    let confirm = h.wait_phase("confirm", 1);
+    h.answer(&confirm, true);
+    h.wait_phase("ready", 2);
+    open_path("/v/a.md?src=pr:1");
+    let ready = h.wait_phase("ready", 3);
+    assert_eq!(ready["alreadyRunning"], true);
+    assert_eq!(
+        ready["url"],
+        format!("http://127.0.0.1:{}/v/a.md?src=pr:1", h.port)
+    );
+}
+
+#[test]
 fn running_children_stop_with_the_app() {
     let h = Harness::new(", --child");
     h.open();
