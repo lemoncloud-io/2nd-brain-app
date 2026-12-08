@@ -6,6 +6,7 @@ export const settings: typeof ko = {
     'Change app settings, from AI connection to your library, team repository, display and updates',
   reopenStart: 'Show the first-run guide (Get started) again',
   toc: 'Jump to a settings section',
+  close: 'Close settings',
   aiConnect: 'AI connection',
   aiConnectLead: 'Sign in and disconnect here; choose which AI and model to use',
   aiConnectLink: 'in AI settings below',

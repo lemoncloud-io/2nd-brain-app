@@ -10,11 +10,6 @@ import { useWorkbench } from '../../store/workbench'
 import { VAULT_SECTION } from '../../lib/reveal-settings'
 import type { PanelWidth } from './use-panel-width'
 
-const reveal = vi.hoisted(() => vi.fn())
-vi.mock('../../lib/reveal-settings', async (original) => ({
-  ...(await original<typeof import('../../lib/reveal-settings')>()),
-  revealSettingsSection: reveal
-}))
 vi.mock('./sidebar-panes', () => ({ SidebarPanes: () => <div data-testid="panes" /> }))
 vi.mock('./sync-line', () => ({ SyncLine: () => null }))
 vi.mock('./share-line', () => ({ ShareLine: () => null }))
@@ -48,7 +43,6 @@ afterEach(() => {
   act(() => root.unmount())
   document.body.innerHTML = ''
   delete (window as unknown as { api?: unknown }).api
-  reveal.mockReset()
   useWorkbench.setState(useWorkbench.getInitialState())
 })
 
@@ -76,8 +70,19 @@ describe('Sidebar', () => {
   it('보관함 바꾸기는 설정 맨 위가 아니라 보관함 묶음으로 데려간다', async () => {
     await mount()
     act(() => byTestId('sidebar-brand')!.querySelector('button')!.click())
-    expect(useWorkbench.getState().view).toBe('settings')
-    expect(reveal).toHaveBeenCalledWith(VAULT_SECTION)
+    // 설정은 대화상자다 — 중앙 화면은 그대로이고 보관함 묶음을 넘겨 연다
+    expect(useWorkbench.getState()).toMatchObject({
+      view: 'doc',
+      settingsOpen: true,
+      settingsSection: VAULT_SECTION
+    })
+  })
+
+  it('레일 설정 칸은 대화상자를 연다 — 중앙 화면은 그대로, 열려 있는 동안 현재 표시', async () => {
+    await mount()
+    act(() => byTestId('nav-settings')!.click())
+    expect(useWorkbench.getState()).toMatchObject({ view: 'doc', settingsOpen: true })
+    expect(byTestId('nav-settings')!.getAttribute('aria-current')).toBe('page')
   })
 
   it('보관함 위치는 마우스 없이도 단추 설명으로 들린다', async () => {

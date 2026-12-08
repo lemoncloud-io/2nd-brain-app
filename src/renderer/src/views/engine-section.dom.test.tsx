@@ -60,6 +60,15 @@ describe('EngineSection', () => {
     expect(new Set(hints).size).toBe(3)
   })
 
+  it('행의 이름이 모델 칸에 걸리고, 긴 설명은 접힌 자세히에 전체가 남는다', async () => {
+    const container = await mount({ engine: 'claude' })
+    const select = byTestId(container, 'engine-model') as HTMLSelectElement
+    expect(container.querySelector(`label[for="${select.id}"]`)?.textContent).toBe('모델')
+    const details = byTestId(container, 'engine-details') as HTMLDetailsElement
+    expect(details.open).toBe(false)
+    expect(details.textContent).toContain('채팅·위키 초안 만들기·AI 점검이 모두 이 모델을 써요')
+  })
+
   it('모델 칸은 하나다 — 용도별 칸과 자체 고급 접기가 없다', async () => {
     const container = await mount({ engine: 'claude' })
     expect(byTestId(container, 'engine-model')).not.toBeNull()

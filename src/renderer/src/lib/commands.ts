@@ -101,7 +101,7 @@ export const COMMANDS: Command[] = [
     keys: `${MOD},`,
     // 글을 고치는 중이면 양보한다 — 편집기 안의 쉼표 조합을 가로채지 않는다
     when: noEdit,
-    run: (s) => s.setView('settings')
+    run: (s) => s.openSettings()
   },
   {
     id: 'find',

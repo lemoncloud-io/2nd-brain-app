@@ -12,7 +12,12 @@ export const SettingsSection = ({
   <section
     id={id}
     aria-labelledby={id && `${id}-title`}
-    className="scroll-mt-6 border-b border-hairline py-6 first:pt-0 last:border-b-0"
+    // 큰 묶음(id 가 있는 것)은 카드 하나로, 안쪽 작은 묶음은 지금처럼 선으로 나눈다(Onlook 설정 대화상자 — 묶음 카드 안 행)
+    className={
+      id
+        ? 'scroll-mt-2 pb-6 last:pb-0'
+        : 'scroll-mt-6 border-b border-hairline py-6 first:pt-0 last:border-b-0'
+    }
   >
     <h2
       id={id && `${id}-title`}
@@ -21,7 +26,9 @@ export const SettingsSection = ({
     >
       {title}
     </h2>
-    <div className="mt-3">{children}</div>
+    <div className={id ? 'mt-3 rounded-lg border border-hairline bg-background p-4' : 'mt-3'}>
+      {children}
+    </div>
   </section>
 )
 

@@ -132,9 +132,15 @@ describe('채팅 칸', () => {
   })
 
   it('설정에서 시작하기를 열면 돌아올 길이 남고, 딴 데로 가면 버린다', () => {
-    useWorkbench.setState({ view: 'settings', startFrom: null })
+    useWorkbench.setState({ view: 'knowledge', startFrom: null, settingsOpen: true })
     useWorkbench.getState().reopenStart()
-    expect(useWorkbench.getState()).toMatchObject({ view: 'start', startFrom: 'settings' })
+    // 설정 대화상자는 닫히고 시작하기가 열린다 — 돌아갈 화면은 열기 전에 보던 곳이다
+    expect(useWorkbench.getState()).toMatchObject({
+      view: 'start',
+      startFrom: 'settings',
+      startReturn: 'knowledge',
+      settingsOpen: false
+    })
     useWorkbench.getState().setView('doc')
     expect(useWorkbench.getState().startFrom).toBeNull()
   })

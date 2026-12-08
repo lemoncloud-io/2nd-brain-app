@@ -197,6 +197,8 @@ export const StartView = (): React.JSX.Element => {
   const setView = useWorkbench((s) => s.setView)
   const startFrom = useWorkbench((s) => s.startFrom)
   const setStartFrom = useWorkbench((s) => s.setStartFrom)
+  const openSettings = useWorkbench((s) => s.openSettings)
+  const startReturn = useWorkbench((s) => s.startReturn)
   const [vaultDir, setVaultDir] = useState<string | null>(null)
   // 첫 실행인지는 마운트할 때 한 번 정한다 — 준비가 끝나 기록이 생겨도 보던 단계가 사라지지 않게
   const [firstRun] = useState(() => !startDone())
@@ -571,7 +573,9 @@ export const StartView = (): React.JSX.Element => {
             data-testid="back-to-settings"
             onClick={() => {
               setStartFrom(null)
-              setView('settings')
+              // 설정은 대화상자다 — 시작하기를 열기 전에 보던 화면으로 돌아오고 그 위에 연다
+              setView(startReturn)
+              openSettings()
             }}
           >
             {t.start.backToSettings}

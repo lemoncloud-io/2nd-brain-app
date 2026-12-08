@@ -180,7 +180,7 @@ describe('Mod+, — test: use-workbench-shortcuts.ts', () => {
   it('어디서 누르든 설정을 열고, 편집기 안·글 고치는 중에는 양보한다', () => {
     useWorkbench.setState({ view: 'doc', selectedPage: 'wiki/a.md' })
     const e = press('Comma')
-    expect(useWorkbench.getState().view).toBe('settings')
+    expect(useWorkbench.getState().settingsOpen).toBe(true)
     expect(e.defaultPrevented).toBe(true)
     useWorkbench.setState({ view: 'doc' })
     const editor = document.createElement('div')

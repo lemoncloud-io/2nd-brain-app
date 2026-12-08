@@ -17,7 +17,6 @@ export const SyncLine = (): React.JSX.Element => {
   const solo = setup.remoteKnown && setup.remote === null && sync.held === null
   const text = syncText(sync, solo)
   const openKnowledge = useWorkbench((s) => s.openKnowledge)
-  const setView = useWorkbench((s) => s.setView)
   // 고르기를 기다리면 받기는 같은 목록만 돌려준다 — 누르면 고르는 곳으로 간다
   const picking = sync.conflicts.length > 0 && !sync.running
   // GitHub 로그인이 없으면 받아도 같은 줄이다 — 누르면 설정의 GitHub 묶음(로그인 칸)으로 간다
@@ -25,7 +24,6 @@ export const SyncLine = (): React.JSX.Element => {
   const goPicking = (): void => openKnowledge('review')
   // 로그인·연결 둘 다 설정의 팀 저장소(GitHub) 묶음에서 한다 — 설정 맨 위(AI 연결)에 두면 찾아 내려가야 했다
   const goTeamRepo = (): void => {
-    setView('settings')
     revealSettingsSection(GITHUB_SECTION)
   }
   // 동작 단추의 말과 갈 곳 — 상태 글자와 같은 줄, 따로 보인다.

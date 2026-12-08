@@ -8,6 +8,7 @@ export const settings = {
   reopenStart: '처음 안내(시작하기) 다시 보기',
   /** 설정 머리 아래 절 바로가기 줄의 이름(스크린리더) */
   toc: '설정 바로가기',
+  close: '설정 닫기',
   aiConnect: 'AI 연결',
   aiConnectLead: '로그인·연결 끊기는 여기에서, 쓸 AI·모델 고르기는',
   aiConnectLink: '아래 AI 설정에서',

@@ -7,7 +7,7 @@ import {
 } from '../hooks/use-setup-state'
 import { SetupContext, useSetup } from '../hooks/use-setup'
 import { listsModels, type EngineKind } from '../../../shared/engine-settings'
-import { useWorkbench, type ViewId } from '../store/workbench'
+import { useWorkbench } from '../store/workbench'
 import { EmptyState } from './layout/view'
 import type { Messages } from '../../../shared/i18n'
 import { useT } from '../lib/i18n'
@@ -56,6 +56,8 @@ export const SetupGate = ({
   const setup = useSetup()
   const setView = useWorkbench((s) => s.setView)
   const view = useWorkbench((s) => s.view)
+  const settingsOpen = useWorkbench((s) => s.settingsOpen)
+  const openSettings = useWorkbench((s) => s.openSettings)
   // 확인이 끝나지 않는 경우가 있다 — 몇 초 뒤에는 기다리는 대신 다시 물을 수 있게 한다
   const [slow, setSlow] = useState(false)
   const [attempt, setAttempt] = useState(0)
@@ -101,7 +103,8 @@ export const SetupGate = ({
   }
   if (blocker) {
     // 볼트가 깨진 경우만 설정 — 나머지 준비는 시작하기가 순서대로 이끈다
-    const target: ViewId =
+    // (설정은 중앙 화면이 아니라 대화상자라 연다 — 이미 열려 있으면 가는 단추를 두지 않는다)
+    const target: 'settings' | 'start' =
       needs.includes('vault') && setup.vault === 'invalid' ? 'settings' : 'start'
     return (
       <div data-testid={`setup-gate:${id}`} className="flex min-h-0 flex-1 flex-col justify-center">
@@ -111,12 +114,12 @@ export const SetupGate = ({
           description={blocker.copy[1]}
           // 이미 그 화면이 열려 있으면 가는 단추를 두지 않는다 — 시작하기 옆 채팅 칸이 "시작하기로" 를 또 내밀었다
           action={
-            view === target
+            (target === 'start' ? view === 'start' : settingsOpen)
               ? undefined
               : {
                   label: target === 'start' ? t.shell.gate.toStart : t.shell.gate.toSettings,
                   testId: `setup-cta:${id}`,
-                  onClick: () => setView(target)
+                  onClick: () => (target === 'start' ? setView('start') : openSettings())
                 }
           }
         />

@@ -18,8 +18,9 @@ import { fileURLToPath } from 'node:url'
  * 사용량 카드 문장(ko/en 사전)
  * 2026-12-08 760_000 → 761_500: 레일 로고·도움말 메뉴 단추 761_225 B — 단추·로고 점·ko 사전 문장·⌘, 명령 한 줄.
  * 메뉴 몸통(항목·단축키 표 대화상자·진단 내보내기)은 lazyPart 로 받는다
- * 2026-12-08 761_500 → 762_000: 같은 메뉴의 검토 반영 761_634 B — 업데이트 확인 결과·문제 알리기 다음 할 일(ko 사전 문장) */
-const LIMIT = 762_000
+ * 2026-12-08 761_500 → 762_000: 같은 메뉴의 검토 반영 761_634 B — 업데이트 확인 결과·문제 알리기 다음 할 일(ko 사전 문장)
+ * 2026-12-08 762_000 → 762_500: 설정 대화상자 열림 상태(store)·열기 훅·못 받음 처리 762_268 B — 대화상자 틀·목록·절 몸통은 lazyPart 로 받는다 */
+const LIMIT = 762_500
 
 const dist = join(dirname(fileURLToPath(import.meta.url)), '..', 'dist-web')
 const html = readFileSync(join(dist, 'index.html'), 'utf8')

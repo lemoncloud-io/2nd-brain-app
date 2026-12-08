@@ -68,7 +68,9 @@ beforeEach(() => {
     editorDirty: false,
     pendingNavigation: null,
     editing: null,
-    paletteOpen: false
+    paletteOpen: false,
+    settingsOpen: false,
+    settingsSection: null
   })
 })
 
@@ -125,7 +127,7 @@ describe('로고 메뉴 항목', () => {
     await mount()
     await open()
     await choose('logo-menu-settings')
-    expect(useWorkbench.getState().view).toBe('settings')
+    expect(useWorkbench.getState().settingsOpen).toBe(true)
   })
 
   it('글을 고치는 중이면 단축키와 같이 설정 항목도 잠긴다', async () => {
@@ -135,7 +137,7 @@ describe('로고 메뉴 항목', () => {
     await open()
     expect(byId('logo-menu-settings')?.getAttribute('data-disabled')).toBe('')
     await choose('logo-menu-settings')
-    expect(useWorkbench.getState().view).toBe('doc')
+    expect(useWorkbench.getState().settingsOpen).toBe(false)
   })
 
   it('뒤로·앞으로는 갈 기록이 없으면 흐리고, 있으면 켜진다', async () => {

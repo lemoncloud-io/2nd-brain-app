@@ -51,6 +51,8 @@ export const Sidebar = ({
   const t = useT()
   const view = useWorkbench((s) => s.view)
   const setView = useWorkbench((s) => s.setView)
+  const settingsOpen = useWorkbench((s) => s.settingsOpen)
+  const openSettings = useWorkbench((s) => s.openSettings)
   const setTourOpen = useWorkbench((s) => s.setTourOpen)
   const pane = useWorkbench((s) => s.sidebarPane)
   const setPane = useWorkbench((s) => s.setSidebarPane)
@@ -71,8 +73,8 @@ export const Sidebar = ({
 
   // 설정에서 로그인·보관함을 바꾸고 나오면 다시 확인한다
   useEffect(() => {
-    if (view !== 'settings') refresh()
-  }, [view, refresh])
+    if (!settingsOpen) refresh()
+  }, [settingsOpen, refresh])
 
   // 보관함이 바뀌면 상태 점 문구를 다시 읽는다 — 배지 수는 useKnowledgeCounts 가 센다
   useEffect(
@@ -159,8 +161,8 @@ export const Sidebar = ({
           id="settings"
           label={t.views.settings}
           icon={Settings}
-          active={view === 'settings'}
-          onClick={() => setView('settings')}
+          active={settingsOpen}
+          onClick={() => openSettings()}
         />
       </SidebarRail>
 
@@ -176,7 +178,6 @@ export const Sidebar = ({
             title={t.shell.vaultSettings}
             // 설정 맨 위(AI 연결)가 아니라 보관함 묶음으로 — "바꾸기" 를 눌렀다(2026-12-02)
             onClick={() => {
-              setView('settings')
               revealSettingsSection(VAULT_SECTION)
             }}
             aria-describedby={vault?.vaultDir ? 'sidebar-vault-path' : undefined}

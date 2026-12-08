@@ -84,7 +84,7 @@ export const EngineConnect = ({ compact = false }: { compact?: boolean }): React
   const stall = useCallback(() => setInstallStalled(true), [])
   const loginStall = useCallback(() => setLoginStalled(true), [])
 
-  // 시작하기와 설정이 둘 다 마운트돼 있다 — 보이는 쪽만 묻는다
+  // 시작하기 화면과 설정 대화상자가 둘 다 마운트돼 있다 — 보이는 쪽만 묻는다(설정은 닫혀 있으면 안 본다)
   const visible = useViewVisible()
   // 앱이 설치하는 동안은 묻지 않는다 — 설치가 끝나면 그 결과가 곧 답이다
   usePoll(visible && engine === 'missing' && !installing, refresh, INSTALL_POLL, stall)

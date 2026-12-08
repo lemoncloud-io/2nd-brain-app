@@ -4,7 +4,6 @@
 import { useSetup } from '../../hooks/use-setup'
 import { GITHUB_SECTION, revealSettingsSection } from '../../lib/reveal-settings'
 import { getLocale, useT } from '../../lib/i18n'
-import { useWorkbench } from '../../store/workbench'
 
 /** 저장소 주소에서 `소유자/이름` 만 — 주소 꼴을 모르면 그대로 */
 const repoLabel = (url: string): string => {
@@ -15,7 +14,6 @@ const repoLabel = (url: string): string => {
 export const VaultStatePill = (): React.JSX.Element => {
   const t = useT()
   const { remote, remoteKnown, sync } = useSetup()
-  const setView = useWorkbench((s) => s.setView)
   // 팀 저장소가 없다고 확인했거나 받으러 나가 보니 없었다 — SyncLine 의 solo·no-remote 와 같은 판단
   const solo =
     (remoteKnown && remote === null && sync.held === null) || sync.skipped === 'no-remote'
@@ -44,7 +42,6 @@ export const VaultStatePill = (): React.JSX.Element => {
       title={hint}
       aria-label={`${text} — ${hint}`}
       onClick={() => {
-        setView('settings')
         revealSettingsSection(GITHUB_SECTION)
       }}
       className="focus-ring tactile h-7 max-w-48 shrink-0 truncate rounded-md border border-hairline px-2.5 text-caption text-muted-foreground hover:bg-accent hover:text-foreground"

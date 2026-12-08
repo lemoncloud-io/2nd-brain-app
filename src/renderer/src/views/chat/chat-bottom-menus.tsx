@@ -74,7 +74,6 @@ const ModelMenu = ({
   onError: (text: string | null) => void
 }): React.JSX.Element | null => {
   const t = useT()
-  const setView = useWorkbench((s) => s.setView)
   const [settings, setSettings] = useState<EngineSettings | null>(null)
   const [open, setOpen] = useState(false)
 
@@ -160,7 +159,6 @@ const ModelMenu = ({
             data-testid="chat-model-settings"
             className={ITEM}
             onSelect={() => {
-              setView('settings')
               revealSettingsSection(AI_SECTION)
             }}
           >
@@ -180,7 +178,6 @@ const ModeMenu = ({
   onError: (text: string | null) => void
 }): React.JSX.Element => {
   const t = useT()
-  const setView = useWorkbench((s) => s.setView)
   const mode = chat.permissionMode
   const risky = mode === 'all'
   const label = t.tools.mode[mode].label
@@ -253,7 +250,6 @@ const ModeMenu = ({
             data-testid="chat-mode-settings"
             className={ITEM}
             onSelect={() => {
-              setView('settings')
               revealSettingsSection(CHAT_SECTION)
             }}
           >

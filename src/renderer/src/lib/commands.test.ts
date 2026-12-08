@@ -40,7 +40,7 @@ describe('commands — test: commands.ts', () => {
     expect(commandForKey('KeyW', false)).toBeUndefined()
     useWorkbench.setState({ view: 'doc', selectedPage: null, paletteOpen: false, editing: null })
     COMMANDS.find((c) => c.id === 'settings')!.run(useWorkbench.getState())
-    expect(useWorkbench.getState().view).toBe('settings')
+    expect(useWorkbench.getState().settingsOpen).toBe(true)
   })
 
   it('설정은 글을 고치는 중이면 양보한다 — 팔레트 목록에서도 빠진다', () => {

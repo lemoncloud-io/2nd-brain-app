@@ -381,7 +381,10 @@ describe('엔진·모델 메뉴', () => {
     await mount(session())
     await openByKey('chat-model')
     await act(async () => byId('chat-model-settings')?.click())
-    expect(useWorkbench.getState().view).toBe('settings')
+    expect(useWorkbench.getState()).toMatchObject({
+      settingsOpen: true,
+      settingsSection: 'ai-settings'
+    })
   })
 })
 
@@ -411,7 +414,10 @@ describe('묻는 방식 메뉴', () => {
     await mount(session())
     await openByKey('chat-mode')
     await act(async () => byId('chat-mode-settings')?.click())
-    expect(useWorkbench.getState().view).toBe('settings')
+    expect(useWorkbench.getState()).toMatchObject({
+      settingsOpen: true,
+      settingsSection: 'settings-chat'
+    })
   })
 
   it('저장이 실패하면 되돌리고 알린다', async () => {

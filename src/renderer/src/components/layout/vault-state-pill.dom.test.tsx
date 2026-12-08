@@ -102,6 +102,10 @@ describe('보관함 상태 알약', () => {
     useWorkbench.setState({ view: 'doc' })
     const el = pill({ remote: team, remoteKnown: true, sync: sync() })
     act(() => el.click())
-    expect(useWorkbench.getState().view).toBe('settings')
+    expect(useWorkbench.getState()).toMatchObject({
+      view: 'doc',
+      settingsOpen: true,
+      settingsSection: 'settings-github'
+    })
   })
 })

@@ -106,7 +106,7 @@ export const openChatTab = async (page: Page, tab: string): Promise<void> => {
   await page.getByTestId('chat-tab-' + tab).click()
 }
 
-/** 중앙·옆 칸으로 이동한다 — 채팅·위키화는 옆 칸 탭, 자료·검색·그래프·점검·승인은 지식 관리의 구역 */
+/** 중앙·옆 칸으로 이동한다 — 채팅·위키화는 옆 칸 탭, 자료·검색·그래프·점검·승인은 지식 관리의 구역, 설정은 대화상자 */
 export const goTo = async (page: Page, viewId: string): Promise<void> => {
   if (viewId === 'chat' || viewId === 'ingest') {
     await openChatTab(page, viewId)
@@ -117,6 +117,12 @@ export const goTo = async (page: Page, viewId: string): Promise<void> => {
     await page.getByTestId('nav-knowledge').click()
     await expect(page.getByTestId('knowledge-view')).toBeVisible()
     await page.getByTestId('knowledge-tab-' + section).click()
+    return
+  }
+  // 설정은 중앙 화면이 아니라 셸 위 대화상자다 — 레일에서 연다. 닫을 때까지 뒤 화면은 눌리지 않는다
+  if (viewId === 'settings') {
+    await page.getByTestId('nav-settings').click()
+    await expect(page.getByTestId('settings-dialog')).toBeVisible()
     return
   }
   await page.getByTestId('nav-' + viewId).click()

@@ -1,5 +1,6 @@
 import { useId, useMemo, useState } from 'react'
 import { SettingsSection } from '../components/layout/settings-section'
+import { SettingsRow } from '../components/layout/settings-row'
 import { Button } from '../components/ui/button'
 import { ErrorNote } from '../components/error-note'
 import { toUserError } from '../lib/user-error'
@@ -36,10 +37,7 @@ const AppearanceSection = (): React.JSX.Element => {
   return (
     <SettingsSection id="settings-appearance" title={t.appearance.title}>
       {/* 줄마다 보이는 라벨 — 단추 글(라이트·한국어)만으로는 무엇을 고르는 줄인지 안 보였다(2026-12-07) */}
-      <div className="flex items-center gap-3">
-        <span id={themeLabel} className="text-callout w-16 shrink-0">
-          {t.appearance.theme}
-        </span>
+      <SettingsRow label={t.appearance.theme} labelId={themeLabel}>
         <div role="group" aria-labelledby={themeLabel} className="flex flex-wrap gap-2">
           {(['light', 'dark'] as const).map((value) => (
             <Button
@@ -58,13 +56,10 @@ const AppearanceSection = (): React.JSX.Element => {
             </Button>
           ))}
         </div>
-      </div>
-      <div className="mt-3 flex items-center gap-3">
-        <span id={languageLabel} className="text-callout w-16 shrink-0">
-          {t.appearance.language}
-        </span>
+      </SettingsRow>
+      <SettingsRow label={t.appearance.language} labelId={languageLabel}>
         <LanguagePicker onSaved={saved} onSaveFailed={saveFailed} labelledBy={languageLabel} />
-      </div>
+      </SettingsRow>
       {error && <ErrorNote error={error} testId="appearance-error" className="mt-2" />}
     </SettingsSection>
   )

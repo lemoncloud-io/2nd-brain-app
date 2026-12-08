@@ -78,7 +78,7 @@ describe('도움말 메뉴', () => {
     expect(useWorkbench.getState().view).toBe('start')
     await open()
     await choose('help-menu-settings')
-    expect(useWorkbench.getState().view).toBe('settings')
+    expect(useWorkbench.getState().settingsOpen).toBe(true)
   })
 
   it('소개 투어는 투어를 연다', async () => {

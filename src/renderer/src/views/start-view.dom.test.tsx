@@ -136,12 +136,13 @@ describe('시작하기', () => {
   })
 
   it('설정에서 왔으면 설정으로 돌아가는 단추가 있고, 누르면 돌아간다', () => {
-    useWorkbench.setState({ startFrom: 'settings' })
+    useWorkbench.setState({ startFrom: 'settings', startReturn: 'knowledge' })
     const container = mountStart({ clippings: 0, ingested: false, merged: false })
     const back = container.querySelector<HTMLElement>('[data-testid="back-to-settings"]')
     expect(back).not.toBeNull()
     act(() => back!.click())
-    expect(useWorkbench.getState().view).toBe('settings')
+    // 시작하기를 열기 전에 보던 화면으로 돌아오고 그 위에 설정 대화상자를 연다
+    expect(useWorkbench.getState()).toMatchObject({ view: 'knowledge', settingsOpen: true })
     expect(useWorkbench.getState().startFrom).toBeNull()
   })
 

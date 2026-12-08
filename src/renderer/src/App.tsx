@@ -26,6 +26,7 @@ import { cn } from './lib/utils'
 import { SetupGate, SetupProvider, type SetupNeed } from './components/setup-gate'
 import { StartLanding } from './components/start-landing'
 import { TourFailed } from './components/tour-failed'
+import { SettingsFailed } from './components/settings-failed'
 import { IngestSection } from './pages/IngestSection'
 import { useWorkbench, type ViewId } from './store/workbench'
 import { lazyPart } from './components/lazy-part'
@@ -49,7 +50,6 @@ const StartView = lazyPart(() => import('./views/start-view').then((m) => m.Star
 const DocView = lazyPart(() => import('./views/doc-view').then((m) => m.DocView))
 const WebView = lazyPart(() => import('./views/web-view').then((m) => m.WebView))
 const KnowledgeView = lazyPart(() => import('./views/knowledge-view').then((m) => m.KnowledgeView))
-const SettingsView = lazyPart(() => import('./views/settings-view').then((m) => m.default))
 const GuideView = lazyPart(() => import('./views/guide-view').then((m) => m.GuideView))
 const PeekPane = lazyPart(() => import('./views/wiki/peek-pane').then((m) => m.PeekPane))
 // 보관함 도구 실행 확인·진행 카드 — 띄울 것이 생길 때 받는다(받는 동안·못 받으면 아무것도 그리지 않고 다음 이벤트를 기다린다)
@@ -62,6 +62,12 @@ const LaunchHost = lazyPart(
 // 소개 투어 — 처음 열 때 받는다(첫 화면 묶음 밖)
 // 못 받으면 열림 표시를 내려 둔다 — 다음 누름이 다시 받는다
 const Tour = lazyPart(() => import('./components/tour').then((m) => m.Tour), Nothing, TourFailed)
+// 설정 대화상자 — 처음 열 때 받는다(첫 화면 묶음 밖). 못 받으면 열림 표시를 내려 둔다 — 다음 누름이 다시 받는다
+const SettingsDialog = lazyPart(
+  () => import('./components/settings-dialog').then((m) => m.SettingsDialog),
+  Nothing,
+  SettingsFailed
+)
 const HistoryPane = lazyPart(() => import('./views/wiki/history-pane').then((m) => m.HistoryPane))
 
 // 중앙은 처음 볼 때 마운트하고 그 뒤로는 숨기기만 한다 — 오가도 입력·선택·스크롤이 남는다.
@@ -74,8 +80,7 @@ const VIEWS: { id: ViewId; needs: SetupNeed[]; Content: React.ComponentType }[] 
   { id: 'web', needs: [], Content: WebView },
   { id: 'knowledge', needs: ['vault'], Content: KnowledgeView },
   // 사용 안내는 준비 전에도 연다 — 준비가 안 끝났으면 안내가 시작하기로 보낸다
-  { id: 'guide', needs: [], Content: GuideView },
-  { id: 'settings', needs: [], Content: SettingsView }
+  { id: 'guide', needs: [], Content: GuideView }
 ]
 
 // 옆 칸의 세입자 목록은 머리글이 들고 있다 — 칸·탭·진행 점이 한 곳에 있다.
@@ -113,6 +118,11 @@ function App(): React.JSX.Element {
   const chatOpen = useWorkbench((s) => s.chatOpen)
   const chatTab = useWorkbench((s) => s.chatTab)
   const tourOpen = useWorkbench((s) => s.tourOpen)
+  const settingsOpen = useWorkbench((s) => s.settingsOpen)
+  // 한 번 열면 닫아도 호스트를 둔다 — 절 몸통의 쓰던 입력이 남는다(components/settings-dialog.tsx)
+  const [settingsMounted, setSettingsMounted] = useState(false)
+  if (settingsOpen && !settingsMounted) setSettingsMounted(true)
+  const dropSettings = useCallback(() => setSettingsMounted(false), [])
   const seenViews = useSeen(view)
   const seenTabs = useSeen(chatTab)
   const toggleChat = useWorkbench((s) => s.toggleChat)
@@ -244,6 +254,7 @@ function App(): React.JSX.Element {
         <>
           <StartLanding />
           {tourOpen && <Tour />}
+          {settingsMounted && <SettingsDialog open={settingsOpen} onFailed={dropSettings} />}
           <div className="flex h-full flex-col">
             {/* 창 맨 위 한 줄 — 사이드바·문서·채팅 칸 위를 가로지른다(Onlook 레퍼런스). macOS 는 이 줄이 제목 줄이다 */}
             <WindowBar
