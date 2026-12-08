@@ -25,7 +25,10 @@ export const settings = {
     help: {
       claude: 'Claude 구독으로 써요. 로그인과 연결 끊기는 위의 AI 연결에서 할 수 있어요.',
       codex:
-        'ChatGPT 구독으로 써요. 로그인과 연결 끊기는 위의 AI 연결에서 할 수 있어요. 위키 초안 품질은 Claude 쪽으로 확인했어요. 어느 쪽이 좋을지 모르겠으면 Claude를 골라 주세요.'
+        'ChatGPT 구독으로 써요. 로그인과 연결 끊기는 위의 AI 연결에서 할 수 있어요. 위키 초안 품질은 Claude 쪽으로 확인했어요. 어느 쪽이 좋을지 모르겠으면 Claude를 골라 주세요.',
+      pi: '쓰려는 AI 제공자의 구독이나 API 키로 써요. 제공자 로그인은 위의 AI 연결이 알려 주는 대로 터미널에서 해요. 이 컴퓨터에 ollama가 켜져 있으면 로컬 모델도 목록에 나와요.',
+      opencode:
+        '무료 모델이나 로그인한 AI 제공자의 모델로 써요. 제공자 로그인은 위의 AI 연결이 알려 주는 대로 터미널에서 해요. 이 컴퓨터에 ollama가 켜져 있으면 로컬 모델도 목록에 나와요.'
     },
     saveNote: '고르면 바로 저장되고 다음 실행부터 써요. 엔진을 바꾸면 모델은 기본 모델로 돌아가요.',
     model: '모델',
@@ -38,6 +41,16 @@ export const settings = {
     },
     customModel: (name: string): string => `${name} (고급에서 넣은 이름)`,
     codexDefault: 'Codex 기본 모델을 써요',
+    /** pi·opencode 모델 목록 — AI 프로그램에게 묻는다(몇 초 걸린다) */
+    modelsLoading: '모델 목록을 읽는 중…',
+    modelsEmpty:
+      '쓸 수 있는 모델이 아직 없어요. 위의 AI 연결에서 로그인하거나 이 컴퓨터에서 ollama를 켜 주세요.',
+    modelsFailed: '모델 목록을 읽지 못했어요',
+    reloadModels: '목록 다시 읽기',
+    /** 저장된 모델이 지금 목록에 없다(ollama 를 껐거나 제공자 로그인이 풀렸다) */
+    unlistedModel: (name: string): string => `${name} (지금 목록에 없어요)`,
+    /** ollama 모델 — 이 컴퓨터에서 도는 모델이라는 것을 이름 옆에 */
+    localModel: (name: string): string => `${name} · 이 컴퓨터`,
     modelNote:
       '채팅·위키 초안 만들기·AI 점검이 모두 이 모델을 써요. 위키 초안만 빠른 모델로 따로 두려면 설정 맨 아래 고급에서 정할 수 있어요. 목록에 없는 이름도 고급에서 넣을 수 있어요.'
   },

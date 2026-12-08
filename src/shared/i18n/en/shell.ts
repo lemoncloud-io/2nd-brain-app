@@ -23,6 +23,7 @@ export const shell: typeof ko = {
   engineMissing: 'Not installed',
   engineConnected: (email: string | null): string => `Connected${email ? ` · ${email}` : ''}`,
   engineLoggedOut: 'Not signed in',
+  engineUnknown: 'Connection unknown',
   vaultNotChosen: 'No library yet',
   vaultBroken: (dir: string): string => `${dir} — some folders are missing`,
   vaultSettings: 'Open library settings',
@@ -75,6 +76,10 @@ export const shell: typeof ko = {
     engineLoggedOut: (name: string): [string, string] => [
       `Sign in to ${name}`,
       'Sign in with your browser from Get started'
+    ],
+    engineNoModels: (name: string): [string, string] => [
+      `${name} has no models to use yet`,
+      'Sign in from the terminal in Get started, or start ollama on this computer'
     ],
     slow: 'Checking is taking a while',
     slowDetail:

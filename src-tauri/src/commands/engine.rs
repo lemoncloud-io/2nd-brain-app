@@ -40,6 +40,32 @@ pub fn engine_set_settings(
     state.update_settings(|s| s.set_engine_settings(&settings))
 }
 
+/// 고른 엔진이 쓸 수 있는 모델 — pi·opencode 는 CLI 목록 + 이 PC 의 ollama 모델(`ollama/<이름>`).
+/// Claude·Codex 는 빈 목록(별명은 화면이 안다). 상태 확인과 같은 캐시를 쓰고, `fresh` 면 CLI 에게 다시 묻는다(터미널에서 로그인한 뒤)
+#[tauri::command]
+#[specta::specta]
+pub async fn engine_list_models(
+    state: State<'_, AppState>,
+    fresh: Option<bool>,
+) -> Result<Vec<String>, CommandError> {
+    let status = engine_status(&state).await;
+    if let Some(err) = missing_error(&status.cli) {
+        return Err(err);
+    }
+    if !status.engine.lists_models() {
+        return Ok(Vec::new());
+    }
+    let path = status.cli.path().unwrap_or_default().to_string();
+    if fresh == Some(true) {
+        state.models().forget(status.engine, &path);
+    }
+    state
+        .models()
+        .models(status.engine, &path, &state.cli_env())
+        .await
+        .map_err(|err| CommandError::new(ErrorCode::ModelsFailed, err))
+}
+
 /// 고른 엔진의 브라우저 로그인을 띄운다 — 끝났는지는 화면이 상태를 다시 물어 안다
 #[tauri::command]
 #[specta::specta]

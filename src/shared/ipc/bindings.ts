@@ -123,6 +123,11 @@ export const commands = {
 	engineInstall: (options?: InvokeOptions) => __TAURI_INVOKE<InstallResult_Serialize>("engine_install", undefined, options),
 	/**  이 컴퓨터에서 로그인만 끊는다 — 보관함·위키는 건드리지 않는다. 끝난 상태를 그대로 돌려준다 */
 	engineLogout: (options?: InvokeOptions) => __TAURI_INVOKE<EngineStatus_Serialize>("engine_logout", undefined, options),
+	/**
+	 *  고른 엔진이 쓸 수 있는 모델 — pi·opencode 는 CLI 목록 + 이 PC 의 ollama 모델(`ollama/<이름>`).
+	 *  Claude·Codex 는 빈 목록(별명은 화면이 안다). 상태 확인과 같은 캐시를 쓰고, `fresh` 면 CLI 에게 다시 묻는다(터미널에서 로그인한 뒤)
+	 */
+	engineListModels: (fresh: boolean | null, options?: InvokeOptions) => __TAURI_INVOKE<string[]>("engine_list_models", { fresh }, options),
 	/**  계정의 남은 여유 — 나가는 것은 비율과 리셋 시각뿐이다(토큰은 이 선을 넘지 않는다) */
 	usageGetAccount: (fresh: boolean | null, options?: InvokeOptions) => __TAURI_INVOKE<AccountUsage_Serialize>("usage_get_account", { fresh }, options),
 	/**
@@ -1074,6 +1079,8 @@ export type ErrorCode =
 "login-failed" | 
 /**  로그아웃이 실패했다 — detail 에 원문 */
 "logout-failed" | 
+/**  pi·opencode 모델 목록을 읽지 못했다 — detail 에 CLI 원문 */
+"models-failed" | 
 /**  진단 정보를 쓰지 못했다(디스크 가득·권한) — detail 에 원문 */
 "export-failed" | 
 /**  개발자 모드가 꺼져 있어 개발자 손잡이를 거절했다 */

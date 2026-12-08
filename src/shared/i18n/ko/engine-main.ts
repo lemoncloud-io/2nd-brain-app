@@ -7,6 +7,7 @@ export const engineMain = {
   ingestRunning: '이 보관함에서 진행 중인 위키 초안 만들기가 있어요',
   timedOut: 'AI 실행이 너무 오래 걸려 멈췄어요. 인터넷 연결을 확인하고 다시 시도해 주세요',
   unknownError: '알 수 없는 오류',
+  modelsFailed: '모델 목록을 읽지 못했어요',
   unreadable: 'AI 답을 읽지 못했어요 — 다시 시도해 주세요',
   loginNeeded: (label: string): string => `${label} 로그인이 필요해요`,
   mcp: {

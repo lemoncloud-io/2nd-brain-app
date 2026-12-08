@@ -133,6 +133,7 @@ export const APP_API_NAMES: Record<keyof AppApi, true> = {
   revealInFinder: true,
   openInBrowser: true,
   getEngineSettings: true,
+  listEngineModels: true,
   getChatDefaults: true,
   getOnboardingPurpose: true,
   setOnboardingPurpose: true,

@@ -136,6 +136,14 @@ impl ModelCache {
         Ok(models)
     }
 
+    /// 이 CLI 의 목록을 잊는다 — 다음 `models` 가 CLI 에게 다시 묻는다(터미널에서 로그인한 뒤 "다시 읽기")
+    pub fn forget(&self, engine: EngineKind, cli: &str) {
+        self.entries
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .remove(&(engine, cli.to_string()));
+    }
+
     /// 마지막으로 감지한 로컬 모델 — 실행마다 provider 를 덧씌울 때 쓴다(감지를 다시 하지 않는다)
     pub fn local(&self) -> Option<LocalModels> {
         self.local

@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Doki(옛 이름 2nd-brain) — 비개발자가 앱 하나로 Claude/Codex CLI 연결 → 개인 볼트(자료 보관함) → 클리핑 → 위키화 →
+Doki(옛 이름 2nd-brain) — 비개발자가 앱 하나로 Claude/Codex/pi/OpenCode CLI 연결 → 개인 볼트(자료 보관함) → 클리핑 → 위키화 →
 승인까지 하는 Tauri 2 + Rust 데스크톱 앱 (macOS arm64 · Windows x64). 기능 목록은 `README.md § 기능`, 사용자·제품 전제는
 `PRODUCT.md`, 화면 설계·토큰·화면 문구 규칙은 `DESIGN.md`, 설계 결정 기록은 `docs/decisions/`(Electron → Tauri 이행 기록 =
 `docs/decisions/2026-11-30-electron-to-tauri-rust.md`).
@@ -80,7 +80,7 @@ import 하는 순수 TS 다(Node·DOM API 를 쓰지 않는다).
 
 **크레이트** — `crates/` 는 창·대화상자를 모르는 도메인 라이브러리이고 `src-tauri` 가 상태·설정에 묶어 명령으로 내놓는다.
 `doki-git`(번들 git 실행) · `doki-vault`(보관함 만들기·열기·트리·문서·기록·감시·`vault://`) · `doki-wiki`(파싱·링크·태그·BM25 검색·그래프·린트) ·
-`doki-engine`(CLI 자식 프로세스 + `EngineEvent` 스트림) · `doki-cli`(Claude·Codex 찾기·로그인·설치·사용량) · `doki-chat`(채팅 세션 풀·대화 저장) ·
+`doki-engine`(CLI 자식 프로세스 + `EngineEvent` 스트림) · `doki-cli`(네 엔진 찾기·로그인·설치·사용량·모델 목록·ollama 감지) · `doki-chat`(채팅 세션 풀·대화 저장) ·
 `doki-ingest`(위키화) · `doki-review`(승인·병합·되돌리기) · `doki-verify`(병합 전 검증) · `doki-lint`(AI 점검·페이지 합치기) ·
 `doki-clip`(문서→글 변환) · `doki-note`(채팅 노트 쓰기·되돌리기) · `doki-github`(로그인·PR·팀 동기화·팀 저장소) · `doki-settings`(settings.json) ·
 `doki-diagnostics`(기록·진단 묶음) · `doki-web`(웹 탭 자식 webview 정책) · `doki-miniapp`(보관함 미니앱) · `doki-launch`(보관함 선언 도구 — 등록부·확인 해시·실행·요청 소켓) · `doki-mcp`(보관함 MCP 서버 바이너리).
@@ -88,7 +88,8 @@ import 하는 순수 TS 다(Node·DOM API 를 쓰지 않는다).
 
 **엔진** — `doki-engine` 의 한 번 돌고 끝나는 실행(위키화·AI 점검·위키 초안·선택 영역 고치기)은 웹 도구 없이 보관함 안에서만 돈다.
 **채팅**은 대화마다 AI 프로그램을 켜 두고 질문을 다음 턴으로 보낸다(`docs/decisions/2026-10-23-chat-keeps-session-open.md`, 구현 `crates/doki-chat`):
-Claude 는 stream-json 세션, Codex 는 `codex app-server` JSON-RPC thread 하나. 승인은 `permission` 이벤트 → `respond`, 읽기 전용 턴은 쓰기 도구를 거절한다.
+Claude 는 stream-json 세션, Codex 는 `codex app-server` JSON-RPC thread 하나, pi 는 `--mode rpc`(승인은 Doki 확장의 confirm), opencode 는 `opencode serve`(127.0.0.1·대화마다 비밀번호, HTTP+SSE).
+pi·opencode 는 사용자 설정 파일을 쓰지 않는다 — MCP·로컬 모델(ollama)은 실행마다 덧씌운다(`docs/decisions/2026-12-08-pi-opencode-engines.md`). 승인은 `permission` 이벤트 → `respond`, 읽기 전용 턴은 쓰기 도구를 거절한다.
 MCP 서버(`doki-mcp`)와 웹 도구는 채팅 세션과 선택 영역 고치기(MCP 만)에만 넘긴다.
 보관함이 `viewers.yml` 에 실행 방법(`run`)을 선언한 도구는 Doki 만 켠다 — 입력칸 "열기" 단추와 `doki-mcp` `launch` 도구(로컬 소켓)가 같은 확인 → 실행 → 웹 탭을 지난다(`src-tauri/src/launcher.rs`, 결정 = `docs/decisions/2026-12-08-chat-launches-vault-tools.md`).
 

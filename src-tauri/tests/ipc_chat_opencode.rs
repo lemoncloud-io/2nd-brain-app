@@ -176,6 +176,11 @@ fn an_opencode_chat_runs_in_one_local_server() {
     let h = Harness::new(&data, vault);
     // 상태 확인이 ollama 를 감지한다 — 그 뒤 켜는 서버에 provider 가 덧씌워진다
     h.call("engine_get_status", json!({}));
+    // 모델 고르기 목록 — CLI 목록 + 감지한 ollama 모델
+    assert_eq!(
+        h.call("engine_list_models", json!({})),
+        json!(["opencode/big-pickle", "ollama/qwen3:4b"])
+    );
 
     let id = h.ask("안녕", None);
     let first = h.wait_done(&id, 1);

@@ -179,6 +179,8 @@ CodeMirror 는 JS 테마 확장 대신 `main.css` 의 `.cm-*` 규칙으로 토�
 | Finder               | OS 에 맞는 이름(`hooks/use-platform.ts` `fileManagerName`)                                         |
 | 파일 확장자 · `.md`  | 형식 (설정 `고급 표시` 를 켠 사람에게만 트리에 보인다 — 기본은 숨김)                               |
 | git `M`·`??`         | 바뀐 파일 · 새 파일 (트리의 6px 점 — 색과 함께 `aria-label` 로도 말한다)                           |
+| provider (pi·opencode) | AI 제공자 — 로그인은 터미널에서(붙여 넣을 한 줄을 화면이 준다)                                     |
+| ollama 모델          | `ollama/<이름> · 이 컴퓨터` (모델 목록 — 사전 `settings.ai.localModel`)                          |
 | 컨텍스트 · 토큰      | 기억 N% (막대와 함께 — `고급 표시` 를 켠 사람에게만 컴포저 아래 — 기본은 숨김)                     |
 | `/compact` · 압축    | 대화 줄이기 (컴포저 아래에 늘 있다 — 누르면 무엇이 일어나는지 먼저 확인받는다)                     |
 | `69% used` · 한도    | `5h 49% (1h 32m) · 7d 69% (3d)` — 쓴 비율, 괄호는 다시 채워지는 때(고급 표시 전용)                 |

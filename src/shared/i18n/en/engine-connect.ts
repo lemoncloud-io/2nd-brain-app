@@ -15,7 +15,7 @@ export const engineConnect: typeof ko = {
     `${name} still looks signed in. Click again in a moment, or restart the app`,
   logoutFailed: "Couldn't disconnect",
   switchFailed: "Couldn't change which AI to connect",
-  switchTo: (account: string, name: string): string => `Using ${account}? Connect ${name} instead`,
+  switchPrefix: 'Connect another AI:',
   joinPrefix: "Don't have a subscription? Get one first —",
   join: (plan: string): string => `Sign up for ${plan}`,
   checking: (name: string): string => `Checking ${name}…`,
@@ -36,6 +36,8 @@ export const engineConnect: typeof ko = {
   keep: 'Keep',
   missingIntro: (name: string, account: string): string =>
     `Install the ${name} program on this computer once. It runs on your own ${account} account — you need a paid subscription, and you don't pay this app anything extra. Usually you don't need a terminal.`,
+  missingGuideIntro: (name: string): string =>
+    `Install ${name} on this computer once. Paste the line below into a terminal — it needs Node.js.`,
   installing: 'Installing…',
   retry: 'Try again',
   install: (name: string): string => `Install ${name}`,
@@ -57,5 +59,15 @@ export const engineConnect: typeof ko = {
   loginBrowser: 'Sign in with browser',
   loginStalled:
     "Sign-in isn't confirmed yet. If you closed the browser window, open it again above.",
-  loginWaiting: 'Once you finish signing in in the browser, this updates by itself'
+  loginWaiting: 'Once you finish signing in in the browser, this updates by itself',
+  terminalIntro: (name: string): string =>
+    `${name} signs in to the AI provider you want in the terminal. You only do it once.`,
+  terminalRun: 'Copy the line below, paste it, and press Enter',
+  terminalPick: {
+    pi: 'When pi opens, type /login and pick a provider to sign in. Then leave with /quit',
+    opencode: 'Pick a provider from the list and sign in'
+  },
+  terminalDone: 'When you have signed in, press Check again below',
+  localHint: 'If ollama is running on this computer, you can use local models without signing in.',
+  terminalSignOut: (name: string): string => `Disconnect ${name} in the terminal`
 }

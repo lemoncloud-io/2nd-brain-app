@@ -24,6 +24,8 @@ export const shell = {
   engineMissing: '설치 안 됨',
   engineConnected: (email: string | null): string => `연결됨${email ? ` · ${email}` : ''}`,
   engineLoggedOut: '로그인 안 됨',
+  /** 상태를 읽지 못했다 — 로그아웃과 다르다 */
+  engineUnknown: '연결 상태를 모름',
   vaultNotChosen: '보관함 고르기 전',
   vaultBroken: (dir: string): string => `${dir} — 필요한 폴더가 없어요`,
   vaultSettings: '자료 보관함 설정 열기',
@@ -78,6 +80,11 @@ export const shell = {
     engineLoggedOut: (name: string): [string, string] => [
       `${name} 로그인이 필요해요`,
       '시작하기에서 브라우저로 로그인해 주세요'
+    ],
+    /** pi·opencode — 쓸 모델이 하나도 없다(제공자 로그인은 터미널, 로그인 없이는 ollama) */
+    engineNoModels: (name: string): [string, string] => [
+      `${name}에 쓸 모델이 아직 없어요`,
+      '시작하기에서 터미널로 로그인하거나 이 컴퓨터에서 ollama를 켜 주세요'
     ],
     slow: '확인이 오래 걸리고 있어요',
     slowDetail:

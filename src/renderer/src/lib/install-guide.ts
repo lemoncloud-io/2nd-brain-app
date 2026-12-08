@@ -137,6 +137,13 @@ const opencodeGuide = (windows: boolean): InstallGuide => ({
     : [truncatedHint(), afterInstallHint('opencode')]
 })
 
+/**
+ * pi·opencode 는 쓸 AI 제공자를 골라 터미널에서 로그인한다 — 붙여 넣을 한 줄(앱은 로그인 창을 띄우지 않는다).
+ * pi: 연 뒤 `/login`(README), opencode: `auth login` 이 제공자 목록을 띄운다(1.19.0 `opencode auth --help`)
+ */
+export const terminalLogin = (engine: 'pi' | 'opencode'): string =>
+  engine === 'pi' ? 'pi' : 'opencode auth login'
+
 export const installGuide = (engine: EngineKind, platform: string): InstallGuide => {
   const windows = platform === 'win32'
   switch (engine) {

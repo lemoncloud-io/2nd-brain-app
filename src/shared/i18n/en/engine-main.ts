@@ -7,6 +7,7 @@ export const engineMain: typeof ko = {
   ingestRunning: 'A wiki draft is already being made in this library',
   timedOut: 'The AI took too long and was stopped. Check your internet connection and try again',
   unknownError: 'Unknown error',
+  modelsFailed: "Couldn't read the model list",
   unreadable: "Couldn't read the AI's answer — try again",
   loginNeeded: (label: string): string => `You need to sign in to ${label}`,
   mcp: {

@@ -107,6 +107,12 @@ async fn with_no_cli_models_the_first_local_model_becomes_the_default() {
         cache.local_default(EngineKind::Pi, &empty).as_deref(),
         Some("ollama/qwen3:4b")
     );
+    // 잊으면 CLI 에게 다시 묻는다 — 같은 목록이 다시 온다
+    cache.forget(EngineKind::Pi, &empty);
+    assert_eq!(
+        cache.models(EngineKind::Pi, &empty, &env).await.unwrap(),
+        ["ollama/qwen3:4b"]
+    );
     // CLI 에 쓸 모델이 있으면 CLI 기본 모델 그대로
     let listed = fixture("fake-pi/session/pi");
     cache.models(EngineKind::Pi, &listed, &env).await.unwrap();
@@ -187,6 +193,23 @@ async fn real_pi_and_opencode_answer_with_a_local_model() {
         let Ok(cli) = std::env::var(var) else {
             continue;
         };
+        // 모델 고르기 목록 — 로그인한 제공자의 모델 + ollama 모델
+        let kind = if name == "pi" {
+            EngineKind::Pi
+        } else {
+            EngineKind::Opencode
+        };
+        let listed = ModelCache::new(Duration::from_secs(600))
+            .models(kind, &cli, &env)
+            .await
+            .unwrap();
+        let locals: Vec<&String> = listed.iter().filter(|m| m.starts_with("ollama/")).collect();
+        eprintln!("{name} lists {} models, local: {locals:?}", listed.len());
+        assert!(listed.contains(&model), "{name}: {listed:?}");
+        assert!(
+            listed.len() > locals.len(),
+            "{name}: signed-in provider models"
+        );
         let mut run_env: Vec<(String, String)> = env.clone().into_iter().collect();
         run_env.push((
             LOCAL_MODELS_ENV.to_string(),

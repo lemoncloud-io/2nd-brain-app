@@ -15,7 +15,7 @@ export const engineConnect = {
     `${josa(name, '이/가')} 아직 로그인 상태로 보여요. 잠시 뒤 다시 누르거나 앱을 껐다 켜 주세요`,
   logoutFailed: '연결을 끊지 못했어요',
   switchFailed: '연결할 AI를 바꾸지 못했어요',
-  switchTo: (account: string, name: string): string => `${account}을 쓴다면 ${name}로 연결하기`,
+  switchPrefix: '다른 AI로 연결하기:',
   joinPrefix: '구독이 없으면 먼저 만들어 주세요 —',
   join: (plan: string): string => `${plan} 가입하기`,
   checking: (name: string): string => `${name} 확인 중…`,
@@ -35,6 +35,9 @@ export const engineConnect = {
   keep: '그대로 두기',
   missingIntro: (name: string, account: string): string =>
     `${name} 프로그램을 이 컴퓨터에 한 번 설치해요. ${account} 본인 계정으로 써요 — 유료 구독이 있어야 하고, 이 앱에 따로 결제하지는 않아요. 보통은 터미널이 필요 없어요.`,
+  /** npm 으로 까는 엔진 — 앱이 설치하지 않고 붙여 넣을 한 줄을 준다 */
+  missingGuideIntro: (name: string): string =>
+    `${name} 프로그램을 이 컴퓨터에 한 번 설치해요. 아래 한 줄을 터미널에 붙여 넣으면 돼요 — Node.js가 있어야 해요.`,
   installing: '설치하는 중…',
   retry: '다시 시도',
   install: (name: string): string => `${name} 설치`,
@@ -54,5 +57,16 @@ export const engineConnect = {
   loginReopen: '로그인 창 다시 열기',
   loginBrowser: '브라우저에서 로그인',
   loginStalled: '아직 로그인이 확인되지 않아요. 브라우저 창을 닫았다면 위에서 다시 열어 주세요.',
-  loginWaiting: '브라우저에서 로그인을 마치면 여기가 자동으로 바뀌어요'
+  loginWaiting: '브라우저에서 로그인을 마치면 여기가 자동으로 바뀌어요',
+  /** pi·opencode — 쓸 AI 제공자를 터미널에서 골라 로그인한다(앱은 로그인 창을 띄우지 않는다) */
+  terminalIntro: (name: string): string =>
+    `${josa(name, '은/는')} 쓸 AI 제공자에 터미널에서 로그인해요. 한 번만 하면 돼요.`,
+  terminalRun: '아래 한 줄을 복사해 붙여 넣고 Enter를 눌러요',
+  terminalPick: {
+    pi: 'pi가 열리면 /login 을 입력하고 쓸 제공자를 골라 로그인해요. 끝나면 /quit 으로 나와요',
+    opencode: '목록에서 쓸 제공자를 골라 로그인해요'
+  },
+  terminalDone: '로그인을 마쳤으면 아래 다시 확인을 눌러 주세요',
+  localHint: '이 컴퓨터에 ollama가 켜져 있으면 로그인 없이 로컬 모델로 쓸 수 있어요.',
+  terminalSignOut: (name: string): string => `${name} 연결 끊기는 터미널에서 해요`
 }
