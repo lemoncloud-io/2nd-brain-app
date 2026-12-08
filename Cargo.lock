@@ -1166,6 +1166,7 @@ dependencies = [
  "doki-cli",
  "doki-engine",
  "dunce",
+ "nix 0.30.1",
  "serde",
  "serde_json",
  "sha2 0.10.9",

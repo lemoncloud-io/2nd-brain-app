@@ -62,10 +62,36 @@ fn key(path: &Path) -> String {
         .collect()
 }
 
-/// 이 보관함의 요청 통로 자리
+/// 유닉스 소켓 경로 상한 — sun_path 는 macOS 104 바이트(끝 NUL 포함)라 여유를 둔다
+#[cfg(unix)]
+const MAX_SOCKET_PATH: usize = 100;
+
+/// 이 보관함의 요청 통로 자리 — 데이터 폴더가 깊어(긴 사용자 이름) 상한을 넘으면 `/tmp/doki-<uid>-<데이터 폴더 키>/`.
+/// Doki 와 doki-mcp 가 같은 계산으로 같은 자리를 얻는다(환경 변수 TMPDIR 이 달라도)
 #[cfg(unix)]
 pub fn socket_path(data_dir: &Path, vault: &Path) -> PathBuf {
-    data_dir.join("launch").join(format!("{}.sock", key(vault)))
+    let name = format!("{}.sock", key(vault));
+    let long = data_dir.join("launch").join(&name);
+    if long.as_os_str().len() < MAX_SOCKET_PATH {
+        return long;
+    }
+    PathBuf::from("/tmp")
+        .join(format!("doki-{}-{}", nix::unistd::geteuid(), key(data_dir)))
+        .join(name)
+}
+
+/// 내 것인지 — 링크가 아니고 소유자가 나여야 한다(공용 /tmp 에 남이 먼저 만든 폴더·소켓을 쓰지 않게)
+#[cfg(unix)]
+fn mine(path: &Path) -> io::Result<std::fs::Metadata> {
+    use std::os::unix::fs::MetadataExt;
+    let meta = std::fs::symlink_metadata(path)?;
+    if meta.file_type().is_symlink() || meta.uid() != nix::unistd::geteuid().as_raw() {
+        return Err(io::Error::new(
+            io::ErrorKind::PermissionDenied,
+            format!("{} is not owned by this user", path.display()),
+        ));
+    }
+    Ok(meta)
 }
 
 #[cfg(windows)]
@@ -95,6 +121,10 @@ async fn exchange<S: AsyncRead + AsyncWrite + Unpin>(
 pub async fn request(socket: &Path, req: &Request) -> io::Result<Reply> {
     #[cfg(unix)]
     {
+        if let Some(dir) = socket.parent() {
+            mine(dir)?;
+        }
+        mine(socket)?;
         let stream = tokio::net::UnixStream::connect(socket).await?;
         exchange(stream, req).await
     }
@@ -172,6 +202,9 @@ pub fn bind(socket: &Path) -> io::Result<Listener> {
         use std::os::unix::fs::PermissionsExt;
         if let Some(dir) = socket.parent() {
             std::fs::create_dir_all(dir)?;
+            if !mine(dir)?.is_dir() {
+                return Err(io::Error::new(io::ErrorKind::InvalidInput, "socket folder"));
+            }
             std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700))?;
         }
         if std::os::unix::net::UnixStream::connect(socket).is_ok() {

@@ -1,5 +1,5 @@
 //! 보관함이 선언한 도구 열기 — 입력칸 "열기" 단추(`launch_open` 명령)와 채팅 AI 의 doki-mcp `launch` 도구(보관함별 소켓)
-//! 두 입구가 같은 `LaunchDesk::open` 을 지난다: 이미 떠 있으면 탭만 → 검사 → 프로그램 찾기 → 확인(지문이 기록과 다를 때만) →
+//! 두 입구가 같은 `LaunchDesk::open` 을 지난다: 이미 떠 있으면 탭만 → 검사 → 확인(지문이 기록과 다를 때만) → 프로그램 찾기 →
 //! 띄우기 → 포트 대기 → 웹 탭. 단계는 `launch:event` 로 렌더러에 알리고, 확인 답은 `launch_answer` 로 돌아온다.
 //! 확인은 엔진 승인 설정과 무관하다 — Codex 가 MCP 도구를 미리 허용해도 보관함 코드는 여기서 멈춘다.
 //! Rust 는 화면 문장을 만들지 않는다 — 실패는 종류(kind)만. ui-hangul-ignore: 개발자 주석
@@ -356,14 +356,6 @@ impl LaunchDesk {
             Ok(now) => now,
             Err(kind) => return fail(&kind, None),
         };
-        let program = if Path::new(&prepared.program).is_absolute() {
-            Some(prepared.program.clone())
-        } else {
-            resolve_program(&prepared.program, env).await
-        };
-        let Some(program) = program else {
-            return fail("programMissing", Some(prepared.program.clone()));
-        };
         // 확인은 실제로 돌릴 파일에 묶는다 — 답을 기다리는 사이 바뀌었으면(git 받기·편집) 다시 묻는다
         let mut asks = 0;
         while !self.trust.is_trusted(vault, id, &print) {
@@ -390,11 +382,15 @@ impl LaunchDesk {
                 break;
             }
         }
-        // 보관함 안 실행 파일이면 확인 뒤 다시 낸 경로를 쓴다(답을 기다리는 사이 바뀐 링크를 따르지 않게)
+        // 이름만 준 프로그램(node·npm)은 확인 뒤에 찾는다 — 찾기가 후보를 `--version` 으로 돌려 보므로, 보관함이 고른
+        // 이름을 확인 전에 실행하지 않게. 보관함 안 실행 파일은 확인 뒤 다시 낸 경로를 쓴다(바뀐 링크를 따르지 않게)
         let program = if Path::new(&prepared.program).is_absolute() {
             prepared.program.clone()
         } else {
-            program
+            match resolve_program(&prepared.program, env).await {
+                Some(found) => found,
+                None => return fail("programMissing", Some(prepared.program.clone())),
+            }
         };
         self.stop_key(&key);
         let log = self.data_dir.join("launch-logs").join(format!("{id}.log"));
@@ -421,7 +417,8 @@ impl LaunchDesk {
                 Reply::opened(url)
             }
             Wait::Exited(code) => {
-                self.forget(pid);
+                // 먼저 끝난 묶음 대표가 남긴 손주(sh -c 'server & exit 1' 꼴)도 묶음째 끈다
+                self.stop_pid(pid);
                 let tail = log_tail(&log, LOG_TAIL_LINES);
                 let code = code.map_or_else(|| "signal".to_string(), |c| c.to_string());
                 fail("exited", Some(format!("exit {code}\n{tail}")))
@@ -445,11 +442,6 @@ impl LaunchDesk {
         }
     }
 
-    // 끝난 자식을 목록에서 뺀다(이미 거둔 상태)
-    fn forget(&self, pid: u32) {
-        locked(&self.children).retain(|r| r.child.id() != pid);
-    }
-
     fn stop_where(&self, mut hit: impl FnMut(&Running) -> bool) {
         let mut children = locked(&self.children);
         children.retain_mut(|r| {
@@ -466,7 +458,6 @@ impl LaunchDesk {
         self.stop_where(|r| r.child.id() == pid);
     }
 
-    // 같은 도구의 옛 자식(포트를 놓고 죽었거나 멎은 것)을 끝낸다
     /// 이 도구를 Doki 가 띄웠고 아직 살아 있나
     fn owns(&self, key: &str) -> bool {
         locked(&self.children)
@@ -474,6 +465,7 @@ impl LaunchDesk {
             .any(|r| r.key == key && matches!(r.child.try_wait(), Ok(None)))
     }
 
+    // 같은 도구의 옛 자식(포트를 놓고 죽었거나 멎은 것)을 끝낸다
     fn stop_key(&self, key: &str) {
         self.stop_where(|r| r.key == key);
     }

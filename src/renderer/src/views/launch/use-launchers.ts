@@ -47,6 +47,7 @@ export const useLaunchers = create<LaunchState>((set) => ({
         ...s.starting.filter((e) => e.event.requestId !== event.requestId),
         ...(event.phase === 'starting' ? [{ event, since: Date.now() }] : [])
       ],
+      // 새로 열린 도구가 있으면 지난 실패 카드는 내린다 — 카드는 하나만 띄운다
       failed: event.phase === 'failed' ? event : event.phase === 'ready' ? null : s.failed
     }))
     if (event.phase === 'ready' && event.url !== null) useWorkbench.getState().openWeb(event.url)

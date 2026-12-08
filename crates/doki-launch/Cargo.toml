@@ -15,6 +15,9 @@ specta = { version = "=2.0.0-rc.28", features = ["derive"] }
 tokio = { version = "1", features = ["io-util", "macros", "net", "rt", "sync", "time"] }
 yaml-rust2 = "0.13"
 
+[target.'cfg(unix)'.dependencies]
+nix = { version = "0.30", default-features = false, features = ["user"] }
+
 [features]
 default = ["run"]
 # 자식 띄우기·끄기(Doki 앱) — doki-mcp 는 요청 통로·등록부만 쓰므로 끈다

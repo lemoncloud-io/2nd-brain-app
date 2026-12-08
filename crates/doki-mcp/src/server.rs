@@ -335,7 +335,7 @@ impl ServerHandler for VaultServer {
             env!("CARGO_PKG_VERSION"),
         ))
         .with_instructions(format!(
-            "Read-only access to the user's Doki vault \"{name}\": a personal wiki and notes in markdown. Search first, then read documents by path."
+            "Read-only access to the user's Doki vault \"{name}\": a personal wiki and notes in markdown. Search first, then read documents by path. The launch tool, when listed, only asks Doki to open a tool the vault declares."
         ))
     }
 }

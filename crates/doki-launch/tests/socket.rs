@@ -4,7 +4,7 @@
 
 use std::time::Duration;
 
-use doki_launch::socket::{Closed, Reply, Request, bind, request, serve};
+use doki_launch::socket::{Closed, Reply, Request, bind, request, serve, socket_path};
 
 fn req() -> Request {
     Request {
@@ -12,6 +12,32 @@ fn req() -> Request {
         id: "t".into(),
         path: None,
     }
+}
+
+/// 긴 사용자 이름으로 데이터 폴더가 깊어도 소켓 경로는 sun_path(104 바이트) 안 — 같은 입력이면 같은 자리
+#[tokio::test(flavor = "multi_thread")]
+async fn a_deep_data_folder_gets_a_short_socket_that_still_answers() {
+    let tmp = tempfile::tempdir().unwrap();
+    let deep = tmp.path().join(
+        "Users/firstname.lastname-long-account/Library/Application Support/io.lemoncloud.doki",
+    );
+    let socket = socket_path(&deep, tmp.path());
+    assert!(socket.as_os_str().len() < 100, "{}", socket.display());
+    assert_eq!(
+        socket,
+        socket_path(&deep, tmp.path()),
+        "doki-mcp finds the same place"
+    );
+    let listener = bind(&socket).unwrap();
+    let task = tokio::spawn(serve(listener, |_req: Request, _closed: Closed| async {
+        Reply::opened("http://127.0.0.1:1/".into())
+    }));
+    assert!(request(&socket, &req()).await.unwrap().ok);
+    task.abort();
+    let _ = task.await;
+    assert!(!socket.exists(), "the socket file goes with the listener");
+    // 짧은 데이터 폴더는 그 안 자리 그대로
+    assert!(socket_path(tmp.path(), tmp.path()).starts_with(tmp.path()));
 }
 
 #[tokio::test(flavor = "multi_thread")]
