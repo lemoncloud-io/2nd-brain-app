@@ -55,6 +55,49 @@ describe('setView', () => {
   })
 })
 
+describe('홈 탭', () => {
+  beforeEach(reset)
+
+  it('홈은 새 탭으로 열리고 문서 탭은 그대로 남는다', () => {
+    useWorkbench.getState().navigate('wiki/a.md')
+    const docTab = useWorkbench.getState().tabs[0].id
+    useWorkbench.getState().openHome()
+    const state = useWorkbench.getState()
+    expect(state.view).toBe('home')
+    expect(state.tabs).toHaveLength(2)
+    expect(state.tabs[0].id).toBe(docTab)
+    // 홈 탭의 기록은 홈에서 시작한다 — 뒤로가 빈 화면으로 가지 않는다
+    useWorkbench.getState().back()
+    expect(useWorkbench.getState().view).toBe('home')
+  })
+
+  it('이미 홈 탭이 있으면 새로 열지 않고 그 탭으로 간다', () => {
+    useWorkbench.getState().openHome()
+    useWorkbench.getState().openTab(useWorkbench.getState().tabs[0].id)
+    expect(useWorkbench.getState().view).toBe('doc')
+    useWorkbench.getState().openHome()
+    expect(useWorkbench.getState().tabs).toHaveLength(2)
+    expect(useWorkbench.getState().view).toBe('home')
+  })
+
+  it('홈에서 보관함으로 돌아가면 앞 탭이 켜진다 — 문서 탭을 눌러도 같다', () => {
+    useWorkbench.getState().navigate('wiki/a.md')
+    useWorkbench.getState().openHome()
+    useWorkbench.getState().leaveHome()
+    expect(useWorkbench.getState()).toMatchObject({ view: 'doc', selectedPage: 'wiki/a.md' })
+  })
+
+  it('홈 탭만 남았으면 그 탭을 문서 자리로 되돌린다', () => {
+    useWorkbench.setState({
+      view: 'home',
+      tabs: [emptyTab({ ...useWorkbench.getState(), view: 'home' } as never)],
+      tabAt: 0
+    })
+    useWorkbench.getState().leaveHome()
+    expect(useWorkbench.getState().view).toBe('doc')
+  })
+})
+
 describe('채팅 칸', () => {
   beforeEach(reset)
 

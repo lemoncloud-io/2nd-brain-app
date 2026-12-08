@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { PanelLeft } from 'lucide-react'
 import { Sidebar } from './components/layout/sidebar'
 import { ChatToggle } from './components/layout/chat-toggle'
+import { HomeButton } from './components/layout/home-button'
 import { VaultStatePill } from './components/layout/vault-state-pill'
 import { PanelResizeHandle } from './components/layout/panel-resize-handle'
 import { ViewIdProvider } from './components/layout/view-id-provider'
@@ -50,6 +51,7 @@ const StartView = lazyPart(() => import('./views/start-view').then((m) => m.Star
 const DocView = lazyPart(() => import('./views/doc-view').then((m) => m.DocView))
 const WebView = lazyPart(() => import('./views/web-view').then((m) => m.WebView))
 const KnowledgeView = lazyPart(() => import('./views/knowledge-view').then((m) => m.KnowledgeView))
+const HomeView = lazyPart(() => import('./views/home-view').then((m) => m.HomeView))
 const GuideView = lazyPart(() => import('./views/guide-view').then((m) => m.GuideView))
 const PeekPane = lazyPart(() => import('./views/wiki/peek-pane').then((m) => m.PeekPane))
 // 보관함 도구 실행 확인·진행 카드 — 띄울 것이 생길 때 받는다(받는 동안·못 받으면 아무것도 그리지 않고 다음 이벤트를 기다린다)
@@ -80,7 +82,9 @@ const VIEWS: { id: ViewId; needs: SetupNeed[]; Content: React.ComponentType }[] 
   { id: 'web', needs: [], Content: WebView },
   { id: 'knowledge', needs: ['vault'], Content: KnowledgeView },
   // 사용 안내는 준비 전에도 연다 — 준비가 안 끝났으면 안내가 시작하기로 보낸다
-  { id: 'guide', needs: [], Content: GuideView }
+  { id: 'guide', needs: [], Content: GuideView },
+  // 홈은 보관함 없이도 연다 — 최근 보관함에서 바꾸고 새로 만드는 곳이다
+  { id: 'home', needs: [], Content: HomeView }
 ]
 
 // 옆 칸의 세입자 목록은 머리글이 들고 있다 — 칸·탭·진행 점이 한 곳에 있다.
@@ -259,22 +263,25 @@ function App(): React.JSX.Element {
             {/* 창 맨 위 한 줄 — 사이드바·문서·채팅 칸 위를 가로지른다(Onlook 레퍼런스). macOS 는 이 줄이 제목 줄이다 */}
             <WindowBar
               leading={
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label={sidebarOpen ? t.shell.sidebarCollapse : t.shell.sidebarExpand}
-                  aria-pressed={sidebarOpen}
-                  data-testid="toggle-sidebar"
-                  title={roomy ? undefined : t.shell.sidebarNarrow}
-                  aria-disabled={!roomy}
-                  onClick={() => {
-                    if (roomy) setSidebarShown((was) => !was)
-                  }}
-                  // 35 줄 안에 초점 링까지 들어가게 32
-                  className={roomy ? 'size-8' : 'size-8 opacity-50'}
-                >
-                  <PanelLeft aria-hidden />
-                </Button>
+                <>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={sidebarOpen ? t.shell.sidebarCollapse : t.shell.sidebarExpand}
+                    aria-pressed={sidebarOpen}
+                    data-testid="toggle-sidebar"
+                    title={roomy ? undefined : t.shell.sidebarNarrow}
+                    aria-disabled={!roomy}
+                    onClick={() => {
+                      if (roomy) setSidebarShown((was) => !was)
+                    }}
+                    // 35 줄 안에 초점 링까지 들어가게 32
+                    className={roomy ? 'size-8' : 'size-8 opacity-50'}
+                  >
+                    <PanelLeft aria-hidden />
+                  </Button>
+                  <HomeButton />
+                </>
               }
               trailing={
                 // 맨 오른쪽 끝은 보관함 상태 알약(Onlook "Local Only") + 채팅 토글.

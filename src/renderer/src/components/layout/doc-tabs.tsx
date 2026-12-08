@@ -90,56 +90,65 @@ export const DocTabs = (): React.JSX.Element => {
         }}
       >
         {shown.map((tab, at) => (
+          // 탭과 닫기 단추는 형제다 — 탭 안에 단추를 두면 axe nested-interactive(탭 안의 상호작용 요소)에 걸린다.
+          // 이 묶음 상자는 role=presentation 이라 tablist 의 자식은 탭들로 읽힌다
           <div
             key={tab.id}
-            role="tab"
-            id={`doc-tab-${tab.id}`}
-            data-testid="doc-tab"
-            aria-selected={at === tabAt}
-            // 패널은 고른 탭 하나만 그려진다
-            aria-controls={at === tabAt ? PANEL_ID[tab.view] : undefined}
-            aria-label={tabTitle(tab)}
-            tabIndex={at === tabAt ? 0 : -1}
-            onClick={() => openTab(tab.id)}
-            onKeyDown={(e) => {
-              // 단추가 아니라 칸이라 Enter·Space는 여기서 눌러 준다 — 닫기 단추에서 올라온 키는 그 단추가 맡는다
-              if (e.target !== e.currentTarget) return
-              // ←→·Delete·Home·End는 tablist가 맡는다
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault()
-                openTab(tab.id)
-              }
-            }}
-            // 가운데 단추로 닫기 — 브라우저·Obsidian 에서 손이 기억하는 동작이다
-            onAuxClick={(e) => {
-              if (e.button !== 1 || e.target !== e.currentTarget) return
-              e.preventDefault()
-              closeAndFocus(tab.id)
-            }}
+            role="presentation"
             className={cn(
-              // 탭은 줄 높이를 꽉 채워 바깥 링이 띠의 overflow 에 잘린다 — 초점은 탭 안쪽에 그린다
-              'w-50 min-w-28 shrink cursor-pointer gap-1.5 px-3 text-callout font-medium outline-none',
-              'focus-visible:ring-2 focus-visible:ring-primary-ink focus-visible:ring-inset',
-              'flex items-center',
+              'flex w-50 min-w-28 shrink items-center gap-1.5 text-callout font-medium',
+              closable && 'pr-3',
               at === tabAt
                 ? 'bg-accent text-foreground'
                 : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground'
             )}
           >
-            {tab.view === 'web' && <Globe className="size-3.5 shrink-0" aria-hidden />}
-            <span className="min-w-0 flex-1 truncate">{labels[at]}</span>
-            {/* 닫기는 tablist의 자식이 아니라 탭 안의 단추다 — tablist가 품는 것은 tab뿐이다
-              (axe aria-required-children: role 없는 자식은 aria-label 탓에 소유 요소로 세어 위반이 된다).
-              닫기 눌림이 탭으로 번지지 않게 막는다 */}
+            <div
+              role="tab"
+              id={`doc-tab-${tab.id}`}
+              data-testid="doc-tab"
+              aria-selected={at === tabAt}
+              // 패널은 고른 탭 하나만 그려진다
+              aria-controls={at === tabAt ? PANEL_ID[tab.view] : undefined}
+              aria-label={tabTitle(tab)}
+              // 닫기 단추는 보조기기에서 숨기므로 닫는 키를 알린다
+              aria-keyshortcuts={closable ? 'Delete' : undefined}
+              tabIndex={at === tabAt ? 0 : -1}
+              onClick={() => openTab(tab.id)}
+              onKeyDown={(e) => {
+                // 단추가 아니라 칸이라 Enter·Space는 여기서 눌러 준다
+                // ←→·Delete·Home·End는 tablist가 맡는다
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault()
+                  openTab(tab.id)
+                }
+              }}
+              // 가운데 단추로 닫기 — 브라우저·Obsidian 에서 손이 기억하는 동작이다
+              onAuxClick={(e) => {
+                if (e.button !== 1) return
+                e.preventDefault()
+                closeAndFocus(tab.id)
+              }}
+              className={cn(
+                // 탭은 줄 높이를 꽉 채워 바깥 링이 띠의 overflow 에 잘린다 — 초점은 탭 안쪽에 그린다
+                'flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 self-stretch pl-3 outline-none',
+                'focus-visible:ring-2 focus-visible:ring-primary-ink focus-visible:ring-inset',
+                !closable && 'pr-3'
+              )}
+            >
+              {tab.view === 'web' && <Globe className="size-3.5 shrink-0" aria-hidden />}
+              <span className="min-w-0 flex-1 truncate">{labels[at]}</span>
+            </div>
+            {/* 닫기 — 키보드는 탭에서 Delete, 마우스는 이 단추나 가운데 클릭이다. 보조기기에서는 숨긴다
+              (tablist 가 품는 것은 tab 뿐이어야 한다 — axe aria-required-children), 그래서 Tab 순서에도 없다 */}
             {closable && (
               <button
                 type="button"
+                tabIndex={-1}
+                aria-hidden
                 aria-label={t.shell.closeTab(labels[at])}
                 data-testid="doc-tab-close"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  closeAndFocus(tab.id)
-                }}
+                onClick={() => closeAndFocus(tab.id)}
                 className="focus-ring tactile -my-1 flex size-8 shrink-0 items-center justify-center rounded-sm text-muted-foreground opacity-60 hover:bg-background hover:text-foreground hover:opacity-100"
               >
                 <X className="size-3.5" aria-hidden />

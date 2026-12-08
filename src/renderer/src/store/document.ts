@@ -89,6 +89,10 @@ export interface DocumentSlice {
   tabAt: number
   /** 빈 탭을 끝에 열고 켠다 */
   newTab: () => void
+  /** 홈 탭을 연다 — 이미 있으면 그 탭으로, 없으면 끝에 새 탭으로. 문서 탭은 그대로 남아 눌러서 돌아온다 */
+  openHome: () => void
+  /** 홈에서 보관함으로 돌아간다 — 홈 앞에 보던 탭(없으면 이 탭을 문서 자리)으로 */
+  leaveHome: () => void
   /** 그 탭으로 옮긴다 — 지금 탭의 자리·기록·스크롤을 접어 두고 저쪽 것을 편다 */
   openTab: (id: string) => void
   /** 그 탭을 닫는다 — 마지막 한 장이면 닫는 대신 빈 탭으로 되돌린다(Obsidian 과 같다) */
@@ -234,6 +238,27 @@ export const createDocumentSlice: StateCreator<WorkbenchState, [], [], DocumentS
     tabs: [emptyTab(firstPlace)],
     tabAt: 0,
     newTab: () => guarded(blankTab),
+    openHome: () => {
+      const { tabs, tabAt, view } = get()
+      if (view === 'home') return
+      const home = tabs.find((tab, at) => at !== tabAt && tab.view === 'home')
+      if (home) {
+        get().openTab(home.id)
+        return
+      }
+      guarded(() => {
+        blankTab()
+        get().setView('home')
+        // 홈으로 바로 연 탭은 홈에서 시작한다 — 거쳐 온 빈 자리를 남기면 ← 가 빈 화면으로 간다
+        set({ history: { entries: get().history.entries.slice(-1), cursor: 0 } })
+      })
+    },
+    leaveHome: () => {
+      const { tabs, tabAt } = get()
+      const other = tabs[tabAt - 1] ?? tabs[tabAt + 1]
+      if (other) get().openTab(other.id)
+      else get().setView('doc')
+    },
     openTab: (id) =>
       guarded(() => {
         const { tabs, tabAt } = get()

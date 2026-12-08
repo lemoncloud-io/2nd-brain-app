@@ -103,19 +103,31 @@ describe('탭 띠', () => {
     expect(useWorkbench.getState().tabs).toHaveLength(1)
   })
 
-  it('tablist 직속 자식은 tab뿐이다 — 닫기는 탭 안에 든다 (axe aria-required-children)', () => {
+  it('탭 안에는 단추가 없다 — 닫기는 탭의 형제이고 보조기기에서 숨겨진다 (axe nested-interactive·aria-required-children)', () => {
     act(() => useWorkbench.getState().newTab())
     const container = mount()
     const tablist = container.querySelector('[data-testid="doc-tabs"]')!
-    expect(tablist.querySelectorAll('[role="presentation"]')).toHaveLength(0)
-    const kids = [...tablist.children]
-    expect(kids.length).toBeGreaterThan(0)
-    for (const kid of kids) expect(kid.getAttribute('role')).toBe('tab')
     const tabs = [...tablist.querySelectorAll('[data-testid="doc-tab"]')]
     expect(tabs).toHaveLength(2)
+    for (const tab of tabs) {
+      expect(tab.getAttribute('role')).toBe('tab')
+      expect(tab.querySelector('button, a, [tabindex], [role="button"]')).toBeNull()
+    }
+    // tablist 의 자식은 묶음 상자(presentation) 하나에 탭 하나
+    const kids = [...tablist.children]
+    expect(kids).toHaveLength(2)
+    for (const kid of kids) {
+      expect(kid.getAttribute('role')).toBe('presentation')
+      expect(kid.querySelectorAll('[role="tab"]')).toHaveLength(1)
+    }
+    // 닫기 단추는 보조기기에서 숨고 Tab 순서에도 없다
+    for (const close of tablist.querySelectorAll('[data-testid="doc-tab-close"]')) {
+      expect(close.getAttribute('aria-hidden')).toBe('true')
+      expect(close.getAttribute('tabindex')).toBe('-1')
+    }
   })
 
-  it('닫기 단추는 자기 탭 안에 있다 — 누르면 그 탭만 닫힌다', () => {
+  it('닫기 단추는 자기 탭의 형제다 — 누르면 그 탭만 닫힌다', () => {
     act(() => useWorkbench.getState().newTab())
     const container = mount()
     const tablist = container.querySelector('[data-testid="doc-tabs"]')!
@@ -123,9 +135,22 @@ describe('탭 띠', () => {
     expect(closes).toHaveLength(2)
     const tabs = [...tablist.querySelectorAll('[data-testid="doc-tab"]')]
     closes.forEach((close, i) => {
-      expect(close.closest('[data-testid="doc-tab"]')).toBe(tabs[i])
+      expect(close.closest('[data-testid="doc-tab"]')).toBeNull()
+      expect(close.previousElementSibling).toBe(tabs[i])
       expect(close.getAttribute('role')).toBeNull()
     })
+  })
+
+  it('가운데 클릭은 라벨 위에서도 그 탭을 닫는다', () => {
+    act(() => useWorkbench.getState().newTab())
+    const container = mount()
+    const label = container.querySelectorAll('[data-testid="doc-tab"] span')[1] as HTMLElement
+    act(() => {
+      label.dispatchEvent(
+        new MouseEvent('auxclick', { button: 1, bubbles: true, cancelable: true })
+      )
+    })
+    expect(useWorkbench.getState().tabs).toHaveLength(1)
   })
 
   it('닫기 단추는 32px(size-8)이고 줄 높이는 음수 여백으로 유지한다', () => {

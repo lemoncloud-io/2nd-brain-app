@@ -72,3 +72,19 @@ test('웹 탭이 열린 채 설정 대화상자를 열어도 role=dialog 가 붙
   await expect(page.getByRole('dialog').getByTestId('settings-nav')).toBeVisible()
   await expectClean(page, watched)
 })
+
+test('웹 탭이 열린 채 홈의 계정 메뉴를 열어도 role=menu 가 붙는다', async ({ page }) => {
+  const watched = await openApp(page, 'ready', { query: 'launch' })
+  await page.getByTestId('chat-input').fill('볼트 뷰어 열어줘')
+  await page.getByTestId('launch-offer-open').click()
+  await page.getByTestId('launch-run').click()
+  await expect
+    .poll(() =>
+      page.evaluate(() => (window as unknown as { __fake: UpdateFake }).__fake.webOpened.length)
+    )
+    .toBeGreaterThan(0)
+  await page.getByTestId('home-open').click()
+  await page.getByTestId('account-menu').click()
+  await expect(page.getByRole('menu').getByTestId('account-menu-signout')).toBeVisible()
+  await expectClean(page, watched)
+})

@@ -23,6 +23,7 @@ import { github } from './github'
 import { githubMain } from './github-main'
 import { graph } from './graph'
 import { guide } from './guide'
+import { home } from './home'
 import { ingestMain } from './ingest-main'
 import { install } from './install'
 import { knowledge } from './knowledge'
@@ -86,6 +87,7 @@ export const ko = {
   githubMain,
   graph,
   guide,
+  home,
   ingestMain,
   install,
   knowledge,
