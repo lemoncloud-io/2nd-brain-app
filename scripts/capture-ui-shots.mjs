@@ -27,17 +27,26 @@ const knowledge = async (page, section) => {
 // 투어 그림은 대화상자 폭에 가득 찬다 — 단계마다 그 자리만 잘라(clip, 640×400) 1.5 배로 찍는다(글자가 읽히게)
 const SHOTS = [
   { out: 'src/renderer/src/assets/onboarding-mockup.webp' },
-  { out: 'src/renderer/src/assets/tour-vault.webp',
-    clip: { x: 0, y: 0 }, prep: (p) => openDoc(p, 'wiki/keep-page.md') },
-  { out: 'src/renderer/src/assets/tour-sources.webp',
-    clip: { x: 240, y: 0 }, prep: (p) => knowledge(p, 'sources') },
+  {
+    out: 'src/renderer/src/assets/tour-vault.webp',
+    clip: { x: 0, y: 0 },
+    prep: (p) => openDoc(p, 'wiki/keep-page.md')
+  },
+  {
+    out: 'src/renderer/src/assets/tour-sources.webp',
+    clip: { x: 240, y: 0 },
+    prep: (p) => knowledge(p, 'sources')
+  },
   {
     out: 'src/renderer/src/assets/tour-ingest.webp',
     clip: { x: 640, y: 0 },
     prep: (p) => p.getByTestId('chat-tab-ingest').click()
   },
-  { out: 'src/renderer/src/assets/tour-review.webp',
-    clip: { x: 240, y: 0 }, prep: (p) => knowledge(p, 'review') },
+  {
+    out: 'src/renderer/src/assets/tour-review.webp',
+    clip: { x: 240, y: 0 },
+    prep: (p) => knowledge(p, 'review')
+  },
   {
     out: 'src/renderer/src/assets/tour-chat.webp',
     clip: { x: 640, y: 0 },

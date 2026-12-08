@@ -19,6 +19,7 @@ import { toUserError, type UserError } from '../lib/user-error'
 import { ErrorNote } from '../components/error-note'
 import { getT, useT } from '../lib/i18n'
 import { ENGINE_NAME } from '../lib/install-guide'
+import { AI_SECTION } from '../lib/reveal-settings'
 
 /** 저장됨 한 줄, 또는 실패 — 문장 + 접은 원문 + (저장 실패면) 같은 값을 다시 보내는 단추 */
 type Status = { ok: true; text: string } | { ok: false; error: UserError; retry?: () => void }
@@ -142,7 +143,7 @@ const EngineSection = (): React.JSX.Element => {
   }
 
   return (
-    <SettingsSection id="ai-settings" title={t.settings.ai.title}>
+    <SettingsSection id={AI_SECTION} title={t.settings.ai.title}>
       <div className="flex flex-wrap gap-2" role="group" aria-label={t.settings.ai.pick}>
         {ENGINE_KINDS.map((kind) => (
           <Button

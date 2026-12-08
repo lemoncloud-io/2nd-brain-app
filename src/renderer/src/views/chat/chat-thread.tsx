@@ -43,7 +43,6 @@ export const ChatThread = (): React.JSX.Element => {
   const scrollRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const chatFocusAt = useWorkbench((s) => s.chatFocusAt)
-  const showMeters = useWorkbench((s) => s.uiPrefs.showChatMeters)
   const [dragOver, setDragOver] = useState(false)
   // 압축은 되돌릴 수 없고 사용량을 쓴다 — 누른 즉시 실행하지 않고 무엇이 일어나는지 먼저 말한다
   const [compactAsk, setCompactAsk] = useState(false)
@@ -252,7 +251,6 @@ export const ChatThread = (): React.JSX.Element => {
             )
         }
         inputRef={inputRef}
-        showMeters={showMeters}
         compactAsk={compactAsk}
         onCompactAsk={setCompactAsk}
         launchOffer={launchOffer}

@@ -1,16 +1,15 @@
 // 입력칸과 그 위 알림들 — 질문 초안·첨부·압축 확인. 상태는 컨테이너가 들고 props 로만 받는다.
 import { useRef, type RefObject } from 'react'
-import { ArrowUp, FoldVertical, Info, Paperclip, Square, X } from 'lucide-react'
+import { ArrowUp, AtSign, Info, Square, X } from 'lucide-react'
 import { Button } from '../../components/ui/button'
 import { ErrorNote } from '../../components/error-note'
+import { lazyPart, type PartFailure } from '../../components/lazy-part'
+import { RetryPartButton } from '../../components/retry-part-button'
 import { cn } from '../../lib/utils'
 import { imageFiles } from '../../lib/chat-images'
 import { ImageZoom } from './image-zoom'
-import { shortModel } from '../../lib/model-label'
 import type { ChatSession } from './use-chat-session'
-import { ChatStatusBar } from './chat-status-bar'
-import { ChatModeLine } from './chat-mode-line'
-import { ChatEngineLine } from './chat-engine-line'
+import { ChatBottomLine } from './chat-bottom-line'
 import type { useComposerAssist } from './composer-assist'
 import {
   AlertDialog,
@@ -24,6 +23,21 @@ import {
 import { useT } from '../../lib/i18n'
 import { DROP_ZONE_ATTR, useDropPaths } from '../../lib/drop-paths'
 import type { LaunchItem } from '../../../../shared/ipc-contract'
+
+// "+" 메뉴 몸통은 눌러야 뜬다 — 첫 화면 밖에서 받는다(받는 동안은 빈 자리, 못 받으면 다시 불러오기 단추)
+const Nothing = (): null => null
+export const ChatAttachMenu = lazyPart<{
+  onPickFiles: () => void
+  onPickImages: (files: File[]) => void
+  onQuickCommand: () => void
+}>(
+  () => import('./chat-attach-menu').then((m) => m.ChatAttachMenu),
+  Nothing,
+  // 못 받으면 말없이 사라지지 않게 — 그 자리에 다시 불러오기 단추
+  ({ onRetry }: PartFailure) => (
+    <RetryPartButton onRetry={onRetry} className="size-8 rounded-full" />
+  )
+)
 
 /**
  * 압축 미리보기 — 요약 대상(지금까지 주고받은 것)과 되돌릴 수 없는 이유를 확정 전에 보인다.
@@ -61,7 +75,6 @@ export const ChatComposer = ({
   onDropPaths,
   onPickFiles,
   inputRef,
-  showMeters,
   compactAsk,
   onCompactAsk,
   launchOffer,
@@ -82,7 +95,6 @@ export const ChatComposer = ({
   onDropPaths: (paths: string[]) => void
   onPickFiles: () => void
   inputRef: RefObject<HTMLTextAreaElement | null>
-  showMeters: boolean
   compactAsk: boolean
   onCompactAsk: (open: boolean) => void
   /** 입력이 보관함이 선언한 도구를 여는 말이면 그 도구 — 단추로 AI 없이 연다 */
@@ -94,6 +106,39 @@ export const ChatComposer = ({
   // 창에 놓인 파일은 Tauri 놓기 이벤트가 경로로 건넨다 — DOM 놓기는 강조만 끈다
   const dropZone = useRef<HTMLDivElement>(null)
   useDropPaths(dropZone, onDropPaths)
+
+  // 입력칸의 커서 자리에 `@` 를 넣어 문서 고르기를 연다 — 앞이 글자면 메일 주소로 읽히니 띄어쓰기를 먼저 둔다
+  const insertAt = (): void => {
+    const el = inputRef.current
+    const at = el?.selectionStart ?? chat.draft.length
+    const before = chat.draft.slice(0, at)
+    const lead = before === '' || /\s$/.test(before) ? '' : ' '
+    chat.setDraft(`${before}${lead}@${chat.draft.slice(at)}`)
+    const caret = before.length + lead.length + 1
+    requestAnimationFrame(() => {
+      const input = inputRef.current
+      if (!input) return
+      input.focus()
+      input.setSelectionRange(caret, caret)
+      assist.trackCaret()
+    })
+  }
+  // `/` 명령은 질문 전체다(`/이름 …`) — 입력칸이 비었을 때만 `/` 를 넣어 목록을 연다
+  const quickCommand = (): void => {
+    if (chat.draft.trim() !== '') {
+      chat.notify(t.chatView.composer.quickCommandsBusy)
+      inputRef.current?.focus()
+      return
+    }
+    chat.setDraft('/')
+    requestAnimationFrame(() => {
+      const input = inputRef.current
+      if (!input) return
+      input.focus()
+      input.setSelectionRange(1, 1)
+      assist.trackCaret()
+    })
+  }
   return (
     <div className="shrink-0 px-3 pb-5">
       <div>
@@ -131,7 +176,7 @@ export const ChatComposer = ({
             >
               {t.chatView.newConversation}
             </Button>
-            {/* 압축은 컴포저 아래에 늘 있다 — 알림에 같은 단추를 하나 더 두지 않는다 */}
+            {/* 압축은 맨 아래 사용량 고리 카드에 늘 있다 — 알림에 같은 단추를 하나 더 두지 않는다 */}
           </div>
         )}
         {pastedUrl && chat.draft.includes(pastedUrl) && (
@@ -317,17 +362,25 @@ export const ChatComposer = ({
             data-testid="chat-input"
           />
           <div className="flex items-center justify-between">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-8 rounded-full text-muted-foreground"
-              aria-label={t.chatView.composer.attach}
-              title={t.chatView.composer.attachHint}
-              data-testid="chat-attach"
-              onClick={onPickFiles}
-            >
-              <Paperclip />
-            </Button>
+            <div className="flex items-center gap-0.5">
+              {/* 문서 고르기 — 입력칸에 @ 를 넣어 기존 @ 고르기 목록을 연다 */}
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-8 rounded-full text-muted-foreground"
+                aria-label={t.chatView.composer.pick}
+                title={t.chatView.composer.pickHint}
+                data-testid="chat-pick"
+                onClick={insertAt}
+              >
+                <AtSign />
+              </Button>
+              <ChatAttachMenu
+                onPickFiles={onPickFiles}
+                onPickImages={chat.addImages}
+                onQuickCommand={quickCommand}
+              />
+            </div>
             {running ? (
               <Button
                 size="icon"
@@ -354,54 +407,8 @@ export const ChatComposer = ({
             )}
           </div>
         </div>
-        {/* 압축은 기억 줄 끝에 붙는다 — 지표가 접혀도 첫 줄(모델·기억)과 같은 높이에 남는다.
-          고급 표시가 꺼져도 값이 오면 압축 옆에 한 줄로 둔다 (지표 줄과는 중복 방지) */}
-        <div className="mt-1.5 flex items-start gap-3 px-1">
-          <ChatStatusBar usage={chat.usage} show={showMeters} />
-          {!showMeters && (chat.usage?.model != null || chat.usage?.contextPercent != null) && (
-            <p
-              data-testid="chat-compact-usage"
-              className="text-micro text-muted-foreground min-w-0 flex-1 truncate leading-5 tabular-nums"
-            >
-              {chat.usage?.model != null && (
-                <span title={chat.usage.model} className="text-foreground/75 font-medium">
-                  {shortModel(chat.usage.model)}
-                </span>
-              )}
-              {chat.usage?.model != null && chat.usage?.contextPercent != null && ' · '}
-              {chat.usage?.contextPercent != null && (
-                <span title={t.chatView.memoryHint}>
-                  {t.chatView.memory(chat.usage.contextPercent)}
-                </span>
-              )}
-            </p>
-          )}
-          {/* 길어진 뒤에야 찾을 수 있으면 늦다 — 값이 오면 늘 같은 자리에 두고, 못 쓸 때는 잠근다.
-            쓸 것(대화·사용량)이 없으면 버튼 자리도 내지 않는다 */}
-          {(chat.messages.length > 0 ||
-            chat.usage?.model != null ||
-            chat.usage?.contextPercent != null) && (
-            <button
-              type="button"
-              title={t.chatView.composer.compactHint}
-              data-testid="chat-compact"
-              disabled={running || chat.compacting || chat.messages.length === 0}
-              onClick={() => onCompactAsk(true)}
-              className="ml-auto flex h-6 shrink-0 items-center gap-1 rounded-sm px-1.5 text-micro text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-40"
-            >
-              <FoldVertical className="size-3" aria-hidden />
-              {t.chatView.composer.compact}
-            </button>
-          )}
-        </div>
-        {/* 설정에서 바꾼 AI·묻는 방식이 붙었는지, AI 가 연결돼 있는지 질문하는 자리에서 본다 */}
-        <div className="mt-0.5 flex min-w-0 items-center gap-1 px-0.5">
-          <ChatEngineLine />
-          {/* 묻는 방식 줄은 오른쪽 끝에 서고 줄지 않는다(Onlook 맨 아래 줄처럼 좌우로 갈린다) — "전부 바로" 경고가 잘리면 안 된다. 좁으면 연결 줄이 먼저 준다 */}
-          <div className="ml-auto flex max-w-full shrink-0">
-            <ChatModeLine permissionMode={chat.permissionMode} />
-          </div>
-        </div>
+        {/* 입력 상자 밖 맨 아래 — 엔진·모델 · 묻는 방식 · 사용량 고리(카드에 계정 사용량·대화 줄이기)와 AI 연결 줄 */}
+        <ChatBottomLine chat={chat} onCompactAsk={onCompactAsk} />
         <AlertDialog open={compactAsk} onOpenChange={(open) => !open && onCompactAsk(false)}>
           <AlertDialogContent data-testid="chat-compact-dialog">
             <AlertDialogTitle>{t.chatView.composer.compactTitle}</AlertDialogTitle>

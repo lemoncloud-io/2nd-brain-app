@@ -12,6 +12,10 @@ import { useWorkbench } from '../../store/workbench'
 import { announceChatDefaults } from '../../lib/chat-defaults-sync'
 import { useChatSession, withChanges, type ChatSession, type ViewMessage } from './use-chat-session'
 
+// 보내는 몸짓 안에서 소리를 깨우는지만 본다 — 진짜 AudioContext 는 jsdom 에 없다
+const prime = vi.hoisted(() => vi.fn())
+vi.mock('../../lib/audio-context', () => ({ primeAnswerAudio: prime }))
+
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 const card: ChangeSet = { id: 'run-1', files: [], blocked: ['막았다'] }
@@ -1059,5 +1063,90 @@ describe('useChatSession — 승인 카드와 진행 줄', () => {
     saved = 'all'
     await act(async () => announceChatDefaults())
     expect(session?.permissionMode).toBe('all')
+  })
+})
+
+// 답 끝 소리가 듣는 신호 — 활성 대화의 running 이 아니라 대화별로 "잘 끝난 답" 만 센다
+describe('useChatSession — 답 끝(answerDone)', () => {
+  let listener: ((conversationId: string, event: ChatEvent) => void) | null = null
+  const roots: Root[] = []
+  let session: ChatSession | null = null
+
+  const Probe = (): null => {
+    session = useChatSession()
+    return null
+  }
+
+  beforeEach(() => {
+    listener = null
+    session = null
+    prime.mockClear()
+    window.api = {
+      listChats: () => Promise.resolve([]),
+      loadChat: () => Promise.resolve({ messages: [] }),
+      getVaultStatus: () => Promise.resolve({ vaultDir: null }),
+      onWikiChanged: () => () => {},
+      askChat: () => Promise.resolve({ conversationId: 'c1' }),
+      compactChat: () => Promise.resolve({ ok: true as const }),
+      onChatEvent: (fn: (id: string, event: ChatEvent) => void) => {
+        listener = fn
+        return () => {
+          listener = null
+        }
+      }
+    } as unknown as typeof window.api
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const root = createRoot(container)
+    roots.push(root)
+    act(() => root.render(createElement(Probe)))
+    act(() => session?.openConversation('c1'))
+  })
+
+  afterEach(() => {
+    for (const root of roots.splice(0)) act(() => root.unmount())
+    document.body.innerHTML = ''
+  })
+
+  const done = (id: string, over: Partial<{ ok: boolean; canceled: boolean }> = {}): void => {
+    act(() => listener?.(id, { type: 'done', ok: true, canceled: false, ...over }))
+  }
+
+  it('잘 끝난 답이면 신호가 오른다 — 끝날 때마다 한 번씩', () => {
+    expect(session?.answerDone).toBeNull()
+    done('c1')
+    expect(session?.answerDone).toEqual({ conversationId: 'c1', seq: 1 })
+    done('c1')
+    expect(session?.answerDone?.seq).toBe(2)
+  })
+
+  it('사용자가 멈췄거나 실패로 끝난 답은 신호가 없다', () => {
+    done('c1', { canceled: true })
+    done('c1', { ok: false })
+    expect(session?.answerDone).toBeNull()
+  })
+
+  it('내가 건 압축이 끝나는 done 은 답 끝이 아니다', () => {
+    act(() => session?.compact())
+    done('c1')
+    expect(session?.answerDone).toBeNull()
+    // 압축 뒤의 다음 답은 센다
+    done('c1')
+    expect(session?.answerDone?.seq).toBe(1)
+  })
+
+  it('다른 대화를 보고 있어도 뒤에서 끝난 대화의 답은 센다 — 대화를 옮기는 것만으로는 신호가 없다', () => {
+    act(() => session?.openConversation('c2'))
+    expect(session?.answerDone).toBeNull()
+    done('c1')
+    expect(session?.answerDone).toEqual({ conversationId: 'c1', seq: 1 })
+    act(() => session?.openConversation('c1'))
+    expect(session?.answerDone?.seq).toBe(1)
+  })
+
+  it('질문을 보내는 몸짓 안에서 오디오를 깨워 둔다', async () => {
+    act(() => session?.setDraft('질문'))
+    await act(async () => session?.ask())
+    expect(prime).toHaveBeenCalledTimes(1)
   })
 })

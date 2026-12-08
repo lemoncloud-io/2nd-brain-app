@@ -35,6 +35,16 @@ export const shell = {
   tourPill: '둘러보기',
   knowledgeHint: '자료·검색·그래프·점검·승인 — 매일 쓰지 않는 것',
   appVersion: (version: string): string => `앱 버전: ${version}`,
+  /** 창 머리줄 오른쪽 보관함 상태 알약(components/layout/vault-state-pill.tsx) */
+  vaultPill: {
+    solo: '내 PC 에만',
+    synced: '팀과 맞음',
+    receive: (n: number): string => `받을 것 ${n}`,
+    send: (n: number): string => `보낼 것 ${n}`,
+    soloHint: '이 보관함은 팀 저장소에 연결돼 있지 않아요 — 이 PC 에만 있어요',
+    hint: (repo: string, ahead: number, behind: number, at: string | null): string =>
+      `${repo} · 보낼 것 ${ahead} · 받을 것 ${behind} · ${at === null ? '아직 확인 전' : `${at} 확인`}`
+  },
   syncPick: '승인에서 고르기',
   syncSignIn: '설정에서 로그인',
   syncConnect: '팀 저장소 연결하기',

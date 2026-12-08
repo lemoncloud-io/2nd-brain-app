@@ -32,6 +32,15 @@ export const shell: typeof ko = {
   tourPill: 'Tour',
   knowledgeHint: "Sources, search, graph, checks, approvals — the things you don't use every day",
   appVersion: (version: string): string => `App version: ${version}`,
+  vaultPill: {
+    solo: 'This PC only',
+    synced: 'In sync with team',
+    receive: (n: number): string => `${n} to receive`,
+    send: (n: number): string => `${n} to send`,
+    soloHint: "This vault isn't connected to a team repository — it lives on this PC only",
+    hint: (repo: string, ahead: number, behind: number, at: string | null): string =>
+      `${repo} · ${ahead} to send · ${behind} to receive · ${at === null ? 'not checked yet' : `checked ${at}`}`
+  },
   syncPick: 'Choose in Approvals',
   syncSignIn: 'Sign in from Settings',
   syncConnect: 'Connect a team repository',

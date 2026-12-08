@@ -8,6 +8,9 @@ import { useWorkbench } from '../../store/workbench'
 import { ChatContext } from './chat-context'
 import { ChatMarkdown } from './chat-markdown-part'
 import { ChatThread } from './chat-thread'
+import { ChatAttachMenu } from './chat-composer'
+import { ChatBottomMenus } from './chat-bottom-line'
+import { FakeResizeObserver } from './fake-resize-observer'
 import type { ChatSession } from './use-chat-session'
 import { applyLanguage } from '../../lib/i18n'
 import { STOPPED_MARK } from '../../../../shared/chat-turn'
@@ -31,6 +34,8 @@ const session = (over: Partial<ChatSession> = {}): ChatSession =>
     tooLong: false,
     usage: null,
     compact: vi.fn(),
+    permissionMode: 'ask',
+    setPermissionMode: vi.fn(),
     compacting: false,
     retry: null,
     regenerate: null,
@@ -66,8 +71,12 @@ const mount = (chat: ChatSession): HTMLElement => {
   return container
 }
 
-// 답 본문 묶음은 처음 쓸 때 받는다 — 받은 뒤의 대화를 본다(받는 동안은 lazy-part 시험이 본다)
-beforeAll(() => ChatMarkdown.preload())
+// 답 본문·맨 아래 줄·첨부 메뉴 묶음은 처음 쓸 때 받는다 — 받은 뒤의 대화를 본다(받는 동안은 lazy-part 시험이 본다).
+// Radix 팝오버·메뉴는 크기 관찰자를 쓴다 — jsdom 에는 없다
+beforeAll(async () => {
+  ;(globalThis as { ResizeObserver?: unknown }).ResizeObserver = FakeResizeObserver
+  await Promise.all([ChatMarkdown.preload(), ChatBottomMenus.preload(), ChatAttachMenu.preload()])
+})
 
 beforeEach(() => {
   // 입력칸이 열리자마자 스킬 목록을 미리 묻는다 — 이 테스트들의 관심은 아니라 빈 목록
@@ -93,6 +102,11 @@ const notice = (): HTMLElement | null => document.querySelector('[data-testid="c
 const button = (testId: string): HTMLButtonElement | null =>
   document.querySelector(`[data-testid="${testId}"]`)
 
+// 대화 줄이기는 맨 아래 사용량 고리 카드 안에 있다 — 초점을 줘 카드를 연다
+const openRingCard = async (): Promise<void> => {
+  await act(async () => button('chat-context-ring')?.focus())
+}
+
 describe('ChatThread — 무거워진 대화', () => {
   it('가벼운 대화에는 알림이 없다', () => {
     mount(session())
@@ -104,7 +118,7 @@ describe('ChatThread — 무거워진 대화', () => {
 
     expect(document.querySelectorAll('[data-testid="chat-too-long"]')).toHaveLength(1)
     expect(button('chat-new-from-long')).not.toBeNull()
-    // 압축은 알림 밖, 컴포저 아래에 늘 있다 — 같은 일을 하는 단추가 둘이면 안 된다
+    // 압축은 알림 밖, 맨 아래 고리 카드에 있다 — 같은 일을 하는 단추가 둘이면 안 된다
     expect(notice()?.querySelector('[data-testid="chat-compact"]')).toBeNull()
   })
 
@@ -118,14 +132,16 @@ describe('ChatThread — 무거워진 대화', () => {
   })
 
   // 길어진 뒤에야 찾을 수 있으면 늦다 — 주제가 바뀌는 순간에 누르는 단추다
-  it('압축은 짧은 대화에도 늘 있다', () => {
+  it('압축은 짧은 대화에도 늘 있다 — 고리 카드 안에', async () => {
     mount(session({ messages: [{ role: 'user', text: '안녕' }] as ChatSession['messages'] }))
     expect(notice()).toBeNull()
+    await openRingCard()
     expect(button('chat-compact')?.disabled).toBe(false)
   })
 
-  it('압축할 것이 없으면 숨고, 답이 오는 중이면 잠긴다', () => {
+  it('압축할 것이 없으면 고리째 숨고, 답이 오는 중이면 잠긴다', async () => {
     mount(session())
+    expect(button('chat-context-ring')).toBeNull()
     expect(button('chat-compact')).toBeNull()
     for (const root of roots.splice(0)) act(() => root.unmount())
     document.body.innerHTML = ''
@@ -135,6 +151,7 @@ describe('ChatThread — 무거워진 대화', () => {
         running: true
       })
     )
+    await openRingCard()
     expect(button('chat-compact')?.disabled).toBe(true)
   })
 
@@ -149,28 +166,30 @@ describe('ChatThread — 무거워진 대화', () => {
   })
 
   // 되돌릴 수 없고 사용량을 쓰는 일이다 — 누른 것만으로 실행되면 안 된다
-  it('누르면 먼저 무엇이 일어나는지 묻고, 확인 전에는 실행하지 않는다', () => {
+  it('누르면 먼저 무엇이 일어나는지 묻고, 확인 전에는 실행하지 않는다', async () => {
     const chat = session({
       tooLong: true,
       messages: [{ role: 'user', text: '안녕' }] as ChatSession['messages']
     })
     mount(chat)
+    await openRingCard()
 
-    act(() => button('chat-compact')?.click())
+    await act(async () => button('chat-compact')?.click())
 
     expect(document.querySelector('[data-testid="chat-compact-dialog"]')).not.toBeNull()
     expect(chat.compact).not.toHaveBeenCalled()
   })
 
-  it('확인해야 실행한다', () => {
+  it('확인해야 실행한다', async () => {
     const chat = session({
       tooLong: true,
       messages: [{ role: 'user', text: '안녕' }] as ChatSession['messages']
     })
     mount(chat)
-    act(() => button('chat-compact')?.click())
+    await openRingCard()
+    await act(async () => button('chat-compact')?.click())
 
-    act(() => button('chat-compact-confirm')?.click())
+    await act(async () => button('chat-compact-confirm')?.click())
 
     expect(chat.compact).toHaveBeenCalledTimes(1)
   })
@@ -556,7 +575,7 @@ describe('글 없이 멈춘 답', () => {
 })
 
 describe('ChatThread — 자료 넣기', () => {
-  it('📎 는 native picker 가 준 경로로 넣는다 — 옛 파일 칸을 쓰지 않는다', async () => {
+  it('+ 메뉴의 자료로 넣기는 native picker 가 준 경로로 넣는다 — 옛 파일 칸을 쓰지 않는다', async () => {
     const clipFile = vi.fn(async () => ({ ok: true as const, path: 'Clippings/a.md' }))
     window.api = {
       listChatSkills: vi.fn(async () => []),
@@ -564,9 +583,15 @@ describe('ChatThread — 자료 넣기', () => {
       clipFile
     } as unknown as typeof window.api
     mount(session())
-    expect(document.querySelector('input[type="file"]')).toBeNull()
+    // 그림 붙이기용 파일 입력은 숨겨져 있을 뿐 — 자료는 옛 파일 칸이 아니라 native picker 로 넣는다
+    expect(document.querySelector('input[type="file"]')?.hasAttribute('hidden')).toBe(true)
+    const trigger = button('chat-attach')!
     await act(async () => {
-      button('chat-attach')?.click()
+      trigger.focus()
+      trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    })
+    await act(async () => {
+      button('chat-attach-files')?.click()
       await new Promise((resolve) => setTimeout(resolve, 0))
     })
     expect(clipFile).toHaveBeenCalledWith('/Users/me/a.md')

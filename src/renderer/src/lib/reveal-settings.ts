@@ -6,7 +6,10 @@ export const GITHUB_SECTION = 'settings-github'
 /** 설정의 보관함 묶음 — 사이드바 보관함 이름의 "바꾸기" 가 데려오는 곳 */
 export const VAULT_SECTION = 'settings-vault'
 
-/** 설정의 채팅 묶음(묻는 방식) — 채팅 칸의 AI·묻는 방식 줄이 데려오는 곳 */
+/** 설정의 AI 묶음(엔진·모델) — 채팅 맨 아래 모델 메뉴의 "설정에서 AI 바꾸기" 가 데려오는 곳 */
+export const AI_SECTION = 'ai-settings'
+
+/** 설정의 채팅 묶음(묻는 방식) — 채팅 맨 아래 묻는 방식 메뉴의 "설정에서 더 보기" 가 데려오는 곳 */
 export const CHAT_SECTION = 'settings-chat'
 
 /**

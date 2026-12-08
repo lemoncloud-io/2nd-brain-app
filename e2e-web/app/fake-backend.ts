@@ -655,6 +655,14 @@ export const installFakeBackend = (params: URLSearchParams): void => {
       held: null,
       via: null
     }),
+    // 계정 사용량 — 채팅 맨 아래 고리 카드가 읽는다(claude 엔진일 때)
+    usageGetAccount: () => ({
+      fiveHour: 12,
+      sevenDay: 34,
+      fiveHourResetsAt: null,
+      sevenDayResetsAt: null,
+      scoped: []
+    }),
     miniappList: () => [],
 
     // 보관함 선언 도구 — 진짜 판(src-tauri launcher.rs)처럼 확인 → 실행 → ready 를 launch:event 로 민다

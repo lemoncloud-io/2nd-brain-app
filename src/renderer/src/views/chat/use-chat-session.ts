@@ -15,6 +15,7 @@ import { keepsFiles, keepsNewAnswer, lastTurn, STOPPED_MARK } from '../../../../
 import { toUserError, type UserError } from '../../lib/user-error'
 import { toolActivity } from '../../lib/tool-text'
 import { onChatDefaultsChanged } from '../../lib/chat-defaults-sync'
+import { primeAnswerAudio } from '../../lib/audio-context'
 import { useWorkbench } from '../../store/workbench'
 import { composeQuoted, splitQuoted, titleOfQuestion } from '../../lib/chat-quote'
 import { useVaultSwitch } from '../../hooks/use-vault-switch'
@@ -61,6 +62,11 @@ export type ChatSession = {
    * 대화를 바꾸면 비운다: 앞 대화의 숫자를 다음 대화의 형편으로 읽으면 안 된다
    */
   usage: EngineUsage | null
+  /**
+   * 마지막으로 끝난 답 — 어느 대화든, 잘 끝난 답만(멈춤·실패·압축은 아니다). seq 가 오를 때마다 새 답이 끝난 것이다.
+   * 답 끝 소리가 듣는다(use-agent-sound.ts) — 활성 대화의 running 으로 들으면 대화를 옮길 때도 울리고 뒤에서 끝난 답은 놓친다
+   */
+  answerDone: { conversationId: string; seq: number } | null
   /**
    * 대화 압축 — 앞부분을 요약으로 바꾼다. 확인은 화면이 먼저 받는다.
    * 이어갈 세션이 없거나 이미 도는 중이면 main 이 거절한다
@@ -191,10 +197,14 @@ export const useChatSession = (): ChatSession => {
   const compactFrom = useRef<number | null>(null)
   /** 이번 압축을 사용자가 걸었나 — CLI 가 스스로 줄인 것과 문구가 다르다 */
   const myCompact = useRef(false)
+  /** 압축을 건 대화 — 압축이 끝날 때 오는 done 은 "답 끝" 이 아니다(소리를 내지 않는다) */
+  const compactId = useRef<string | null>(null)
+  const [answerDone, setAnswerDone] = useState<{ conversationId: string; seq: number } | null>(null)
   /** 압축 뒤처리 — 표식이 남으면 다음 압축이 내가 건 것으로 읽혀 낡은 수로 보고된다 */
   const clearCompact = useCallback((): void => {
     setCompacting(false)
     myCompact.current = false
+    compactId.current = null
     compactFrom.current = null
   }, [])
   const [draft, setDraft] = useState('')
@@ -358,6 +368,15 @@ export const useChatSession = (): ChatSession => {
       }
       // 끝난 턴은 그 대화의 기록을 꺼내 지운다 — 뒤에서 끝난 턴도 지워야 다음 다시 답하기가 옛 시작 시각을 물려받지 않는다
       const finished = event.type === 'done' ? takeTurn(turns.current, conversationId) : null
+      // 잘 끝난 답만 — 멈춤(■)·실패·내가 건 압축은 "답 끝" 이 아니다. 뒤에서 끝난 대화도 센다
+      if (
+        event.type === 'done' &&
+        event.ok &&
+        !event.canceled &&
+        !(myCompact.current && compactId.current === conversationId)
+      ) {
+        setAnswerDone((prev) => ({ conversationId, seq: (prev?.seq ?? 0) + 1 }))
+      }
       if (conversationId !== activeIdRef.current) {
         // 뒷 대화의 진행 — done 만 진행 점을 끈다. 텍스트는 전환 때 저장소에서 읽는다.
         // 승인 요청은 버리지 않고 대화별로 들고 있는다 — 버리면 그 실행이 답 없이 영영 기다린다
@@ -596,6 +615,7 @@ export const useChatSession = (): ChatSession => {
     setError(null)
     setCompacting(true)
     myCompact.current = true
+    compactId.current = id
     compactFrom.current = usageRef.current?.contextPercent ?? null
     setRunningIds((prev) => new Set(prev).add(id))
     const give = (reason: unknown): void => {
@@ -620,6 +640,8 @@ export const useChatSession = (): ChatSession => {
   const send = useCallback(
     (question: string, context: ChatAskContext, sent: PendingImage[] = []): void => {
       if (question === '') return
+      // 보내는 몸짓 안에서 소리를 깨워 둔다 — 답이 끝날 때는 몸짓이 아니라 웹뷰가 막는다
+      primeAnswerAudio()
       lastContext.current = context
       const imageCount = context.images?.length ?? 0
       setMessages((prev) => [
@@ -732,6 +754,7 @@ export const useChatSession = (): ChatSession => {
     (context: ChatAskContext): void => {
       const turn = lastTurn(messages)
       if (activeId === null || turn === null || running) return
+      primeAnswerAudio()
       const id = activeId
       const dropped = turn.answer
       if (dropped !== null)
@@ -953,6 +976,7 @@ export const useChatSession = (): ChatSession => {
     notify: (text: string) => setNotice({ text, at: Date.now() }),
     tooLong: messages.length >= LONG_CONVERSATION_TURNS,
     usage,
+    answerDone,
     compact,
     compacting,
     retry: lastQuestion !== null && !running ? retry : null,

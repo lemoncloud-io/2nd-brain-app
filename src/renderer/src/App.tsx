@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { PanelLeft } from 'lucide-react'
 import { Sidebar } from './components/layout/sidebar'
 import { ChatToggle } from './components/layout/chat-toggle'
+import { VaultStatePill } from './components/layout/vault-state-pill'
 import { PanelResizeHandle } from './components/layout/panel-resize-handle'
 import { ViewIdProvider } from './components/layout/view-id-provider'
 import { DocTabs } from './components/layout/doc-tabs'
@@ -265,8 +266,12 @@ function App(): React.JSX.Element {
                 </Button>
               }
               trailing={
-                // 접힌 채팅 칸이면 입력 아래 AI 연결 줄이 안 보인다 — 끊겼을 때만 점으로 알린다
-                <ChatToggle open={chatOpen} onToggle={toggleChat} />
+                // 맨 오른쪽 끝은 보관함 상태 알약(Onlook "Local Only") + 채팅 토글.
+                // 접힌 채팅 칸이면 입력 아래 AI 연결 줄이 안 보인다 — 끊겼을 때만 토글의 점으로 알린다
+                <>
+                  <VaultStatePill />
+                  <ChatToggle open={chatOpen} onToggle={toggleChat} />
+                </>
               }
             >
               <DocTabs />

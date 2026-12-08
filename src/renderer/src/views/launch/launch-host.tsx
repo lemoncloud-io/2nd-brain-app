@@ -79,7 +79,9 @@ export const LaunchHost = (): React.JSX.Element => {
       </AlertDialog>
       {(starting.length > 0 || failed !== null) && (
         <div
-          className="fixed right-4 bottom-4 z-50 flex w-80 flex-col gap-2"
+          // 아래 여백 128px(bottom-32) — 채팅 칸 맨 아래 줄(모델·묻는 방식·고리·AI 연결 줄)과 입력칸의 보내기 줄 위에 선다.
+          // 보내기 단추 윗선이 바닥에서 128px 안에 드는지는 e2e-web/specs/chat-launch-fit.spec.ts 가 잰다
+          className="fixed right-4 bottom-32 z-50 flex w-80 flex-col gap-2"
           data-testid="launch-status"
         >
           {starting.map(({ event, since }) => (
