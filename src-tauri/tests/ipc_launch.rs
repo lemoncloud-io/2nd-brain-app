@@ -259,7 +259,7 @@ impl Harness {
         }
     }
 
-    fn launcher(&self) -> Arc<doki_lib::launcher::Launcher> {
+    fn launcher(&self) -> Arc<doki_lib::launcher::LaunchDesk> {
         self.app.state::<AppState>().launcher()
     }
 

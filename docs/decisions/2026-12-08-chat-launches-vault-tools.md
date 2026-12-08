@@ -24,7 +24,7 @@ sources:
 
 - **정본은 viewer 블록 하나다.** `open` 옆에 `run: {cwd, command[], url?, port?}` 만 더하고, 생성물 `viewers.yml` 을
   Doki·볼트 뷰어·Claude Code 가 같이 읽는다. 새 등록부(launchers.json)나 launch.json 은 만들지 않는다. Doki 에는 도구별 코드가 없다.
-  등록부 경로는 상수 하나(`crates/doki-launch` `REGISTRY_PATH`)다. YAML 별칭(`&`/`*`)은 거절한다.
+  등록부 경로는 상수 하나(`crates/doki-launch` `REGISTRY_PATH`)다. YAML 별칭(`&`/`*`)은 거절하고, 등록부는 보통 파일만 512 KiB 까지 읽는다(장치·FIFO 링크 거절).
 - **실행 주체는 Doki 하나, 들어오는 길은 둘이다.**
   - 1층 — 채팅 입력이 선언된 제목·ask 와 맞으면 입력칸 위에 "열기" 단추가 뜬다. AI 를 거치지 않아 AI 프로그램이 없어도,
     도구를 못 부르는 로컬 LLM 이어도 된다. 매칭(`src/shared/launch-match.ts`)은 ask 문장 그대로이거나, 끝에 붙은
@@ -38,7 +38,7 @@ sources:
   바뀌면 다시 묻는다. 확인 직후 해시를 다시 재서 그 사이 바뀌었으면 또 묻는다(3번 넘으면 실패). 엔진 승인 설정과 무관하다.
   - 해시 대상: argv 중 cwd 안 파일(`--opt=값` 의 값 포함), 디렉터리 인자의 `package.json`·`index.{js,mjs,cjs,ts}`, `cwd/package.json`.
     파일 하나 8 MiB 까지. **그 파일이 import 하는 다른 소스는 대상이 아니다** — 진입점 밖만 바꾼 변경은 다시 묻지 않는다.
-- **이미 포트가 열려 있으면 확인 없이 탭만 연다.** Doki 가 아무것도 실행하지 않기 때문이다. 주소는 루프백(`127.0.0.1`·`localhost`·`[::1]`)만 연다.
+- **이미 포트가 열려 있으면 확인 없이 탭만 연다.** Doki 가 아무것도 실행하지 않기 때문이다. 주소는 루프백(`127.0.0.1`·`localhost`·`[::1]`)만 열고, `path` 에 질의(`?`)는 받지 않는다 — 보관함이 고른 포트의 다른 로컬 서비스에 AI 가 값을 실어 보내지 못하게.
 - **Q14 를 좁게 번복한다.** 이행 결정(`2026-11-30-electron-to-tauri-rust.md`, grilling Q14)은 "사용자 PC 의 Node 에 기대지 않는다" 였다.
   보관함이 선언한 도구만 예외로, `node`·`npm` 은 엔진 CLI 와 같은 규칙(`doki-cli` `resolve_program`)으로 사용자 PC 에서 찾는다.
   못 찾으면 `programMissing` 실패다. 미니앱은 그대로 빌드된 `dist/` 만 읽고 v1 격리(CSP·IPC 거절)도 그대로다.
@@ -54,7 +54,7 @@ sources:
   "아직 여는 중" 을 답하고, 연결은 뒤에서 열어 둬 Doki 의 실행이 끊기지 않게 한다. `DOKI_LAUNCH_ANSWER_WAIT_MS` 로 바꾼다.
 - **AI 없는 채팅도 연다.** 실행할 도구가 있는 보관함은 채팅 칸이 AI 프로그램 없이도 열린다(시작 조건이 보관함 하나).
 - **Rust 는 화면 문장을 만들지 않는다.** 실패는 종류(`unknown`·`noRun`·`badUrl`·`badPath`·`badFile`·`programMissing`·`spawnFailed`·`declined`·`changed`·`exited`·`timeout`·`busy`·`otherVault`…)로 내고
-  `lib/tauri-api/launch.ts` 가 사전 문장으로 바꾼다. 보관함이 쓴 제목·설명은 MCP 도구 설명에 넣기 전에 제어 문자를 빼고 80자로 자른다.
+  `lib/tauri-api/launch.ts` 가 사전 문장으로 바꾼다. 보관함이 쓴 제목·설명은 MCP 도구 설명에 넣기 전에 제어 문자를 빼고 80자로 자르며, 설명에는 앞 20개 항목만 싣는다(나머지 id 도 열린다).
 
 ## Consequences
 

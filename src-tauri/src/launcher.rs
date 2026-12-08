@@ -1,5 +1,5 @@
 //! 보관함이 선언한 도구 열기 — 입력칸 "열기" 단추(`launch_open` 명령)와 채팅 AI 의 doki-mcp `launch` 도구(보관함별 소켓)
-//! 두 입구가 같은 `Launcher::open` 을 지난다: 이미 떠 있으면 탭만 → 검사 → 프로그램 찾기 → 확인(지문이 기록과 다를 때만) →
+//! 두 입구가 같은 `LaunchDesk::open` 을 지난다: 이미 떠 있으면 탭만 → 검사 → 프로그램 찾기 → 확인(지문이 기록과 다를 때만) →
 //! 띄우기 → 포트 대기 → 웹 탭. 단계는 `launch:event` 로 렌더러에 알리고, 확인 답은 `launch_answer` 로 돌아온다.
 //! 확인은 엔진 승인 설정과 무관하다 — Codex 가 MCP 도구를 미리 허용해도 보관함 코드는 여기서 멈춘다.
 //! Rust 는 화면 문장을 만들지 않는다 — 실패는 종류(kind)만. ui-hangul-ignore: 개발자 주석
@@ -8,7 +8,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::process::Child;
 use std::sync::atomic::{AtomicU32, Ordering};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use doki_cli::resolve::{Env, resolve_program};
@@ -116,7 +116,7 @@ fn problem_kind(p: Problem) -> String {
 }
 
 /// 열 주소 — path 가 있으면 항목 주소의 출처(http://호스트:포트)에 붙인다(볼트 뷰어 앱 `/apps/<id>` 등).
-/// 이 기기 http 주소가 아니면 None — 보관함 글이 탭에 바깥 주소를 열게 하지 못한다
+/// 이 기기 http 주소가 아니면 None — 보관함 글이 탭에 바깥 주소를 열게 하지 못한다. 질의(`?`)는 받지 않는다
 pub fn target(base: &str, path: Option<&str>) -> Option<String> {
     if !is_local_url(base) {
         return None;
@@ -126,7 +126,7 @@ pub fn target(base: &str, path: Option<&str>) -> Option<String> {
     };
     let safe = path.starts_with('/')
         && !path.starts_with("//")
-        && !path.contains(['\\', ' '])
+        && !path.contains(['\\', ' ', '?'])
         && !path.chars().any(char::is_control);
     if !safe {
         return None;
@@ -134,6 +134,11 @@ pub fn target(base: &str, path: Option<&str>) -> Option<String> {
     let rest = base.strip_prefix("http://")?;
     let host = rest.split(['/', '?', '#']).next().unwrap_or_default();
     Some(format!("http://{host}{path}"))
+}
+
+/// 독이 든 잠금도 안의 값을 쓴다 — 한 요청의 패닉이 다른 도구 열기를 막지 않게
+fn locked<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 /// 같은 보관함을 연 다른 창이 통로를 쥐고 있을 때 다시 열어 보는 간격
@@ -146,7 +151,7 @@ struct Running {
     child: Child,
 }
 
-pub struct Launcher {
+pub struct LaunchDesk {
     emit: Emit,
     data_dir: PathBuf,
     trust: TrustStore,
@@ -168,10 +173,7 @@ struct BusyGuard<'a> {
 
 impl Drop for BusyGuard<'_> {
     fn drop(&mut self) {
-        self.set
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .remove(&self.key);
+        locked(self.set).remove(&self.key);
     }
 }
 
@@ -208,7 +210,7 @@ fn current(
     Ok((prepared, print))
 }
 
-impl Launcher {
+impl LaunchDesk {
     pub fn new(data_dir: &Path, emit: Emit) -> Self {
         Self {
             emit,
@@ -225,10 +227,7 @@ impl Launcher {
 
     /// 포트 대기 상한을 바꾼다 — 시험이 timeout 길을 짧게 본다
     pub fn set_port_wait(&self, limit: Duration) {
-        *self
-            .port_wait
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner) = limit;
+        *locked(&self.port_wait) = limit;
     }
 
     fn send(&self, event: LaunchEvent) {
@@ -240,11 +239,7 @@ impl Launcher {
 
     /// 확인 화면의 답 — 기다리는 요청이 없으면 false
     pub fn answer(&self, request_id: u32, allow: bool) -> bool {
-        let sender = self
-            .pending
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .remove(&request_id);
+        let sender = locked(&self.pending).remove(&request_id);
         sender.is_some_and(|s| s.send(allow).is_ok())
     }
 
@@ -256,10 +251,7 @@ impl Launcher {
         abandoned: &mut Option<Closed>,
     ) -> bool {
         let (tx, rx) = oneshot::channel();
-        self.pending
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .insert(request_id, tx);
+        locked(&self.pending).insert(request_id, tx);
         self.send(confirm);
         let gone = async {
             match abandoned.as_mut() {
@@ -273,10 +265,7 @@ impl Launcher {
             answer = tokio::time::timeout(CONFIRM_WAIT, rx) => matches!(answer, Ok(Ok(true))),
             () = gone => false,
         };
-        self.pending
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .remove(&request_id);
+        locked(&self.pending).remove(&request_id);
         allowed
     }
 
@@ -351,12 +340,7 @@ impl Launcher {
             return fail("noRun", None);
         };
         let key = format!("{}\u{0}{id}", vault.display());
-        if !self
-            .busy
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .insert(key.clone())
-        {
+        if !locked(&self.busy).insert(key.clone()) {
             return fail("busy", None);
         }
         let _busy = BusyGuard {
@@ -416,18 +400,12 @@ impl Launcher {
         };
         let pid = child.id();
         // 기다리는 동안에도 앱 종료 정리가 끌 수 있게 먼저 넣는다
-        self.children
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .push(Running {
-                key: key.clone(),
-                child,
-            });
+        locked(&self.children).push(Running {
+            key: key.clone(),
+            child,
+        });
         self.send(event(LaunchPhase::Starting));
-        let limit = *self
-            .port_wait
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner);
+        let limit = *locked(&self.port_wait);
         let waited = wait_port(prepared.port, limit, || self.child_state(pid)).await;
         match waited {
             Wait::Ready => {
@@ -452,7 +430,7 @@ impl Launcher {
     }
 
     fn child_state(&self, pid: u32) -> ChildState {
-        let mut children = self.children.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut children = locked(&self.children);
         let Some(r) = children.iter_mut().find(|r| r.child.id() == pid) else {
             return ChildState::Gone;
         };
@@ -464,14 +442,11 @@ impl Launcher {
 
     // 끝난 자식을 목록에서 뺀다(이미 거둔 상태)
     fn forget(&self, pid: u32) {
-        self.children
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .retain(|r| r.child.id() != pid);
+        locked(&self.children).retain(|r| r.child.id() != pid);
     }
 
     fn stop_where(&self, mut hit: impl FnMut(&Running) -> bool) {
-        let mut children = self.children.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut children = locked(&self.children);
         children.retain_mut(|r| {
             if !hit(r) {
                 return true;
@@ -493,12 +468,7 @@ impl Launcher {
 
     /// 띄운 도구를 모두 끈다(포트를 기다리는 것 포함) — 앱 종료 때
     pub fn stop_all(&self) {
-        if let Some((_, task)) = self
-            .listener
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .take()
-        {
+        if let Some((_, task)) = locked(&self.listener).take() {
             task.abort();
         }
         self.stop_where(|_| true);
@@ -512,7 +482,7 @@ impl Launcher {
     /// 보관함이 열릴 때 그 보관함의 통로를 연다 — 같은 보관함이면 그대로, 다른 보관함이면 옛 통로를 닫는다
     pub fn listen(self: &Arc<Self>, vault: &Path, env: Env) {
         let socket = self.socket_for(vault);
-        let mut slot = self.listener.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut slot = locked(&self.listener);
         if slot.as_ref().is_some_and(|(p, _)| *p == socket) {
             return;
         }
@@ -589,9 +559,7 @@ impl Launcher {
 
     /// 띄운 도구의 프로세스 번호(시험이 종료 정리를 본다)
     pub fn running_pids(&self) -> Vec<u32> {
-        self.children
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
+        locked(&self.children)
             .iter()
             .map(|r| r.child.id())
             .collect()
@@ -611,8 +579,8 @@ mod tests {
             Some("http://127.0.0.1:8778/apps/workbench")
         );
         assert_eq!(
-            target("http://localhost:8787/#single", Some("/v/a.md?x=1#h")).as_deref(),
-            Some("http://localhost:8787/v/a.md?x=1#h")
+            target("http://localhost:8787/#single", Some("/v/a.md#h")).as_deref(),
+            Some("http://localhost:8787/v/a.md#h")
         );
         for bad in [
             "//evil.com/x",
@@ -621,6 +589,8 @@ mod tests {
             "/a\\b",
             "/a\u{7}",
             "javascript:alert(1)",
+            // 질의는 서버로 간다 — 보관함이 고른 포트의 다른 로컬 서비스에 값을 실어 보내지 못하게
+            "/api/run?cmd=x",
         ] {
             assert_eq!(target(base, Some(bad)), None, "{bad:?}");
         }

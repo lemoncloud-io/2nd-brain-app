@@ -283,14 +283,13 @@ export const installFakeBackend = (params: URLSearchParams): void => {
   let launchNo = 0
   const launchEvent = (
     tool: (typeof LAUNCHERS)[number],
+    requestId: number,
     phase: string,
     url: string | null = null,
-    origin = 'button',
-    requestId = 0
+    origin = 'button'
   ): Promise<void> =>
     emit('launch:event', {
-      requestId:
-        requestId || [...launchAsks.entries()].find(([, t]) => t === tool)?.[0] || launchNo,
+      requestId,
       phase,
       origin,
       id: tool.id,
@@ -308,7 +307,7 @@ export const installFakeBackend = (params: URLSearchParams): void => {
     if (tool === undefined) return
     launchNo += 1
     launchAsks.set(launchNo, tool)
-    await launchEvent(tool, 'confirm', null, origin, launchNo)
+    await launchEvent(tool, launchNo, 'confirm', null, origin)
   }
 
   const handlers: Handlers = {
@@ -641,10 +640,10 @@ export const installFakeBackend = (params: URLSearchParams): void => {
       if (pending === undefined) return false
       launchAsks.delete(requestId)
       void (async () => {
-        if (arg(a, 'allow') !== true) return launchEvent(pending, 'declined')
-        await launchEvent(pending, 'starting')
+        if (arg(a, 'allow') !== true) return launchEvent(pending, requestId, 'declined')
+        await launchEvent(pending, requestId, 'starting')
         await sleep(50)
-        await launchEvent(pending, 'ready', LAUNCH_URL)
+        await launchEvent(pending, requestId, 'ready', LAUNCH_URL)
       })()
       return true
     }

@@ -74,6 +74,17 @@ fn only_server_entries_with_a_valid_unique_id_are_launchers() {
     assert!(list[1].run.is_none());
 }
 
+/// 등록부가 장치(/dev/zero)를 가리키면 크기 0 으로 보여도 읽지 않는다 — 열기만 해도 메모리를 다 쓰지 않게
+#[cfg(unix)]
+#[test]
+fn a_registry_that_links_to_a_device_is_refused_without_reading() {
+    let (_tmp, root) = vault();
+    let file = root.join(REGISTRY_PATH);
+    fs::remove_file(&file).unwrap();
+    std::os::unix::fs::symlink("/dev/zero", &file).unwrap();
+    assert!(load(&root).is_err());
+}
+
 #[test]
 fn a_vault_without_the_registry_declares_nothing() {
     let tmp = tempfile::tempdir().unwrap();

@@ -59,6 +59,9 @@ fn answer_wait() -> std::time::Duration {
         .and_then(|v| v.parse::<u64>().ok())
         .map_or(ANSWER_WAIT, std::time::Duration::from_millis)
 }
+
+/// 도구 설명에 싣는 항목 수 — 보관함 글이 AI 에 가는 설명을 끝없이 늘리지 못하게(나머지 id 도 launch 로 열린다)
+const MAX_DESCRIBED: usize = 20;
 /// 설명에 싣는 보관함 글(제목·여는 말) 한 칸의 상한
 const MAX_LABEL: usize = 80;
 
@@ -94,14 +97,19 @@ fn label(text: &str) -> String {
 
 /// launch 도구 설명 — 보관함이 선언한 도구 목록을 싣는다(AI 가 id 를 고른다)
 fn launch_description(tools: &[doki_launch::Launcher]) -> String {
-    let list = tools
+    let more = tools.len().saturating_sub(MAX_DESCRIBED);
+    let mut list = tools
         .iter()
+        .take(MAX_DESCRIBED)
         .map(|t| match &t.ask {
             Some(ask) => format!("`{}` — {} (\"{}\")", t.id, label(&t.title), label(ask)),
             None => format!("`{}` — {}", t.id, label(&t.title)),
         })
         .collect::<Vec<_>>()
         .join("; ");
+    if more > 0 {
+        list.push_str(&format!("; and {more} more"));
+    }
     format!(
         "Open a local tool this vault declares (a viewer or workbench web app) in a Doki web tab. Doki asks the user before it runs vault code, starts the tool, waits for it and opens the tab; if it is already running it only opens the tab. Tools: {list}."
     )

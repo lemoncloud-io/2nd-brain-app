@@ -4,7 +4,7 @@
 //! ui-hangul-ignore: 개발자 주석
 
 use std::collections::BTreeSet;
-use std::io;
+use std::io::{self, Read};
 use std::path::{Component, Path, PathBuf};
 
 use serde::Serialize;
@@ -177,10 +177,20 @@ pub fn load(vault: &Path) -> Result<Vec<Launcher>, RegistryError> {
         Err(err) if err.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
         Err(err) => return Err(RegistryError::Read(err.to_string())),
     };
-    if meta.len() > MAX_REGISTRY_BYTES {
+    // 보통 파일만 — 장치·FIFO 로 가리킨 링크(/dev/zero 등)가 크기 0 으로 검사를 지나 끝없이 읽히지 않게, 읽기도 상한에서 자른다
+    if !meta.is_file() {
+        return Err(RegistryError::Read(format!(
+            "{REGISTRY_PATH} is not a file"
+        )));
+    }
+    let mut bytes = Vec::new();
+    std::fs::File::open(&file)
+        .and_then(|f| f.take(MAX_REGISTRY_BYTES + 1).read_to_end(&mut bytes))
+        .map_err(|e| RegistryError::Read(e.to_string()))?;
+    if bytes.len() as u64 > MAX_REGISTRY_BYTES {
         return Err(RegistryError::Read(format!("{REGISTRY_PATH} is too large")));
     }
-    let source = std::fs::read_to_string(&file).map_err(|e| RegistryError::Read(e.to_string()))?;
+    let source = String::from_utf8(bytes).map_err(|e| RegistryError::Read(e.to_string()))?;
     parse(&source)
 }
 

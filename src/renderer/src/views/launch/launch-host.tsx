@@ -57,7 +57,7 @@ export const LaunchHost = (): React.JSX.Element => {
             <AlertDialogDescription>
               {ask.origin === 'agent' ? t.launch.byAgent : t.launch.byButton} {t.launch.confirmBody}
             </AlertDialogDescription>
-            <details className="text-caption" data-testid="launch-confirm-command">
+            <details open className="text-caption" data-testid="launch-confirm-command">
               <summary className="focus-ring cursor-pointer rounded-sm text-muted-foreground">
                 {t.launch.command}
               </summary>

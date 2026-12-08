@@ -285,7 +285,7 @@ pub struct AppState {
     /// 대화마다 켜 둔 AI 프로그램(최대 3개·10분 쉬면 끔)
     chat_sessions: ChatSessions,
     /// 보관함 선언 도구 열기 — 확인·실행·띄운 자식(`crate::launcher`)
-    launcher: Arc<crate::launcher::Launcher>,
+    launcher: Arc<crate::launcher::LaunchDesk>,
     /// 앱에 실린 보관함 MCP 서버 실행 파일(`doki-mcp`) — 찾지 못했으면 None(Claude 연결이 "서버 없음" 으로 끝난다)
     mcp_server: Option<PathBuf>,
     /// GitHub 로그인·팀 변경 받기·내 수정 보내기
@@ -387,7 +387,7 @@ impl AppState {
                 open_claude_session(spec, ClaudeSessionOptions::default())
             }
         }));
-        let launcher = Arc::new(crate::launcher::Launcher::new(
+        let launcher = Arc::new(crate::launcher::LaunchDesk::new(
             &launcher_dir,
             Arc::clone(&emit),
         ));
@@ -860,7 +860,7 @@ impl AppState {
     }
 
     /// 보관함 선언 도구 열기 — 명령·작업이 들고 갈 손잡이
-    pub fn launcher(&self) -> Arc<crate::launcher::Launcher> {
+    pub fn launcher(&self) -> Arc<crate::launcher::LaunchDesk> {
         Arc::clone(&self.launcher)
     }
 
