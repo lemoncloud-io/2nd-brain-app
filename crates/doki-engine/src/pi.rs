@@ -40,7 +40,6 @@ export default function (pi: any): void {
 }
 "#;
 
-/// 읽지 못한 줄 원문에 붙일 앞부분(글자 수)
 /// 사용자 PC 의 pi 설정 중 실행을 바꾸는 것(세션 저장·스킬·프롬프트 틀·테마)을 끈다.
 /// 확장은 끄지 않는다 — 사용자가 로그인한 provider 가 확장에서 오기도 한다(cursor 등).
 /// 보관함 안의 `.pi/`(확장·MCP·설정)는 읽지 않는다(`-na`) — 팀 보관함을 받으면 남이 넣은 확장이 내 권한으로 돈다.
@@ -185,6 +184,9 @@ pub fn pi_error_text(raw: &str) -> String {
 #[derive(Default)]
 pub struct PiParser {
     error: Option<String>,
+    /// 조각(text_delta·thinking_delta)을 버린다 — 원샷은 위키 초안만 조각을 흘린다(Claude 의 `--include-partial-messages` 와 같은 자리).
+    /// 점검·고치기 화면은 이벤트를 다 쌓아 조각마다 다시 그린다
+    quiet: bool,
 }
 
 impl PiParser {
@@ -203,10 +205,10 @@ impl PiParser {
                     .and_then(|u| str_of(u, "delta"))
                     .filter(|d| !d.is_empty());
                 match (update.and_then(|u| str_of(u, "type")), delta) {
-                    (Some("text_delta"), Some(text)) => {
+                    (Some("text_delta"), Some(text)) if !self.quiet => {
                         events.push(EngineEvent::TextDelta { text: text.into() })
                     }
-                    (Some("thinking_delta"), Some(text)) => {
+                    (Some("thinking_delta"), Some(text)) if !self.quiet => {
                         events.push(EngineEvent::ThinkingDelta { text: text.into() })
                     }
                     _ => {}
@@ -299,6 +301,13 @@ fn pi_parser() -> Box<dyn LineParser> {
     Box::new(PiParser::default())
 }
 
+fn pi_parser_quiet() -> Box<dyn LineParser> {
+    Box::new(PiParser {
+        quiet: true,
+        ..PiParser::default()
+    })
+}
+
 /// pi 원샷 — 보관함 lock 은 ingest 프로필만. MCP 서버는 확장(`extension`)이 있을 때만 넘긴다(고치기만 서버를 준다).
 /// `env` 가 None 이면 앱 환경을 물려받되 확장 설정은 얹는다
 pub fn pi_oneshot(
@@ -327,7 +336,11 @@ pub fn pi_oneshot(
         lock: profile == Profile::Ingest,
         timeout: DEFAULT_TIMEOUT,
         no_result_message: "pi ended without an agent_end line".into(),
-        parser: pi_parser,
+        parser: if profile == Profile::Draft {
+            pi_parser
+        } else {
+            pi_parser_quiet
+        },
     })
 }
 

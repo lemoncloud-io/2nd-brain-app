@@ -338,6 +338,15 @@ fn only_paths_inside_the_vault_count_as_vault_edits() {
     assert!(!inside_vault(&vault, "wiki/../../outside.md"));
     assert!(!inside_vault(&vault, "/etc/hosts"));
     assert!(!inside_vault(&vault, ""));
+    // 보관함의 .git 은 안이어도 카드로 묻는다
+    std::fs::create_dir_all(vault.join(".git")).unwrap();
+    assert!(!inside_vault(&vault, ".git/config"));
+    assert!(!inside_vault(&vault, "wiki/../.git/hooks/pre-commit"));
+    assert!(!inside_vault(
+        &vault,
+        &vault.join(".git/config").to_string_lossy()
+    ));
+    assert!(inside_vault(&vault, "wiki/.gitkeep"));
     // pi 가 제가 풀어 쓰는 꼴 — 홈·절대 경로로 갈 수 있다
     for path in [
         "~",

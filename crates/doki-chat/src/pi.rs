@@ -135,7 +135,12 @@ pub fn inside_vault(vault: &Path, path: &str) -> bool {
         return false;
     };
     real.extend(rest.iter().rev());
-    real.starts_with(vault)
+    // 보관함의 `.git` 은 보관함 안이어도 묻는다 — `.git/config` 의 sshCommand·credential.helper·include 가 내 권한으로 돈다
+    // (Codex 도 `.git` 은 읽기 전용이다)
+    match real.strip_prefix(&vault) {
+        Ok(inner) => inner.components().next() != Some(Component::Normal(".git".as_ref())),
+        Err(_) => false,
+    }
 }
 
 struct Turn {

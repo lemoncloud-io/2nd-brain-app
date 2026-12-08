@@ -78,13 +78,13 @@ pub fn parse_opencode_models(stdout: &str) -> Vec<String> {
         .collect()
 }
 
-/// 읽은 모델 목록을 잠시 들고 있는다 — 비지 않은 목록만. 빈 목록·실패를 들고 있으면 터미널에서 로그인한 뒤에도
-/// 한동안 "준비 안 됨" 으로 남는다
-/// (엔진, CLI 경로) → (읽은 때, 목록)
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
+/// 읽은 모델 목록을 잠시 들고 있는다 — 비지 않은 목록만. 빈 목록·실패를 들고 있으면 터미널에서 로그인한 뒤에도
+/// 한동안 "준비 안 됨" 으로 남는다
+/// (엔진, CLI 경로) → (읽은 때, 목록)
 type CachedModels = HashMap<(EngineKind, String), (Instant, Vec<String>)>;
 
 pub struct ModelCache {

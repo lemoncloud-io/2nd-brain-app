@@ -269,3 +269,25 @@ async fn mcp_servers_reach_pi_through_the_extension_setting() {
     assert_eq!(config["mcpServers"]["docs"]["env"]["TOKEN"], "t");
     assert_eq!(config["mcpServers"]["docs"]["exposure"], "direct");
 }
+#[tokio::test]
+async fn only_a_draft_run_streams_pieces() {
+    let dir = tempfile::tempdir().unwrap();
+    let lint = pi_oneshot(fake("run"), Profile::Lint, None, &[], None, None);
+    let events = collect(&lint, dir.path(), "점검해").await;
+    assert!(
+        !events.iter().any(|e| matches!(
+            e,
+            EngineEvent::TextDelta { .. } | EngineEvent::ThinkingDelta { .. }
+        )),
+        "{events:?}"
+    );
+    // 조각을 버려도 블록 끝의 글은 그대로 온다
+    assert!(events.iter().any(|e| matches!(e, EngineEvent::Text { .. })));
+    assert_eq!(
+        events.last(),
+        Some(&EngineEvent::Done {
+            ok: true,
+            canceled: false
+        })
+    );
+}
