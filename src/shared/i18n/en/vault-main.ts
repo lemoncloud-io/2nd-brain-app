@@ -34,7 +34,7 @@ export const vaultMain: typeof ko = {
   noVaultDir: "Can't tell the library folder. Pick again from the list",
   notRecent: "It's not in your recent libraries. Pick it again by opening the folder",
   pickAdoptFirst:
-    'Pick the folder to use as a library first. Press Open an existing library or Obsidian folder',
+    'Pick the folder to use as a library first. Press Open an existing library or notes folder',
   busyIngest: 'A wiki draft is already in progress',
   busyFinalize: 'Adding to the wiki is already in progress',
   busyNote: 'The chat is writing a note',

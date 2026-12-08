@@ -4,7 +4,7 @@ export const vaultSetup = {
   emptyDescription: '주제 없이 시작해요',
   openFailed: '보관함을 열지 못했어요',
   joinTeam: '팀 보관함에 들어가기',
-  openExisting: '이미 쓰던 보관함·Obsidian 폴더 열기',
+  openExisting: '이미 쓰던 보관함·노트 폴더 열기',
   recreate: '다시 만들기',
   createMine: '내 보관함 만들기',
   elapsed: (time: string): string => ` · ${time} 지남`,

@@ -79,7 +79,7 @@ export const syncMain: typeof ko = {
   cloneReadOnly: "It's a read-only folder, so it can't be used as a team library",
   cloneFailed: "Couldn't get the library",
   cloneExists: (name: string): string =>
-    `A ${name} folder already exists. Pick another place, or open that folder with 'Open an existing library or Obsidian folder'`,
+    `A ${name} folder already exists. Pick another place, or open that folder with 'Open an existing library or notes folder'`,
   cloneMissing: (missing: string): string => `The library is missing ${missing}`,
   cloneNotVault: (detail: string): string => `The repository you got isn't a library. ${detail}`,
   createdNotLinked:

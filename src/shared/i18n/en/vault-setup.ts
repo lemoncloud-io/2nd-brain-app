@@ -5,7 +5,7 @@ export const vaultSetup: typeof ko = {
   emptyDescription: 'Start without a topic',
   openFailed: "Couldn't open the library",
   joinTeam: 'Join a team library',
-  openExisting: 'Open an existing library or Obsidian folder',
+  openExisting: 'Open an existing library or notes folder',
   recreate: 'Create again',
   createMine: 'Create my library',
   elapsed: (time: string): string => ` · ${time} so far`,
