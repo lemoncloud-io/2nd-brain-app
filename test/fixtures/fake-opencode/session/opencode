@@ -1,0 +1,95 @@
+#!/usr/bin/env node
+// fake opencode (켜 둔 채팅 세션): `opencode serve` 의 HTTP·SSE 모양(opencode 1.19.0 실측)을 흉내 낸다. 질문 글로 동작을 고른다 —
+// 안녕(생각·글 조각, 사람 메시지 part, 남의 세션 글) · 써 줘(보관함 안 승인 요청) · 밖에 써 줘(보관함 밖) · 천천히(abort 를 기다린다) ·
+// 실패(session.error) · 죽어(stderr 남기고 exit 3) · 끊어(이벤트 줄기만 끊는다).
+// FAKE_OPENCODE_SPAWN_LOG: 띄울 때 {args, password 유무, project config 끄기, config} · FAKE_OPENCODE_REQUEST_LOG: 받은 요청 한 줄씩 ·
+// FAKE_OPENCODE_PID_LOG: pid · FAKE_OPENCODE_SILENT: listening 줄을 쓰지 않는다
+const http = require('node:http')
+const { appendFileSync } = require('node:fs')
+const argv = process.argv.slice(2)
+if (argv[0] === '--version') { console.log('1.19.0'); process.exit(0) }
+if (argv[0] === 'models') { console.log('opencode/big-pickle'); process.exit(0) }
+const log = (name, text) => process.env[name] && appendFileSync(process.env[name], text + '\n')
+const password = process.env.OPENCODE_SERVER_PASSWORD
+log('FAKE_OPENCODE_SPAWN_LOG', JSON.stringify({ args: argv, password: password ?? null, noProjectConfig: process.env.OPENCODE_DISABLE_PROJECT_CONFIG ?? null, config: JSON.parse(process.env.OPENCODE_CONFIG_CONTENT ?? 'null') }))
+log('FAKE_OPENCODE_PID_LOG', String(process.pid))
+console.log('[plugin] loading (noise on stdout)')
+const clients = []
+const sid = 'ses_doki'
+let n = 0
+const emit = (type, properties) => { const line = 'data: ' + JSON.stringify({ id: 'evt_' + ++n, type, properties }) + '\n\n'; for (const c of clients) c.write(line) }
+const waiting = new Map()
+let slow = null
+const part = (p) => emit('message.part.updated', { sessionID: sid, part: { sessionID: sid, ...p } })
+const say = (msg, id, text) => {
+  part({ id, messageID: msg, type: 'text', text: '', time: { start: 1 } })
+  for (const piece of [...text]) emit('message.part.delta', { sessionID: sid, messageID: msg, partID: id, field: 'text', delta: piece })
+  part({ id, messageID: msg, type: 'text', text, time: { start: 1, end: 2 } })
+}
+let aborted = false
+const ask = (q) => {
+  const k = ++n
+  const user = 'msg_u' + k
+  const msg = 'msg_a' + k
+  emit('message.updated', { sessionID: sid, info: { id: user, role: 'user', sessionID: sid } })
+  part({ id: 'prt_user' + k, messageID: user, type: 'text', text: q })
+  emit('session.status', { sessionID: sid, status: { type: 'busy' } })
+  emit('message.updated', { sessionID: sid, info: { id: msg, role: 'assistant', sessionID: sid } })
+  const idle = () => emit('session.idle', { sessionID: sid })
+  if (q.includes('죽어')) { process.stderr.write('boom: server crashed\n'); process.exit(3) }
+  if (q.includes('끊어')) { for (const c of clients.splice(0)) c.end(); return }
+  if (q.includes('천천히')) { if (aborted) { aborted = false; emit('message.updated', { sessionID: sid, info: { id: msg, role: 'assistant', sessionID: sid, error: { name: 'MessageAbortedError', data: { message: 'aborted' } } } }); return idle() }
+    slow = () => { emit('message.updated', { sessionID: sid, info: { id: msg, role: 'assistant', sessionID: sid, error: { name: 'MessageAbortedError', data: { message: 'aborted' } } } }); idle() }; return }
+  if (q.includes('실패')) { emit('session.error', { sessionID: sid, error: { name: 'ProviderAuthError', data: { message: 'bad key' } } }); idle(); return }
+  if (q.includes('써 줘')) {
+    const outside = q.includes('밖에')
+    const file = outside ? '/etc/doki-outside.md' : process.cwd() + '/notes.md'
+    part({ id: 'prt_tool' + k, messageID: msg, type: 'tool', tool: 'write', state: { status: 'pending', input: {} } })
+    part({ id: 'prt_tool' + k, messageID: msg, type: 'tool', tool: 'write', state: { status: 'running', input: { filePath: file } } })
+    const id = 'per_' + k
+    waiting.set(id, (reply) => { say(msg, 'prt_text' + k, reply === 'reject' ? '못 썼다' : '썼다'); idle() })
+    emit('permission.asked', { id, sessionID: sid, permission: 'edit', patterns: [outside ? '/etc/doki-outside.md' : 'notes.md'], metadata: { filepath: file } })
+    return
+  }
+  emit('message.part.updated', { sessionID: 'ses_other', part: { id: 'prt_o', messageID: 'msg_o', sessionID: 'ses_other', type: 'text', text: '남의 글', time: { start: 1, end: 2 } } })
+  part({ id: 'prt_r' + k, messageID: msg, type: 'reasoning', text: '', time: { start: 1 } })
+  emit('message.part.delta', { sessionID: sid, messageID: msg, partID: 'prt_r' + k, field: 'text', delta: '음' })
+  part({ id: 'prt_r' + k, messageID: msg, type: 'reasoning', text: '음', time: { start: 1, end: 2 } })
+  part({ id: 'prt_t' + k, messageID: msg, type: 'tool', tool: 'read', state: { status: 'pending', input: {} } })
+  part({ id: 'prt_t' + k, messageID: msg, type: 'tool', tool: 'read', state: { status: 'running', input: { filePath: process.cwd() + '/wiki/a.md' } } })
+  part({ id: 'prt_t' + k, messageID: msg, type: 'tool', tool: 'read', state: { status: 'completed', input: { filePath: process.cwd() + '/wiki/a.md' } } })
+  say(msg, 'prt_x' + k, '안녕')
+  idle()
+}
+const server = http.createServer((req, res) => {
+  let body = ''
+  req.on('data', (d) => (body += d))
+  req.on('end', () => {
+    log('FAKE_OPENCODE_REQUEST_LOG', req.method + ' ' + req.url + ' ' + body)
+    const want = 'Basic ' + Buffer.from('opencode:' + password).toString('base64')
+    if (!password || req.headers.authorization !== want) { res.writeHead(401); return res.end('unauthorized') }
+    const json = (v) => { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify(v)) }
+    if (req.method === 'GET' && req.url === '/event') {
+      res.writeHead(200, { 'content-type': 'text/event-stream' })
+      res.write('data: ' + JSON.stringify({ type: 'server.connected', properties: {} }) + '\n\n')
+      clients.push(res)
+      return
+    }
+    if (req.method === 'POST' && req.url === '/session') return json({ id: sid })
+    let m
+    if ((m = req.url.match(/^\/session\/([^/]+)\/prompt_async$/))) {
+      res.writeHead(204); res.end()
+      const q = JSON.parse(body).parts[0].text
+      return ask(q)
+    }
+    if ((m = req.url.match(/^\/session\/([^/]+)\/abort$/))) { json(true); if (slow) { const s = slow; slow = null; s() } else aborted = true; return }
+    if ((m = req.url.match(/^\/permission\/([^/]+)\/reply$/))) { json(true); const w = waiting.get(m[1]); waiting.delete(m[1]); if (w) w(JSON.parse(body).reply); return }
+    res.writeHead(404); res.end()
+  })
+})
+server.listen(0, '127.0.0.1', () => {
+  const say = () => console.log('opencode server listening on http://127.0.0.1:' + server.address().port)
+  if (process.env.FAKE_OPENCODE_SILENT) return
+  // FAKE_OPENCODE_LISTEN_DELAY: 처음 켤 때 느린 서버(ms)
+  setTimeout(say, Number(process.env.FAKE_OPENCODE_LISTEN_DELAY ?? 0))
+})

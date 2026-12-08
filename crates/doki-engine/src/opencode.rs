@@ -27,30 +27,47 @@ const WRITE_TOOLS: [&str; 3] = ["write", "edit", "patch"];
 /// (`edit: deny` 만으로는 하위 에이전트(task)가 파일을 썼고, 사용자 MCP 도구가 기기로 파일을 보냈다 — 실측).
 /// MCP 서버는 고치기만 넘기고 그 서버의 도구(`<서버>_*`)만 켠다
 pub fn opencode_config(profile: Profile, mcp: &[McpServer]) -> String {
+    let writes = (profile == Profile::Ingest).then_some("allow");
+    agent_config(writes, None, "allow", mcp)
+}
+
+/// 켜 둔 채팅(`opencode serve`)의 설정 — 쓰기·셸·MCP 는 묻는다(`permission.asked` → 앱이 모드대로 답하거나 승인 카드)
+pub fn opencode_chat_config(mcp: &[McpServer]) -> String {
+    agent_config(Some("ask"), Some("ask"), "ask", mcp)
+}
+
+/// 에이전트 `doki` — `writes`·`bash` 는 그 도구들의 권한(None 이면 끈다), `mcp_action` 은 앱이 넘긴 MCP 도구의 권한
+fn agent_config(
+    writes: Option<&str>,
+    bash: Option<&str>,
+    mcp_action: &str,
+    mcp: &[McpServer],
+) -> String {
     let mut permission = Map::from_iter([("*".to_string(), json!("deny"))]);
     let mut tools = Map::from_iter([("*".to_string(), json!(false))]);
-    let mut allow = |name: String, edit: bool| {
-        // 쓰기 도구 셋은 권한 이름이 edit 하나다
-        permission.insert(
-            if edit { "edit".into() } else { name.clone() },
-            json!("allow"),
-        );
-        tools.insert(name, json!(true));
+    let mut turn_on = |tool: String, rule: &str, action: &str| {
+        permission.insert(rule.to_string(), json!(action));
+        tools.insert(tool, json!(true));
     };
     for tool in READ_TOOLS {
-        allow(tool.into(), false);
+        turn_on(tool.into(), tool, "allow");
     }
-    if profile == Profile::Ingest {
+    if let Some(action) = writes {
+        // 쓰기 도구 셋은 권한 이름이 edit 하나다
         for tool in WRITE_TOOLS {
-            allow(tool.into(), true);
+            turn_on(tool.into(), "edit", action);
         }
+    }
+    if let Some(action) = bash {
+        turn_on("bash".into(), "bash", action);
     }
     let servers: Map<String, Value> = mcp
         .iter()
         .filter(|s| s.enabled)
         .map(|s| {
             let name = safe_server_name(&s.name);
-            allow(format!("{name}_*"), false);
+            let pattern = format!("{name}_*");
+            turn_on(pattern.clone(), &pattern, mcp_action);
             let entry = match s.kind {
                 McpKind::Http => json!({"type": "remote", "url": s.url, "enabled": true}),
                 McpKind::Stdio => {
@@ -97,7 +114,7 @@ pub fn opencode_args(vault: &Path, model: Option<&str>) -> Vec<String> {
 }
 
 /// opencode 도구 이름 → 화면이 아는 이름(Claude 도구 이름). 모르는 이름(MCP 등)은 그대로
-fn tool_name(name: &str) -> &str {
+pub fn opencode_tool_name(name: &str) -> &str {
     match name {
         "read" => "Read",
         "write" => "Write",
@@ -154,7 +171,7 @@ impl OpencodeParser {
                     let target = input
                         .and_then(|i| str_of(i, "filePath"))
                         .map_or_else(|| oneshot_target(input), str::to_string);
-                    let name = tool_name(name);
+                    let name = opencode_tool_name(name);
                     let file = matches!(name, "Write" | "Edit" | "MultiEdit") && !target.is_empty();
                     events.push(EngineEvent::Tool {
                         name: name.into(),
@@ -261,6 +278,30 @@ mod tests {
         assert_eq!(ingest["permission"]["edit"], "allow");
         assert_eq!(ingest["tools"]["write"], true);
         assert!(ingest["tools"].get("bash").is_none());
+    }
+
+    #[test]
+    fn the_chat_agent_asks_before_writing_running_commands_or_using_mcp() {
+        let config: Value = serde_json::from_str(&opencode_chat_config(&[McpServer {
+            name: "docs".into(),
+            enabled: true,
+            kind: McpKind::Http,
+            command: String::new(),
+            args: vec![],
+            env: BTreeMap::new(),
+            url: "https://d.example/mcp".into(),
+        }]))
+        .unwrap();
+        let doki = &config["agent"]["doki"];
+        assert_eq!(doki["permission"]["*"], "deny");
+        assert_eq!(doki["permission"]["read"], "allow");
+        for rule in ["edit", "bash", "docs_*"] {
+            assert_eq!(doki["permission"][rule], "ask", "{rule}");
+        }
+        for tool in ["write", "edit", "patch", "bash", "docs_*"] {
+            assert_eq!(doki["tools"][tool], true, "{tool}");
+        }
+        assert!(doki["permission"].get("task").is_none());
     }
 
     #[test]

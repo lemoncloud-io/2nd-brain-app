@@ -9,8 +9,8 @@ use std::time::Duration;
 
 use doki_chat::claude::{ClaudeSessionOptions, open_claude_session};
 use doki_chat::codex::{CodexSessionOptions, open_codex_session};
+use doki_chat::opencode::{OpencodeSessionOptions, open_opencode_session};
 use doki_chat::pi::{PiSessionOptions, open_pi_session};
-use doki_chat::session::SessionSpec;
 use doki_chat::{ChatService, ChatSessions, ChatStore};
 use doki_cli::EngineKind;
 use doki_cli::install::Installer;
@@ -396,14 +396,9 @@ impl AppState {
                         .ok();
                     open_pi_session(spec, PiSessionOptions { extension })
                 }
-                // s05 가 opencode serve 세션으로 바꾼다 — 그 전까지는 띄울 실행 파일이 없어 세션 시작 실패로 끝난다
-                EngineKind::Opencode => open_codex_session(
-                    SessionSpec {
-                        cli: PathBuf::new(),
-                        ..spec
-                    },
-                    CodexSessionOptions::default(),
-                ),
+                EngineKind::Opencode => {
+                    open_opencode_session(spec, OpencodeSessionOptions::default())
+                }
             }
         }));
         let launcher = Arc::new(crate::launcher::LaunchDesk::new(
