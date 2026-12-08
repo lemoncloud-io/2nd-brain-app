@@ -191,7 +191,10 @@ const coverOf = (key: string, note: BaseNote, context: ExprContext): BaseCardIma
 const positive = (value: unknown): number | undefined =>
   typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : undefined
 
-/** `groupOrder:` — 보일 묶음과 그 순서. 목록의 null 은 빈 묶음이다 */
+/**
+ * `groupOrder:` — 보일 묶음과 그 순서. 목록에 없는 묶음은 숨고, 빈 목록은 모두 숨기며, null 은 값이 없는 묶음이다
+ * (obsidian.md/help/bases/syntax "only groups whose values are listed are shown, in that order", 2026-12-08 확인)
+ */
 const groupOrderOf = (raw: unknown): string[] | null => {
   if (raw === undefined || raw === null) return null
   if (!Array.isArray(raw)) throw new Unsupported(currentT().bases.needsList('groupOrder'))
