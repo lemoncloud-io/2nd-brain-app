@@ -9,7 +9,6 @@ import { MediaPreview } from './media-preview'
 // 폴백 버튼이 플랫폼 이름을 물어본다 — preload 없이 그리는 만큼만 흉내 낸다
 ;(window as unknown as { api: Record<string, unknown> }).api = {
   getAppInfo: () => Promise.resolve({ platform: 'darwin' }),
-  openInObsidian: () => Promise.resolve(),
   revealInFinder: () => Promise.resolve()
 }
 
@@ -37,11 +36,11 @@ const fail = (container: HTMLDivElement): void => {
 }
 
 describe('MediaPreview 의 재생 실패', () => {
-  it('못 읽는 파일은 Obsidian 으로 가는 길을 준다', () => {
+  it('못 읽는 파일은 파일 탐색기로 가는 길을 준다', () => {
     const { container } = mount('raw/깨진.mkv')
     fail(container)
     expect(container.querySelector('[data-testid="sources-media-error"]')).not.toBeNull()
-    expect(container.querySelector('[data-testid="sources-open-obsidian"]')).not.toBeNull()
+    expect(container.querySelector('[data-testid="sources-reveal"]')).not.toBeNull()
   })
 
   it('다른 파일로 바뀌면 다시 해 본다 — 앞 파일의 실패가 남지 않는다', () => {

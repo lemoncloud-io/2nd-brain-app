@@ -14,7 +14,6 @@ export const APP_API_NAMES: Record<keyof AppApi, true> = {
   checkUpdate: true,
   onUpdateChanged: true,
   setTheme: true,
-  openInObsidian: true,
   initialTheme: true,
   initialLanguage: true,
   getLanguage: true,

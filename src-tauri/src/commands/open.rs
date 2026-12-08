@@ -1,29 +1,12 @@
-//! 바깥 열기·창 닫기 명령(Electron 판 wiki-handlers openExternal·revealInFinder·openInBrowser, vault-handlers openInObsidian,
-//! handlers closeWindow). 주소는 http·https·mailto 만, 경로는 보관함 안만 OS 에 넘긴다. 거절은 조용히(기록만 남긴다).
+//! 바깥 열기·창 닫기 명령(Electron 판 wiki-handlers openExternal·revealInFinder·openInBrowser, handlers closeWindow).
+//! 주소는 http·https·mailto 만, 경로는 보관함 안만 OS 에 넘긴다. 거절은 조용히(기록만 남긴다).
 //! 문장은 화면이 사전으로 만든다. ui-hangul-ignore: 주석
 
-use std::path::PathBuf;
-
 use doki_vault::{FileKind, openable_in_vault, resolve_in_vault};
-use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, utf8_percent_encode};
-use serde::Serialize;
-use specta::Type;
 use tauri::State;
 
 use crate::opener::{OpenRequest, openable_url};
 use crate::state::AppState;
-
-/// 자바스크립트 `encodeURIComponent` 가 남기는 글자
-const COMPONENT: &AsciiSet = &NON_ALPHANUMERIC
-    .remove(b'-')
-    .remove(b'_')
-    .remove(b'.')
-    .remove(b'!')
-    .remove(b'~')
-    .remove(b'*')
-    .remove(b'\'')
-    .remove(b'(')
-    .remove(b')');
 
 fn send(state: &AppState, req: OpenRequest, what: &str) {
     if let Err(err) = state.open_elsewhere(req) {
@@ -68,58 +51,6 @@ pub fn reveal_in_finder(state: State<'_, AppState>, rel: String) {
     }
 }
 
-/// Obsidian 으로 연 방법 — 앱이 안 열리면 폴더로
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
-#[serde(rename_all = "lowercase")]
-pub enum ObsidianVia {
-    Obsidian,
-    Folder,
-}
-
-/// Obsidian 열기 결과 — 성공
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
-pub struct ObsidianOpened {
-    pub via: ObsidianVia,
-}
-
-/// Obsidian 열기가 안 된 이유 — 문장은 어댑터가 사전으로
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
-#[serde(rename_all = "kebab-case", tag = "kind")]
-pub enum ObsidianFailure {
-    NoVault,
-    OutsideVault,
-}
-
-/// 보관함(또는 그 안 한 쪽)을 Obsidian 으로 — 열리지 않으면 같은 경로를 기본 앱(폴더)으로
-#[tauri::command(async)]
-#[specta::specta]
-pub fn open_in_obsidian(
-    state: State<'_, AppState>,
-    rel: Option<String>,
-) -> Result<ObsidianOpened, ObsidianFailure> {
-    let vault = state.vault_dir().ok_or(ObsidianFailure::NoVault)?;
-    let target: PathBuf = match rel.as_deref() {
-        Some(rel) if !rel.is_empty() => {
-            resolve_in_vault(&vault, rel).ok_or(ObsidianFailure::OutsideVault)?
-        }
-        _ => vault,
-    };
-    let url = format!(
-        "obsidian://open?path={}",
-        utf8_percent_encode(&target.to_string_lossy(), COMPONENT)
-    );
-    if state.open_elsewhere(OpenRequest::Url(url)).is_ok() {
-        return Ok(ObsidianOpened {
-            via: ObsidianVia::Obsidian,
-        });
-    }
-    // 열지 못하면 앱이 없는 것 — 옛 판처럼 폴더 열기가 실패해도 알리지 않는다
-    send(&state, OpenRequest::Path(target), "open vault folder");
-    Ok(ObsidianOpened {
-        via: ObsidianVia::Folder,
-    })
-}
-
 /// 창 닫기 — 저장 안 한 글 버리기를 확인한 뒤 부른다
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CloseAction {
@@ -154,12 +85,5 @@ mod tests {
     fn a_quitting_app_ends_otherwise_the_window_closes() {
         assert_eq!(close_action(true), CloseAction::Quit);
         assert_eq!(close_action(false), CloseAction::Close);
-    }
-
-    #[test]
-    fn the_component_set_matches_encode_uri_component() {
-        let enc = |s: &str| utf8_percent_encode(s, COMPONENT).to_string();
-        assert_eq!(enc("/a b/한.md"), "%2Fa%20b%2F%ED%95%9C.md");
-        assert_eq!(enc("-_.!~*'()"), "-_.!~*'()");
     }
 }

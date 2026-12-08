@@ -7,7 +7,7 @@ use std::process::Command;
 /// 열어 달라는 요청 — 앱은 OS 로, 테스트는 기록으로 받는다
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum OpenRequest {
-    /// 주소 — 기본 브라우저·메일 앱·(obsidian:// 은 명령이 직접)
+    /// 주소 — 기본 브라우저·메일 앱
     Url(String),
     /// 파일·폴더 — 기본 앱으로
     Path(PathBuf),
@@ -32,23 +32,6 @@ pub fn openable_url(raw: &str) -> Option<String> {
         .map(|_| raw.to_string())
 }
 
-/// Windows 에 그 주소 스킴을 여는 앱이 등록돼 있나 — explorer 는 못 열어도 성공으로 끝나서 미리 본다
-/// (Obsidian 이 없으면 폴더로 넘어가야 한다)
-fn has_url_handler(url: &str) -> bool {
-    let Some((scheme, _)) = url.split_once(':') else {
-        return false;
-    };
-    if matches!(scheme, "http" | "https" | "mailto") {
-        return true;
-    }
-    Command::new("reg")
-        .args(["query", &format!("HKCR\\{scheme}"), "/v", "URL Protocol"])
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .status()
-        .is_ok_and(|status| status.success())
-}
-
 fn run(program: &str, args: &[&std::ffi::OsStr]) -> Result<(), String> {
     match Command::new(program).args(args).status() {
         // explorer 는 열어도 1 로 끝날 때가 있다
@@ -69,12 +52,7 @@ pub fn open_in_os(req: &OpenRequest) -> Result<(), String> {
         "xdg-open"
     };
     match req {
-        OpenRequest::Url(url) => {
-            if cfg!(windows) && !has_url_handler(url) {
-                return Err(format!("no app is registered for {url}"));
-            }
-            run(opener, &[OsStr::new(url)])
-        }
+        OpenRequest::Url(url) => run(opener, &[OsStr::new(url)]),
         OpenRequest::Path(path) => run(opener, &[path.as_os_str()]),
         OpenRequest::Reveal(path) => {
             if cfg!(target_os = "macos") {

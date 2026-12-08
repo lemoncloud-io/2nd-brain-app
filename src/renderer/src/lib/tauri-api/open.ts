@@ -1,20 +1,9 @@
-// 바깥 열기·창 어댑터(플랜 s35) — openExternal·openInBrowser·revealInFinder·openInObsidian·closeWindow, 창에 놓인 파일 경로 보내기(watchDrops).
-// 무엇을 열어도 되는지(http·https·mailto, 보관함 안 경로)는 Rust 가 가른다 — 거절은 조용하다(옛 판과 같다).
-// Obsidian 은 거절 이유를 종류로 받아 사전 문장(옛 main 이 내던 문장과 같은 키)으로 바꾼다
+// 바깥 열기·창 어댑터(플랜 s35) — openExternal·openInBrowser·revealInFinder·closeWindow, 창에 놓인 파일 경로 보내기(watchDrops).
+// 무엇을 열어도 되는지(http·https·mailto, 보관함 안 경로)는 Rust 가 가른다 — 거절은 조용하다(옛 판과 같다)
 import { getCurrentWebview } from '@tauri-apps/api/webview'
 import type { AppApi } from '../../../../shared/ipc-contract'
-import { commands, type ObsidianFailure } from '../../../../shared/ipc/bindings'
-import { getT } from '../i18n'
+import { commands } from '../../../../shared/ipc/bindings'
 import { routeDrop } from '../drop-paths'
-
-const isFailure = (e: unknown): e is ObsidianFailure =>
-  typeof e === 'object' && e !== null && 'kind' in e
-
-const obsidianFailureText = (e: unknown): string => {
-  const t = getT()
-  if (isFailure(e)) return e.kind === 'no-vault' ? t.common.noVault : t.vaultMain.outsideVault
-  return String(e)
-}
 
 let stopWatching: (() => void) | null = null
 
@@ -70,16 +59,5 @@ export const openApi = {
   openExternal: (url) => commands.openExternal(url),
   openInBrowser: (rel) => commands.openInBrowser(rel),
   revealInFinder: (rel) => commands.revealInFinder(rel),
-  openInObsidian: async (rel) => {
-    try {
-      const opened = await commands.openInObsidian(rel ?? null)
-      return { ok: true as const, via: opened.via }
-    } catch (e) {
-      return { error: obsidianFailureText(e) }
-    }
-  },
   closeWindow: () => commands.closeWindow()
-} satisfies Pick<
-  AppApi,
-  'openExternal' | 'openInBrowser' | 'revealInFinder' | 'openInObsidian' | 'closeWindow'
->
+} satisfies Pick<AppApi, 'openExternal' | 'openInBrowser' | 'revealInFinder' | 'closeWindow'>

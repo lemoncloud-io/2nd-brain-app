@@ -35,7 +35,6 @@ export const vaultMain = {
   notRecent: '최근 보관함 목록에 없어요. 폴더 열기로 다시 골라 주세요',
   pickAdoptFirst:
     '보관함으로 쓸 폴더를 먼저 골라 주세요. 이미 쓰던 보관함·Obsidian 폴더 열기를 눌러 주세요',
-  outsideVault: '자료 보관함 밖 경로예요',
   busyIngest: '위키 초안 만들기가 이미 진행 중이에요',
   busyFinalize: '위키에 넣는 일이 이미 진행 중이에요',
   busyNote: '채팅이 노트를 쓰고 있어요',

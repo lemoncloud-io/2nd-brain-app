@@ -2,12 +2,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { clearMocks, mockIPC, mockWindows } from '@tauri-apps/api/mocks'
 import { emit } from '@tauri-apps/api/event'
-import { messages } from '../../../../shared/i18n'
 import { createTauriApi } from './index'
 import { watchDrops } from './open'
 import { DROP_PATHS_EVENT, DROP_ZONE_ATTR, type DropPathsDetail } from '../drop-paths'
 
-const ko = messages('ko')
 type Reply = (args: Record<string, unknown>) => unknown
 
 describe('Tauri 바깥 열기·창 어댑터', () => {
@@ -43,23 +41,6 @@ describe('Tauri 바깥 열기·창 어댑터', () => {
       ['reveal_in_finder', { rel: 'wiki/a.md' }],
       ['close_window', {}]
     ])
-  })
-
-  it('Obsidian — 성공은 { ok, via }, 거절 종류는 사전 문장', async () => {
-    const api = createTauriApi()
-    replies['open_in_obsidian'] = (args) => {
-      expect(args).toEqual({ rel: null })
-      return { via: 'folder' }
-    }
-    await expect(api.openInObsidian()).resolves.toEqual({ ok: true, via: 'folder' })
-    replies['open_in_obsidian'] = () => {
-      throw { kind: 'no-vault' }
-    }
-    await expect(api.openInObsidian('a.md')).resolves.toEqual({ error: ko.common.noVault })
-    replies['open_in_obsidian'] = () => {
-      throw { kind: 'outside-vault' }
-    }
-    await expect(api.openInObsidian('../x')).resolves.toEqual({ error: ko.vaultMain.outsideVault })
   })
 })
 

@@ -61,10 +61,6 @@ export interface AppApiApp {
    * 그 밖 형식은 받지 않는다
    */
   openInBrowser(rel: string): Promise<void>
-  /** 볼트(또는 페이지)를 Obsidian으로 열기 — 미설치면 폴더 폴백 */
-  openInObsidian(
-    rel?: string
-  ): Promise<{ ok: true; via: 'obsidian' | 'folder' } | { error: string }>
   /** 부팅 인자에서 초기 테마 — 첫 페인트 깜빡임 방지용 */
   initialTheme(): ThemeSetting
   /** 부팅 인자에서 초기 언어 — 첫 페인트부터 고른 언어로 */
