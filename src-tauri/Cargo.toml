@@ -28,6 +28,7 @@ doki-git = { path = "../crates/doki-git" }
 doki-github = { path = "../crates/doki-github" }
 doki-lint = { path = "../crates/doki-lint" }
 doki-ingest = { path = "../crates/doki-ingest" }
+doki-launch = { path = "../crates/doki-launch" }
 doki-mcp = { path = "../crates/doki-mcp" }
 doki-miniapp = { path = "../crates/doki-miniapp" }
 doki-note = { path = "../crates/doki-note" }
@@ -48,7 +49,7 @@ tauri = { version = "2.13", features = ["unstable"] }
 tauri-plugin-updater = "2"
 rfd = "0.18"
 tauri-specta = { version = "=2.0.0-rc.29", features = ["derive", "typescript"] }
-tokio = { version = "1", features = ["time"] }
+tokio = { version = "1", features = ["sync", "time"] }
 trash = "5"
 
 [dev-dependencies]

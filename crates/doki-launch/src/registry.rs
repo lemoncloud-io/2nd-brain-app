@@ -217,6 +217,11 @@ pub struct Prepared {
     pub port: u16,
 }
 
+/// 이 기기(127.0.0.1·localhost·[::1]) http 주소인가 — 탭으로 여는 주소는 모두 이 검사를 지난다
+pub fn is_local_url(url: &str) -> bool {
+    loopback(url).is_some()
+}
+
 /// 이 기기 http 주소면 `Some(포트?)` — 아니면 None
 fn loopback(url: &str) -> Option<Option<u16>> {
     let rest = url.strip_prefix("http://")?;

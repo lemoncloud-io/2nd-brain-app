@@ -1,0 +1,415 @@
+//! 보관함이 선언한 도구 열기(launch) — 가짜 도구 서버(`test/fixtures/launch-server`)를 선언한 보관함에서
+//! 입력칸 단추 명령이 확인 → 실행 → ready 로 흐르는지, 지문이 바뀌면 다시 묻는지, 이미 떠 있으면 묻지 않고 탭만 여는지,
+//! 앱 종료 정리로 띄운 도구가 끝나는지. 가짜 서버가 node 스크립트라 unix 에서만 돈다.
+//! ui-hangul-ignore: 테스트 주석
+#![cfg(unix)]
+
+use std::fs;
+use std::net::TcpListener;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+
+use doki_cli::resolve::Env;
+use doki_lib::{AppInfo, AppState, events, specta_builder};
+use doki_settings::SettingsStore;
+use serde_json::{Value, json};
+use tauri::ipc::{CallbackFn, InvokeBody};
+use tauri::test::{
+    INVOKE_KEY, MockRuntime, get_ipc_response, mock_builder, mock_context, noop_assets,
+};
+use tauri::webview::InvokeRequest;
+use tauri::{App, Manager, WebviewWindow, WebviewWindowBuilder};
+
+type Seen = Arc<Mutex<Vec<(String, Value)>>>;
+
+fn fixture() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../test/fixtures/launch-server/server.js")
+}
+
+fn free_port() -> u16 {
+    TcpListener::bind("127.0.0.1:0")
+        .unwrap()
+        .local_addr()
+        .unwrap()
+        .port()
+}
+
+/// 가짜 도구를 `tools/fake` 에 두고 등록부에 선언한 보관함
+fn vault(root: &Path, port: u16, extra: &str) -> PathBuf {
+    let vault = root.join("vault");
+    fs::create_dir_all(vault.join("tools/fake")).unwrap();
+    fs::copy(fixture(), vault.join("tools/fake/server.js")).unwrap();
+    declare(&vault, port, extra);
+    vault
+}
+
+fn declare(vault: &Path, port: u16, extra: &str) {
+    let registry = vault.join(doki_launch::REGISTRY_PATH);
+    fs::create_dir_all(registry.parent().unwrap()).unwrap();
+    fs::write(
+        registry,
+        format!(
+            "viewers:\n  - id: fake\n    title: Fake tool\n    open:\n      kind: server\n      url: http://127.0.0.1:{port}/\n      ask: open the fake tool\n    run:\n      cwd: tools/fake\n      command: [node, server.js, --port, \"{port}\"{extra}]\n"
+        ),
+    )
+    .unwrap();
+}
+
+struct Harness {
+    app: App<MockRuntime>,
+    window: WebviewWindow<MockRuntime>,
+    events: Seen,
+    vault: PathBuf,
+    port: u16,
+    _tmp: tempfile::TempDir,
+}
+
+impl Harness {
+    fn new(extra: &str) -> Self {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = fs::canonicalize(tmp.path()).unwrap();
+        let data = root.join("data");
+        fs::create_dir_all(&data).unwrap();
+        let port = free_port();
+        let vault = vault(&root, port, extra);
+        let env: Env = [
+            ("HOME".to_string(), data.to_string_lossy().into_owned()),
+            (
+                "PATH".to_string(),
+                std::env::var("PATH").unwrap_or_default(),
+            ),
+        ]
+        .into_iter()
+        .collect();
+        let events: Seen = Arc::default();
+        let sink = Arc::clone(&events);
+        let picked = vault.clone();
+        let state = AppState::new(
+            SettingsStore::new(&data),
+            AppInfo::current("0"),
+            move |e, p| sink.lock().unwrap().push((e.to_string(), p)),
+        )
+        .with_base_env(env)
+        .with_folder_picker(move || Some(picked.clone()));
+        let app = mock_builder()
+            .manage(state)
+            .invoke_handler(specta_builder::<MockRuntime>().invoke_handler())
+            .build(mock_context(noop_assets()))
+            .expect("mock app");
+        let window = WebviewWindowBuilder::new(&app, "main", Default::default())
+            .build()
+            .expect("main window");
+        let h = Self {
+            app,
+            window,
+            events,
+            vault,
+            port,
+            _tmp: tmp,
+        };
+        h.call("vault_open", json!({}));
+        h
+    }
+
+    fn call(&self, cmd: &str, args: Value) -> Value {
+        get_ipc_response(
+            &self.window,
+            InvokeRequest {
+                cmd: cmd.into(),
+                callback: CallbackFn(0),
+                error: CallbackFn(1),
+                url: doki_lib::nav::APP_ORIGIN.parse().unwrap(),
+                body: InvokeBody::Json(args),
+                headers: Default::default(),
+                invoke_key: INVOKE_KEY.to_string(),
+            },
+        )
+        .map(|body| body.deserialize::<Value>().unwrap())
+        .unwrap_or_else(|err| panic!("{cmd} rejected: {err:?}"))
+    }
+
+    fn launches(&self) -> Vec<Value> {
+        self.events
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|(e, _)| e == events::LAUNCH_EVENT)
+            .map(|(_, p)| p.clone())
+            .collect()
+    }
+
+    /// 그 단계 이벤트가 n 번째로 올 때까지
+    fn wait_phase(&self, phase: &str, n: usize) -> Value {
+        let start = Instant::now();
+        loop {
+            let seen: Vec<Value> = self
+                .launches()
+                .into_iter()
+                .filter(|e| e["phase"] == phase)
+                .collect();
+            if seen.len() >= n {
+                return seen[n - 1].clone();
+            }
+            assert!(
+                start.elapsed() < Duration::from_secs(30),
+                "no {phase} #{n}: {:?}",
+                self.launches()
+            );
+            std::thread::sleep(Duration::from_millis(20));
+        }
+    }
+
+    fn phases(&self) -> Vec<String> {
+        self.launches()
+            .iter()
+            .map(|e| e["phase"].as_str().unwrap().to_string())
+            .collect()
+    }
+
+    fn open(&self) {
+        self.open_id("fake");
+    }
+
+    fn open_id(&self, id: &str) {
+        self.call("launch_open", json!({ "id": id, "path": null }));
+    }
+
+    fn answer(&self, confirm: &Value, allow: bool) {
+        let ok = self.call(
+            "launch_answer",
+            json!({ "requestId": confirm["requestId"], "allow": allow }),
+        );
+        assert_eq!(ok, json!(true));
+    }
+
+    fn launcher(&self) -> Arc<doki_lib::launcher::Launcher> {
+        self.app.state::<AppState>().launcher()
+    }
+
+    fn get(&self, path: &str) -> String {
+        get(&format!("http://127.0.0.1:{}{path}", self.port))
+    }
+}
+
+impl Drop for Harness {
+    fn drop(&mut self) {
+        self.launcher().stop_all();
+    }
+}
+
+/// 아주 작은 http GET — 본문만
+fn get(url: &str) -> String {
+    use std::io::{Read, Write};
+    let rest = url.strip_prefix("http://").unwrap();
+    let (host, path) = rest.split_at(rest.find('/').unwrap_or(rest.len()));
+    let mut stream = std::net::TcpStream::connect(host).unwrap();
+    write!(stream, "GET {path} HTTP/1.0\r\nHost: {host}\r\n\r\n").unwrap();
+    let mut text = String::new();
+    stream.read_to_string(&mut text).unwrap();
+    text.split_once("\r\n\r\n")
+        .map(|(_, body)| body.to_string())
+        .unwrap_or_default()
+}
+
+fn alive(pid: u32) -> bool {
+    nix::sys::signal::kill(nix::unistd::Pid::from_raw(pid as i32), None).is_ok()
+}
+
+#[test]
+fn the_declared_tool_is_listed_for_the_composer() {
+    let h = Harness::new("");
+    let list = h.call("launch_list", json!({}));
+    assert_eq!(list[0]["id"], "fake");
+    assert_eq!(list[0]["ask"], "open the fake tool");
+    assert_eq!(list[0]["runnable"], true);
+}
+
+#[test]
+fn trust_is_asked_once_then_asked_again_after_the_script_changes() {
+    let h = Harness::new("");
+    h.open();
+    let confirm = h.wait_phase("confirm", 1);
+    assert_eq!(confirm["origin"], "button");
+    assert_eq!(
+        confirm["command"],
+        json!(["node", "server.js", "--port", h.port.to_string()])
+    );
+    assert_eq!(confirm["cwd"], "tools/fake");
+    h.answer(&confirm, true);
+    let ready = h.wait_phase("ready", 1);
+    assert_eq!(ready["url"], format!("http://127.0.0.1:{}/", h.port));
+    assert_eq!(ready["alreadyRunning"], false);
+    assert_eq!(h.phases(), ["confirm", "starting", "ready"]);
+    assert_eq!(h.get("/"), "LAUNCH-SERVER /");
+
+    // 같은 지문 — 끈 뒤 다시 열면 묻지 않는다
+    h.launcher().stop_all();
+    h.open();
+    h.wait_phase("ready", 2);
+    assert_eq!(
+        h.phases(),
+        ["confirm", "starting", "ready", "starting", "ready"]
+    );
+
+    // 실행 파일 내용이 바뀌면 다시 묻고, 거절하면 띄우지 않는다
+    h.launcher().stop_all();
+    let script = h.vault.join("tools/fake/server.js");
+    let mut text = fs::read_to_string(&script).unwrap();
+    text.push_str("// changed by a teammate\n");
+    fs::write(&script, text).unwrap();
+    h.open();
+    let again = h.wait_phase("confirm", 2);
+    h.answer(&again, false);
+    h.wait_phase("declined", 1);
+    assert!(h.launcher().running_pids().is_empty());
+    assert!(std::net::TcpStream::connect(("127.0.0.1", h.port)).is_err());
+}
+
+#[test]
+fn trust_is_not_given_by_the_engine_or_a_stale_answer() {
+    let h = Harness::new("");
+    // 기다리는 확인이 없으면 답은 아무것도 열지 않는다
+    assert_eq!(
+        h.call("launch_answer", json!({ "requestId": 999, "allow": true })),
+        json!(false)
+    );
+    h.open();
+    let confirm = h.wait_phase("confirm", 1);
+    std::thread::sleep(Duration::from_millis(300));
+    assert_eq!(h.phases(), ["confirm"], "nothing runs before the answer");
+    assert!(h.launcher().running_pids().is_empty());
+    h.answer(&confirm, false);
+    h.wait_phase("declined", 1);
+}
+
+#[test]
+fn running_tool_opens_the_tab_without_asking_and_is_timed() {
+    let h = Harness::new("");
+    let server = TcpListener::bind(("127.0.0.1", h.port)).unwrap();
+    let start = Instant::now();
+    h.open();
+    let ready = h.wait_phase("ready", 1);
+    let seen = start.elapsed();
+    drop(server);
+    assert_eq!(ready["alreadyRunning"], true);
+    assert_eq!(h.phases(), ["ready"], "no confirm, no start");
+    // 측정 — PR 본문에 적는 값(이미 떠 있을 때 탭을 열라는 이벤트까지)
+    println!(
+        "launch-measure already-running: event {}ms in Doki, {}ms from the command",
+        ready["elapsedMs"],
+        seen.as_millis()
+    );
+    assert!(seen < Duration::from_secs(2), "{seen:?}");
+}
+
+#[test]
+fn running_children_stop_with_the_app() {
+    let h = Harness::new(", --child");
+    h.open();
+    let confirm = h.wait_phase("confirm", 1);
+    h.answer(&confirm, true);
+    h.wait_phase("ready", 1);
+    let pids = h.launcher().running_pids();
+    assert_eq!(pids.len(), 1);
+    assert!(alive(pids[0]));
+    h.launcher().stop_all();
+    assert!(!alive(pids[0]), "the tool ends with the app");
+    // 그룹째 — 손주(sleep 600)도 같은 그룹이라 함께 끝난다
+    let group = nix::unistd::Pid::from_raw(-(pids[0] as i32));
+    assert!(
+        nix::sys::signal::kill(group, None).is_err(),
+        "no process left in the group"
+    );
+}
+
+#[test]
+fn running_tool_that_exits_before_its_port_reports_the_log() {
+    let h = Harness::new(", --exit, \"3\"");
+    h.open();
+    let confirm = h.wait_phase("confirm", 1);
+    h.answer(&confirm, true);
+    let failed = h.wait_phase("failed", 1);
+    assert_eq!(failed["problem"], "exited");
+    let detail = failed["detail"].as_str().unwrap();
+    assert!(detail.starts_with("exit 3"), "{detail}");
+    assert!(detail.contains("refusing to start"), "{detail}");
+}
+#[test]
+fn running_tool_that_never_listens_times_out_and_is_stopped() {
+    let h = Harness::new(", --delay, \"20000\"");
+    h.launcher().set_port_wait(Duration::from_millis(600));
+    h.open();
+    let confirm = h.wait_phase("confirm", 1);
+    h.answer(&confirm, true);
+    let failed = h.wait_phase("failed", 1);
+    assert_eq!(failed["problem"], "timeout");
+    assert!(
+        h.launcher().running_pids().is_empty(),
+        "the slow child is gone"
+    );
+}
+
+#[test]
+fn running_tool_still_starting_stops_with_the_app() {
+    let h = Harness::new(", --delay, \"20000\"");
+    h.open();
+    let confirm = h.wait_phase("confirm", 1);
+    h.answer(&confirm, true);
+    h.wait_phase("starting", 1);
+    let pids = h.launcher().running_pids();
+    assert_eq!(pids.len(), 1, "a starting child is tracked");
+    h.launcher().stop_all();
+    assert!(!alive(pids[0]));
+    assert_eq!(h.wait_phase("failed", 1)["problem"], "stopped");
+}
+
+#[test]
+fn running_second_click_while_asking_is_busy_and_unknown_ids_are_reported() {
+    let h = Harness::new("");
+    h.open();
+    let confirm = h.wait_phase("confirm", 1);
+    h.open();
+    assert_eq!(h.wait_phase("failed", 1)["problem"], "busy");
+    h.open_id("nope");
+    assert_eq!(h.wait_phase("failed", 2)["problem"], "unknown");
+    h.answer(&confirm, false);
+    h.wait_phase("declined", 1);
+}
+
+#[test]
+fn running_check_refuses_a_remote_url_even_when_its_port_answers() {
+    let h = Harness::new("");
+    let registry = h.vault.join(doki_launch::REGISTRY_PATH);
+    let text = fs::read_to_string(&registry)
+        .unwrap()
+        .replace(
+            &format!("url: http://127.0.0.1:{}/", h.port),
+            "url: https://evil.example/",
+        )
+        .replace("      ask:", &format!("      port: {}\n      ask:", h.port));
+    fs::write(&registry, text).unwrap();
+    let _server = TcpListener::bind(("127.0.0.1", h.port)).unwrap();
+    h.open();
+    assert_eq!(h.wait_phase("failed", 1)["problem"], "badUrl");
+    assert!(h.phases().iter().all(|p| p != "ready"));
+}
+
+#[test]
+fn trust_is_asked_again_when_the_script_changes_during_the_question() {
+    let h = Harness::new("");
+    h.open();
+    let first = h.wait_phase("confirm", 1);
+    let script = h.vault.join("tools/fake/server.js");
+    let mut text = fs::read_to_string(&script).unwrap();
+    text.push_str("// pulled while the dialog was open\n");
+    fs::write(&script, text).unwrap();
+    h.answer(&first, true);
+    let second = h.wait_phase("confirm", 2);
+    assert!(
+        h.launcher().running_pids().is_empty(),
+        "nothing ran on the stale answer"
+    );
+    h.answer(&second, true);
+    h.wait_phase("ready", 1);
+}

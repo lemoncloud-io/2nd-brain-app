@@ -986,6 +986,7 @@ dependencies = [
  "doki-git",
  "doki-github",
  "doki-ingest",
+ "doki-launch",
  "doki-lint",
  "doki-mcp",
  "doki-miniapp",
@@ -1162,6 +1163,7 @@ name = "doki-launch"
 version = "0.1.0"
 dependencies = [
  "doki-cli",
+ "doki-engine",
  "dunce",
  "serde",
  "serde_json",
