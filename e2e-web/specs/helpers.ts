@@ -119,6 +119,12 @@ export const goTo = async (page: Page, viewId: string): Promise<void> => {
     await page.getByTestId('knowledge-tab-' + section).click()
     return
   }
+  // 사용 안내는 레일 칸이 아니라 레일 맨 아래 도움말 메뉴의 첫 항목이다
+  if (viewId === 'guide') {
+    await page.getByTestId('help-menu').click()
+    await page.getByRole('menu').getByTestId('help-menu-guide').click()
+    return
+  }
   // 설정은 중앙 화면이 아니라 셸 위 대화상자다 — 레일에서 연다. 닫을 때까지 뒤 화면은 눌리지 않는다
   if (viewId === 'settings') {
     await page.getByTestId('nav-settings').click()

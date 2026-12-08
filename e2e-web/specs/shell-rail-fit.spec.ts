@@ -3,13 +3,13 @@ import { expectClean, openApp } from './helpers'
 
 // 레일·패널이 좁은 자리에서도 닿는다(2026-12-08 UI 리뷰) — 글자가 잘리지 않고, 가장 좁은 사이드바에서
 // 패널 단추가 넘치지 않고, 낮은 창에서 레일 아래 칸까지 닿는다
-const RAIL_IDS = ['files', 'tags', 'knowledge', 'guide', 'settings']
+const RAIL_IDS = ['nav-files', 'nav-tags', 'nav-knowledge', 'nav-settings', 'help-menu']
 
 const clippedLabels = async (page: Page): Promise<string[]> =>
   page.getByTestId('sidebar-rail').evaluate((rail, ids) => {
     const out: string[] = []
     for (const id of ids) {
-      const label = rail.querySelector(`[data-testid="nav-${id}"] > span:nth-of-type(2)`)
+      const label = rail.querySelector(`[data-testid="${id}"] > span:nth-of-type(2)`)
       if (!(label instanceof HTMLElement)) out.push(id + ': no label')
       else if (
         label.scrollHeight > label.clientHeight + 1 ||
@@ -65,7 +65,7 @@ test('패널이 못 들어가는 좁은 창에서도 레일은 남는다', async
   await page.setViewportSize({ width: 640, height: 400 })
   const watched = await openApp(page, 'ready')
   await expect(page.getByTestId('sidebar-panel')).toBeHidden()
-  for (const id of RAIL_IDS) await expect(page.getByTestId('nav-' + id)).toBeAttached()
+  for (const id of RAIL_IDS) await expect(page.getByTestId(id)).toBeAttached()
   await expect(page.getByTestId('nav-files')).toBeInViewport({ ratio: 1 })
   await page.getByTestId('nav-settings').scrollIntoViewIfNeeded()
   await page.getByTestId('nav-settings').click()

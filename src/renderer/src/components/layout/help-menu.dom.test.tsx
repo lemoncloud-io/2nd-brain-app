@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// 레일 맨 아래 도움말 메뉴 — 사용 안내·시작하기·문제 알리기(진단 내보내기)·단축키 표·소개 투어·설정이 지금 있는 동작을 그대로 부른다.
+// 레일 맨 아래 도움말 칸 — 사용 안내·둘러보기·단축키 표·시작하기·문제 알리기(진단 내보내기)가 지금 있는 동작을 그대로 부른다.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -56,16 +56,33 @@ afterEach(() => {
 })
 
 describe('도움말 메뉴', () => {
-  it('여섯 항목이 선다', async () => {
+  it('배우기 셋 · 준비·알리기 둘, 다섯 항목이 서고 설정은 없다', async () => {
     await mount()
     await open()
-    for (const id of ['guide', 'start', 'report', 'shortcuts', 'tour', 'settings']) {
-      expect(byId('help-menu-' + id), id).not.toBeNull()
-    }
-    expect(byId('help-menu')?.getAttribute('aria-label')).toBe('도움말')
+    const ids = [...document.querySelectorAll('[role="menuitem"]')].map((el) =>
+      el.getAttribute('data-testid')
+    )
+    expect(ids).toEqual([
+      'help-menu-guide',
+      'help-menu-tour',
+      'help-menu-shortcuts',
+      'help-menu-start',
+      'help-menu-report'
+    ])
+    // 레일 칸처럼 글자가 보이고 그 글자가 이름이다
+    expect(byId('help-menu')?.textContent).toBe('도움말')
+    expect(byId('help-menu')?.getAttribute('aria-current')).toBeNull()
   })
 
-  it('사용 안내·시작하기·설정은 그 화면으로 보낸다', async () => {
+  it('사용 안내를 보는 중이면 도움말 칸이 켜진 모양이다', async () => {
+    useWorkbench.setState({ view: 'guide' })
+    await mount()
+    expect(byId('help-menu')?.querySelector('span')?.className).toContain(
+      'bg-accent text-foreground'
+    )
+  })
+
+  it('사용 안내·시작하기는 그 화면으로 보낸다', async () => {
     await mount()
     await open()
     await choose('help-menu-guide')
@@ -73,12 +90,9 @@ describe('도움말 메뉴', () => {
     await open()
     await choose('help-menu-start')
     expect(useWorkbench.getState().view).toBe('start')
-    await open()
-    await choose('help-menu-settings')
-    expect(useWorkbench.getState().settingsOpen).toBe(true)
   })
 
-  it('소개 투어는 투어를 연다', async () => {
+  it('둘러보기는 소개 투어를 연다', async () => {
     await mount()
     await open()
     await choose('help-menu-tour')

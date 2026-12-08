@@ -65,7 +65,6 @@ export const shell = {
     open: '도움말',
     report: '문제 알리기',
     shortcuts: '단축키',
-    tour: '소개 투어',
     shortcutsTitle: '단축키',
     shortcutsDetail: '앱 어디서나 쓰는 키예요. 글을 고치는 중에는 일부가 양보해요.',
     reportTitle: '문제 알리기',

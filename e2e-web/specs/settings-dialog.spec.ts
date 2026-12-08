@@ -2,7 +2,7 @@
 import { expect, test } from '@playwright/test'
 import { expectClean, goTo, openApp } from './helpers'
 
-test('레일·로고 메뉴·도움말 메뉴·⌘, 가 모두 같은 설정 대화상자를 연다', async ({ page }) => {
+test('레일·로고 메뉴·⌘, 가 모두 같은 설정 대화상자를 연다', async ({ page }) => {
   const watched = await openApp(page, 'ready')
   await goTo(page, 'settings')
   await expect(page.getByRole('dialog')).toHaveCount(1)
@@ -14,10 +14,6 @@ test('레일·로고 메뉴·도움말 메뉴·⌘, 가 모두 같은 설정 대
   await expect(page.getByTestId('settings-dialog')).toBeVisible()
   await page.keyboard.press('Escape')
 
-  await page.getByTestId('help-menu').click()
-  await page.getByTestId('help-menu-settings').click()
-  await expect(page.getByTestId('settings-dialog')).toBeVisible()
-  await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toHaveCount(0)
 
   // 초점이 어느 입력칸에도 없을 때 ⌘, (웹 e2e 는 Chrome 이라 Control 도 같은 키로 잡힌다)

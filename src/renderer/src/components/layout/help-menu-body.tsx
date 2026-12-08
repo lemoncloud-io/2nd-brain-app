@@ -1,6 +1,7 @@
-// 도움말 메뉴 몸통 — 사용 안내 · 시작하기 · 문제 알리기(= 진단 정보 내보내기) · 단축키(표 대화상자) · 소개 투어 · 설정.
+// 도움말 메뉴 몸통 — 사용 안내 · 둘러보기(소개 투어) · 단축키(표 대화상자) | 시작하기 · 문제 알리기(= 진단 정보 내보내기).
 // 눌러야 뜨는 것이라 lazyPart 로 받는다(help-menu.tsx). 대화상자(단축키·문제 알리기 결과)는 이 묶음 안에서 필요할 때만 마운트된다.
-// 새 동작은 없다 — 화면 이동은 setView, 진단은 useExportDiagnostics, 투어는 setTourOpen, 설정은 명령 표의 settings 를 그대로 부른다.
+// 새 동작은 없다 — 화면 이동은 setView, 진단은 useExportDiagnostics, 투어는 setTourOpen 을 그대로 부른다.
+// 설정은 넣지 않는다 — 바로 위 레일 설정 칸·로고 메뉴·⌘, 가 있다(같은 입구를 다섯 곳에 두지 않는다, 2026-12-09).
 import { useState } from 'react'
 import { DropdownMenu, Dialog } from 'radix-ui'
 import { ErrorNote } from '../error-note'
@@ -9,7 +10,7 @@ import { useExportDiagnostics } from '../../hooks/use-export-diagnostics'
 import { COMMANDS } from '../../lib/commands'
 import { useT } from '../../lib/i18n'
 import { useWorkbench } from '../../store/workbench'
-import { COLLISION_PADDING, CommandItem, ITEM, MENU, SEPARATOR } from './menu-parts'
+import { COLLISION_PADDING, ITEM, MENU, SEPARATOR } from './menu-parts'
 import { shortcutRows } from './shortcut-rows'
 
 const DIALOG_OVERLAY =
@@ -135,6 +136,7 @@ export const HelpMenuBody = ({
             collisionPadding={COLLISION_PADDING}
             className={MENU}
           >
+            {/* 배우기(사용 안내·둘러보기·단축키) — 준비·알리기(시작하기·문제 알리기). 설정은 바로 옆 레일 칸이 맡는다 */}
             <DropdownMenu.Item
               data-testid="help-menu-guide"
               className={ITEM}
@@ -142,6 +144,21 @@ export const HelpMenuBody = ({
             >
               {text.views.guide}
             </DropdownMenu.Item>
+            <DropdownMenu.Item
+              data-testid="help-menu-tour"
+              className={ITEM}
+              onSelect={() => setTourOpen(true)}
+            >
+              {text.shell.tourPill}
+            </DropdownMenu.Item>
+            <DropdownMenu.Item
+              data-testid="help-menu-shortcuts"
+              className={ITEM}
+              onSelect={() => setShortcuts(true)}
+            >
+              {t.shortcuts}
+            </DropdownMenu.Item>
+            <DropdownMenu.Separator className={SEPARATOR} />
             <DropdownMenu.Item
               data-testid="help-menu-start"
               className={ITEM}
@@ -160,22 +177,6 @@ export const HelpMenuBody = ({
             >
               {t.report}
             </DropdownMenu.Item>
-            <DropdownMenu.Item
-              data-testid="help-menu-shortcuts"
-              className={ITEM}
-              onSelect={() => setShortcuts(true)}
-            >
-              {t.shortcuts}
-            </DropdownMenu.Item>
-            <DropdownMenu.Item
-              data-testid="help-menu-tour"
-              className={ITEM}
-              onSelect={() => setTourOpen(true)}
-            >
-              {t.tour}
-            </DropdownMenu.Item>
-            <DropdownMenu.Separator className={SEPARATOR} />
-            <CommandItem id="settings" testId="help-menu-settings" />
           </DropdownMenu.Content>
         </DropdownMenu.Portal>
       </DropdownMenu.Root>

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { expectClean, openApp } from './helpers'
 
-// 로고·도움말 메뉴와 설정 대화상자(Onlook 레퍼런스) — 레일 맨 위 로고, 맨 아래 ?
+// 로고·도움말 메뉴와 설정 대화상자(Onlook 레퍼런스) — 레일 맨 위 로고, 맨 아래 도움말
 test('레일 로고 메뉴와 도움말 메뉴가 열린다', async ({ page }) => {
   const watched = await openApp(page, 'ready')
   await page.getByTestId('logo-menu').click()
@@ -12,9 +12,12 @@ test('레일 로고 메뉴와 도움말 메뉴가 열린다', async ({ page }) =
   await page.keyboard.press('Escape')
   await page.getByTestId('help-menu').click()
   const help = page.getByRole('menu')
+  await expect(help.getByTestId('help-menu-guide')).toBeVisible()
   await expect(help.getByTestId('help-menu-tour')).toBeVisible()
   await expect(help.getByTestId('help-menu-shortcuts')).toBeVisible()
   await expect(help.getByTestId('help-menu-start')).toBeVisible()
+  // 설정은 바로 위 레일 칸이 맡는다 — 같은 입구를 도움말 메뉴에 또 두지 않는다
+  await expect(help.getByTestId('help-menu-settings')).toHaveCount(0)
   await expectClean(page, watched)
 })
 

@@ -16,24 +16,23 @@ type RailButtonProps = {
   onClick: () => void
 }
 
-export const RailButton = ({
+/**
+ * 레일 칸 겉모양 — 메뉴를 여는 칸(도움말)도 같은 모양을 쓴다.
+ * 초점 링은 칸 안쪽에 그린다 — 레일은 세로 스크롤 상자라 가로도 잘려, 바깥 링(`focus-ring`)은 양옆이 사라졌다.
+ * 안쪽 여백을 늘려 바깥 링을 살리면 60 폭에서 "Knowledge" 가 잘린다(탭 띠 `doc-tabs` 와 같은 처리)
+ */
+export const RAIL_ITEM =
+  'group flex w-full flex-col items-center gap-1 rounded-md py-1 outline-none focus-visible:ring-2 focus-visible:ring-primary-ink focus-visible:ring-inset'
+
+/** 레일 칸 속 — 아이콘 면(배지)과 아래 글자 */
+export const RailItemInner = ({
   id,
   label,
   icon: Icon,
   active,
-  badge,
-  detail,
-  title,
-  onClick
-}: RailButtonProps): React.JSX.Element => (
-  <button
-    type="button"
-    data-testid={`nav-${id}`}
-    aria-current={active ? 'page' : undefined}
-    title={title && detail ? `${title} — ${detail}` : (title ?? detail)}
-    onClick={onClick}
-    className="group focus-ring flex w-full flex-col items-center gap-1 rounded-md py-1 outline-none"
-  >
+  badge
+}: Pick<RailButtonProps, 'id' | 'label' | 'icon' | 'active' | 'badge'>): React.JSX.Element => (
+  <>
     <span
       className={cn(
         'relative flex size-8 items-center justify-center rounded-md',
@@ -62,6 +61,28 @@ export const RailButton = ({
     >
       {label}
     </span>
+  </>
+)
+
+export const RailButton = ({
+  id,
+  label,
+  icon,
+  active,
+  badge,
+  detail,
+  title,
+  onClick
+}: RailButtonProps): React.JSX.Element => (
+  <button
+    type="button"
+    data-testid={`nav-${id}`}
+    aria-current={active ? 'page' : undefined}
+    title={title && detail ? `${title} — ${detail}` : (title ?? detail)}
+    onClick={onClick}
+    className={RAIL_ITEM}
+  >
+    <RailItemInner id={id} label={label} icon={icon} active={active} badge={badge} />
     {detail && (
       <span data-testid={`nav-detail-${id}`} className="sr-only">
         {detail}

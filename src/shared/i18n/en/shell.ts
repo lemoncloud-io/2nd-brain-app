@@ -59,7 +59,6 @@ export const shell: typeof ko = {
     open: 'Help',
     report: 'Report a problem',
     shortcuts: 'Keyboard shortcuts',
-    tour: 'Intro tour',
     shortcutsTitle: 'Keyboard shortcuts',
     shortcutsDetail: 'Keys that work anywhere in the app. Some step aside while you edit text.',
     reportTitle: 'Report a problem',

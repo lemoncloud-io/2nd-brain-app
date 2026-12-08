@@ -10,11 +10,11 @@ test('처음 실행은 사용 안내가 아니라 첫 실행 덮개로 열린다
   await expectClean(page, watched)
 })
 
-test('이미 쓰던 사람은 사용 안내로 열리지 않고, 사이드바에서 열어 걸음 단추로 그 화면에 간다', async ({
+test('이미 쓰던 사람은 사용 안내로 열리지 않고, 레일 도움말 메뉴에서 열어 걸음 단추로 그 화면에 간다', async ({
   page
 }) => {
   const watched = await openApp(page, 'ready', { firstRun: true })
-  await expect(page.getByTestId('nav-guide')).toBeVisible()
+  await expect(page.getByTestId('help-menu')).toBeVisible()
   await expect(page.getByTestId('guide-flow')).toHaveCount(0)
 
   await goTo(page, 'guide')

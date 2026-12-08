@@ -1,19 +1,11 @@
 // 왼쪽 사이드바 = 레일 + 패널 2단(Onlook 레퍼런스, 2026-12-08).
-// 레일: 로고(누르면 메뉴) · 파일 · 태그 · (시작하기) · 지식 관리 · 사용 안내 · 설정 · 맨 아래 ?(도움말 메뉴) — 칸마다 아이콘 아래 글자가 붙는다
+// 레일: 로고(누르면 메뉴) · 일하는 칸 (시작하기) · 파일 · 태그 · 지식 관리 — 아래로 밀어 설정 · 도움말(메뉴). 칸마다 아이콘 아래 글자가 붙는다.
+// 위는 보관함 안을 오가는 칸, 아래는 앱을 다루는 칸이다(2026-12-09) — 사용 안내는 따로 칸을 두지 않고 도움말 메뉴 맨 위에 있다
 // (예전 "아이콘 레일이 아니라 글자다" 결정은 글자를 늘 보이는 레일로 바꿨다 — DESIGN.md § 셸).
 // 패널: 보관함 이름(바꾸기) · 동기화·공유 줄 · 레일이 고른 칸(파일 트리·태그) · 아래 둘러보기 알약.
 // AI 연결 줄은 채팅 입력 아래로 옮겼다(views/chat/chat-engine-line.tsx, 2026-12-08).
 import { useCallback, useEffect, useState } from 'react'
-import {
-  Boxes,
-  ChevronDown,
-  BookOpen,
-  Files,
-  Hash,
-  Lightbulb,
-  ListChecks,
-  Settings
-} from 'lucide-react'
+import { Boxes, ChevronDown, Files, Hash, Lightbulb, ListChecks, Settings } from 'lucide-react'
 import type { VaultStatus } from '../../../../shared/ipc-contract'
 import { cn } from '../../lib/utils'
 import { useWorkbench, type SidebarPane } from '../../store/workbench'
@@ -118,7 +110,32 @@ export const Sidebar = ({
         hidden && 'hidden'
       )}
     >
-      <SidebarRail label={t.shell.sidebarViews} top={<LogoMenu />} bottom={<HelpMenu />}>
+      <SidebarRail
+        label={t.shell.sidebarViews}
+        top={<LogoMenu />}
+        bottom={
+          <>
+            <RailButton
+              id="settings"
+              label={t.views.settings}
+              icon={Settings}
+              active={settingsOpen}
+              onClick={() => openSettings()}
+            />
+            <HelpMenu />
+          </>
+        }
+      >
+        {/* 준비가 덜 끝났으면 맨 위 — 처음 쓰는 사람이 다음 할 일을 먼저 본다 */}
+        {showStart && (
+          <RailButton
+            id="start"
+            label={t.views.start}
+            icon={ListChecks}
+            active={view === 'start'}
+            onClick={() => setView('start')}
+          />
+        )}
         <RailButton
           id="files"
           label={t.files.panes.files}
@@ -133,15 +150,6 @@ export const Sidebar = ({
           active={onDoc && pane === 'tags'}
           onClick={() => openPane('tags')}
         />
-        {showStart && (
-          <RailButton
-            id="start"
-            label={t.views.start}
-            icon={ListChecks}
-            active={view === 'start'}
-            onClick={() => setView('start')}
-          />
-        )}
         <RailButton
           id="knowledge"
           label={t.views.knowledge}
@@ -151,20 +159,6 @@ export const Sidebar = ({
           badge={badge}
           detail={knowledgeBadgeLabel(counts)}
           onClick={() => setView('knowledge')}
-        />
-        <RailButton
-          id="guide"
-          label={t.views.guide}
-          icon={BookOpen}
-          active={view === 'guide'}
-          onClick={() => setView('guide')}
-        />
-        <RailButton
-          id="settings"
-          label={t.views.settings}
-          icon={Settings}
-          active={settingsOpen}
-          onClick={() => openSettings()}
         />
       </SidebarRail>
 

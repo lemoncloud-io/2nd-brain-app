@@ -8,8 +8,8 @@ test('사이드바 레일의 항목마다 글자가 보이고, 탭 띠는 창 �
   const watched = await openApp(page, 'ready')
   const rail = page.getByTestId('sidebar-rail')
   await expect(rail).toBeVisible()
-  for (const id of ['files', 'tags', 'knowledge', 'guide', 'settings']) {
-    const item = rail.getByTestId('nav-' + id)
+  for (const id of ['nav-files', 'nav-tags', 'nav-knowledge', 'nav-settings', 'help-menu']) {
+    const item = rail.getByTestId(id)
     await expect(item).toBeVisible()
     // 아이콘만 있는 레일이 아니다 — 처음 여는 사람이 이름을 읽는다
     await expect(item).toHaveText(/\S/)

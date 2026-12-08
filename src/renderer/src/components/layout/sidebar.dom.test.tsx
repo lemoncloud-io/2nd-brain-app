@@ -131,21 +131,22 @@ describe('Sidebar', () => {
     expect(byTestId('nav-settings')).not.toBeNull()
   })
 
-  it('레일 맨 위는 로고 메뉴 단추, 맨 아래는 도움말 메뉴 단추다', async () => {
+  it('레일 맨 위는 로고 메뉴 단추, 맨 아래는 설정 칸 다음 도움말 칸이다', async () => {
     await mount()
     const rail = byTestId('sidebar-rail')!
     expect(rail.firstElementChild?.querySelector('[data-testid="logo-menu"]')).not.toBeNull()
     expect(rail.lastElementChild).toBe(byTestId('help-menu'))
+    expect(byTestId('help-menu')!.previousElementSibling).toBe(byTestId('nav-settings'))
     // 패널에는 예전 다시 시작 줄이 없다 — 업데이트는 로고 메뉴가 맡는다
     expect(byTestId('sidebar-update-restart')).toBeNull()
   })
 
-  it('사용 안내는 설정 바로 위에 있고 누르면 사용 안내를 연다', async () => {
+  it('보관함 안을 오가는 칸(파일·태그·지식 관리)이 위, 사용 안내는 따로 칸이 없다', async () => {
     await mount()
-    const guide = byTestId('nav-guide')!
-    expect(guide.nextElementSibling).toBe(byTestId('nav-settings'))
-    act(() => guide.click())
-    expect(useWorkbench.getState().view).toBe('guide')
-    expect(guide.getAttribute('aria-current')).toBe('page')
+    const ids = [...byTestId('sidebar-rail')!.querySelectorAll('[data-testid^="nav-"]')]
+      .map((el) => el.getAttribute('data-testid'))
+      .filter((id) => !id!.startsWith('nav-badge') && !id!.startsWith('nav-detail'))
+    expect(ids).toEqual(['nav-files', 'nav-tags', 'nav-knowledge', 'nav-settings'])
+    expect(byTestId('nav-guide')).toBeNull()
   })
 })
