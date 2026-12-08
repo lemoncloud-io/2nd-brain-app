@@ -1158,6 +1158,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "doki-launch"
+version = "0.1.0"
+dependencies = [
+ "doki-cli",
+ "dunce",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "specta",
+ "tempfile",
+ "tokio",
+ "yaml-rust2",
+]
+
+[[package]]
 name = "doki-lint"
 version = "0.1.0"
 dependencies = [
