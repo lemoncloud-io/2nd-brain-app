@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-// 메뉴 몸통을 못 받아도 로고·도움말 단추가 말없이 죽지 않는다 — 다시 불러오기 단추가 그 자리에 선다.
+// 메뉴 몸통을 못 받아도 로고·도움말·문서 머리 단추가 말없이 죽지 않는다 — 다시 불러오기 단추가 그 자리에 선다.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
+import { DocMenu } from '../doc-menu'
 import { AccountMenu } from './account-menu'
 import { HelpMenu } from './help-menu'
 import { LogoMenu } from './logo-menu'
@@ -19,6 +20,9 @@ vi.mock('./account-menu-body', () => {
   throw new Error('chunk gone')
 })
 vi.mock('./logo-menu-body', () => {
+  throw new Error('chunk gone')
+})
+vi.mock('../doc-menu-body', () => {
   throw new Error('chunk gone')
 })
 
@@ -54,6 +58,11 @@ describe('메뉴 몸통을 못 받았을 때', () => {
 
   it('로고 단추 자리에 다시 불러오기가 선다', async () => {
     await mount(<LogoMenu />)
+    expect(document.querySelector('[data-testid="part-retry"]')).not.toBeNull()
+  })
+
+  it('문서 머리 "…" 자리에 다시 불러오기가 선다', async () => {
+    await mount(<DocMenu rel="wiki/a.md" />)
     expect(document.querySelector('[data-testid="part-retry"]')).not.toBeNull()
   })
 

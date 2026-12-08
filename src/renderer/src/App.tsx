@@ -130,6 +130,9 @@ function App(): React.JSX.Element {
   const seenViews = useSeen(view)
   const seenTabs = useSeen(chatTab)
   const toggleChat = useWorkbench((s) => s.toggleChat)
+  const preview = useWorkbench((s) => s.preview)
+  const previewing = preview !== null
+  const leavePreview = useWorkbench((s) => s.leavePreview)
   const openKnowledge = useWorkbench((s) => s.openKnowledge)
   const refreshPages = useWorkbench((s) => s.refreshPages)
   const refreshDocs = useWorkbench((s) => s.refreshDocs)
@@ -157,9 +160,23 @@ function App(): React.JSX.Element {
   // 좁은 창으로 열거나 좁아지면(화면 확대 포함) 채팅 칸은 접힌다 — 떠 있는 채팅이 문서를 덮고 토글도 덮는다
   useChatNarrowInit(floating)
   const roomy = fitsSidebar(windowWidth, chatOpen && !floating)
-  const sidebarOpen = sidebarShown && roomy
+  // 미리보기 중에는 사이드바를 접지 않고 가리기만 한다 — sidebarShown(저장되는 값)은 그대로라 나오면 있던 그대로다
+  const sidebarOpen = sidebarShown && roomy && !previewing
   // 저장은 효과에서 한 번 — 업데이터 안에서 쓰면 StrictMode 개발 빌드가 두 번 쓴다
   useEffect(() => rememberSidebarShown(sidebarShown), [sidebarShown])
+
+  // 문서 머리 메뉴가 트리에 이름 칸을 시키면 접힌 사이드바를 먼저 편다 — 이름 칸이 보여야 한다(휴지통은 확인 창이 따로 떠서 펴지 않는다).
+  // 자리가 모자란 창은 메뉴가 요청 전에 채팅 칸을 접거나(문서 + 사이드바 우선) 그 항목을 막는다 — 못 연 사이드바의 펼침 값은 저장하지 않는다.
+  // 미리보기 중이면 store 가 먼저 나온다(requestTree). 구독은 요청이 올 때만 불린다
+  useEffect(
+    () =>
+      useWorkbench.subscribe((state, before) => {
+        const request = state.treeRequest
+        if (request !== null && request !== before.treeRequest && request.kind !== 'trash')
+          setSidebarShown(true)
+      }),
+    []
+  )
 
   // 떠 있는 채팅 칸은 덮개다 — Esc나 바깥 누르기로 닫힌다. Esc는 칸 안에서만 받는다:
   // 편집기·엿보기의 Esc를 빼앗지 않게. 바깥 누르기는 칸 밖 pointerdown에 받는다(토글 단추 제외).
@@ -273,7 +290,14 @@ function App(): React.JSX.Element {
                     title={roomy ? undefined : t.shell.sidebarNarrow}
                     aria-disabled={!roomy}
                     onClick={() => {
-                      if (roomy) setSidebarShown((was) => !was)
+                      // 미리보기 중 사이드바는 닫힌 것으로 보인다 — 누르면 열려는 것이니 미리보기를 나오며 펴 준다
+                      // 채팅 칸이 돌아와 사이드바가 못 들어가면 채팅 칸은 접은 채 나온다(문서 + 사이드바 우선). 미리보기 중 roomy 는 "채팅을 접어도 들어가는가"다
+                      if (preview !== null) {
+                        leavePreview(
+                          fitsSidebar(windowWidth, preview.chat && !floating) ? undefined : false
+                        )
+                        setSidebarShown(true)
+                      } else if (roomy) setSidebarShown((was) => !was)
                     }}
                     // 35 줄 안에 초점 링까지 들어가게 32
                     className={roomy ? 'size-8' : 'size-8 opacity-50'}
@@ -299,6 +323,7 @@ function App(): React.JSX.Element {
               <Sidebar
                 panel={sidebarPanel}
                 shown={sidebarOpen}
+                hidden={previewing}
                 onShowPanel={roomy ? () => setSidebarShown(true) : undefined}
               />
 

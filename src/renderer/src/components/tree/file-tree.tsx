@@ -312,6 +312,20 @@ export const FileTree = (): React.JSX.Element => {
     )
   }, [])
 
+  // 문서 머리 "…" 메뉴가 시킨 일(store.requestTree) — 이름 칸·확인 창은 이 트리가 한 벌만 든다.
+  // 구독은 요청이 올 때만 불린다: 트리가 다시 마운트돼도 지난 요청을 되풀이하지 않는다
+  useEffect(
+    () =>
+      useWorkbench.subscribe((state, before) => {
+        const request = state.treeRequest
+        if (request === null || request === before.treeRequest) return
+        if (request.kind === 'rename') setRenaming(request.rel)
+        else if (request.kind === 'trash') setTrashTarget({ rel: request.rel, dir: false })
+        else latest.current.startCreate('note', parentOf(request.rel))
+      }),
+    []
+  )
+
   const onMenu = useCallback((action: MenuAction, row: TreeRow): void => {
     if (action === 'rename') setRenaming(row.node.rel)
     else if (action === 'trash') setTrashTarget({ rel: row.node.rel, dir: row.node.kind === 'dir' })

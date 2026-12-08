@@ -1,18 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { DropdownMenu } from 'radix-ui'
-import {
-  ArrowLeft,
-  BookOpen,
-  Columns2,
-  FolderSearch,
-  History,
-  MoreHorizontal,
-  Pencil
-} from 'lucide-react'
+import { ArrowLeft, BookOpen, Pencil } from 'lucide-react'
 import { EmptyState, ViewHeader } from '../../components/layout/view'
 import { Button } from '../../components/ui/button'
 import { ErrorNote } from '../../components/error-note'
-import { fileManagerName, usePlatform } from '../../hooks/use-platform'
+import { DocMenu } from '../../components/doc-menu'
 import { toUserError, type UserError } from '../../lib/user-error'
 import { setReaderScrollTop, useWorkbench } from '../../store/workbench'
 import { useNextStep } from '../../hooks/use-next-step'
@@ -94,10 +85,6 @@ export const WikiView = (): React.JSX.Element => {
   const back = useWorkbench((s) => s.back)
   const previous = useWorkbench((s) => s.history.entries[s.history.cursor - 1] ?? null)
   const index = usePageIndex()
-  const openSplit = useWorkbench((s) => s.openSplit)
-  const toggleHistory = useWorkbench((s) => s.toggleHistory)
-  const historyShown = useWorkbench((s) => s.chatOpen && s.chatTab === 'history')
-  const platform = usePlatform()
   const pickVersion = useWorkbench((s) => s.pickVersion)
   const versionPick = useWorkbench((s) => s.versionPick)
   const backlinks = useBacklinks(selectedPage)
@@ -325,54 +312,8 @@ export const WikiView = (): React.JSX.Element => {
               note={changedNote}
               onPick={setChangedSince}
             />
-            {/* 가끔 쓰는 것은 더보기 메뉴에 접는다 — 머리에는 바뀐 곳·편집만 남긴다 */}
-            <DropdownMenu.Root>
-              <DropdownMenu.Trigger asChild>
-                <Button
-                  variant="outline"
-                  size="icon"
-                  className="size-8"
-                  data-testid="wiki-more"
-                  aria-label={t.wikiDoc.more}
-                  title={t.wikiDoc.moreHint}
-                >
-                  <MoreHorizontal aria-hidden />
-                </Button>
-              </DropdownMenu.Trigger>
-              <DropdownMenu.Portal>
-                <DropdownMenu.Content
-                  align="end"
-                  data-testid="wiki-more-menu"
-                  className="z-50 min-w-48 overflow-y-auto rounded-md border border-hairline bg-elevated p-1 shadow-lg"
-                >
-                  <DropdownMenu.Item
-                    data-testid="wiki-split"
-                    onSelect={() => openSplit(read.page.rel)}
-                    className="flex h-8 cursor-default items-center gap-2 rounded-sm px-2 text-callout text-foreground outline-none select-none data-[highlighted]:bg-accent"
-                  >
-                    <Columns2 aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-                    {t.wikiDoc.openSplit}
-                  </DropdownMenu.Item>
-                  <DropdownMenu.CheckboxItem
-                    data-testid="wiki-history"
-                    checked={historyShown}
-                    onCheckedChange={toggleHistory}
-                    className="flex h-8 cursor-default items-center gap-2 rounded-sm px-2 text-callout text-foreground outline-none select-none data-[highlighted]:bg-accent"
-                  >
-                    <History aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-                    {t.wikiDoc.history}
-                  </DropdownMenu.CheckboxItem>
-                  <DropdownMenu.Item
-                    data-testid="wiki-reveal"
-                    onSelect={() => void window.api.revealInFinder(read.page.rel)}
-                    className="flex h-8 cursor-default items-center gap-2 rounded-sm px-2 text-callout text-foreground outline-none select-none data-[highlighted]:bg-accent"
-                  >
-                    <FolderSearch aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-                    {t.shell.revealIn(fileManagerName(platform))}
-                  </DropdownMenu.Item>
-                </DropdownMenu.Content>
-              </DropdownMenu.Portal>
-            </DropdownMenu.Root>
+            {/* 가끔 쓰는 것은 "…" 메뉴에 접는다 — 머리에는 바뀐 곳·편집만 남긴다 */}
+            <DocMenu rel={read.page.rel} />
             <Button
               variant="outline"
               size="sm"

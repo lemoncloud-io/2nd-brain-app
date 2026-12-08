@@ -21,8 +21,11 @@ import { fileURLToPath } from 'node:url'
  * 2026-12-08 761_500 → 762_000: 같은 메뉴의 검토 반영 761_634 B — 업데이트 확인 결과·문제 알리기 다음 할 일(ko 사전 문장)
  * 2026-12-08 762_000 → 762_500: 설정 대화상자 열림 상태(store)·열기 훅·못 받음 처리 762_268 B — 대화상자 틀·목록·절 몸통은 lazyPart 로 받는다
  * 2026-12-08 762_500 → 764_000: 창 머리줄 홈 단추 763_864 B — 홈 탭 열기·돌아가기(store)·ko 사전(홈·계정 문장)·홈 아이콘.
- * 홈 화면·계정 메뉴 몸통은 lazyPart 로 받는다 */
-const LIMIT = 764_000
+ * 홈 화면·계정 메뉴 몸통은 lazyPart 로 받는다
+ * 2026-12-08 764_000 → 765_500: 문서 머리 "…" 메뉴·문서만 보기 765_337 B — 첫 묶음에 느는 것은 미리보기 상태(store 한 조각·순수 계산 `lib/preview-mode`)·
+ * 사이드바 가리기·트리 요청 구독(파일 트리·App)·메뉴 모양 상수 공용 파일(`menu-style`, 트리 메뉴가 쓴다)·ko 사전 문장 몇 줄이다.
+ * 메뉴 몸통과 "읽기 / 미리보기" 전환(`views/doc-view` 안)은 쓸 때 받는 묶음에 있다. 트리 메뉴가 예전에 따로 들고 있던 모양 문자열은 그 공용 파일로 옮겨 겹침을 뺐다 */
+const LIMIT = 765_500
 
 const dist = join(dirname(fileURLToPath(import.meta.url)), '..', 'dist-web')
 const html = readFileSync(join(dist, 'index.html'), 'utf8')

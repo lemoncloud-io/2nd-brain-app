@@ -40,11 +40,14 @@ const vaultName = (dir: string | null): string =>
 export const Sidebar = ({
   panel,
   shown,
+  hidden = false,
   onShowPanel
 }: {
   panel: PanelWidth
   /** 패널이 펴져 있는가 — 접혀도 레일은 남고 패널은 언마운트하지 않는다(편 폴더·스크롤·센 수가 다시 시작되면 안 된다) */
   shown: boolean
+  /** 미리보기 중 — 레일까지 통째로 가린다. 접은 것과 달리 언마운트도 접힘 값도 건드리지 않아, 나오면 있던 그대로다 */
+  hidden?: boolean
   /** 접힌 패널을 편다 — 파일·태그 칸을 누를 때. 창이 좁아 못 펴면 주지 않는다 */
   onShowPanel?: () => void
 }): React.JSX.Element => {
@@ -113,7 +116,8 @@ export const Sidebar = ({
       // 접히면 레일의 오른쪽 선이 경계다 — 선이 둘 겹쳐 60 을 넘지 않게
       className={cn(
         'relative flex shrink-0 flex-row bg-sidebar',
-        shown && 'border-r border-hairline'
+        shown && 'border-r border-hairline',
+        hidden && 'hidden'
       )}
     >
       <SidebarRail label={t.shell.sidebarViews} top={<LogoMenu />} bottom={<HelpMenu />}>
