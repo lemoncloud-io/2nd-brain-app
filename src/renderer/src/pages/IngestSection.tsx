@@ -405,7 +405,7 @@ export const IngestSection = ({
                           type="button"
                           data-testid="ingest-process-toggle"
                           aria-expanded={processOpen}
-                          aria-controls={processId}
+                          aria-controls={processOpen ? processId : undefined}
                           onClick={() => setProcessOpen((open) => !open)}
                           className="focus-ring ml-auto flex shrink-0 items-center gap-0.5 rounded-sm text-caption font-normal text-muted-foreground hover:text-foreground"
                         >

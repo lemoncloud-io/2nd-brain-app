@@ -495,6 +495,10 @@ async fn draft_all(
             }
             // 묶음 실패 시 낱개로 — 느려지지만 결과는 건당 품질과 같다
             Batched::Fallback => {
+                // 묶음 때 함께 쓰는 중으로 둔 자료는 낱개 차례가 올 때까지 기다림이다
+                for (c, _) in &chunk {
+                    state.set(&c.clipping_name, SourceState::Waiting, &[]);
+                }
                 for (clipping, ctx) in chunk {
                     if runner.runner.is_canceled() {
                         return Ok(None);

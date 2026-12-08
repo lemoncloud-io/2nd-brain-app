@@ -805,6 +805,39 @@ async fn draft_sources_report_each_clipping_title_state_and_pages() {
 }
 
 #[tokio::test]
+async fn draft_sources_put_a_failed_batch_back_to_waiting_before_one_by_one() {
+    use SourceState::{Waiting, Writing};
+    let names = ["a", "b", "c", "d"];
+    let clips: Vec<(String, String)> = names
+        .iter()
+        .map(|n| {
+            (
+                format!("Clippings/{n}.md"),
+                clipping(n, &format!("https://ex.com/{n}"), &format!("{n} 본문")),
+            )
+        })
+        .collect();
+    let extra: Vec<(&str, &str)> = clips
+        .iter()
+        .map(|(r, t)| (r.as_str(), t.as_str()))
+        .collect();
+    let v = Vault::new(&extra);
+    // 묶음이 두 번 다 계약을 못 지키면 낱개로 다시 쓴다
+    let mut replies = vec![Reply::Text("x".into()), Reply::Text("x".into())];
+    replies.extend(names.map(|n| Reply::Text(page(&format!("p-{n}"), n, "misc"))));
+    let runner = Fake::new(&v.path, replies);
+    let (outcome, events, _) = v.run(&runner).await;
+    assert_eq!(outcome, SUCCEEDED("app/ingest-2026-11-30"));
+    // 낱개 첫 호출 때 아직 안 보낸 자료는 기다림이다(묶음 때의 쓰는 중이 남지 않는다)
+    assert!(draft_sources(&events).contains(&vec![
+        row("a", Writing, &[]),
+        row("b", Waiting, &[]),
+        row("c", Waiting, &[]),
+        row("d", Waiting, &[]),
+    ]));
+}
+
+#[tokio::test]
 async fn draft_sources_mark_a_same_content_clipping_skipped() {
     let text = clipping("가", "https://ex.com/a", "본문");
     let v = Vault::new(&[("raw/a.md", &text), ("Clippings/a.md", &text)]);
