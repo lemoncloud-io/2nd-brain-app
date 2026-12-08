@@ -49,6 +49,68 @@ fn join(windows: bool, parts: &[&str]) -> String {
         .join(sep)
 }
 
+/// CLI 가 든 폴더를 PATH 앞에 붙인 환경 — npm 으로 깔린 CLI(pi·opencode)는 `#!/usr/bin/env node` 라
+/// Dock 에서 뜬 앱의 짧은 PATH 로는 런타임을 못 찾는다. nvm·npm 전역 폴더에는 node 가 CLI 옆에 있다
+pub fn with_cli_dir(env: &Env, cli: &str) -> Env {
+    let mut env = env.clone();
+    let Some(dir) = Path::new(cli)
+        .parent()
+        .map(|d| d.to_string_lossy().into_owned())
+        .filter(|d| !d.is_empty())
+    else {
+        return env;
+    };
+    let windows = cfg!(windows);
+    let key = env
+        .keys()
+        .find(|k| {
+            if windows {
+                k.eq_ignore_ascii_case("PATH")
+            } else {
+                k.as_str() == "PATH"
+            }
+        })
+        .cloned()
+        .unwrap_or_else(|| "PATH".to_string());
+    let current = env.get(&key).cloned().unwrap_or_default();
+    let sep = if windows { ';' } else { ':' };
+    let joined = if current.is_empty() {
+        dir
+    } else {
+        format!("{dir}{sep}{current}")
+    };
+    env.insert(key, joined);
+    env
+}
+
+/// nvm 이 깐 node 판마다의 전역 bin 에 든 CLI — 새 판이 먼저. pi·opencode 처럼 npm 으로 까는 CLI 만 쓴다
+fn node_bin_candidates(env: &Env, name: &str) -> Vec<String> {
+    let Some(home) = env_get(env, "HOME", false) else {
+        return Vec::new();
+    };
+    let root = Path::new(home).join(".nvm/versions/node");
+    // 폴더 이름은 `v24.21.0` — 글자 순이면 v9 가 v24 뒤에 온다. 숫자로 견준다
+    let number = |path: &std::path::PathBuf| -> Vec<u64> {
+        path.file_name()
+            .and_then(|n| n.to_str())
+            .map(|n| {
+                n.trim_start_matches('v')
+                    .split('.')
+                    .map(|p| p.parse().unwrap_or(0))
+                    .collect()
+            })
+            .unwrap_or_default()
+    };
+    let mut versions: Vec<_> = std::fs::read_dir(&root)
+        .map(|it| it.filter_map(Result::ok).map(|e| e.path()).collect())
+        .unwrap_or_default();
+    versions.sort_by_key(|v| std::cmp::Reverse(number(v)));
+    versions
+        .into_iter()
+        .map(|v| v.join("bin").join(name).to_string_lossy().into_owned())
+        .collect()
+}
+
 /// 후보 경로를 우선순위대로(존재 여부는 보지 않는다): 설정값 → PATH → 알려진 설치 경로
 pub fn cli_candidates(
     name: &str,
@@ -67,6 +129,7 @@ pub fn cli_candidates(
         vec![name.to_string()]
     };
     let home = env_get(env, if windows { "USERPROFILE" } else { "HOME" }, windows);
+    let npm_cli = matches!(name, "pi" | "opencode");
     let known: Vec<Option<String>> = if windows {
         vec![
             home.map(|h| join(true, &[h, ".local", "bin", &format!("{name}.exe")])),
@@ -88,6 +151,19 @@ pub fn cli_candidates(
             home.map(|h| join(false, &[h, ".local/bin", name])),
             Some(format!("/opt/homebrew/bin/{name}")),
             Some(format!("/usr/local/bin/{name}")),
+            // opencode 공식 설치 스크립트·bun·npm 사용자 전역 — npm 으로 까는 CLI(pi·opencode)만
+            (name == "opencode")
+                .then_some(home)
+                .flatten()
+                .map(|h| join(false, &[h, ".opencode/bin", name])),
+            npm_cli
+                .then_some(home)
+                .flatten()
+                .map(|h| join(false, &[h, ".bun/bin", name])),
+            npm_cli
+                .then_some(home)
+                .flatten()
+                .map(|h| join(false, &[h, ".npm-global/bin", name])),
         ]
     };
     let mut out: Vec<String> = Vec::new();
@@ -181,8 +257,14 @@ enum Probe {
     Rejected,
 }
 
-async fn probe(path: &str, env: &Env) -> Probe {
-    let run = exec(path, &["--version"], env, EXEC_TIMEOUT).await;
+/// npm 으로 까는 CLI(pi·opencode)만 제 폴더를 PATH 에 붙여 본다 — Claude·Codex 는 단일 실행 파일이라 그대로 둔다
+async fn probe(path: &str, env: &Env, npm_cli: bool) -> Probe {
+    let env = if npm_cli {
+        with_cli_dir(env, path)
+    } else {
+        env.clone()
+    };
+    let run = exec(path, &["--version"], &env, EXEC_TIMEOUT).await;
     if let Some(err) = run.spawn_error {
         return Probe::SpawnError(err);
     }
@@ -195,18 +277,28 @@ async fn probe(path: &str, env: &Env) -> Probe {
     }
 }
 
-/// 후보를 `<name> --version` 성공으로 검증해 첫 번째를 채택한다 — 못 찾으면 첫 띄우기 실패 사유(없으면 None)
+/// 후보를 `<name> --version` 성공으로 검증해 첫 번째를 채택한다 — 못 찾으면 첫 띄우기 실패 사유(없으면 None).
+/// `npm_cli`(pi·opencode)면 node 전역 폴더(nvm 등)도 후보로 보고 제 폴더를 PATH 에 붙여 띄운다
 async fn find(
     name: &str,
     override_path: Option<&str>,
     env: &Env,
+    npm_cli: bool,
 ) -> Result<(String, String), Option<String>> {
     let mut first_spawn_error: Option<String> = None;
-    for candidate in cli_candidates(name, override_path, env, cfg!(windows)) {
+    let mut candidates = cli_candidates(name, override_path, env, cfg!(windows));
+    if npm_cli && !cfg!(windows) {
+        for c in node_bin_candidates(env, name) {
+            if !candidates.contains(&c) {
+                candidates.push(c);
+            }
+        }
+    }
+    for candidate in candidates {
         if Some(candidate.as_str()) != override_path && !Path::new(&candidate).exists() {
             continue;
         }
-        match probe(&candidate, env).await {
+        match probe(&candidate, env, npm_cli).await {
             Probe::Version(version) => return Ok((candidate, version)),
             Probe::SpawnError(err) if first_spawn_error.is_none() => {
                 first_spawn_error = Some(format!("{candidate}: {err}"));
@@ -219,15 +311,19 @@ async fn find(
 
 /// 엔진이 아닌 프로그램(`node`·`npm`·`python3`)을 엔진 CLI 와 같은 규칙(PATH → 알려진 설치 경로, `--version` 검증)으로 찾는다
 pub async fn resolve_program(name: &str, env: &Env) -> Option<String> {
-    find(name, None, env).await.ok().map(|(path, _)| path)
+    find(name, None, env, false)
+        .await
+        .ok()
+        .map(|(path, _)| path)
 }
 
 /// 각 후보를 `<name> --version` 성공으로 검증해 첫 번째를 채택한다. 설정값은 없어도 시도한다(검증이 판정)
 pub async fn resolve_cli(engine: EngineKind, override_path: Option<&str>, env: &Env) -> CliInfo {
-    let first_spawn_error = match find(engine.name(), override_path, env).await {
-        Ok((path, version)) => return CliInfo::Found { path, version },
-        Err(err) => err,
-    };
+    let first_spawn_error =
+        match find(engine.name(), override_path, env, engine.lists_models()).await {
+            Ok((path, version)) => return CliInfo::Found { path, version },
+            Err(err) => err,
+        };
     let (kind, detail) = match first_spawn_error {
         Some(detail) => (MissingKind::SpawnFailed, detail),
         None => (MissingKind::NotInstalled, String::new()),

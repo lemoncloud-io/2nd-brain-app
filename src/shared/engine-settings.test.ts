@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isListedModel, normalizeEngineSettings } from './engine-settings'
+import { isListedModel, isValidModelName, normalizeEngineSettings } from './engine-settings'
 
 describe('normalizeEngineSettings', () => {
   it('설정이 없으면 Claude 엔진·모델 지정 없음이다', () => {
@@ -25,6 +25,19 @@ describe('normalizeEngineSettings', () => {
     ).toBeUndefined()
     expect(normalizeEngineSettings({ model: 'opus --verbose' }).model).toBeUndefined()
     expect(normalizeEngineSettings({ model: 'claude-opus-5[1m]' }).model).toBe('claude-opus-5[1m]')
+  })
+
+  it('pi·opencode 의 provider/model 은 받고 경로 꼴은 뺀다 — Rust is_valid_model_name 과 같은 판정', () => {
+    for (const ok of ['ollama/qwen3:4b', 'cursor/claude-4.5-sonnet', 'openrouter/meta/llama-4']) {
+      expect(isValidModelName(ok)).toBe(true)
+    }
+    for (const bad of ['/x', 'x/', 'a//b', '../x', 'a/../b', 'a/./b', 'a/-b', 'x;y']) {
+      expect(isValidModelName(bad)).toBe(false)
+    }
+    expect(normalizeEngineSettings({ engine: 'pi', model: 'ollama/qwen3:4b' })).toEqual({
+      engine: 'pi',
+      model: 'ollama/qwen3:4b'
+    })
   })
 
   it('옛 용도별 설정만 있으면 채팅 모델을 이어받는다 — 다른 용도 값은 버린다', () => {

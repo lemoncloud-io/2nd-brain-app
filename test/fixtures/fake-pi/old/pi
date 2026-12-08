@@ -1,0 +1,7 @@
+#!/bin/sh
+# fake pi: --list-models 를 모르는 옛 판
+case "$1" in
+  --version) echo "0.9.0"; exit 0 ;;
+esac
+echo "Unknown option: $1" >&2
+exit 1

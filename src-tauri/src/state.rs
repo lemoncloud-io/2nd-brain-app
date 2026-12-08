@@ -273,6 +273,8 @@ pub struct AppState {
     install_commands: Vec<(EngineKind, String)>,
     /// 계정 사용량 — 캐시와 겹친 요청 합치기가 이 안에 있다
     usage: UsageReader,
+    /// pi·opencode 의 모델 목록 — 준비 상태와 모델 고르기가 같이 본다
+    models: doki_cli::models::ModelCache,
     /// 보관함을 쓰는 일(편집 저장·클리핑·감시·노트 쓰기가 같은 값을 본다)과
     /// 도는 위키화 — 보관함마다 하나(활동 칸과 같은 잠금 아래에서 만들고 지운다)
     board: Board,
@@ -410,6 +412,7 @@ impl AppState {
             installer: Installer::new(),
             install_commands: Vec::new(),
             usage: UsageReader::new(Arc::new(claude_credentials(&Env::new()))),
+            models: doki_cli::models::ModelCache::new(doki_cli::models::MODEL_CACHE_TTL),
             board: Board {
                 active: Activity::default(),
                 ingest_runs: IngestRuns::default(),
@@ -449,15 +452,20 @@ impl AppState {
 
     /// 엔진 CLI 환경의 바탕과 그 안의 설치 명령 주입구·자격증명 자리를 함께 정한다
     pub fn with_base_env(mut self, env: Env) -> Self {
-        self.install_commands = [EngineKind::Claude, EngineKind::Codex]
-            .into_iter()
-            .filter_map(|engine| {
-                let key = format!("{INSTALL_CMD_ENV}{}", engine.name().to_uppercase());
-                env.get(&key)
-                    .filter(|v| !v.is_empty())
-                    .map(|v| (engine, v.clone()))
-            })
-            .collect();
+        self.install_commands = [
+            EngineKind::Claude,
+            EngineKind::Codex,
+            EngineKind::Pi,
+            EngineKind::Opencode,
+        ]
+        .into_iter()
+        .filter_map(|engine| {
+            let key = format!("{INSTALL_CMD_ENV}{}", engine.name().to_uppercase());
+            env.get(&key)
+                .filter(|v| !v.is_empty())
+                .map(|v| (engine, v.clone()))
+        })
+        .collect();
         self.usage = UsageReader::new(Arc::new(claude_credentials(&env)));
         // 기록의 홈 경로는 ~ 로 줄인다 — 테스트는 정해 둔 HOME
         let home = env
@@ -721,6 +729,10 @@ impl AppState {
 
     pub fn usage(&self) -> &UsageReader {
         &self.usage
+    }
+
+    pub fn models(&self) -> &doki_cli::models::ModelCache {
+        &self.models
     }
 
     /// 이 보관함의 위키화를 끊는다 — 돌고 있지 않으면 아무것도 하지 않는다

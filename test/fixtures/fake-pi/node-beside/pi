@@ -1,0 +1,6 @@
+#!/usr/bin/env fakenode
+# fake pi: npm 으로 깔린 pi 처럼 같은 폴더의 런타임(fakenode)을 PATH 에서 찾는다
+case "$1" in
+  --version) echo "1.6.1"; exit 0 ;;
+esac
+exit 2

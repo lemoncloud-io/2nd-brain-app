@@ -75,6 +75,34 @@ fn unix_reads_colon_path_and_the_places_the_dock_cannot_see() {
     );
 }
 
+#[test]
+fn unix_npm_clis_also_look_in_bun_npm_global_and_the_opencode_installer_folder() {
+    let e = env(&[("PATH", "/usr/bin"), ("HOME", "/Users/kim")]);
+    assert_eq!(
+        cli_candidates("opencode", None, &e, false),
+        [
+            "/usr/bin/opencode",
+            "/Users/kim/.local/bin/opencode",
+            "/opt/homebrew/bin/opencode",
+            "/usr/local/bin/opencode",
+            "/Users/kim/.opencode/bin/opencode",
+            "/Users/kim/.bun/bin/opencode",
+            "/Users/kim/.npm-global/bin/opencode"
+        ]
+    );
+    assert_eq!(
+        cli_candidates("pi", None, &e, false),
+        [
+            "/usr/bin/pi",
+            "/Users/kim/.local/bin/pi",
+            "/opt/homebrew/bin/pi",
+            "/usr/local/bin/pi",
+            "/Users/kim/.bun/bin/pi",
+            "/Users/kim/.npm-global/bin/pi"
+        ]
+    );
+}
+
 fn body() -> Value {
     json!({
         "five_hour": {"utilization": 42.4, "resets_at": "2026-09-21T15:00:00Z"},

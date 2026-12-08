@@ -3,12 +3,19 @@
 // 명령은 src/shared/cli-install.ts 가 정본이다(앱이 직접 돌리는 설치와 같은 표). 명령·문서 주소·증상 문구는 2026-09-16 에 각 벤더 문서를 열어 그대로 옮겼다:
 //   Claude  https://code.claude.com/docs/en/setup (Native Install 탭, 증상 문구는 같은 절의 PowerShell/CMD 구분 안내)
 //   Codex   https://github.com/openai/codex (README 설치 절 — 설치 스크립트 방식은 Node.js 를 요구하지 않는다)
+//   pi      npm 패키지 @earendil-works/pi-coding-agent (2026-12-08 설치본 1.6.1 — npm 이 필요하다)
+//   opencode https://opencode.ai/install (공식 스크립트, ~/.opencode/bin) · Windows 는 npm opencode-ai
 // 설치 경로(~/.local/bin, %LOCALAPPDATA%\Programs\OpenAI\Codex\bin)는 crates/doki-cli/src/resolve.rs 가 찾는 곳과 맞춘다.
 import type { EngineKind } from '../../../shared/engine-settings'
 import { cliInstallDisplay } from '../../../shared/cli-install'
 import { getT } from './i18n'
 
-export const ENGINE_NAME: Record<EngineKind, string> = { claude: 'Claude', codex: 'Codex' }
+export const ENGINE_NAME: Record<EngineKind, string> = {
+  claude: 'Claude',
+  codex: 'Codex',
+  pi: 'pi',
+  opencode: 'OpenCode'
+}
 /** 엔진을 쓰는 데 필요한 구독 — 이름·가입 주소까지 한 곳에. 엔진을 더하면 여기 한 줄이다(이름은 화면 언어로 읽는다) */
 export const ENGINE_META: Record<EngineKind, { account: string; plan: string; joinUrl: string }> = {
   claude: {
@@ -28,6 +35,24 @@ export const ENGINE_META: Record<EngineKind, { account: string; plan: string; jo
       return getT().install.codexPlan
     },
     joinUrl: 'https://chatgpt.com'
+  },
+  pi: {
+    get account() {
+      return getT().install.piAccount
+    },
+    get plan() {
+      return getT().install.piPlan
+    },
+    joinUrl: 'https://pi.dev'
+  },
+  opencode: {
+    get account() {
+      return getT().install.opencodeAccount
+    },
+    get plan() {
+      return getT().install.opencodePlan
+    },
+    joinUrl: 'https://opencode.ai'
   }
 }
 
@@ -90,7 +115,38 @@ const codexGuide = (windows: boolean): InstallGuide => ({
   hints: [truncatedHint(), afterInstallHint('codex')]
 })
 
+/** npm 으로 까는 설치 — Node.js 가 없으면 npm 부터 없다 */
+const npmMissingHint = (): InstallHint => ({
+  symptom: getT().install.npmMissingSymptom,
+  fix: getT().install.npmMissingFix
+})
+
+const piGuide = (windows: boolean): InstallGuide => ({
+  terminal: terminal(windows),
+  command: cliInstallDisplay('pi', windows ? 'win32' : 'darwin'),
+  docsUrl: 'https://pi.dev',
+  hints: [npmMissingHint(), truncatedHint(), afterInstallHint('pi')]
+})
+
+const opencodeGuide = (windows: boolean): InstallGuide => ({
+  terminal: terminal(windows),
+  command: cliInstallDisplay('opencode', windows ? 'win32' : 'darwin'),
+  docsUrl: 'https://opencode.ai/docs',
+  hints: windows
+    ? [npmMissingHint(), truncatedHint(), afterInstallHint('opencode')]
+    : [truncatedHint(), afterInstallHint('opencode')]
+})
+
 export const installGuide = (engine: EngineKind, platform: string): InstallGuide => {
   const windows = platform === 'win32'
-  return engine === 'codex' ? codexGuide(windows) : claudeGuide(windows)
+  switch (engine) {
+    case 'claude':
+      return claudeGuide(windows)
+    case 'codex':
+      return codexGuide(windows)
+    case 'pi':
+      return piGuide(windows)
+    case 'opencode':
+      return opencodeGuide(windows)
+  }
 }

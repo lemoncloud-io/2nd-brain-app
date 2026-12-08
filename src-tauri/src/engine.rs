@@ -7,6 +7,7 @@ use std::path::PathBuf;
 
 use doki_cli::claude::claude_auth_status;
 use doki_cli::codex::codex_auth_status;
+use doki_cli::models::models_auth_status;
 use doki_cli::resolve::{Env, resolve_cli};
 use doki_cli::{AuthState, CliInfo, EngineKind, EngineStatus, MissingKind};
 use doki_engine::codex::codex_oneshot;
@@ -93,7 +94,9 @@ pub async fn engine_status(state: &AppState) -> EngineStatus {
         EngineKind::Claude => settings
             .claude_path()
             .or_else(|| env.get(engine.override_env()).cloned()),
-        EngineKind::Codex => env.get(engine.override_env()).cloned(),
+        EngineKind::Codex | EngineKind::Pi | EngineKind::Opencode => {
+            env.get(engine.override_env()).cloned()
+        }
     };
     let cli = resolve_cli(engine, override_path.as_deref(), &env).await;
     let Some(path) = cli.path() else {
@@ -106,6 +109,10 @@ pub async fn engine_status(state: &AppState) -> EngineStatus {
     let auth = match engine {
         EngineKind::Claude => claude_auth_status(path, &env).await,
         EngineKind::Codex => codex_auth_status(path, &env).await,
+        // provider 마다 로그인이 따로다 — 쓸 수 있는 모델이 있으면 준비됨
+        EngineKind::Pi | EngineKind::Opencode => {
+            models_auth_status(state.models(), engine, path, &env).await
+        }
     };
     let auth = auth.unwrap_or_else(|err| {
         crate::doki_warn!("could not read the {} login status: {err}", engine.name());
@@ -115,6 +122,17 @@ pub async fn engine_status(state: &AppState) -> EngineStatus {
         }
     });
     EngineStatus { engine, cli, auth }
+}
+
+/// 슬라이스 s02·s03 이 pi·opencode 원샷으로 바꾼다 — 그 전까지는 띄울 실행 파일이 없어 엔진 실패로 끝난다
+fn not_wired_oneshot(
+    _cli: PathBuf,
+    profile: Profile,
+    model: Option<&str>,
+    mcp: &[doki_engine::mcp::McpServer],
+    env: Option<Vec<(String, String)>>,
+) -> OneShot {
+    claude_oneshot(PathBuf::new(), profile, model, mcp, env)
 }
 
 /// 용도에 맞는 원샷 엔진 — 어떤 엔진·프로필·모델로 돌지는 여기서 정한다. 설정은 만들 때마다 읽는다
@@ -135,6 +153,7 @@ pub fn create_engine(state: &AppState, run: EngineRun, cli: &EngineCli) -> OneSh
     let build = match cli.kind {
         EngineKind::Claude => claude_oneshot,
         EngineKind::Codex => codex_oneshot,
+        EngineKind::Pi | EngineKind::Opencode => not_wired_oneshot,
     };
     build(
         cli.path.clone(),

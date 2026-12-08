@@ -967,7 +967,11 @@ rule: string | null } | { type: "error"; message: string } | { type: "fail"; rea
 /**  앱이 알리는 단계 전환 — 초안 단계는 진행 수를 싣는다 */
 { type: "phase"; phase: Phase; progress: PhaseProgress | null } | { type: "done"; ok: boolean; canceled: boolean };
 
-export type EngineKind = "claude" | "codex";
+export type EngineKind = "claude" | "codex" | 
+/**  pi 코딩 에이전트 — provider 는 pi 가 정한다(로그인·API 키·확장) */
+"pi" | 
+/**  OpenCode — provider 는 opencode 가 정한다 */
+"opencode";
 
 /**  엔진 설정 — 어떤 CLI 로 돌고 어떤 모델 하나를 쓸지. 모델이 없으면 CLI 기본, 초안 모델이 없으면 위 모델과 같다 */
 export type EngineSettings = EngineSettings_Serialize | EngineSettings_Deserialize;

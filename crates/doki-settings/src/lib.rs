@@ -48,6 +48,10 @@ pub struct UiPrefs {
 pub enum EngineKind {
     Claude,
     Codex,
+    /// pi 코딩 에이전트 — provider 는 pi 가 정한다(로그인·API 키·확장)
+    Pi,
+    /// OpenCode — provider 는 opencode 가 정한다
+    Opencode,
 }
 
 impl EngineKind {
@@ -56,6 +60,8 @@ impl EngineKind {
         match self {
             Self::Claude => "claude",
             Self::Codex => "codex",
+            Self::Pi => "pi",
+            Self::Opencode => "opencode",
         }
     }
 
@@ -64,6 +70,8 @@ impl EngineKind {
         match self {
             Self::Claude => "Claude",
             Self::Codex => "Codex",
+            Self::Pi => "pi",
+            Self::Opencode => "OpenCode",
         }
     }
 
@@ -72,7 +80,14 @@ impl EngineKind {
         match self {
             Self::Claude => "CLAUDE_CLI_PATH",
             Self::Codex => "CODEX_CLI_PATH",
+            Self::Pi => "PI_CLI_PATH",
+            Self::Opencode => "OPENCODE_CLI_PATH",
         }
+    }
+
+    /// 모델이 `provider/model` 꼴이고 목록을 CLI 에서 읽는 엔진(pi·opencode) — 별명 목록이 없다
+    pub fn lists_models(self) -> bool {
+        matches!(self, Self::Pi | Self::Opencode)
     }
 }
 
@@ -95,12 +110,16 @@ pub struct EngineSettingsInput {
 }
 
 /// 모델 이름은 CLI 인자로 간다 — `-` 로 시작하면 플래그로 읽힐 수 있어 받지 않는다. 공백도 받지 않는다.
-/// 영문·숫자로 시작, 이후 영문·숫자·`.`·`_`·`:`·`-`·`[`·`]` (예: sonnet, claude-opus-5[1m], gpt-5.1-codex)
+/// `/` 로 나눈 조각마다 영문·숫자로 시작, 이후 영문·숫자·`.`·`_`·`:`·`-`·`[`·`]`
+/// (예: sonnet, claude-opus-5[1m], gpt-5.1-codex, pi·opencode 의 `ollama/qwen3:4b`). 빈 조각·`..` 같은 경로 꼴은 받지 않는다
 pub fn is_valid_model_name(value: &str) -> bool {
-    let mut chars = value.chars();
-    chars.next().is_some_and(|c| c.is_ascii_alphanumeric())
-        && chars
-            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | ':' | '-' | '[' | ']'))
+    value.split('/').all(|segment| {
+        let mut chars = segment.chars();
+        chars.next().is_some_and(|c| c.is_ascii_alphanumeric())
+            && chars.all(|c| {
+                c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | ':' | '-' | '[' | ']')
+            })
+    })
 }
 
 fn model_of(value: Option<&Value>) -> Option<String> {
@@ -113,6 +132,8 @@ fn model_of(value: Option<&Value>) -> Option<String> {
 pub fn normalize_engine_settings(raw: &Value) -> EngineSettings {
     let engine = match raw.get("engine").and_then(Value::as_str) {
         Some("codex") => EngineKind::Codex,
+        Some("pi") => EngineKind::Pi,
+        Some("opencode") => EngineKind::Opencode,
         _ => EngineKind::Claude,
     };
     let legacy = raw
@@ -599,6 +620,36 @@ mod tests {
 mod engine_settings_tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn pi_and_opencode_are_kept_with_provider_models() {
+        for (raw, kind) in [("pi", EngineKind::Pi), ("opencode", EngineKind::Opencode)] {
+            let s = normalize_engine_settings(
+                &serde_json::json!({"engine": raw, "model": "ollama/qwen3:4b"}),
+            );
+            assert_eq!(s.engine, kind);
+            assert_eq!(s.model.as_deref(), Some("ollama/qwen3:4b"));
+        }
+    }
+
+    #[test]
+    fn model_names_take_provider_segments_but_not_paths_or_flags() {
+        for ok in [
+            "sonnet",
+            "claude-opus-5[1m]",
+            "gpt-5.1-codex",
+            "ollama/qwen3:4b",
+            "cursor/claude-4.5-sonnet",
+            "openrouter/meta/llama-4",
+        ] {
+            assert!(is_valid_model_name(ok), "{ok}");
+        }
+        for bad in [
+            "", "-x", "a b", "/x", "x/", "a//b", "../x", "a/../b", "a/./b", "a/-b", "x;y", "$(x)",
+        ] {
+            assert!(!is_valid_model_name(bad), "{bad}");
+        }
+    }
 
     #[test]
     fn unknown_engines_become_claude_and_bad_models_are_dropped() {

@@ -71,35 +71,43 @@ impl InstallResult {
 }
 
 /// 설치 명령의 정본 — 화면에 보여 주는 한 줄(`shared/cli-install.ts`)과 같은 표
-fn install_script(engine: EngineKind, windows: bool) -> &'static str {
-    match (engine, windows) {
+/// 앱이 직접 돌리는 공식 설치 스크립트. 없으면(pi 는 npm 전역 설치라 Node.js 가 필요하다·opencode Windows) 화면이 명령을 안내한다
+fn install_script(engine: EngineKind, windows: bool) -> Option<&'static str> {
+    Some(match (engine, windows) {
         (EngineKind::Claude, false) => "curl -fsSL https://claude.ai/install.sh | bash",
         (EngineKind::Claude, true) => "irm https://claude.ai/install.ps1 | iex",
         // 설치 스크립트 방식 — npm 전역 설치와 달리 Node.js 를 따로 깔지 않아도 된다
         (EngineKind::Codex, false) => "curl -fsSL https://chatgpt.com/codex/install.sh | sh",
         (EngineKind::Codex, true) => "irm https://chatgpt.com/codex/install.ps1 | iex",
-    }
+        // 공식 스크립트 — 바이너리를 ~/.opencode/bin 에 놓는다(Node.js 불필요)
+        (EngineKind::Opencode, false) => "curl -fsSL https://opencode.ai/install | bash",
+        (EngineKind::Opencode, true) | (EngineKind::Pi, _) => return None,
+    })
 }
 
 /// 설치기에 얹는 환경 — 벤더 스크립트가 묻는 프롬프트를 끈다(Codex `CODEX_NON_INTERACTIVE`)
 fn install_env(engine: EngineKind) -> &'static [(&'static str, &'static str)] {
     match engine {
-        EngineKind::Claude => &[],
+        EngineKind::Claude | EngineKind::Pi | EngineKind::Opencode => &[],
         EngineKind::Codex => &[("CODEX_NON_INTERACTIVE", "1")],
     }
 }
 
 /// 앱이 직접 돌릴 실행 파일과 인자. Windows 는 PowerShell 을 절대경로로 — PATH 앞쪽의 다른 powershell.exe 가 대신 뜨지 않게
-pub fn install_command(engine: EngineKind, windows: bool, env: &Env) -> (String, Vec<String>) {
-    let script = install_script(engine, windows).to_string();
+pub fn install_command(
+    engine: EngineKind,
+    windows: bool,
+    env: &Env,
+) -> Option<(String, Vec<String>)> {
+    let script = install_script(engine, windows)?.to_string();
     if !windows {
-        return ("/bin/bash".into(), vec!["-c".into(), script]);
+        return Some(("/bin/bash".into(), vec!["-c".into(), script]));
     }
     let root = env
         .get("SystemRoot")
         .or_else(|| env.get("SYSTEMROOT"))
         .map_or("C:\\Windows", String::as_str);
-    (
+    Some((
         format!("{root}\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"),
         vec![
             "-NoProfile".into(),
@@ -108,7 +116,7 @@ pub fn install_command(engine: EngineKind, windows: bool, env: &Env) -> (String,
             "-Command".into(),
             script,
         ],
-    )
+    ))
 }
 
 /// 엔진이 홈 아래에 두는 설정·기록 — 설치 전에 하나라도 있었으면 우리 것이 아니다
@@ -116,6 +124,8 @@ fn config_paths(engine: EngineKind) -> &'static [&'static str] {
     match engine {
         EngineKind::Claude => &[".claude", ".claude.json"],
         EngineKind::Codex => &[".codex"],
+        EngineKind::Pi => &[".pi"],
+        EngineKind::Opencode => &[".opencode", ".config/opencode"],
     }
 }
 
@@ -372,10 +382,17 @@ async fn run(engine: EngineKind, options: &InstallOptions, slot: &Slot) -> Insta
         InstallResult::failed(reason, detail)
     };
 
-    let (file, args) = options
+    let Some((file, args)) = options
         .command
         .clone()
-        .unwrap_or_else(|| install_command(engine, cfg!(windows), env));
+        .or_else(|| install_command(engine, cfg!(windows), env))
+    else {
+        // 앱이 돌릴 공식 스크립트가 없다 — 화면이 터미널 명령을 안내한다
+        return failed(
+            InstallFailure::Exit,
+            format!("no installer for {} on this system", engine.name()),
+        );
+    };
     let mut cmd = Command::new(&file);
     cmd.args(&args)
         .env_clear()

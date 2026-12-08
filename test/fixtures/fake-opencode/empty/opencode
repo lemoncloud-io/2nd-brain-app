@@ -1,0 +1,7 @@
+#!/bin/sh
+# fake opencode: 로그인한 provider 가 없다
+case "$1" in
+  --version) echo "1.19.0"; exit 0 ;;
+  models) echo "[claude-mem] OpenCode plugin loading (directory: /tmp)"; exit 0 ;;
+esac
+exit 2

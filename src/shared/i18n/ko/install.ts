@@ -4,6 +4,13 @@ export const install = {
   claudePlan: 'Claude 유료 구독(Pro 이상)',
   codexAccount: 'ChatGPT 구독',
   codexPlan: 'ChatGPT 유료 구독(Plus 이상)',
+  piAccount: 'AI 제공자 계정 또는 API 키',
+  piPlan: '쓰려는 AI 제공자의 구독이나 API 키(로컬 모델은 없어도 돼요)',
+  opencodeAccount: 'AI 제공자 계정 또는 무료 모델',
+  opencodePlan: '쓰려는 AI 제공자의 구독이나 API 키(무료·로컬 모델은 없어도 돼요)',
+  npmMissingSymptom: 'command not found: npm',
+  npmMissingFix:
+    'Node.js 가 없어요. nodejs.org 에서 설치한 뒤 터미널을 새로 열고 다시 붙여 넣어 주세요',
   paste:
     '아래 한 줄을 복사한 뒤 터미널에 붙여 넣고(맥 ⌘V · 윈도우 Ctrl+V) Enter를 눌러 주세요. 컴퓨터 암호를 물으면 넣고 Enter를 눌러 주세요',
   trust:

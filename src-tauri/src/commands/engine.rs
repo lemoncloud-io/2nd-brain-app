@@ -53,6 +53,13 @@ pub async fn engine_start_login(state: State<'_, AppState>) -> Result<(), Comman
     let started = match status.engine {
         EngineKind::Claude => start_claude_login(&path, &env),
         EngineKind::Codex => start_codex_login(&path, &env),
+        // provider 를 골라 로그인한다 — 화면이 터미널 명령을 안내하고 앱은 띄우지 않는다
+        EngineKind::Pi | EngineKind::Opencode => {
+            return Err(CommandError::new(
+                ErrorCode::LoginFailed,
+                format!("{} signs in from a terminal", status.engine.name()),
+            ));
+        }
     };
     started.map_err(|err| CommandError::new(ErrorCode::LoginFailed, err))?;
     // 로그인을 띄운 CLI 를 다음에 맨 먼저 찾는다
@@ -90,6 +97,10 @@ pub async fn engine_logout(state: State<'_, AppState>) -> Result<EngineStatus, C
     let done = match status.engine {
         EngineKind::Claude => logout_claude(&path, &env).await,
         EngineKind::Codex => logout_codex(&path, &env).await,
+        EngineKind::Pi | EngineKind::Opencode => Err(format!(
+            "{} signs out from a terminal",
+            status.engine.name()
+        )),
     };
     done.map_err(|err| CommandError::new(ErrorCode::LogoutFailed, err))?;
     Ok(engine_status(&state).await)

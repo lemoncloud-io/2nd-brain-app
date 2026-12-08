@@ -1,0 +1,11 @@
+#!/bin/sh
+# fake opencode (1.19.0 실측 꼴): 플러그인이 stdout 에 먼저 쓴 줄 뒤에 provider/model 목록
+case "$1" in
+  --version) echo "1.19.0"; exit 0 ;;
+  models)
+    echo "[claude-mem] OpenCode plugin loading (directory: /tmp)"
+    echo "opencode/big-pickle"
+    echo "opencode-go/glm-5.3"
+    exit 0 ;;
+esac
+exit 2

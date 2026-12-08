@@ -5,6 +5,14 @@ export const install: typeof ko = {
   claudePlan: 'Claude paid plan (Pro or higher)',
   codexAccount: 'ChatGPT subscription',
   codexPlan: 'ChatGPT paid plan (Plus or higher)',
+  piAccount: 'An AI provider account or API key',
+  piPlan: "A subscription or API key for the AI provider you want (local models don't need one)",
+  opencodeAccount: 'An AI provider account or a free model',
+  opencodePlan:
+    "A subscription or API key for the AI provider you want (free and local models don't need one)",
+  npmMissingSymptom: 'command not found: npm',
+  npmMissingFix:
+    "Node.js isn't installed. Install it from nodejs.org, open a new terminal and paste the line again",
   paste:
     "Copy the line below, paste it into the terminal (Mac ⌘V · Windows Ctrl+V) and press Enter. If it asks for your computer's password, enter it and press Enter",
   trust:
