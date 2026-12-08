@@ -1,0 +1,8 @@
+{"type":"session","version":3,"id":"01a2543a-5f44-7011-a264-a4916e614f5d","timestamp":"2026-12-08T05:57:21.349Z","cwd":"/vault"}
+{"type":"agent_start"}
+{"type":"turn_start"}
+{"type":"message_start","message":{"role":"assistant","content":[],"api":"openai-completions","provider":"ollama","model":"nope:1b","usage":{"input":0,"output":0,"cacheRead":0,"cacheWrite":0,"totalTokens":0,"cost":{"input":0,"output":0,"cacheRead":0,"cacheWrite":0,"total":0}},"stopReason":"error","timestamp":1796709441791,"errorMessage":"404: {\"message\":\"model 'nope:1b' not found\",\"type\":\"not_found_error\",\"param\":null,\"code\":null}","durationMs":54,"thinkingLevel":"off"}}
+{"type":"message_end","message":{"role":"assistant","content":[],"api":"openai-completions","provider":"ollama","model":"nope:1b","usage":{"input":0,"output":0,"cacheRead":0,"cacheWrite":0,"totalTokens":0,"cost":{"input":0,"output":0,"cacheRead":0,"cacheWrite":0,"total":0}},"stopReason":"error","timestamp":1796709441791,"errorMessage":"404: {\"message\":\"model 'nope:1b' not found\",\"type\":\"not_found_error\",\"param\":null,\"code\":null}","durationMs":54,"thinkingLevel":"off"}}
+{"type":"turn_end","message":{"role":"assistant","content":[],"api":"openai-completions","provider":"ollama","model":"nope:1b","usage":{"input":0,"output":0,"cacheRead":0,"cacheWrite":0,"totalTokens":0,"cost":{"input":0,"output":0,"cacheRead":0,"cacheWrite":0,"total":0}},"stopReason":"error","timestamp":1796709441791,"errorMessage":"404: {\"message\":\"model 'nope:1b' not found\",\"type\":\"not_found_error\",\"param\":null,\"code\":null}","durationMs":54,"thinkingLevel":"off"}}
+{"type":"agent_end","messages":[],"willRetry":false}
+{"type":"agent_settled","aborted":false}

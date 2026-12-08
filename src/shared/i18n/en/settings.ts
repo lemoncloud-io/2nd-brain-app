@@ -22,7 +22,10 @@ export const settings: typeof ko = {
     help: {
       claude: 'Runs on your Claude subscription. Sign in and disconnect under AI connection above.',
       codex:
-        "Runs on your ChatGPT subscription. Sign in and disconnect under AI connection above. Wiki draft quality was checked with Claude. If you're not sure which to pick, choose Claude."
+        "Runs on your ChatGPT subscription. Sign in and disconnect under AI connection above. Wiki draft quality was checked with Claude. If you're not sure which to pick, choose Claude.",
+      pi: 'Runs on the subscription or API key of the AI provider you choose. Sign in to a provider in the terminal, as AI connection above shows. If ollama is running on this computer, its local models appear in the list too.',
+      opencode:
+        'Runs on free models or models from AI providers you signed in to. Sign in to a provider in the terminal, as AI connection above shows. If ollama is running on this computer, its local models appear in the list too.'
     },
     saveNote:
       'Your choice is saved right away and used from the next run. Switching AI resets the model to the default.',
@@ -35,6 +38,12 @@ export const settings: typeof ko = {
     },
     customModel: (name: string): string => `${name} (entered in Advanced)`,
     codexDefault: 'Uses the Codex default model',
+    modelsLoading: 'Reading the model list…',
+    modelsEmpty:
+      'No models are available yet. Sign in under AI connection above, or start ollama on this computer.',
+    reloadModels: 'Read the list again',
+    unlistedModel: (name: string): string => `${name} (not in the list now)`,
+    localModel: (name: string): string => `${name} · this computer`,
     modelNote:
       "Chat, wiki drafts and AI checks all use this model. To run wiki drafts on a faster model, set it in Advanced at the bottom of Settings. You can also enter a name that isn't in the list there."
   },

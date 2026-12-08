@@ -116,6 +116,19 @@ pub fn normalize_mcp_servers(raw: Option<&Value>) -> Vec<McpServer> {
     out
 }
 
+/// 서버 이름을 글자·숫자·`_`·`-` 로 — pi·opencode 는 이 이름으로 도구 이름(`mcp__<서버>__*`·`<서버>_*`)을 만든다
+pub fn safe_server_name(name: &str) -> String {
+    name.chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || c == '-' {
+                c
+            } else {
+                '_'
+            }
+        })
+        .collect()
+}
+
 /// claude — `--mcp-config <JSON>` 로 서버를 싣고, 비대화 실행은 허용 규칙 밖 도구를 거절하므로
 /// `--allowedTools` 에 `mcp__<이름>__*` 를 더한다
 pub fn claude_mcp_args(servers: &[McpServer], profile_args: &[String]) -> Vec<String> {

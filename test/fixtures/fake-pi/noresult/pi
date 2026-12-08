@@ -1,0 +1,4 @@
+#!/bin/sh
+# fake pi: agent_end 없이 끝난다
+cat > /dev/null
+head -n 20 "$(dirname "$0")/../recorded/read-only.jsonl"

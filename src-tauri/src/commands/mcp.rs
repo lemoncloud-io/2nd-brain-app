@@ -89,7 +89,7 @@ async fn find_cli(state: &AppState, engine: EngineKind) -> Option<PathBuf> {
     let env = state.cli_env();
     let override_path = match engine {
         EngineKind::Claude => state.load_settings().claude_path(),
-        EngineKind::Codex => None,
+        EngineKind::Codex | EngineKind::Pi | EngineKind::Opencode => None,
     }
     .or_else(|| env.get(engine.override_env()).cloned());
     resolve_cli(engine, override_path.as_deref(), &env)

@@ -1,0 +1,9 @@
+#!/bin/sh
+# fake opencode: 받은 인자·stdin·cwd·설정을 기록하고, 플러그인 소음 한 줄 뒤에 녹화본(읽기 전용 실행)을 낸다
+cat > stdin.txt
+for arg in "$@"; do printf '%s\n' "$arg"; done > args.txt
+pwd > cwd.txt
+printf '%s' "$OPENCODE_CONFIG_CONTENT" > config.txt
+printf '%s' "$OPENCODE_DISABLE_PROJECT_CONFIG" > no-project-config.txt
+echo '[plugin] loading (directory: /vault)'
+cat "$(dirname "$0")/../recorded/run-read-only.jsonl"

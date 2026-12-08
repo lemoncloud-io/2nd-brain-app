@@ -19,10 +19,10 @@
   <a href="README.md"><img alt="한국어" src="https://img.shields.io/badge/README-한국어-20242C?labelColor=20242C&color=20242C"></a>
 </p>
 
-**Doki turns what you read into a wiki the AI writes and you approve.** Connect Claude or Codex, drop in material,
+**Doki turns what you read into a wiki the AI writes and you approve.** Connect Claude, Codex, pi or OpenCode, drop in material,
 and the AI writes linked wiki pages that you check one by one.
 
-- **No terminal.** The app installs the Claude or Codex CLI and walks you through sign-in. Nothing else to install first.
+- **No terminal.** The app installs the Claude or Codex CLI and walks you through sign-in. Nothing else to install first. (pi and OpenCode need one provider sign-in in the terminal.)
 - **Your accounts, no server.** It runs on your own AI subscription and GitHub account; this project runs no server, subscription or billing.
 - **The vault is a git repository.** Every change is a commit you can undo, and the vault keeps working in Obsidian without the app.
 - **Only approved pages enter the wiki.** Wiki pages the AI makes need your approval. Your own notes and plans are written at once and can be undone any time.
@@ -65,6 +65,7 @@ bigger and brighter; click one to open it beside the graph.
 
 **Setup and vault**
 
+- Pick the AI — besides Claude and Codex you can pick pi or OpenCode. They sign in per provider, so readiness means "has a usable model"; without one the app shows the line to paste in a terminal (`pi` then `/login`, or `opencode auth login`). Models come from the list that program reports. When ollama runs on this computer its tool-capable local models join the list as `ollama/<name> · this computer`, overlaid per run without touching pi or OpenCode config files; with no other model the first local one is used. Drafts, lint and fixes run read-only; chat keeps one session per conversation (pi `--mode rpc`, `opencode serve` on 127.0.0.1 with a per-conversation password) and asks with an approval card before writes, commands and MCP tools
 - Five-step first run — what to organize, AI connection (the app installs and signs in the Claude Code or Codex CLI), GitHub sign-in, vault creation, push to GitHub
 - The vault is a git repository — every change is a commit; each document has history, diff and restore
 - Open an existing Obsidian folder as is, or turn it into a vault without touching your files
@@ -127,7 +128,7 @@ Contributions: [CONTRIBUTING.md](CONTRIBUTING.md). Security reports: [SECURITY.m
 <details>
 <summary><b>Is it free?</b></summary>
 
-The app is open source under the MIT license. The AI runs on your own Claude or Codex account; this project charges no subscription.
+The app is open source under the MIT license. The AI runs on your own Claude or Codex account, a provider you connect through pi or OpenCode, or ollama on this computer; this project charges no subscription.
 
 </details>
 

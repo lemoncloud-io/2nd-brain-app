@@ -136,6 +136,7 @@ export const toEngineEvent = (e: RustEngineEvent): EngineEvent => {
 export const engineApi = {
   getEngineStatus: async () => toEngineStatus(await commands.engineGetStatus()),
   getEngineSettings: async () => toEngineSettings(await commands.engineGetSettings()),
+  listEngineModels: (fresh) => orThrow(() => commands.engineListModels(fresh === true)),
   setEngineSettings: async (settings) =>
     toEngineSettings(
       await commands.engineSetSettings({
@@ -156,6 +157,7 @@ export const engineApi = {
   AppApi,
   | 'getEngineStatus'
   | 'getEngineSettings'
+  | 'listEngineModels'
   | 'setEngineSettings'
   | 'startEngineLogin'
   | 'installEngine'

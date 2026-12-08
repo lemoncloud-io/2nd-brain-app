@@ -1,7 +1,7 @@
 // 엔진 설정 — 어떤 CLI 로 돌리고 어떤 모델 하나를 쓸지. settings.json 에 저장된다.
 // main(팩토리)과 renderer(설정 화면)가 같은 정규화를 쓴다.
 
-export const ENGINE_KINDS = ['claude', 'codex'] as const
+export const ENGINE_KINDS = ['claude', 'codex', 'pi', 'opencode'] as const
 export type EngineKind = (typeof ENGINE_KINDS)[number]
 
 /** 엔진이 도는 용도 — 프로필(권한·도구)이 다르다. 모델은 모든 용도가 같은 하나를 쓰되,
@@ -18,11 +18,16 @@ export const CLAUDE_MODEL_ALIASES = ['fable', 'opus', 'sonnet']
 export const isListedModel = (engine: EngineKind, model: string): boolean =>
   engine === 'claude' && CLAUDE_MODEL_ALIASES.includes(model)
 
-// 모델 이름은 CLI 인자로 간다 — `-` 로 시작하면 플래그로 읽힐 수 있어 받지 않는다. 공백은 모델 이름에 없어서 받지 않는다.
-// 허용: 영문·숫자로 시작, 이후 영문·숫자·`.`·`_`·`:`·`-`·`[`·`]` (예: sonnet, claude-opus-5[1m], gpt-5.1-codex)
-const MODEL_NAME = /^[A-Za-z0-9][A-Za-z0-9._:[\]-]*$/
+/** 모델을 `provider/model` 꼴로 CLI 에서 읽는 엔진 — 별명 목록이 없다(crates/doki-settings `lists_models`) */
+export const listsModels = (engine: EngineKind): boolean => engine === 'pi' || engine === 'opencode'
 
-export const isValidModelName = (value: string): boolean => MODEL_NAME.test(value)
+// 모델 이름은 CLI 인자로 간다 — `-` 로 시작하면 플래그로 읽힐 수 있어 받지 않는다. 공백은 모델 이름에 없어서 받지 않는다.
+// `/` 로 나눈 조각마다: 영문·숫자로 시작, 이후 영문·숫자·`.`·`_`·`:`·`-`·`[`·`]`
+// (예: sonnet, claude-opus-5[1m], gpt-5.1-codex, ollama/qwen3:4b). 빈 조각·`..` 같은 경로 꼴은 받지 않는다 — Rust is_valid_model_name 과 같다
+const MODEL_SEGMENT = /^[A-Za-z0-9][A-Za-z0-9._:[\]-]*$/
+
+export const isValidModelName = (value: string): boolean =>
+  value.split('/').every((segment) => MODEL_SEGMENT.test(segment))
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null

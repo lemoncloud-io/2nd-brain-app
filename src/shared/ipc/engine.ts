@@ -66,8 +66,8 @@ export type EngineEvent =
   /** 모델의 생각 블록(슬라이스 13) — 문구가 있을 때만 온다 */
   | { type: 'thinking'; text: string }
   /**
-   * 쓰는 중인 글·생각의 조각 — 위키 초안(Claude)만 흘린다. 같은 글이 블록 끝에 text·thinking 으로 한 번 더 온다.
-   * 엔진이 조각을 주지 않으면(Codex) 오지 않는다
+   * 쓰는 중인 글·생각의 조각 — 위키 초안(Claude·pi)만 흘린다. 같은 글이 블록 끝에 text·thinking 으로 한 번 더 온다.
+   * 엔진이 조각을 주지 않으면(Codex·OpenCode 원샷) 오지 않는다
    */
   | { type: 'text-delta'; text: string }
   | { type: 'thinking-delta'; text: string }
@@ -98,6 +98,8 @@ export interface AppApiEngine {
   getEngineStatus(): Promise<EngineStatus>
   /** 엔진·모델 하나 설정 — 옛 용도별 models 는 채팅 값을 이어받는다(shared/engine-settings.ts) */
   getEngineSettings(): Promise<EngineSettings>
+  /** 고른 엔진이 쓸 수 있는 모델 — pi·opencode 는 CLI 목록과 이 PC 의 ollama 모델(`ollama/<이름>`), Claude·Codex 는 빈 목록 */
+  listEngineModels(fresh?: boolean): Promise<string[]>
   /** 정규화해 저장하고 저장된 값을 돌려준다 — 쓸 수 없는 모델 이름은 빠진다 */
   setEngineSettings(settings: EngineSettings): Promise<EngineSettings>
 }

@@ -53,6 +53,8 @@ pub enum ErrorCode {
     LoginFailed,
     /// 로그아웃이 실패했다 — detail 에 원문
     LogoutFailed,
+    /// pi·opencode 모델 목록을 읽지 못했다 — detail 에 CLI 원문
+    ModelsFailed,
     /// 진단 정보를 쓰지 못했다(디스크 가득·권한) — detail 에 원문
     ExportFailed,
     /// 개발자 모드가 꺼져 있어 개발자 손잡이를 거절했다

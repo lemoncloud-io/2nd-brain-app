@@ -35,6 +35,9 @@ interface Chat {
 
 interface World {
   engine: 'missing' | 'logged-out' | 'ok'
+  /** 설정에서 고른 엔진·모델 — ?engineKind=pi 로 고른 채 연다 */
+  engineKind: 'claude' | 'codex' | 'pi' | 'opencode'
+  model: string | null
   purpose: string | null
   vaultDir: string | null
   files: Map<string, string>
@@ -84,6 +87,8 @@ const SEED: [string, string][] = [
 
 const freshWorld = (): World => ({
   engine: 'missing',
+  engineKind: 'claude',
+  model: null,
   purpose: null,
   vaultDir: null,
   files: new Map(),
@@ -93,6 +98,8 @@ const freshWorld = (): World => ({
 
 const readyWorld = (): World => ({
   engine: 'ok',
+  engineKind: 'claude',
+  model: null,
   purpose: null,
   vaultDir: VAULT_DIR,
   files: new Map(SEED),
@@ -140,6 +147,10 @@ export const installFakeBackend = (params: URLSearchParams): void => {
   // ?engine=missing — 보관함은 있고 AI 프로그램만 없는 세계(도구 열기는 AI 없이 된다)
   if (params.get('engine') === 'missing') w.engine = 'missing'
   const launchers = params.has('launch') ? LAUNCHERS : []
+  const kind = params.get('engineKind')
+  if (kind === 'codex' || kind === 'pi' || kind === 'opencode') w.engineKind = kind
+  // ?engineAuth=out — 설치는 됐고 로그인(쓸 모델)이 없다
+  if (params.get('engineAuth') === 'out') w.engine = 'logged-out'
   // 준비가 끝난 사람은 시작하기가 아니라 문서 자리로 연다 — 앱이 그 힌트를 localStorage 에서 읽는다(lib/start-done.ts)
   if (worldName === 'ready') localStorage.setItem(START_DONE_KEY, '1')
   // 처음 실행의 사용 안내 자동 열기는 guide.spec 만 본다(?firstRun) — 다른 spec 은 시작하기·문서 자리에서 시작한다(lib/guide-seen.ts)
@@ -159,15 +170,17 @@ export const installFakeBackend = (params: URLSearchParams): void => {
   }
   window.__fake = control
 
+  // pi·opencode 는 계정 이메일을 모른다 — 제공자마다 로그인이 따로다
+  const signsInByTerminal = (): boolean => w.engineKind === 'pi' || w.engineKind === 'opencode'
   const engineStatus = (): EngineStatus_Serialize => ({
-    engine: 'claude',
+    engine: w.engineKind,
     cli:
       w.engine === 'missing'
-        ? { missing: true, kind: 'not-installed', label: 'claude', detail: '' }
-        : { path: '/usr/local/bin/claude', version: '2.0.0' },
+        ? { missing: true, kind: 'not-installed', label: w.engineKind, detail: '' }
+        : { path: '/usr/local/bin/' + w.engineKind, version: '2.0.0' },
     auth: {
       loggedIn: w.engine === 'ok',
-      email: w.engine === 'ok' ? EMAIL : null,
+      email: w.engine === 'ok' && !signsInByTerminal() ? EMAIL : null,
       authMethod: null,
       unknown: false
     }
@@ -376,7 +389,22 @@ export const installFakeBackend = (params: URLSearchParams): void => {
       })),
 
     engineGetStatus: () => engineStatus(),
-    engineGetSettings: () => ({ engine: 'claude', model: null, draftModel: null }),
+    engineGetSettings: () => ({ engine: w.engineKind, model: w.model, draftModel: null }),
+    // 엔진을 바꾸면 모델은 기본으로 — Rust set_engine_settings 처럼 넘어온 값만 남긴다
+    engineSetSettings: (a) => {
+      const s = arg(a, 'settings') as { engine: World['engineKind']; model: string | null }
+      w.engineKind = s.engine
+      w.model = s.model ?? null
+      return { engine: w.engineKind, model: w.model, draftModel: null }
+    },
+    // CLI 목록 + 이 PC 의 ollama 모델(crates/doki-cli models)
+    // fresh 는 "목록 다시 읽기" — spec 이 calls 로 본다
+    engineListModels: (a) => {
+      arg(a, 'fresh')
+      if (w.engineKind === 'pi') return ['zai/glm-5.3', 'ollama/qwen3:4b']
+      if (w.engineKind === 'opencode') return ['opencode/big-pickle', 'ollama/qwen3:4b']
+      return []
+    },
     engineInstall: async () => {
       await emit('engine:install-event', 'Downloading claude…')
       await sleep(100)

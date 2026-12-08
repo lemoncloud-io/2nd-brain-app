@@ -957,7 +957,7 @@ impl RunCtx<'_> {
                         run.saw(&path);
                     }
                 }
-                // 채팅 세션은 부분 출력을 켜지 않는다 — 조각은 위키 초안(Profile::Draft)만 흘린다
+                // 채팅은 조각을 화면에 흘리지 않는다(pi·opencode 세션은 조각을 내도 여기서 버린다) — 조각은 위키 초안(Profile::Draft)만
                 EngineEvent::Phase { .. }
                 | EngineEvent::TextDelta { .. }
                 | EngineEvent::ThinkingDelta { .. } => {}

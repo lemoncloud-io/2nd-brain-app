@@ -10,6 +10,8 @@ pub mod claude;
 pub mod codex;
 pub mod images;
 pub mod inline_edit;
+pub mod opencode;
+pub mod pi;
 pub mod pool;
 pub mod prompts;
 pub mod service;

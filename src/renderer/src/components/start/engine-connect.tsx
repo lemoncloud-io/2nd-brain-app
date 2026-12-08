@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import { Download, ExternalLink, LoaderCircle, LogIn, LogOut, RefreshCw } from 'lucide-react'
 import type { InstallResult } from '../../../../shared/ipc-contract'
-import type { EngineKind } from '../../../../shared/engine-settings'
-import { ENGINE_META, ENGINE_NAME, installGuide } from '../../lib/install-guide'
+import { ENGINE_KINDS, listsModels, type EngineKind } from '../../../../shared/engine-settings'
+import { cliAppInstalls } from '../../../../shared/cli-install'
+import { ENGINE_META, ENGINE_NAME, installGuide, terminalLogin } from '../../lib/install-guide'
 import { usePoll } from '../../hooks/use-poll'
 import { useViewVisible } from '../layout/view-id'
 import { useSetup } from '../../hooks/use-setup'
@@ -165,19 +166,25 @@ export const EngineConnect = ({ compact = false }: { compact?: boolean }): React
     [refresh]
   )
 
-  const other: EngineKind = engineKind === 'claude' ? 'codex' : 'claude'
-  // 설정에서도 AI 를 바꿀 수 있어야 한다 — 숨기면 아래 "엔진" 칸까지 내려가 따로 저장해야 한다
+  // 설정에서도 AI 를 바꿀 수 있어야 한다 — 숨기면 아래 "엔진" 칸까지 내려가 따로 저장해야 한다.
+  // 네 엔진 중 지금 것을 뺀 셋 — 시작하기에서도 pi·OpenCode 를 고를 수 있게
   const switcher = (
-    <Button
-      variant="link"
-      size="sm"
-      className="h-auto self-start px-0"
-      data-testid={`engine-switch:${other}`}
-      disabled={switching}
-      onClick={() => switchEngine(other)}
-    >
-      {t.engineConnect.switchTo(ENGINE_META[other].account, ENGINE_NAME[other])}
-    </Button>
+    <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-muted-foreground">
+      {t.engineConnect.switchPrefix}
+      {ENGINE_KINDS.filter((kind) => kind !== engineKind).map((kind) => (
+        <Button
+          key={kind}
+          variant="link"
+          size="sm"
+          className="h-auto px-0"
+          data-testid={`engine-switch:${kind}`}
+          disabled={switching}
+          onClick={() => switchEngine(kind)}
+        >
+          {ENGINE_NAME[kind]}
+        </Button>
+      ))}
+    </p>
   )
   // 구독 가입 링크 — 없음·로그인 대기 두 자리에서 같은 말로 쓴다
   const joinLink = (
@@ -234,22 +241,29 @@ export const EngineConnect = ({ compact = false }: { compact?: boolean }): React
           </p>
         )}
         {/* 계정을 확인할 길이 없는 엔진이 있다 — 모르는 것을 아는 척하지 않는다 */}
-        {!account && (
+        {!account && !listsModels(engineKind) && (
           <p className="text-caption text-muted-foreground">
             {t.engineConnect.accountUnknown(ENGINE_META[engineKind].account)}
           </p>
         )}
-        <div>
-          <Button
-            size="sm"
-            variant="outline"
-            data-testid="engine-logout"
-            disabled={loggingOut}
-            onClick={() => setConfirmLogout(true)}
-          >
-            <LogOut aria-hidden /> {t.engineConnect.logout}
-          </Button>
-        </div>
+        {/* pi·opencode 는 제공자마다 로그인이 따로라 앱이 끊지 않는다 — 어디서 끊는지만 말한다 */}
+        {listsModels(engineKind) ? (
+          <p className="text-caption text-muted-foreground" data-testid="engine-terminal-signout">
+            {t.engineConnect.terminalSignOut(name)}
+          </p>
+        ) : (
+          <div>
+            <Button
+              size="sm"
+              variant="outline"
+              data-testid="engine-logout"
+              disabled={loggingOut}
+              onClick={() => setConfirmLogout(true)}
+            >
+              <LogOut aria-hidden /> {t.engineConnect.logout}
+            </Button>
+          </div>
+        )}
         {logoutError && <ErrorNote error={logoutError} testId="engine-logout-error" />}
         {!compact && switcher}
         {switchNote}
@@ -267,6 +281,51 @@ export const EngineConnect = ({ compact = false }: { compact?: boolean }): React
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
+      </div>
+    )
+  }
+
+  // 앱이 설치하지 않는 엔진(npm 이 필요한 pi·Windows OpenCode) — 설치 단추 대신 붙여 넣을 한 줄만
+  if (engine === 'missing' && !cliAppInstalls(engineKind, platform ?? 'darwin')) {
+    const guide = installGuide(engineKind, platform ?? 'darwin')
+    return (
+      <div data-testid="engine-connect" data-state="missing" className="flex flex-col gap-3">
+        <p className="text-callout text-label">{t.engineConnect.missingGuideIntro(name)}</p>
+        <ol className="flex list-decimal flex-col gap-2 pl-5 text-callout text-label marker:text-muted-foreground">
+          <li>{guide.terminal}</li>
+          <li>
+            {t.install.paste}
+            {platform && (
+              <div className="mt-1.5">
+                <CopyCommand command={guide.command} testId="engine-install-command" />
+              </div>
+            )}
+          </li>
+          <li>{t.engineConnect.manualDone}</li>
+        </ol>
+        <dl className="flex flex-col gap-2" data-testid="engine-install-hints">
+          {guide.hints.map((hint) => (
+            <div key={hint.symptom}>
+              <dt className="wrap-anywhere text-caption text-label">{hint.symptom}</dt>
+              <dd className="text-caption text-muted-foreground">{hint.fix}</dd>
+            </div>
+          ))}
+        </dl>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <Button size="sm" variant="outline" data-testid="engine-recheck" onClick={refresh}>
+            <RefreshCw aria-hidden /> {t.engineConnect.recheck}
+          </Button>
+          <a
+            href={guide.docsUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="focus-ring inline-flex items-center gap-1 rounded-sm text-caption text-primary-ink underline-offset-4 hover:underline"
+          >
+            {t.engineConnect.docs} <ExternalLink className="size-3.5" aria-hidden />
+          </a>
+        </div>
+        {switcher}
+        {switchNote}
       </div>
     )
   }
@@ -387,6 +446,37 @@ export const EngineConnect = ({ compact = false }: { compact?: boolean }): React
           >
             {t.engineConnect.docs} <ExternalLink className="size-3.5" aria-hidden />
           </a>
+        </div>
+        {switcher}
+        {switchNote}
+      </div>
+    )
+  }
+
+  // pi·opencode — 브라우저 로그인 대신 터미널에서 제공자를 골라 로그인하는 한 줄과, 로그인 없이 쓰는 로컬 모델 안내
+  if (engineKind === 'pi' || engineKind === 'opencode') {
+    const guide = installGuide(engineKind, platform ?? 'darwin')
+    return (
+      <div data-testid="engine-connect" data-state="logged-out" className="flex flex-col gap-3">
+        <p className="text-callout text-label">{t.engineConnect.terminalIntro(name)}</p>
+        <ol className="flex list-decimal flex-col gap-2 pl-5 text-callout text-label marker:text-muted-foreground">
+          <li>{guide.terminal}</li>
+          <li>
+            {t.engineConnect.terminalRun}
+            <div className="mt-1.5">
+              <CopyCommand command={terminalLogin(engineKind)} testId="engine-login-command" />
+            </div>
+          </li>
+          <li>{t.engineConnect.terminalPick[engineKind]}</li>
+          <li>{t.engineConnect.terminalDone}</li>
+        </ol>
+        <p className="text-caption text-muted-foreground" data-testid="engine-local-hint">
+          {t.engineConnect.localHint}
+        </p>
+        <div>
+          <Button size="sm" variant="outline" data-testid="engine-recheck" onClick={refresh}>
+            <RefreshCw aria-hidden /> {t.engineConnect.recheck}
+          </Button>
         </div>
         {switcher}
         {switchNote}

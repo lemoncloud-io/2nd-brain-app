@@ -166,6 +166,7 @@ pub fn specta_builder<R: Runtime>() -> Builder<R> {
             commands::engine::engine_start_login,
             commands::engine::engine_install,
             commands::engine::engine_logout,
+            commands::engine::engine_list_models,
             commands::engine::usage_get_account,
             commands::ingest::ingest_start,
             commands::ingest::ingest_cancel,

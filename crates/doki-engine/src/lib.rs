@@ -4,9 +4,12 @@
 
 pub mod claude;
 pub mod codex;
+pub mod local;
 pub mod mcp;
 pub mod mcp_probe;
 pub mod oneshot;
+pub mod opencode;
+pub mod pi;
 pub mod process;
 pub mod protocol;
 pub mod stream;

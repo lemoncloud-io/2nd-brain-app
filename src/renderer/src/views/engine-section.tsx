@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useId, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import {
   CLAUDE_MODEL_ALIASES,
   ENGINE_KINDS,
   isListedModel,
+  listsModels,
   type EngineKind,
   type EngineSettings
 } from '../../../shared/engine-settings'
@@ -32,6 +33,15 @@ const EngineSection = (): React.JSX.Element => {
   const [model, setModel] = useState('')
   const [status, setStatus] = useState<Status | null>(null)
   const [busy, setBusy] = useState(false)
+  // pi·opencode 모델 목록 — 어느 엔진의 목록인지 같이 둔다(엔진을 바꾸면 새 목록이 올 때까지 읽는 중). AI 프로그램에게 묻는다(몇 초)
+  const [listed, setListed] = useState<{
+    engine: EngineKind
+    models: string[]
+    error: UserError | null
+  } | null>(null)
+  const [reloads, setReloads] = useState(0)
+  // "다시 읽기" 로 돈 차례만 CLI 에게 새로 묻는다 — 엔진을 바꿀 때는 캐시를 쓴다
+  const seenReloads = useRef(0)
   const modelId = useId()
   // 엔진을 바꿔 저장하면 위의 "AI 연결" 이 가리키는 대상도 바뀐다 — 같이 다시 읽지 않으면 이전 엔진의 상태가 남는다
   const { refresh } = useSetup()
@@ -55,10 +65,57 @@ const EngineSection = (): React.JSX.Element => {
     return onEngineSettingsChanged(load)
   }, [load])
 
+  // 저장된 엔진의 목록만 묻는다 — 고른 직후(저장 전)에 물으면 옛 엔진의 목록이 온다
+  const savedEngine = settings?.engine
+  useEffect(() => {
+    if (!savedEngine || !listsModels(savedEngine)) return
+    let live = true
+    const fresh = reloads !== seenReloads.current
+    seenReloads.current = reloads
+    window.api
+      .listEngineModels(fresh)
+      .then((found) => {
+        if (live) setListed({ engine: savedEngine, models: found, error: null })
+      })
+      .catch((err: unknown) => {
+        if (live)
+          setListed({
+            engine: savedEngine,
+            models: [],
+            error: toUserError(err, getT().engineMain.modelsFailed)
+          })
+      })
+    return () => {
+      live = false
+    }
+  }, [savedEngine, reloads])
+  // 고른 엔진(화면)과 저장된 엔진이 같을 때만 — 엔진을 바꿔 저장하는 동안 옛 엔진의 목록을 새 엔진 칸에 보이지 않게
+  const current =
+    listed !== null && listed.engine === savedEngine && engine === savedEngine ? listed : null
+  const models = current?.models ?? null
+  const modelsError = current?.error ?? null
+  const reloadModels = (): void => {
+    setListed(null)
+    setReloads((n) => n + 1)
+  }
+
   // 저장된 이름이 목록에 없으면 고급에서 넣은 것이다 — 목록에 그 이름 하나를 더해 둔다
   const saved = settings?.model
   const custom = saved && !isListedModel(engine, saved) ? saved : null
   const locked = !settings || busy
+
+  const saveModel = (next: string): void =>
+    persist(
+      () => setModel(next),
+      () =>
+        window.api
+          .setEngineSettings({
+            engine,
+            model: next || undefined,
+            draftModel: settings?.draftModel
+          })
+          .then(announceEngineSettings)
+    )
 
   // 엔진도 모델도 고르는 즉시 저장한다 — 저장 단추가 따로 있으면 고르고 떠난 사람의 선택이 말없이 사라진다.
   // 고른 값은 먼저 화면에 보이고(다시 읽기를 기다리는 사이 옛 엔진으로 고르지 않게), 저장이 도는 동안은 잠근다.
@@ -115,7 +172,7 @@ const EngineSection = (): React.JSX.Element => {
       </p>
       <div className="mt-4 flex items-center gap-3">
         {/* Codex 쪽은 고를 칸이 없어 라벨을 걸 대상이 없다 */}
-        {engine === 'claude' ? (
+        {engine !== 'codex' ? (
           <label htmlFor={modelId} className="text-callout w-16 shrink-0">
             {t.settings.ai.model}
           </label>
@@ -128,20 +185,7 @@ const EngineSection = (): React.JSX.Element => {
             data-testid="engine-model"
             disabled={locked}
             value={model}
-            onChange={(e) => {
-              const next = e.target.value
-              persist(
-                () => setModel(next),
-                () =>
-                  window.api
-                    .setEngineSettings({
-                      engine,
-                      model: next || undefined,
-                      draftModel: settings?.draftModel
-                    })
-                    .then(announceEngineSettings)
-              )
-            }}
+            onChange={(e) => saveModel(e.target.value)}
             className="focus-ring text-callout min-w-0 flex-1 rounded border border-hairline bg-background px-2 py-1"
           >
             <option value="">{t.settings.ai.defaultModel}</option>
@@ -152,12 +196,67 @@ const EngineSection = (): React.JSX.Element => {
             ))}
             {custom && <option value={custom}>{t.settings.ai.customModel(custom)}</option>}
           </select>
+        ) : listsModels(engine) ? (
+          <select
+            id={modelId}
+            data-testid="engine-model"
+            disabled={locked || models === null}
+            value={model}
+            onChange={(e) => saveModel(e.target.value)}
+            className="focus-ring text-callout min-w-0 flex-1 rounded border border-hairline bg-background px-2 py-1"
+          >
+            <option value="">{t.settings.ai.defaultModel}</option>
+            {(models ?? []).map((name) => (
+              <option key={name} value={name}>
+                {name.startsWith('ollama/') ? t.settings.ai.localModel(name) : name}
+              </option>
+            ))}
+            {/* 목록에 없는 저장값(고급에서 넣은 이름·지금은 꺼진 ollama 모델) — 고른 값이 말없이 사라지지 않게 */}
+            {/* 읽는 중에도 저장된 모델을 보인다 — 기본 모델로 바뀐 것처럼 보이지 않게 */}
+            {model && (models === null || modelsError !== null) && (
+              <option value={model}>{model}</option>
+            )}
+            {model && models !== null && modelsError === null && !models.includes(model) && (
+              <option value={model}>{t.settings.ai.unlistedModel(model)}</option>
+            )}
+          </select>
         ) : (
           <p className="text-callout text-muted-foreground" data-testid="engine-model-note">
             {custom ? t.settings.ai.customModel(custom) : t.settings.ai.codexDefault}
           </p>
         )}
       </div>
+      {listsModels(engine) && (
+        <div
+          className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1"
+          data-testid="engine-models-state"
+        >
+          {models === null ? (
+            <p role="status" className="text-caption text-muted-foreground">
+              {t.settings.ai.modelsLoading}
+            </p>
+          ) : modelsError ? (
+            <ErrorNote error={modelsError} testId="engine-models-error" />
+          ) : (
+            models.length === 0 && (
+              <p className="text-caption text-muted-foreground" data-testid="engine-models-empty">
+                {t.settings.ai.modelsEmpty}
+              </p>
+            )
+          )}
+          {models !== null && (
+            <Button
+              size="sm"
+              variant="link"
+              className="h-auto px-0"
+              data-testid="engine-models-reload"
+              onClick={reloadModels}
+            >
+              {t.settings.ai.reloadModels}
+            </Button>
+          )}
+        </div>
+      )}
       <p className="text-caption text-muted-foreground mt-2">{t.settings.ai.modelNote}</p>
       {status?.ok === true && (
         <p

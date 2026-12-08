@@ -9,6 +9,8 @@ use std::time::Duration;
 
 use doki_chat::claude::{ClaudeSessionOptions, open_claude_session};
 use doki_chat::codex::{CodexSessionOptions, open_codex_session};
+use doki_chat::opencode::{OpencodeSessionOptions, open_opencode_session};
+use doki_chat::pi::{PiSessionOptions, open_pi_session};
 use doki_chat::{ChatService, ChatSessions, ChatStore};
 use doki_cli::EngineKind;
 use doki_cli::install::Installer;
@@ -273,6 +275,8 @@ pub struct AppState {
     install_commands: Vec<(EngineKind, String)>,
     /// 계정 사용량 — 캐시와 겹친 요청 합치기가 이 안에 있다
     usage: UsageReader,
+    /// pi·opencode 의 모델 목록 — 준비 상태와 모델 고르기가 같이 본다
+    models: doki_cli::models::ModelCache,
     /// 보관함을 쓰는 일(편집 저장·클리핑·감시·노트 쓰기가 같은 값을 본다)과
     /// 도는 위키화 — 보관함마다 하나(활동 칸과 같은 잠금 아래에서 만들고 지운다)
     board: Board,
@@ -380,11 +384,19 @@ impl AppState {
             }),
         );
         // 엔진 고르기는 명령이 한다 — 풀은 세션 spec 의 엔진대로 여는 법만 안다
-        let chat_sessions = ChatSessions::new(Arc::new(|spec| {
-            if spec.engine == "codex" {
-                open_codex_session(spec, CodexSessionOptions::default())
-            } else {
-                open_claude_session(spec, ClaudeSessionOptions::default())
+        let data_dir = settings.dir().to_path_buf();
+        let chat_sessions = ChatSessions::new(Arc::new(move |spec| {
+            match EngineKind::from_name(&spec.engine).unwrap_or(EngineKind::Claude) {
+                EngineKind::Claude => open_claude_session(spec, ClaudeSessionOptions::default()),
+                EngineKind::Codex => open_codex_session(spec, CodexSessionOptions::default()),
+                EngineKind::Pi => {
+                    // 승인 카드는 확장이 묻는다 — 못 쓰면 세션은 읽기 도구만 받는다
+                    let extension = crate::engine::pi_extension(&data_dir);
+                    open_pi_session(spec, PiSessionOptions { extension })
+                }
+                EngineKind::Opencode => {
+                    open_opencode_session(spec, OpencodeSessionOptions::default())
+                }
             }
         }));
         let launcher = Arc::new(crate::launcher::LaunchDesk::new(
@@ -410,6 +422,7 @@ impl AppState {
             installer: Installer::new(),
             install_commands: Vec::new(),
             usage: UsageReader::new(Arc::new(claude_credentials(&Env::new()))),
+            models: doki_cli::models::ModelCache::new(doki_cli::models::MODEL_CACHE_TTL),
             board: Board {
                 active: Activity::default(),
                 ingest_runs: IngestRuns::default(),
@@ -449,7 +462,7 @@ impl AppState {
 
     /// 엔진 CLI 환경의 바탕과 그 안의 설치 명령 주입구·자격증명 자리를 함께 정한다
     pub fn with_base_env(mut self, env: Env) -> Self {
-        self.install_commands = [EngineKind::Claude, EngineKind::Codex]
+        self.install_commands = EngineKind::ALL
             .into_iter()
             .filter_map(|engine| {
                 let key = format!("{INSTALL_CMD_ENV}{}", engine.name().to_uppercase());
@@ -721,6 +734,10 @@ impl AppState {
 
     pub fn usage(&self) -> &UsageReader {
         &self.usage
+    }
+
+    pub fn models(&self) -> &doki_cli::models::ModelCache {
+        &self.models
     }
 
     /// 이 보관함의 위키화를 끊는다 — 돌고 있지 않으면 아무것도 하지 않는다

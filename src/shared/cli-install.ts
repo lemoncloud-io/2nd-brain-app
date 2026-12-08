@@ -4,13 +4,15 @@
 import type { EngineKind } from './engine-settings'
 
 interface CliInstallEntry {
-  /** 셸에 넘기는 설치 스크립트 한 줄 */
-  script: string
+  /** 셸에 넘기는 설치 스크립트 한 줄 — null 이면 앱이 돌리지 않고 화면이 display 를 안내만 한다(npm 이 필요한 설치) */
+  script: string | null
   /** 사용자가 터미널에 붙여 넣는 한 줄 — script 와 다르면 셸 호출까지 감싼 것 */
   display: string
 }
 
 const entry = (script: string, display = script): CliInstallEntry => ({ script, display })
+/** 앱이 돌리지 않는 설치 — npm 전역 설치는 Node.js 가 있어야 한다. 사람이 터미널에서 돌린다 */
+const guideOnly = (display: string): CliInstallEntry => ({ script: null, display })
 
 const CLI_INSTALL: Record<EngineKind, { posix: CliInstallEntry; windows: CliInstallEntry }> = {
   claude: {
@@ -24,6 +26,16 @@ const CLI_INSTALL: Record<EngineKind, { posix: CliInstallEntry; windows: CliInst
       'irm https://chatgpt.com/codex/install.ps1 | iex',
       'powershell -ExecutionPolicy ByPass -c "irm https://chatgpt.com/codex/install.ps1 | iex"'
     )
+  },
+  // pi 는 npm 패키지뿐이다(2026-12-08 설치본 @earendil-works/pi-coding-agent 1.6.1)
+  pi: {
+    posix: guideOnly('npm install -g @earendil-works/pi-coding-agent'),
+    windows: guideOnly('npm install -g @earendil-works/pi-coding-agent')
+  },
+  // opencode 공식 스크립트는 바이너리를 ~/.opencode/bin 에 놓는다(Node.js 불필요). Windows 스크립트는 없어 npm 안내
+  opencode: {
+    posix: entry('curl -fsSL https://opencode.ai/install | bash'),
+    windows: guideOnly('npm install -g opencode-ai')
   }
 }
 
@@ -35,7 +47,9 @@ const CLI_INSTALL: Record<EngineKind, { posix: CliInstallEntry; windows: CliInst
  */
 const CLI_INSTALL_ENV: Record<EngineKind, Record<string, string>> = {
   claude: {},
-  codex: { CODEX_NON_INTERACTIVE: '1' }
+  codex: { CODEX_NON_INTERACTIVE: '1' },
+  pi: {},
+  opencode: {}
 }
 
 export const cliInstallEnv = (engine: EngineKind): Record<string, string> => ({
@@ -44,6 +58,10 @@ export const cliInstallEnv = (engine: EngineKind): Record<string, string> => ({
 
 const entryOf = (engine: EngineKind, platform: string): CliInstallEntry =>
   CLI_INSTALL[engine][platform === 'win32' ? 'windows' : 'posix']
+
+/** 앱이 직접 설치할 수 있나 — 아니면 화면은 명령 한 줄만 안내한다(crates/doki-cli install_script 와 같다) */
+export const cliAppInstalls = (engine: EngineKind, platform: string): boolean =>
+  entryOf(engine, platform).script !== null
 
 /** 터미널에 붙여 넣는 한 줄 */
 export const cliInstallDisplay = (engine: EngineKind, platform: string): string =>
@@ -57,8 +75,9 @@ export const cliInstallRun = (
   engine: EngineKind,
   platform: string,
   env: Record<string, string | undefined>
-): { file: string; args: string[] } => {
+): { file: string; args: string[] } | null => {
   const { script } = entryOf(engine, platform)
+  if (script === null) return null
   if (platform !== 'win32') return { file: '/bin/bash', args: ['-c', script] }
   const root = env.SystemRoot ?? env.SYSTEMROOT ?? 'C:\\Windows'
   return {

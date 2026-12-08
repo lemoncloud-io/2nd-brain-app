@@ -6,7 +6,7 @@ import {
   type VaultReadiness
 } from '../hooks/use-setup-state'
 import { SetupContext, useSetup } from '../hooks/use-setup'
-import type { EngineKind } from '../../../shared/engine-settings'
+import { listsModels, type EngineKind } from '../../../shared/engine-settings'
 import { useWorkbench, type ViewId } from '../store/workbench'
 import { EmptyState } from './layout/view'
 import type { Messages } from '../../../shared/i18n'
@@ -33,6 +33,8 @@ const engineCopy = (
   const name = ENGINE_NAME[kind]
   if (readiness === 'missing') return t.shell.gate.engineMissing(name)
   if (readiness === 'unreadable') return t.shell.gate.engineUnreadable(name)
+  // pi·opencode 는 로그인을 터미널에서 하고, 로그인 없이 ollama 모델로도 쓴다
+  if (listsModels(kind)) return t.shell.gate.engineNoModels(name)
   return t.shell.gate.engineLoggedOut(name)
 }
 

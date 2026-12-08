@@ -19,6 +19,7 @@ import { UpdateRestart } from './update-restart'
 import type { PanelWidth } from './use-panel-width'
 import { getT } from '../../lib/i18n'
 import { useT } from '../../lib/i18n'
+import { ENGINE_NAME } from '../../lib/install-guide'
 
 const vaultName = (dir: string | null): string =>
   dir === null ? getT().shell.vaultNotChosen : (dir.split(/[\\/]/).filter(Boolean).pop() ?? dir)
@@ -125,7 +126,7 @@ export const Sidebar = ({
   // 연결 줄은 시작하기·설정과 같은 준비 상태를 읽는다 — 따로 읽어 두면 시작하기에서 연결해도
   // 보관함을 만들 때까지 "설치 안 됨" 으로 남았다(2026-12-07 처음 쓰는 사람)
   const engine = setup.engineStatus ?? null
-  const engineName = engine?.engine === 'codex' ? 'Codex' : 'Claude'
+  const engineName = ENGINE_NAME[engine?.engine ?? 'claude']
   const engineOk = engine !== null && !('missing' in engine.cli) && engine.auth.loggedIn
   const engineText =
     engine === null
@@ -134,7 +135,9 @@ export const Sidebar = ({
         ? t.shell.engineMissing
         : engine.auth.loggedIn
           ? t.shell.engineConnected(engine.auth.email ?? null)
-          : t.shell.engineLoggedOut
+          : engine.auth.unknown
+            ? t.shell.engineUnknown
+            : t.shell.engineLoggedOut
   // 이름 아래 줄은 확인 중이거나 보관함이 망가졌을 때만 뜬다
   const vaultText =
     vault === null || vault.vaultDir === null

@@ -1,0 +1,3 @@
+#!/bin/sh
+# fake node: 받은 스크립트를 sh 로 돌린다
+exec /bin/sh "$@"

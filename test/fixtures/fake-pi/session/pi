@@ -1,0 +1,67 @@
+#!/usr/bin/env node
+// fake pi (켜 둔 채팅 세션): `pi --mode rpc` 의 줄 모양(pi 1.6.1 실측)을 흉내 낸다. 질문 글로 동작을 고른다 —
+// 안녕(조각·글) · 써 줘(확장 승인 요청 confirm → 답대로 write) · 남의 창(다른 확장의 select — 닫혀야 끝난다) · 천천히(abort 를 기다린다) ·
+// 실패(마지막 답 stopReason error) · 죽어(stderr 남기고 exit 3). set_model 의 modelId "nope" 는 실패.
+// FAKE_PI_SPAWN_LOG: 띄울 때 인자 한 줄(JSON) · FAKE_PI_REQUEST_LOG: 받은 줄 그대로 · FAKE_PI_PID_LOG: pid · FAKE_PI_ENV_LOG: DOKI_PI_EXTENSION
+const { appendFileSync } = require('node:fs')
+// 상태 확인(찾기·모델 목록) — 앱이 채팅 전에 묻는다
+const argv = process.argv.slice(2)
+if (argv[0] === '--version') { console.log('1.6.1'); process.exit(0) }
+if (argv[0] === '--list-models') { console.log('provider  model    context'); console.log('zai       glm-5.3  200K'); process.exit(0) }
+const log = (name, text) => process.env[name] && appendFileSync(process.env[name], text + '\n')
+log('FAKE_PI_SPAWN_LOG', JSON.stringify(process.argv.slice(2)))
+log('FAKE_PI_PID_LOG', String(process.pid))
+log('FAKE_PI_ENV_LOG', process.env.DOKI_PI_EXTENSION ?? '')
+log('FAKE_PI_LOCAL_LOG', process.env.DOKI_LOCAL_MODELS ?? 'none')
+const out = (m) => process.stdout.write(JSON.stringify(m) + '\n')
+const answer = (text, extra = {}) => {
+  out({ type: 'message_start', message: { role: 'assistant', content: [] } })
+  for (const piece of [...text]) out({ type: 'message_update', assistantMessageEvent: { type: 'text_delta', contentIndex: 0, delta: piece } })
+  out({ type: 'message_end', message: { role: 'assistant', content: text ? [{ type: 'text', text }] : [], stopReason: 'stop', ...extra } })
+}
+const settle = () => { out({ type: 'agent_end', messages: [], willRetry: false }); out({ type: 'agent_settled' }) }
+const pending = new Map()
+let running = null
+let buf = ''
+process.stdin.on('data', (d) => {
+  buf += d
+  let i
+  while ((i = buf.indexOf('\n')) >= 0) {
+    const line = buf.slice(0, i)
+    buf = buf.slice(i + 1)
+    log('FAKE_PI_REQUEST_LOG', line)
+    const m = JSON.parse(line)
+    if (m.type === 'extension_ui_response') { const done = pending.get(m.id); pending.delete(m.id); done && done(m); continue }
+    if (m.type === 'set_model') {
+      if (m.modelId === 'nope') out({ id: m.id, type: 'response', command: 'set_model', success: false, error: 'Model not found: ' + m.provider + '/nope' })
+      else out({ id: m.id, type: 'response', command: 'set_model', success: true, data: {} })
+      continue
+    }
+    if (m.type === 'abort') {
+      if (running === 'slow') { answer('', { stopReason: 'aborted' }); settle(); running = null }
+      out({ id: m.id, type: 'response', command: 'abort', success: true })
+      continue
+    }
+    if (m.type !== 'prompt') continue
+    out({ id: m.id, type: 'response', command: 'prompt', success: true, data: { disposition: 'started' } })
+    out({ type: 'agent_start' })
+    const q = m.message
+    if (q.includes('죽어')) { process.stderr.write('boom: provider crashed\n'); process.exit(3) }
+    if (q.includes('천천히')) { running = 'slow'; continue }
+    if (q.includes('실패')) { answer('', { stopReason: 'error', errorMessage: '429: {"message":"rate limited"}' }); settle(); continue }
+    if (q.includes('남의 창')) {
+      out({ type: 'extension_ui_request', id: 'other-1', method: 'select', title: 'Pick', options: ['a', 'b'] })
+      pending.set('other-1', (r) => { answer(r.cancelled ? '닫혔다' : '골랐다'); settle() })
+      continue
+    }
+    if (q.includes('써 줘')) {
+      const input = { path: 'notes.md', content: 'hi' }
+      out({ type: 'tool_execution_start', toolCallId: 't1', toolName: 'write', args: input })
+      out({ type: 'extension_ui_request', id: 'ask-1', method: 'confirm', title: 'doki-permission', message: JSON.stringify({ tool: 'write', input }) })
+      pending.set('ask-1', (r) => { answer(r.confirmed ? '썼다' : '못 썼다'); settle() })
+      continue
+    }
+    answer('안녕')
+    settle()
+  }
+})
