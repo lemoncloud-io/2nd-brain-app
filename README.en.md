@@ -105,7 +105,7 @@ bigger and brighter; click one to open it beside the graph.
 
 ## Getting started
 
-**Installers** — download the mac `.dmg` or the Windows `setup.exe` from [Releases](https://github.com/lemoncloud-io/2nd-brain-app/releases). The first run asks one question ("What do you want to organize?"), connects your AI and creates a vault. GitHub sign-in can wait.
+**Installers** — download the mac `.dmg` or the Windows `setup.exe` from [Releases](https://github.com/lemoncloud-io/doki-app/releases). The first run asks one question ("What do you want to organize?"), connects your AI and creates a vault. GitHub sign-in can wait.
 
 **From source** — Node 22, pnpm 10.
 
