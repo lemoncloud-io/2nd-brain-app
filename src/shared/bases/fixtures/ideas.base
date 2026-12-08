@@ -1,0 +1,44 @@
+filters:
+  and:
+    - type == "idea"
+    - '!file.inFolder("templates")'
+views:
+  - type: table
+    name: Ideas
+    groupBy:
+      property: status
+      direction: DESC
+    order:
+      - file.name
+      - status
+      - first-seen
+      - related
+    sort:
+      - property: first-seen
+        direction: DESC
+  - type: table
+    name: Live
+    filters:
+      and:
+        - status != "adopted"
+        - status != "dropped"
+    order:
+      - file.name
+      - status
+      - first-seen
+      - related
+    sort:
+      - property: first-seen
+        direction: DESC
+  - type: table
+    name: Adopted
+    filters:
+      and:
+        - status == "adopted"
+    order:
+      - file.name
+      - first-seen
+      - related
+    sort:
+      - property: first-seen
+        direction: DESC

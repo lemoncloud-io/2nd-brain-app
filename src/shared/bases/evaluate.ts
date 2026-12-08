@@ -1,8 +1,9 @@
 /**
- * `.base`(Obsidian Bases) 파일을 표로 바꾼다 — 읽기 전용.
- * YAML 을 읽어 뷰마다 필터를 걸고 칸을 고르고 줄을 세운다. 우리가 모르는 문법(모르는 함수·
- * table 아닌 뷰·모르는 뷰 설정)을 만나면 그 뷰를 통째로 `unsupported` 로 돌린다 —
- * 조건을 빼고 센 행은 사람을 속인다.
+ * `.base`(Bases) 파일을 보기마다 행으로 바꾼다 — 읽기 전용.
+ * YAML 을 읽어 뷰마다 필터를 걸고 칸을 고르고 줄을 세운다. 보기 종류는 table·cards·list·kanban 을 그리고,
+ * 그 밖(map 등)은 같은 행을 표로 낸다. 모르는 함수처럼 행을 바꿀 수 있는 것을 만나면 그 뷰를
+ * `unsupported` 로 돌린다 — 조건을 빼고 센 행은 사람을 속인다. 행을 바꾸지 않는 모르는 보기 설정은 넘기고
+ * `ignored` 로 알린다.
  * 문법 출처: obsidian.md/help/bases/syntax (2026-09-20 확인).
  */
 import { parse as parseYaml } from 'yaml'
@@ -25,18 +26,38 @@ export interface BaseCell {
   rel?: string
 }
 
+/** 카드 표지 — 보관함 그림(경로·이름), 바깥 주소, 색(#rrggbb) */
+export interface BaseCardImage {
+  kind: 'vault' | 'url' | 'color'
+  value: string
+}
+
 export interface BaseRow {
   rel: string
   /** 칸 순서대로 그린 값 */
   cells: BaseCell[]
   /** `groupBy` 로 묶였을 때 이 줄이 든 묶음 이름 */
   group?: string
+  /** cards·kanban 보기의 표지 — `image` 설정이 가리키는 값 */
+  image?: BaseCardImage
 }
+
+/** 이 앱이 그리는 보기 모양 */
+export type BaseViewType = 'table' | 'cards' | 'list' | 'kanban'
 
 export interface BaseView {
   name: string
+  type: BaseViewType
   columns: BaseColumn[]
   rows: BaseRow[]
+  /** 그리지 못하는 보기 종류(map 등) — 같은 행을 표로 냈다 */
+  asTable?: string
+  /** 카드 모양 — 너비(px)·표지 맞춤·표지 비율(너비/높이) */
+  cards?: { size?: number; fit: 'cover' | 'contain'; ratio?: number }
+  /** 행을 바꾸지 않아 넘긴 보기 설정 키 — 모르는 키, groupBy 없는 groupOrder, 읽지 못한 image */
+  ignored?: string[]
+  /** groupOrder 에 없는 묶음이라 뺀 행 수 */
+  hidden?: number
   /** 계산 못 한 이유 — 있으면 행 대신 이것을 보여 준다 */
   unsupported?: string
 }
@@ -106,10 +127,10 @@ const cellOf = (key: string, note: BaseNote, context: ExprContext): BaseCell => 
 }
 
 /**
- * 이 앱이 읽는 뷰 키. 이 밖이 하나라도 있으면 그 뷰는 계산하지 않는다 —
- * 모르는 설정을 조용히 무시하면 다른 표가 맞는 것처럼 보인다.
- * 모양만 바꾸는 키(`columnSize`·`rowHeight`)는 행 집합도 순서도 건드리지 않아 그냥 넘긴다 —
- * Obsidian 에서 칸 너비를 한 번 끌면 그 파일에 `columnSize` 가 적히고, 그 뒤로 표를 못 그리면 안 된다.
+ * 이 앱이 읽는 뷰 키. 행을 바꾸는 키(filters·sort·groupBy·groupOrder·limit)는 모두 안다 —
+ * 그래서 이 밖의 키는 모양만 바꾸는 설정이라 넘기고 `ignored` 로 알린다.
+ * `columnSize`·`rowHeight` 는 칸 너비·줄 높이라 알리지도 않는다(칸 너비를 한 번 끌면 파일에 적힌다).
+ * 카드 키(image·imageFit·imageAspectRatio·cardSize)는 Bases 화면의 카드 설정 이름을 따랐다 — 원문으로는 확인하지 못했다
  */
 const VIEW_KEYS = new Set([
   'type',
@@ -119,9 +140,62 @@ const VIEW_KEYS = new Set([
   'filters',
   'sort',
   'groupBy',
+  'groupOrder',
   'columnSize',
-  'rowHeight'
+  'rowHeight',
+  'image',
+  'imageFit',
+  'imageAspectRatio',
+  'cardSize'
 ])
+
+const DRAWN: ReadonlySet<string> = new Set<BaseViewType>(['table', 'cards', 'list', 'kanban'])
+
+const IMAGE_FILE = /\.(png|jpe?g|gif|webp|svg|avif|bmp)$/i
+
+/** 카드 표지 값 → 그릴 것. 위키링크·마크다운 그림·경로는 보관함 그림, http(s) 는 바깥 주소, #색은 색 */
+const imageOf = (value: unknown): BaseCardImage | undefined => {
+  if (Array.isArray(value)) return imageOf(value[0])
+  if (isLink(value)) return { kind: 'vault', value: value.rel }
+  if (typeof value !== 'string') return undefined
+  const text = value.trim()
+  if (/^#[0-9a-f]{3,8}$/i.test(text)) return { kind: 'color', value: text }
+  if (/^https?:\/\//i.test(text)) return { kind: 'url', value: text }
+  const wiki = /^!?\[\[([^\]|#]+)/.exec(text)
+  if (wiki) return { kind: 'vault', value: wiki[1]!.trim() }
+  const markdown = /^!\[[^\]]*\]\(([^)\s]+)\)/.exec(text)
+  if (markdown) {
+    // 깨진 %(`a%zz.png`)는 decodeURI 가 던진다 — 표지 하나 때문에 표 전체가 사라지면 안 되니 원문 그대로 쓴다
+    let target = markdown[1]!
+    try {
+      target = decodeURI(target)
+    } catch {
+      // 원문 그대로
+    }
+    return imageOf(target)
+  }
+  return IMAGE_FILE.test(text) ? { kind: 'vault', value: text } : undefined
+}
+
+/** 표지 식 하나를 못 풀어도 행은 그린다 — 꾸밈 설정 하나가 보기 전체를 지우면 안 된다 */
+const coverOf = (key: string, note: BaseNote, context: ExprContext): BaseCardImage | undefined => {
+  try {
+    return imageOf(evaluateExpr(key, note, context))
+  } catch (error) {
+    if (error instanceof Unsupported) return undefined
+    throw error
+  }
+}
+
+const positive = (value: unknown): number | undefined =>
+  typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : undefined
+
+/** `groupOrder:` — 보일 묶음과 그 순서. 목록의 null 은 빈 묶음이다 */
+const groupOrderOf = (raw: unknown): string[] | null => {
+  if (raw === undefined || raw === null) return null
+  if (!Array.isArray(raw)) throw new Unsupported(currentT().bases.needsList('groupOrder'))
+  return raw.map((one) => (one === null ? '' : cellText(one)))
+}
 
 const asRecord = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' && !Array.isArray(value)
@@ -229,29 +303,32 @@ export const evaluateBase = (text: string, notes: BaseNote[]): BaseTable => {
       label: labelOf(key, properties)
     }))
 
-    if (view['type'] !== 'table') {
-      return {
-        name,
-        columns,
-        rows: [],
-        unsupported: currentT().bases.tablesOnly(
-          String(view['type'] ?? currentT().bases.unknownViewType)
-        )
+    const rawType = view['type']
+    const type: BaseViewType =
+      typeof rawType === 'string' && DRAWN.has(rawType) ? (rawType as BaseViewType) : 'table'
+    const shape: Pick<BaseView, 'type' | 'asTable' | 'cards' | 'ignored'> = { type }
+    if (rawType !== undefined && rawType !== null && rawType !== type)
+      shape.asTable = String(rawType)
+    if (type === 'cards' || type === 'kanban') {
+      shape.cards = {
+        fit: view['imageFit'] === 'contain' ? 'contain' : 'cover',
+        ...(positive(view['cardSize']) === undefined ? {} : { size: positive(view['cardSize']) }),
+        ...(positive(view['imageAspectRatio']) === undefined
+          ? {}
+          : { ratio: positive(view['imageAspectRatio']) })
       }
     }
-    const unknownKeys = Object.keys(view).filter((key) => !VIEW_KEYS.has(key))
-    if (unknownKeys.length > 0) {
-      return {
-        name,
-        columns,
-        rows: [],
-        unsupported: currentT().bases.unknownViewKeys(unknownKeys.join(', '))
-      }
-    }
+    const ignored = Object.keys(view).filter((key) => !VIEW_KEYS.has(key))
+    // 묶음이 없으면 묶음 순서는 뜻이 없다 — 조용히 넘기지 않고 알린다
+    if (view['groupOrder'] != null && view['groupBy'] == null) ignored.push('groupOrder')
+    const imageKey = shape.cards && typeof view['image'] === 'string' ? view['image'] : null
+    if (shape.cards && view['image'] != null && imageKey === null) ignored.push('image')
+    if (ignored.length > 0) shape.ignored = ignored
 
     try {
       const sortKeys = sortKeysOf(view['sort'])
       const groupKey = groupKeyOf(view['groupBy'])
+      const groupOrder = groupKey === null ? null : groupOrderOf(view['groupOrder'])
       const kept = notes.filter(
         (note) => matches(doc['filters'], note, context) && matches(view['filters'], note, context)
       )
@@ -276,25 +353,42 @@ export const evaluateBase = (text: string, notes: BaseNote[]): BaseTable => {
         })
       }
 
+      // groupOrder 가 있으면 그 목록의 묶음만, 그 순서로 — 같은 묶음 안은 위에서 센 순서 그대로다
+      const grouped =
+        groupOrder === null
+          ? keyed
+          : keyed
+              .filter((one) => groupOrder.includes(cellText(one.group)))
+              .sort(
+                (a, b) =>
+                  groupOrder.indexOf(cellText(a.group)) - groupOrder.indexOf(cellText(b.group))
+              )
+
       // 음수·소수 limit 은 slice 의미를 뒤집는다 — 유한한 수만 0 이상 정수로 읽는다
       const rawLimit = view['limit']
       const limit =
         typeof rawLimit === 'number' && Number.isFinite(rawLimit)
           ? Math.max(0, Math.floor(rawLimit))
-          : keyed.length
-      const rows = keyed.slice(0, limit).map(({ note, group }) => ({
-        rel: note.rel,
-        cells: columns.map((column) => cellOf(column.key, note, context)),
-        ...(groupKey === null ? {} : { group: cellText(group) })
-      }))
-      return { name, columns, rows }
+          : grouped.length
+      const hidden = keyed.length - grouped.length
+      const rows = grouped.slice(0, limit).map(({ note, group }) => {
+        const image = imageKey === null ? undefined : coverOf(imageKey, note, context)
+        return {
+          rel: note.rel,
+          cells: columns.map((column) => cellOf(column.key, note, context)),
+          ...(groupKey === null ? {} : { group: cellText(group) }),
+          ...(image === undefined ? {} : { image })
+        }
+      })
+      return { name, ...shape, ...(hidden > 0 ? { hidden } : {}), columns, rows }
     } catch (error) {
       if (error instanceof Unsupported) {
         return {
           name,
+          ...shape,
           columns,
           rows: [],
-          unsupported: currentT().bases.seeInObsidian(error.message)
+          unsupported: currentT().bases.cantCompute(error.message)
         }
       }
       throw error

@@ -29,10 +29,5 @@ export const bases: typeof ko = {
   unreadable: (reason: string): string => `Couldn't read this file — ${reason}`,
   noTables: 'This file has no tables',
   tableN: (n: number): string => `Table ${n}`,
-  unknownViewType: 'unknown',
-  tablesOnly: (type: string): string =>
-    `This app can only show tables. View this one (${type}) in Obsidian`,
-  unknownViewKeys: (keys: string): string =>
-    `This app doesn't know these table settings (${keys}). View it in Obsidian`,
-  seeInObsidian: (reason: string): string => `${reason}. View it in Obsidian`
+  cantCompute: (reason: string): string => `This view couldn't be worked out — ${reason}`
 }
