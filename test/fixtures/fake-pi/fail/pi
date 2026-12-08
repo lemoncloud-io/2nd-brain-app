@@ -1,0 +1,5 @@
+#!/bin/sh
+# fake pi: 모르는 모델 — stderr 한 줄, exit 1(실측)
+cat > /dev/null
+echo 'Error: Model "nope/x" not found. Use --list-models to see available models.' >&2
+exit 1

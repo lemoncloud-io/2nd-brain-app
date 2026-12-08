@@ -1,5 +1,5 @@
 // 위키 초안의 "AI가 지금 쓰는 글" — 엔진 이벤트를 하나씩 받아 지금 호출의 글을 만든다.
-// 조각(text-delta·thinking-delta)은 Claude 만 흘리고, 같은 글이 블록 끝에 text·thinking 으로 한 번 더 온다.
+// 조각(text-delta·thinking-delta)은 Claude·pi 만 흘리고, 같은 글이 블록 끝에 text·thinking 으로 한 번 더 온다.
 // 조각이 없는 엔진(Codex)은 블록 끝의 text 만 온다 — 그때도 같은 자리에 보인다.
 import type { EngineEvent } from '../../../shared/ipc-contract'
 

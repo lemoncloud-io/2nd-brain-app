@@ -8,11 +8,12 @@ use std::path::PathBuf;
 use doki_cli::claude::claude_auth_status;
 use doki_cli::codex::codex_auth_status;
 use doki_cli::models::models_auth_status;
-use doki_cli::resolve::{Env, resolve_cli};
+use doki_cli::resolve::{Env, resolve_cli, with_cli_dir};
 use doki_cli::{AuthState, CliInfo, EngineKind, EngineStatus, MissingKind};
 use doki_engine::codex::codex_oneshot;
-use doki_engine::mcp::normalize_mcp_servers;
+use doki_engine::mcp::{McpServer, normalize_mcp_servers};
 use doki_engine::oneshot::{OneShot, Profile, claude_oneshot};
+use doki_engine::pi::{pi_oneshot, write_pi_extension};
 
 use crate::error::{CommandError, ErrorCode};
 use crate::state::AppState;
@@ -124,15 +125,25 @@ pub async fn engine_status(state: &AppState) -> EngineStatus {
     EngineStatus { engine, cli, auth }
 }
 
-/// 슬라이스 s02·s03 이 pi·opencode 원샷으로 바꾼다 — 그 전까지는 띄울 실행 파일이 없어 엔진 실패로 끝난다
+/// 슬라이스 s03 이 opencode 원샷으로 바꾼다 — 그 전까지는 띄울 실행 파일이 없어 엔진 실패로 끝난다
 fn not_wired_oneshot(
     _cli: PathBuf,
     profile: Profile,
     model: Option<&str>,
-    mcp: &[doki_engine::mcp::McpServer],
+    mcp: &[McpServer],
     env: Option<Vec<(String, String)>>,
 ) -> OneShot {
     claude_oneshot(PathBuf::new(), profile, model, mcp, env)
+}
+
+/// pi 에 MCP 서버를 넘길 확장 파일 — 켜 둔 서버가 있을 때만 앱 데이터 폴더에 쓴다. 못 쓰면 MCP 없이 돈다
+fn pi_extension(state: &AppState, mcp: &[McpServer]) -> Option<PathBuf> {
+    if !mcp.iter().any(|s| s.enabled) {
+        return None;
+    }
+    write_pi_extension(state.data_dir())
+        .map_err(|err| crate::doki_warn!("could not write the pi extension: {err}"))
+        .ok()
 }
 
 /// 용도에 맞는 원샷 엔진 — 어떤 엔진·프로필·모델로 돌지는 여기서 정한다. 설정은 만들 때마다 읽는다
@@ -149,17 +160,20 @@ pub fn create_engine(state: &AppState, run: EngineRun, cli: &EngineCli) -> OneSh
     } else {
         Vec::new()
     };
-    let env: Env = state.cli_env();
-    let build = match cli.kind {
-        EngineKind::Claude => claude_oneshot,
-        EngineKind::Codex => codex_oneshot,
-        EngineKind::Pi | EngineKind::Opencode => not_wired_oneshot,
-    };
-    build(
-        cli.path.clone(),
-        run.profile(),
-        model.as_deref(),
-        &mcp,
-        Some(env.into_iter().collect()),
-    )
+    let mut env: Env = state.cli_env();
+    // npm 으로 깐 CLI 는 `#!/usr/bin/env node` — 앱 PATH 에 없는 node 를 CLI 옆 폴더에서 찾는다(상태 확인과 같은 PATH)
+    if cli.kind.lists_models() {
+        env = with_cli_dir(&env, &cli.path.to_string_lossy());
+    }
+    let env = Some(env.into_iter().collect());
+    let (path, profile, model) = (cli.path.clone(), run.profile(), model.as_deref());
+    match cli.kind {
+        EngineKind::Claude => claude_oneshot(path, profile, model, &mcp, env),
+        EngineKind::Codex => codex_oneshot(path, profile, model, &mcp, env),
+        EngineKind::Pi => {
+            let extension = pi_extension(state, &mcp);
+            pi_oneshot(path, profile, model, &mcp, env, extension.as_deref())
+        }
+        EngineKind::Opencode => not_wired_oneshot(path, profile, model, &mcp, env),
+    }
 }
