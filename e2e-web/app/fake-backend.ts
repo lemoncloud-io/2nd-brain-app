@@ -74,7 +74,7 @@ declare global {
 export const VAULT_DIR = '/Users/e2e/Documents/Doki'
 const EMAIL = 'e2e@example.com'
 const START_DONE_KEY = 'second-brain.start.done'
-const GUIDE_SEEN_KEY = 'second-brain.guide.seen'
+const TOUR_SEEN_KEY = 'second-brain.tour.seen'
 /** 위키화를 기다리는 자료가 놓이는 곳(renderer lib/clippings.ts INBOX) */
 const INBOX = 'Clippings/'
 
@@ -153,8 +153,8 @@ export const installFakeBackend = (params: URLSearchParams): void => {
   if (params.get('engineAuth') === 'out') w.engine = 'logged-out'
   // 준비가 끝난 사람은 시작하기가 아니라 문서 자리로 연다 — 앱이 그 힌트를 localStorage 에서 읽는다(lib/start-done.ts)
   if (worldName === 'ready') localStorage.setItem(START_DONE_KEY, '1')
-  // ?firstRun — 사용 안내를 본 기록 없이 연다. 첫 실행은 사용 안내가 아니라 덮개로 열리는지 guide.spec 이 본다(lib/guide-seen.ts)
-  if (!params.has('firstRun')) localStorage.setItem(GUIDE_SEEN_KEY, '1')
+  // ?firstRun — 소개 투어를 본 기록 없이 연다(lib/tour-seen.ts). 기록이 없으면 첫 준비를 마칠 때 투어가 저절로 뜬다
+  if (!params.has('firstRun')) localStorage.setItem(TOUR_SEEN_KEY, '1')
 
   const control: FakeControl = {
     world: worldName,

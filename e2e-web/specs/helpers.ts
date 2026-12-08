@@ -42,7 +42,7 @@ export interface Watched {
 }
 
 /**
- * firstRun: 사용 안내를 본 기록 없이 연다 — 처음 실행 자동 열기를 보는 spec 만 쓴다.
+ * firstRun: 소개 투어를 본 기록 없이 연다 — 첫 준비 뒤 투어 자동 열기를 보는 spec 만 쓴다.
  * holdIngest: 가짜 위키화가 글 조각을 보낸 뒤 `__fake.releaseIngest()` 까지 멈춘다 — 도는 중 화면을 보는 spec 만 쓴다
  */
 export const openApp = async (

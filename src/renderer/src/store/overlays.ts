@@ -28,6 +28,9 @@ export interface OverlaySlice {
   setStartFrom: (from: 'settings' | null) => void
   /** 설정의 "처음 안내 다시 보기" — 돌아올 길을 남기고 시작하기로 간다 */
   reopenStart: () => void
+  /** 소개 투어 대화상자(`components/tour.tsx`) — 사용 안내·사이드바 알약에서 열고, 첫 준비를 마친 뒤 한 번 저절로 열린다 */
+  tourOpen: boolean
+  setTourOpen: (open: boolean) => void
 }
 
 export const createOverlaySlice: StateCreator<WorkbenchState, [], [], OverlaySlice> = (
@@ -57,5 +60,7 @@ export const createOverlaySlice: StateCreator<WorkbenchState, [], [], OverlaySli
   reopenStart: () => {
     set({ startFrom: 'settings' })
     get().setView('start')
-  }
+  },
+  tourOpen: false,
+  setTourOpen: (tourOpen) => set({ tourOpen })
 })

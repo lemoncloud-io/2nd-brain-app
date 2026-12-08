@@ -48,6 +48,7 @@ import { sync } from './sync'
 import { syncMain } from './sync-main'
 import { teamRepo } from './team-repo'
 import { tools } from './tools'
+import { tour } from './tour'
 import { update } from './update'
 import { vaultMain } from './vault-main'
 import { vaultSettings } from './vault-settings'
@@ -110,6 +111,7 @@ export const en: typeof ko = {
   syncMain,
   teamRepo,
   tools,
+  tour,
   update,
   vaultMain,
   vaultSettings,

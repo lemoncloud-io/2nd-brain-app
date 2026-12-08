@@ -51,6 +51,7 @@ export const Sidebar = ({
   const t = useT()
   const view = useWorkbench((s) => s.view)
   const setView = useWorkbench((s) => s.setView)
+  const setTourOpen = useWorkbench((s) => s.setTourOpen)
   const pane = useWorkbench((s) => s.sidebarPane)
   const setPane = useWorkbench((s) => s.setSidebarPane)
   const vaultDir = useWorkbench((s) => s.vaultDir)
@@ -223,11 +224,11 @@ export const Sidebar = ({
         </div>
 
         <div className="shrink-0 px-2.5 pt-1 pb-2.5">
-          {/* Onlook Tips 알약 자리 — 사용 안내로 간다 */}
+          {/* Onlook Tips 알약 자리 — 소개 투어를 연다(사용 안내는 레일에 있다) */}
           <button
             type="button"
-            data-testid="sidebar-guide-pill"
-            onClick={() => setView('guide')}
+            data-testid="sidebar-tour-pill"
+            onClick={() => setTourOpen(true)}
             className="focus-ring tactile inline-flex h-7 items-center gap-1.5 rounded-lg bg-accent px-2.5 text-callout text-foreground hover:bg-accent/70"
           >
             <Lightbulb aria-hidden className="size-3.5" />

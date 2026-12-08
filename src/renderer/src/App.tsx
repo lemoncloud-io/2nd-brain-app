@@ -23,9 +23,8 @@ import { usePanelWidth } from './components/layout/use-panel-width'
 import { Button } from './components/ui/button'
 import { cn } from './lib/utils'
 import { SetupGate, SetupProvider, type SetupNeed } from './components/setup-gate'
-import { useSetup } from './hooks/use-setup'
-import { setupComplete } from './lib/start-steps'
-import { markStartDone } from './lib/start-done'
+import { StartLanding } from './components/start-landing'
+import { TourFailed } from './components/tour-failed'
 import { IngestSection } from './pages/IngestSection'
 import { useWorkbench, type ViewId } from './store/workbench'
 import { lazyPart } from './components/lazy-part'
@@ -59,6 +58,9 @@ const LaunchHost = lazyPart(
   Nothing,
   Nothing
 )
+// 소개 투어 — 처음 열 때 받는다(첫 화면 묶음 밖)
+// 못 받으면 열림 표시를 내려 둔다 — 다음 누름이 다시 받는다
+const Tour = lazyPart(() => import('./components/tour').then((m) => m.Tour), Nothing, TourFailed)
 const HistoryPane = lazyPart(() => import('./views/wiki/history-pane').then((m) => m.HistoryPane))
 
 // 중앙은 처음 볼 때 마운트하고 그 뒤로는 숨기기만 한다 — 오가도 입력·선택·스크롤이 남는다.
@@ -95,19 +97,6 @@ const rememberSidebarShown = (shown: boolean): void => {
   }
 }
 
-/**
- * 연결과 보관함이 끝난 순간을 한 번 기록한다 — 다음 실행부터 문서 자리로 연다.
- * 어느 뷰로 여는지는 store 가 이 기록만 보고 정하므로(lib/start-done.ts) 여기서 뷰를 바꾸지 않는다.
- */
-const StartLanding = (): null => {
-  const { engine, vault } = useSetup()
-  const complete = setupComplete({ engine, vault })
-  useEffect(() => {
-    if (complete) markStartDone()
-  }, [complete])
-  return null
-}
-
 /** 한 번이라도 고른 값들 — 고른 적 없는 화면은 아직 마운트하지 않는다 */
 const useSeen = <T,>(current: T): ReadonlySet<T> => {
   const [seen, setSeen] = useState<ReadonlySet<T>>(() => new Set([current]))
@@ -122,6 +111,7 @@ function App(): React.JSX.Element {
   const view = useWorkbench((s) => s.view)
   const chatOpen = useWorkbench((s) => s.chatOpen)
   const chatTab = useWorkbench((s) => s.chatTab)
+  const tourOpen = useWorkbench((s) => s.tourOpen)
   const seenViews = useSeen(view)
   const seenTabs = useSeen(chatTab)
   const toggleChat = useWorkbench((s) => s.toggleChat)
@@ -252,6 +242,7 @@ function App(): React.JSX.Element {
       <ChatProvider>
         <>
           <StartLanding />
+          {tourOpen && <Tour />}
           <div className="flex h-full flex-col">
             {/* 창 맨 위 한 줄 — 사이드바·문서·채팅 칸 위를 가로지른다(Onlook 레퍼런스). macOS 는 이 줄이 제목 줄이다 */}
             <WindowBar

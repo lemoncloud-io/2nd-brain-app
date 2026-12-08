@@ -32,6 +32,7 @@ export const guide: typeof ko = {
   },
   tour: {
     title: 'A look around',
+    open: 'Take the intro tour',
     areas: [
       {
         name: 'Left pane',
