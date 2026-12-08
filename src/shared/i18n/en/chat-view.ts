@@ -85,7 +85,11 @@ export const chatView: typeof ko = {
     remove: (title: string): string => `Detach ${title}`,
     commands: 'Quick commands',
     mentions: 'Documents to attach',
-    skillsLoading: 'Loading quick commands…'
+    skillsLoading: 'Loading quick commands…',
+    removeQuote: 'Remove the selected text',
+    quoted: 'Selected text',
+    askSelection: 'Ask in chat',
+    askSelectionHint: 'Put the selected text into your next question'
   },
   thread: {
     slashWait: (command: string): string =>

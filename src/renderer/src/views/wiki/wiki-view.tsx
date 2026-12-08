@@ -42,6 +42,7 @@ import { HistoryDiff } from './history-diff'
 import { versionWhen } from '../../lib/doc-version'
 import { useDocNotice } from '../../lib/doc-notice'
 import { readerOffset, useCheckboxToggle } from './use-checkbox-toggle'
+import { SelectionAsk } from './selection-ask'
 import { getT, useT } from '../../lib/i18n'
 
 // 편집기(CodeMirror)는 고치기 시작할 때 받는다
@@ -114,6 +115,8 @@ export const WikiView = (): React.JSX.Element => {
     [findOpen, findQuery]
   )
   const { read, error: readError, reload } = useWikiRead(selectedPage)
+  // 고른 글 위 "채팅에 묻기" 단추가 고른 글이 리더 안인지 본다
+  const readerRef = useRef<HTMLElement>(null)
   const editing = read !== null && editingRel === read.page.rel
   // 고른 버전은 그 문서를 보는 동안만이다 — 다른 문서로 가거나 편집을 열면 내려놓는다.
   // 남겨 두면 돌아왔을 때 리더 대신 지난 비교가 뜬다
@@ -512,9 +515,11 @@ export const WikiView = (): React.JSX.Element => {
           {read ? (
             <div className="mx-auto flex max-w-[58rem] items-start justify-center gap-4">
               <article
+                ref={readerRef}
                 data-testid="wiki-reader"
                 className="min-w-0 max-w-[42rem] flex-1 px-8 pt-12 pb-24"
               >
+                <SelectionAsk rel={read.page.rel} targetRef={readerRef} />
                 <h1 className="text-display wrap-anywhere">{read.page.title}</h1>
                 <FrontmatterPanel page={read.page} onSet={setProp} />
                 {propError && <ErrorNote error={propError} testId="prop-error" className="mt-2" />}

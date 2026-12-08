@@ -139,7 +139,8 @@ export const ChatThread = (): React.JSX.Element => {
 
   /** 내 질문을 입력칸에 다시 올린다 — 고쳐서 새로 묻는다. 지난 대화는 그대로 남는다 */
   const editQuestion = (text: string): void => {
-    chat.setDraft(text)
+    // 보낸 말풍선 그대로 되살린다 — 실었던 고른 글은 칩으로, 입력칸에는 질문만
+    chat.restoreQuestion(text)
     inputRef.current?.focus()
   }
 

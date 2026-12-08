@@ -16,6 +16,7 @@ import { toUserError, type UserError } from '../../lib/user-error'
 import { toolActivity } from '../../lib/tool-text'
 import { onChatDefaultsChanged } from '../../lib/chat-defaults-sync'
 import { useWorkbench } from '../../store/workbench'
+import { composeQuoted, splitQuoted, titleOfQuestion } from '../../lib/chat-quote'
 import { useVaultSwitch } from '../../hooks/use-vault-switch'
 import { imageCountError, readImage, type PendingImage } from '../../lib/chat-images'
 import { MAX_CHAT_IMAGES } from '../../../../shared/chat-image'
@@ -104,6 +105,8 @@ export type ChatSession = {
   openConversation: (id: string) => void
   newConversation: () => void
   ask: () => void
+  /** 보낸 질문을 입력칸으로 되돌린다(고쳐 다시 묻기) — 실었던 고른 글은 칩으로 */
+  restoreQuestion: (text: string) => void
   stop: () => void
   saveAnswer: (index: number) => void
   /** 변경 카드의 되돌리기 — 진행 중인 카드 id 와 실패 사유를 함께 들고 있다 */
@@ -286,7 +289,10 @@ export const useChatSession = (): ChatSession => {
   const refreshList = useCallback((): void => {
     window.api
       .listChats()
-      .then(setConversations)
+      // 고른 글을 실은 첫 질문으로 지은 제목은 인용 꼬리를 뗀다 — main 은 질문 글 앞 40자로 짓는다
+      .then((list) =>
+        setConversations(list.map((c) => ({ ...c, title: titleOfQuestion(c.title) })))
+      )
       .catch((e: unknown) => setError(toUserError(e, getT().chatView.session.listFailed)))
   }, [])
 
@@ -636,7 +642,12 @@ export const useChatSession = (): ChatSession => {
         setMessages((prev) => (prev.at(-1)?.role === 'user' ? prev.slice(0, -1) : prev))
         // 보낸 질문은 입력칸에서 지운 뒤다 — 실패하면 되돌려 놓는다.
         // 그 사이 새로 쓴 글이 있으면(드물다) 그걸 지우지 않는다
-        setDraft((prev) => (prev === '' ? question : prev))
+        // 고른 글을 실은 질문이면 칩도 되돌린다 — 입력칸에는 질문만
+        const { quote, question: asked } = splitQuoted(question)
+        if (quote !== null && useWorkbench.getState().chatQuote === null) {
+          useWorkbench.setState({ chatQuote: quote })
+        }
+        setDraft((prev) => (prev === '' ? asked : prev))
         const lostMentions = context.mentions ?? []
         if (lostMentions.length > 0) {
           setMentions((prev) => (prev.length === 0 ? lostMentions : prev))
@@ -665,14 +676,26 @@ export const useChatSession = (): ChatSession => {
     [refreshList]
   )
 
+  /** 보낸 질문을 입력칸으로 되돌린다(고쳐 다시 묻기) — 실었던 고른 글은 칩으로 되살린다 */
+  const restoreQuestion = useCallback((text: string): void => {
+    const { quote, question } = splitQuoted(text)
+    if (quote !== null && useWorkbench.getState().chatQuote === null) {
+      useWorkbench.setState({ chatQuote: quote })
+    }
+    setDraft(question)
+  }, [])
+
   const ask = useCallback((): void => {
     const question = draft.trim()
     if (question === '' || running) return
     setDraft('')
     setMentions([])
     setImages([])
+    // 문서에서 고른 글(입력칸 위 칩) — 질문 앞 인용으로 싣고 칩은 걷는다. 칩을 뗐으면 싣지 않는다
+    const { chatQuote, clearChatQuote } = useWorkbench.getState()
+    if (chatQuote !== null) clearChatQuote()
     send(
-      question,
+      chatQuote === null ? question : composeQuoted(chatQuote, question),
       {
         mentions,
         permissionMode,
@@ -950,6 +973,7 @@ export const useChatSession = (): ChatSession => {
     openConversation,
     newConversation,
     ask,
+    restoreQuestion,
     stop,
     saveAnswer,
     undoChange,

@@ -24,6 +24,13 @@ test('문서에서 고른 글을 채팅에 실으면 입력칸 위에 칩으로 
   await body.locator('p').first().selectText()
   await page.getByTestId('ask-selection').click()
   await expect(page.getByTestId('chat-chip-selection')).toBeVisible()
+  // 보내면 칩은 입력칸에서 걷히고 보낸 말풍선 위에 같은 칩이 남는다
+  await page.getByTestId('chat-input').fill('이게 무슨 뜻이야')
+  await page.getByTestId('chat-ask').click()
+  const sent = page.getByTestId('chat-message-user').last()
+  await expect(sent.getByTestId('chat-message-chip-selection')).toBeVisible()
+  await expect(sent).toContainText('이게 무슨 뜻이야')
+  await expect(page.getByTestId('chat-chip-selection')).toHaveCount(0)
   await expectClean(page, watched)
 })
 

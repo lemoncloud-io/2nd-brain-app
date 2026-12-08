@@ -1,7 +1,7 @@
 // 대화 목록 — 질문·답·맨 아래로 단추. 빈 대화는 예시 질문만 둔다(누르면 입력칸에 넣기만 — 입력칸이 시작점이다).
 // 상태는 컨테이너가 들고 props 로만 받는다.
 import { type RefObject } from 'react'
-import { ArrowDown, BookmarkPlus, Pencil, RotateCcw } from 'lucide-react'
+import { ArrowDown, BookmarkPlus, Pencil, RotateCcw, Quote } from 'lucide-react'
 import { Button } from '../../components/ui/button'
 import { CopyButton } from '../../components/copy-button'
 import type { VaultFileIndex } from '../../lib/chat-paths'
@@ -13,6 +13,7 @@ import { ChangeCard } from './change-card'
 import { ChatMarkdown } from './chat-markdown-part'
 import { ActionCards, RefChips, TurnSteps, TypingDots } from './chat-message-parts'
 import { formatElapsed } from '../../lib/elapsed'
+import { quoteLabel, splitQuoted } from '../../lib/chat-quote'
 import { PermissionCard } from './permission-card'
 import { ImageZoom } from './image-zoom'
 import { useT } from '../../lib/i18n'
@@ -92,6 +93,8 @@ export const ChatMessageList = ({
           )}
           {messages.map((message, i) => {
             if (message.role === 'user') {
+              // 문서에서 고른 글을 실은 질문 — 맨 앞 인용은 말풍선 위 칩으로, 말풍선에는 질문만
+              const { quote, question } = splitQuoted(message.text)
               return (
                 <div
                   key={i}
@@ -146,8 +149,25 @@ export const ChatMessageList = ({
                         </span>
                       )
                     )}
+                    {quote !== null && (
+                      <span
+                        data-testid="chat-message-chip-selection"
+                        title={
+                          quote.rel
+                            ? `${quote.rel}\n${quote.text.slice(0, 300)}`
+                            : quote.text.slice(0, 300)
+                        }
+                        className="inline-flex max-w-full min-w-0 items-center gap-1 rounded-md border border-hairline bg-muted/40 px-1.5 py-0.5 text-micro text-muted-foreground"
+                      >
+                        <Quote aria-hidden className="size-3 shrink-0" />
+                        <span className="sr-only">{t.chatView.chips.quoted}: </span>
+                        <span className="min-w-0 truncate text-foreground">
+                          {quoteLabel(quote.text)}
+                        </span>
+                      </span>
+                    )}
                     <div className="min-w-0 rounded-2xl bg-accent px-4 py-2.5 text-body break-words whitespace-pre-wrap select-text">
-                      {message.text}
+                      {question}
                     </div>
                   </div>
                 </div>

@@ -36,6 +36,7 @@ const session = (over: Partial<ChatSession> = {}): ChatSession =>
     regenerate: null,
     draft: '',
     setDraft: vi.fn(),
+    restoreQuestion: vi.fn(),
     mentions: [],
     images: [],
     addImages: vi.fn(),
@@ -245,7 +246,8 @@ describe('ChatThread — 메시지와 입력칸', () => {
 
     act(() => document.querySelectorAll<HTMLButtonElement>('[data-testid="chat-edit"]')[1]?.click())
 
-    expect(chat.setDraft).toHaveBeenCalledWith('둘째 질문')
+    // 보낸 말풍선 그대로 입력칸에 되살린다(고른 글을 실었으면 칩도 — use-chat-session 시험)
+    expect(chat.restoreQuestion).toHaveBeenCalledWith('둘째 질문')
     expect(chat.ask).not.toHaveBeenCalled()
   })
 

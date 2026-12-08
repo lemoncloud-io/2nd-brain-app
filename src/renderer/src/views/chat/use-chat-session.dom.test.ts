@@ -390,6 +390,37 @@ describe('useChatSession — 다시 답하기', () => {
     }
   })
 
+  // 문서에서 고른 글(2026-12-08) — 칩이 있으면 질문 앞 인용으로 싣고, 칩을 떼면 싣지 않는다
+  it('고른 글 칩이 있으면 질문 앞에 인용으로 싣고 칩을 걷는다', async () => {
+    await start()
+    act(() => useWorkbench.getState().quoteInChat({ text: '사과는 빨갛다', rel: 'wiki/apple.md' }))
+    act(() => session?.setDraft('왜?'))
+    await act(async () => session?.ask())
+    expect(asked.at(-1)).toBe('왜?\n\n> 사과는 빨갛다\n> — doki: wiki/apple.md')
+    expect(useWorkbench.getState().chatQuote).toBeNull()
+  })
+
+  // 고친 다시 묻기(연필)도 보낸 말풍선 그대로 — 질문은 입력칸으로, 고른 글은 칩으로 되살린다
+  it('고른 글을 실은 질문을 고쳐 묻으면 칩도 되살린다', async () => {
+    await start()
+    act(() => session?.restoreQuestion('왜?\n\n> 사과는 빨갛다\n> — doki: wiki/apple.md'))
+    expect(session?.draft).toBe('왜?')
+    expect(useWorkbench.getState().chatQuote).toEqual({
+      text: '사과는 빨갛다',
+      rel: 'wiki/apple.md'
+    })
+    act(() => useWorkbench.getState().clearChatQuote())
+  })
+
+  it('고른 글 칩을 뗀 뒤 보낸 질문에는 그 글이 없다', async () => {
+    await start()
+    act(() => useWorkbench.getState().quoteInChat({ text: '사과는 빨갛다', rel: null }))
+    act(() => useWorkbench.getState().clearChatQuote())
+    act(() => session?.setDraft('왜?'))
+    await act(async () => session?.ask())
+    expect(asked.at(-1)).toBe('왜?')
+  })
+
   it('멈춘 다시 답하기의 단계는 되살린 앞 답에 붙지 않는다', async () => {
     await start()
     await act(async () => session?.regenerate?.())

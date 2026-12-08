@@ -88,7 +88,12 @@ export const chatView = {
     remove: (title: string): string => `${title} 떼기`,
     commands: '빠른 명령',
     mentions: '붙일 문서',
-    skillsLoading: '빠른 명령을 불러오는 중…'
+    skillsLoading: '빠른 명령을 불러오는 중…',
+    // 문서에서 고른 글 칩(2026-12-08)
+    removeQuote: '고른 글 떼기',
+    quoted: '고른 글',
+    askSelection: '채팅에 묻기',
+    askSelectionHint: '고른 글을 다음 질문에 실어요'
   },
   thread: {
     slashWait: (command: string): string =>
