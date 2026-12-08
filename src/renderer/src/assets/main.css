@@ -8,67 +8,67 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * 구조(토큰 이름·타입·그림자)는 dou-app apps/desktop-web/src/styles.css 에서 옮겼고, 색은 Doki 랜딩
- * (doki-landing-front site.config.json theme) — 밤 #0C0D0C · Paper #F6EFE2 · Ink #161716 · 로고 세 장
- * Coral #FF6B4A · Saffron #FFC43D · Teal #2BA5A0. 규칙·대비 = DESIGN.md § 토큰.
+ * 구조(토큰 이름·타입·그림자)는 dou-app apps/desktop-web/src/styles.css 에서 옮겼다. 색은 흑백(Onlook 레퍼런스,
+ * 2026-12-08) — 면·글자·선은 채도 0, 상태(오류·경고·완료·바뀜·새로 생김)만 색이다. 로고 세 장(Coral·Saffron·Teal)은
+ * 토큰이 아니라 그림(lib/logo.ts). 규칙·대비 = DESIGN.md § 토큰, 계약 = tokens.test.ts.
  * 변수는 HSL 성분만 담고, @theme inline 이 hsl() 로 감싸 Tailwind 색으로 노출한다.
  */
 :root {
-  --background: 39 53% 93%; /* #F6EFE2 Paper — 랜딩의 밝은 바탕 그대로 */
-  --foreground: 120 2% 9%; /* #161716 Ink — 바탕 15.7:1 */
+  --background: 0 0% 100%; /* 흰 바탕 */
+  --foreground: 0 0% 4%; /* #0A0A0A — 바탕 19.8:1 */
 
-  --primary: 42 100% 62%; /* #FFC43D Saffron — 주 색. 종이 위 채움은 1.39:1 이라 면이 아니라 그 위 Ink 글자로 읽힌다 */
-  --primary-foreground: 120 2% 9%; /* Saffron 위 Ink 11.3:1 */
-  --primary-ink: 39 100% 25%; /* #805300 밝은 면 위 Saffron 글자 — 바탕 5.9:1 · 강조 면(accent·secondary) 4.9:1 이상 (2026-12-07: #8A5A00 은 강조 면 4.4:1 로 AA 미달) */
-  --highlight-alpha: 0.35; /* 형광펜 — 종이 위 #F9E0A8, Ink 글자 13.9:1 */
+  --primary: 0 0% 9%; /* #171717 주 동작 면 — 밝은 테마는 검정 단추 */
+  --primary-foreground: 0 0% 98%;
+  --primary-ink: 0 0% 9%; /* 밝은 면 위 주 글자 — 강조 면 15.7:1 */
+  --highlight-alpha: 0.22; /* 형광펜 — 흰 위 회색 #C7C7C7, 글자 12:1 · 검색 일치(0.6배) #DEDEDE */
 
-  --secondary: 38 32% 88%; /* Ink 5% */
-  --secondary-foreground: 120 2% 9%;
-  --muted: 38 32% 88%;
-  --muted-foreground: 43 4% 37%; /* 바탕 5.5:1 · hover 면 4.7:1 */
-  --accent: 40 25% 86%; /* hover·선택 행 — Ink 8% */
-  --accent-foreground: 120 2% 9%;
+  --secondary: 0 0% 96%;
+  --secondary-foreground: 0 0% 4%;
+  --muted: 0 0% 96%;
+  --muted-foreground: 0 0% 40%; /* #666 — 바탕 5.7:1 · hover 면 5.0:1 */
+  --accent: 0 0% 94%; /* hover·선택 행 */
+  --accent-foreground: 0 0% 4%;
 
   --destructive: 12 75% 42%; /* #B93A1B Coral 글자색 — 흰 글자 5.6:1 · 바탕 위 글자 5.0:1 (랜딩 coralText) */
   --destructive-foreground: 0 0% 100%;
-  --warning: 26 77% 44%; /* #C8661A 주황 — Saffron·Coral 사이에서 갈리게. 바탕 3.4:1 (점·아이콘) */
+  --warning: 26 77% 44%; /* #C8661A 주황 — 바탕 3.4:1 (점·아이콘) */
   --warning-foreground: 28 87% 33%; /* #9C4E0B 바탕 5.2:1 */
   --success: 177 66% 26%; /* #17706C Teal 글자색 — 완료·연결됨 점 (랜딩 tealText) */
 
-  /* 트리 배지 — 바뀐 파일·새 파일. Saffron 은 주 동작의 색이라 여기 쓰지 않는다(§ 주 색을 쓰는 곳) */
+  /* 트리 배지 — 바뀐 파일·새 파일. 상태는 색으로 남는다(§ 주 색을 쓰는 곳) */
   --changed: 177 66% 26%; /* Teal — 바탕 5.1:1 */
   --added: 213 74% 42%; /* 파랑 — 바탕 5.0:1 */
 
-  --sidebar: 39 53% 93%; /* 본문과 같은 종이 — hairline 테두리로 갈린다 */
-  --label: 60 2% 20%;
+  --sidebar: 0 0% 98%; /* 레일·패널·채팅 칸 — 문서 자리보다 한 단 눌린 면 */
+  --label: 0 0% 20%;
 
-  --border: 40 18% 81%; /* Ink 14% */
-  --input-border: 41 13% 76%; /* Ink 20% */
-  --focus-border: 39 100% 27%; /* #8A5A00 바탕 5.2:1 (비텍스트 3:1) */
+  --border: 0 0% 90%;
+  --input-border: 0 0% 85%;
+  --focus-border: 0 0% 9%; /* 바탕 17.9:1 */
 
-  --elevated: 42 56% 96%; /* #FBF8F1 떠 있는 면 — 종이보다 한 단 밝다 */
-  --hairline: 37 22% 84%; /* Ink 10% */
-  --well: 41 37% 90%; /* Ink 3% */
-  --shadow-color: 30 30% 10%;
+  --elevated: 0 0% 100%; /* 떠 있는 면(메뉴·대화상자) — 그림자로 갈린다 */
+  --hairline: 0 0% 92%;
+  --well: 0 0% 97%;
+  --shadow-color: 0 0% 0%;
 
   --radius: 0.5rem;
 }
 
 .dark {
-  --background: 120 4% 5%; /* #0C0D0C 밤 — 랜딩의 어두운 바탕 그대로 */
-  --foreground: 39 38% 90%; /* #EFE8DB Paper 를 눌러 — 바탕 16.0:1 */
+  --background: 0 0% 4%; /* #0A0A0A — Onlook 칸 바탕 */
+  --foreground: 0 0% 90%; /* #E5E5E5 — 바탕 15.9:1 */
 
-  --primary: 42 100% 62%;
-  --primary-foreground: 120 2% 9%; /* Saffron 위 Ink 11.3:1 */
-  --primary-ink: 42 100% 62%; /* 어두운 면에서는 채움 Saffron 이 곧 글자색 — 바탕 12.3:1 */
-  --highlight-alpha: 0.3; /* 밤 위 #55441B, 글자 7.7:1 */
+  --primary: 0 0% 98%; /* 어두운 테마 주 동작은 흰 면 */
+  --primary-foreground: 0 0% 9%;
+  --primary-ink: 0 0% 98%; /* 어두운 면 위 주 글자 */
+  --highlight-alpha: 0.25; /* 밤 위 흰 막 #474747, 글자 7.7:1 · 검색 일치(0.6배) #313131 */
 
-  --secondary: 120 6% 3%;
-  --secondary-foreground: 39 38% 90%;
-  --muted: 120 6% 3%;
-  --muted-foreground: 42 7% 63%; /* 바탕 7.7:1 · 떠 있는 면 7.0:1 */
-  --accent: 120 2% 13%; /* hover */
-  --accent-foreground: 39 38% 90%;
+  --secondary: 0 0% 9%;
+  --secondary-foreground: 0 0% 90%;
+  --muted: 0 0% 9%;
+  --muted-foreground: 0 0% 60%; /* #999 — 바탕 7.0:1 · hover 면 5.3:1 */
+  --accent: 0 0% 15%; /* hover·선택 행 #262626 */
+  --accent-foreground: 0 0% 90%;
 
   --destructive: 11 100% 65%; /* #FF6B4A Coral — 바탕 6.9:1 · 떠 있는 면 6.3:1 */
   --destructive-foreground: 120 2% 9%; /* Coral 위 Ink 6.4:1 */
@@ -79,16 +79,16 @@
   --changed: 178 59% 41%;
   --added: 212 83% 65%;
 
-  --sidebar: 120 6% 3%; /* #080908 */
-  --label: 39 14% 77%;
+  --sidebar: 0 0% 4%; /* 레일·패널·채팅 칸 — 바탕과 같은 밤, hairline 으로 갈린다 */
+  --label: 0 0% 80%;
 
-  --border: 60 3% 19%;
-  --input-border: 60 3% 21%;
-  --focus-border: 42 100% 62%; /* 어두운 면 포커스 = Saffron */
+  --border: 0 0% 15%;
+  --input-border: 0 0% 20%;
+  --focus-border: 0 0% 90%;
 
-  --elevated: 120 2% 9%; /* #171817 */
-  --hairline: 60 3% 15%;
-  --well: 120 9% 2%;
+  --elevated: 0 0% 10%; /* #1A1A1A 떠 있는 면(메뉴·대화상자) */
+  --hairline: 0 0% 12%; /* #1F1F1F 칸 구분선 */
+  --well: 0 0% 2%;
   --shadow-color: 0 0% 0%;
 }
 
@@ -139,16 +139,16 @@
   --text-heading: 0.9375rem;
   --text-heading--line-height: 1.375rem;
   --text-heading--letter-spacing: -0.009em;
-  --text-heading--font-weight: 600;
-  --text-body: 0.9375rem;
-  --text-body--line-height: 1.6rem;
+  --text-heading--font-weight: 500;
+  --text-body: 0.875rem;
+  --text-body--line-height: 1.25rem;
   --text-body--letter-spacing: -0.003em;
-  --text-callout: 0.875rem;
-  --text-callout--line-height: 1.3rem;
+  --text-callout: 0.8125rem;
+  --text-callout--line-height: 1.25rem;
   --text-callout--letter-spacing: -0.002em;
-  --text-caption: 0.8125rem;
-  --text-caption--line-height: 1.15rem;
-  --text-micro: 0.72rem;
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1.05rem;
+  --text-micro: 0.6875rem;
   --text-micro--line-height: 0.95rem;
 
   /* 그림자는 셋뿐, 낮은 불투명도 + --shadow-color 틴트 */
@@ -184,6 +184,13 @@
     background-color: var(--color-background);
     color: var(--color-foreground);
     user-select: none;
+  }
+
+  /* 주 색 링크는 늘 밑줄 — 흑백에서는 색으로 링크를 못 가른다(WCAG 1.4.1, axe link-in-text-block).
+   * base 층이라 요소의 no-underline 유틸리티가 이긴다 */
+  a.text-primary-ink {
+    text-decoration-line: underline;
+    text-underline-offset: 0.2em;
   }
 
   /* 브라우저 기본 지우기(×)는 시스템 파랑이라 토큰과 어긋난다 — SearchClearButton 이 대신한다 */
@@ -399,7 +406,7 @@
   }
 }
 
-/* 형광펜 — 글자 아래 절반만 Saffron 으로 칠한다. 활성 메뉴와 검색 일치에만 쓴다 */
+/* 형광펜 — 글자 아래 절반만 주 색 막으로 칠한다. 활성 메뉴와 검색 일치에만 쓴다 */
 @utility highlighter {
   background-image: linear-gradient(
     to bottom,
@@ -455,7 +462,7 @@
  * 키보드 포커스 — 배경 2px 틈 + 4px 링, :focus-visible 에서만.
  * 링 색은 primary 를 60% 로 흐린 것이 아니라 `--primary-ink` 다: 흰 바탕에서 primary/0.6 은
  * 사실상 안 보였다(WCAG 2.2 비텍스트 대비 3:1). primary-ink 는 밝은 면에서 4.5:1 이상이고
- * 어두운 면에서는 채움 Saffron 그대로라, 한 토큰이 두 테마를 다 만족한다.
+ * 어두운 면에서는 흰 주 색 그대로라, 한 토큰이 두 테마를 다 만족한다.
  */
 @utility focus-ring {
   outline: 2px solid transparent;
@@ -718,7 +725,7 @@
   vertical-align: -0.1em;
   cursor: pointer;
 }
-/* 리더 상자(.wiki-task-box)와 같은 Saffron 색, 포커스는 focus-ring 과 같은 2px 링 */
+/* 리더 상자(.wiki-task-box)와 같은 주 색, 포커스는 focus-ring 과 같은 2px 링 */
 .live-preview .cm-lp-task {
   width: 0.95em;
   height: 0.95em;

@@ -2,7 +2,7 @@
 
 renderer 가 그리는 시각 체계와, 각 값이 코드 어디에 사는지.
 
-- **색** 은 Doki 랜딩 팔레트다(`doki-landing-front` `site.config.json` theme) — 밤 `#0C0D0C` · Paper `#F6EFE2` · Ink `#161716`, 로고 세 장 Coral `#FF6B4A` · Saffron `#FFC43D` · Teal `#2BA5A0`. 주 색은 Saffron(§ 토큰, § 주 색을 쓰는 곳).
+- **색** 은 흑백이다(Onlook 레퍼런스, 2026-12-08) — 면·글자·선은 채도 0, 상태만 색. 로고 세 장(Coral `#FF6B4A` · Saffron `#FFC43D` · Teal `#2BA5A0`)과 3D 그래프 무대는 토큰이 아닌 그림이라 제 색을 지킨다(§ 토큰, § 주 색을 쓰는 곳).
 - **타입·간격·모션·상태** 는 사내 데스크톱 앱 체계에서 가져왔고, 이 앱에 옮기며 달라진 점을 여기 적는다.
 - **레이아웃** 은 글자 사이드바(파일 트리를 늘 들고 있다) · 중앙 문서 · 오른쪽 채팅 칸이다(§ 셸).
 - 값이 이 문서와 코드가 다르면 코드가 이기고, 고치는 쪽은 이 문서다.
@@ -24,25 +24,28 @@ renderer 가 그리는 시각 체계와, 각 값이 코드 어디에 사는지.
 ## 토큰
 
 `main.css` 의 `:root` / `.dark` 두 블록에 HSL 성분으로 둔다. 예외는 3D 그래프 —
-무대 색·별 등급 색·선 색은 토큰이 아니라 `lib/graph-3d-look.ts` 의 `STAGE` 표가 정본이다. 테마는 따라간다(`<html>.dark` 를 보고 밤·낮 무대를 고른다 — `lib/use-stage.ts`). 두 무대 모두 앱의 색(종이·잉크·Saffron·Coral)만 쓴다 — 밤 등급표는 짙은 Coral 불씨에서 Saffron 을 거쳐 종이 흰빛까지 이어지는 한 웜톤 띠이고 선은 Saffron 을 눌러 쓴다. 다만 두 무대는 같은 그림의 밝기 차이가 아니다: 밤은 가산 합성 선 + 빛 번짐 + 평면 재질, 낮은 보통 합성 선 + 번짐 대신 거리 안개 + 낮 전용 등급표다. 낮 그림은 앱의 종이·잉크·Saffron·Coral 로만 그린다 — 종이 위에 등급을 옅은 종이색에서 Saffron·Coral 글자색으로 이어 말하고, 낮 개요에서는 가운데를 가로지르는 긴 현을 그리지 않으며, 거리 안개는 앞면·가운데를 온전히 두고 뒷면을 8할쯤 흐린다. 바탕 가장자리만 살짝 가라앉힌다. 두 무대 모두 직접 건 링크는 진하게, 추론한 연결은 흐리게 긋는다. 가운데 오브·궤도 링·빛무리(기본 화면에 늘 떠 있고 성장 재생이 링을 펼친다) 색도 같은 표(`STAGE[*].growth`)에 있다 — 밤은 가운데 Saffron 빛무리만 더해 그리고, 낮은 빛을 더하지 않고 잉크 오브를 진하게 깔며 빛무리 대신 옅은 Saffron 물든 자리를 둔다. 링은 두 무대 모두 무채색이고(옆으로 누우면 곧은 선이 되어 그래프 선으로 읽힌다) 그 각도에서는 지운다. 움직임 줄이기 설정이면 카메라·점이 움직이지 않고 점이 제자리에 나타나기만 한다. 밝은 바탕에 빛을 더하면 선이 묻히고, 흰빛으로 수렴하는 밤 등급표는 종이 위에서 상위 등급이 한 색으로 뭉친다. 새 색은 **두 블록과 `@theme inline`
+무대 색·별 등급 색·선 색은 토큰이 아니라 `lib/graph-3d-look.ts` 의 `STAGE` 표가 정본이다. 테마는 따라간다(`<html>.dark` 를 보고 밤·낮 무대를 고른다 — `lib/use-stage.ts`). 두 무대는 앱 토큰(흑백)과 따로 랜딩의 웜톤(종이·잉크·Saffron·Coral)을 지킨다 — 밤 등급표는 짙은 Coral 불씨에서 Saffron 을 거쳐 종이 흰빛까지 이어지는 한 웜톤 띠이고 선은 Saffron 을 눌러 쓴다. 다만 두 무대는 같은 그림의 밝기 차이가 아니다: 밤은 가산 합성 선 + 빛 번짐 + 평면 재질, 낮은 보통 합성 선 + 번짐 대신 거리 안개 + 낮 전용 등급표다. 낮 그림은 앱의 종이·잉크·Saffron·Coral 로만 그린다 — 종이 위에 등급을 옅은 종이색에서 Saffron·Coral 글자색으로 이어 말하고, 낮 개요에서는 가운데를 가로지르는 긴 현을 그리지 않으며, 거리 안개는 앞면·가운데를 온전히 두고 뒷면을 8할쯤 흐린다. 바탕 가장자리만 살짝 가라앉힌다. 두 무대 모두 직접 건 링크는 진하게, 추론한 연결은 흐리게 긋는다. 가운데 오브·궤도 링·빛무리(기본 화면에 늘 떠 있고 성장 재생이 링을 펼친다) 색도 같은 표(`STAGE[*].growth`)에 있다 — 밤은 가운데 Saffron 빛무리만 더해 그리고, 낮은 빛을 더하지 않고 잉크 오브를 진하게 깔며 빛무리 대신 옅은 Saffron 물든 자리를 둔다. 링은 두 무대 모두 무채색이고(옆으로 누우면 곧은 선이 되어 그래프 선으로 읽힌다) 그 각도에서는 지운다. 움직임 줄이기 설정이면 카메라·점이 움직이지 않고 점이 제자리에 나타나기만 한다. 밝은 바탕에 빛을 더하면 선이 묻히고, 흰빛으로 수렴하는 밤 등급표는 종이 위에서 상위 등급이 한 색으로 뭉친다. 새 색은 **두 블록과 `@theme inline`
 에 같은 커밋에서** 넣는다. 한쪽 테마에만 있는 색은 버그다.
 
 옮긴 것: 배경·전경, primary(+foreground·ink), secondary·muted·accent, destructive·warning, sidebar·label,
 border·input-border·focus-border, elevated·hairline·well, shadow-color, radius, 타입 스케일 7단계
 (`text-display` ~ `text-micro`), 그림자 3종(`shadow-raised`·`overlay`·`well`), `ease-tactile`.
-더한 것: `--highlight-alpha`(형광펜 농도, light 0.35 / dark 0.3), `--font-mono`.
+더한 것: `--highlight-alpha`(형광펜 농도, light 0.22 / dark 0.25), `--font-mono`.
+
+**크기 (2026-12-08 Onlook 레퍼런스 — 한 단계씩 줄였다):** 본문 `text-body` 14/20 · UI `text-callout` 13/20 · `text-caption` 12 · 보조 `text-micro` 11.
+`text-heading` 15 는 굵기 500. 읽기 본문(`.prose-wiki`)은 따로 둔다(§ 읽기 본문). 계약 = `assets/tokens.test.ts`.
 
 포커스 링(`@utility focus-ring`)은 `--primary-ink` 를 꽉 찬 불투명도로 쓴다 — `primary/0.6` 은 흰 바탕에서
 1.26:1 이라 사실상 보이지 않았다(WCAG 2.2 비텍스트 대비 3:1). `primary-ink` 는 밝은 면 4.5:1, 어두운 면에서는
-채움 Saffron 그대로라 한 토큰이 두 테마를 다 만족한다.
+흰 주 색 그대로라 한 토큰이 두 테마를 다 만족한다.
 
-**색 값 (2026-12-01 Doki 랜딩 팔레트로 교체 — 사람 요청 "랜딩처럼"):** 밝은 테마는 바탕이 Paper `#F6EFE2`,
-글자 Ink `#161716` 이고 사이드바·채팅 칸도 같은 종이다(칸은 hairline 테두리로 갈린다 — 2026-10-01 의 흰 바탕은 이걸로 바뀌었다). 떠 있는 면은
-종이보다 한 단 밝은 `#FBF8F1`. 어두운 테마는 바탕이 랜딩의 밤 `#0C0D0C`, 글자는 Paper 를 눌러 쓴다. primary = Saffron, 그 위 글자는 Ink(11.3:1).
-종이 위 Saffron 채움은 1.39:1 이라 버튼은 면 경계가 아니라 그 위 Ink 글자로 읽힌다(랜딩과 같다). 밝은 면 위 Saffron 글자는
-`--primary-ink` `#805300`(바탕 5.9:1, 강조 면 `accent`·`secondary` 위 4.9:1 이상 — 랜딩 accentText `#8A5A00` 은 강조 면에서 4.4:1 이라 한 단 진하게). 오류(destructive)는 Coral — 밝은 면 `#B93A1B`, 어두운 면 `#FF6B4A`.
-완료·연결됨 점은 새 토큰 `success` = Teal(랜딩의 완료 색), 트리의 "바뀐 파일" 배지도 Teal 이다. 경고는 Saffron 과 Coral 사이에서
-갈리게 주황(`#C8661A` / `#F59A42`)으로 옮겼다 — 예전 노랑은 새 주 색과 섞인다. 각 값의 대비는 `main.css` 주석에 적었다.
+**색 값 (2026-12-08 흑백으로 교체 — 사람 요청 "색 팔레트도 Onlook 처럼", 두 테마 모두, 기본 테마는 그대로):** 면·글자·선 토큰은
+채도 0 이다. 밝은 테마는 흰 바탕·글자 `#0A0A0A`, 레일·패널·채팅 칸(`sidebar`)은 한 단 눌린 `#FAFAFA`, 주 동작은 검정 면 `#171717` 위 흰 글자.
+어두운 테마는 바탕·칸 모두 `#0A0A0A`(칸은 hairline `#1F1F1F` 로 갈린다), 글자 `#E5E5E5`, hover·선택 면 `#262626`, 떠 있는 면 `#1A1A1A`,
+주 동작은 흰 면 위 검정 글자. 보조 글자는 `#666` / `#999` — 바탕·hover·떠 있는 면 위 모두 4.5:1 이상(`tokens.test.ts` 가 잰다).
+상태만 색이다: 오류(destructive)는 Coral — 밝은 면 `#B93A1B`, 어두운 면 `#FF6B4A`. 완료·연결됨·트리 "바뀐 파일" 은 Teal(`success`·`changed`),
+"새 파일" 은 파랑(`added`), 경고는 주황(`#C8661A` / `#F59A42`). 각 값의 대비는 `main.css` 주석에 적었다.
+(2026-12-01~12-07 은 랜딩 팔레트 Paper·Ink·Saffron 이었다.)
 
 CodeMirror 는 JS 테마 확장 대신 `main.css` 의 `.cm-*` 규칙으로 토큰을 입힌다 — 테마가 바뀔 때 `EditorView` 를
 다시 만들면 저장하지 않은 글이 사라진다.
@@ -58,8 +61,8 @@ CodeMirror 는 JS 테마 확장 대신 `main.css` 의 `.cm-*` 규칙으로 토�
 | `.tactile`  | `transition` 단축형             | `transition-property` 목록에 색 포함 | `transition-colors` 와 같이 쓰면 한쪽이 덮인다                            |
 | placeholder | `--placeholder` (BK_500)        | `text-muted-foreground`              | BK_500 은 흰 바탕 4.5:1 미달 — DESIGN.md "Placeholders are held to 4.5:1" |
 | 활성 메뉴   | 검정 타일 + 라임 링             | 글자 형광펜(`highlighter`)           | 아이콘 레일 대신 글자 메뉴 — 주 색 면적을 줄인다(§ 주 색을 쓰는 곳)       |
-| 링크 버튼   | `text-primary`                  | `text-primary-ink`                   | 밝은 면 위 Saffron 글자 규칙                                              |
-| 색          | 라임 `#B0EA10` + 무채색         | Saffron `#FFC43D` + Ink·Paper·밤      | Doki 랜딩에 맞춘 팔레트 (2026-12-01, 그 전 2026-10-01 은 Spark 주황)      |
+| 링크 버튼   | `text-primary`                  | `text-primary-ink`                   | 주 색 글자 규칙(밝은 면 검정·어두운 면 흰색)                             |
+| 색          | 라임 `#B0EA10` + 무채색         | 흑백 + 상태색만                      | Onlook 레퍼런스 (2026-12-08, 그 전 12-01 랜딩 Saffron, 10-01 Spark 주황)   |
 
 ## 셸
 
@@ -246,8 +249,8 @@ CodeMirror 는 JS 테마 확장 대신 `main.css` 의 `.cm-*` 규칙으로 토�
 
 ## 주 색을 쓰는 곳
 
-주 색(Saffron)은 세 곳에만 쓴다 — 주 동작 버튼 채움, 활성 메뉴와 검색 일치의 **형광펜**(`highlighter` 유틸리티, 글자 아래 절반),
-본문 링크 밑줄. 선택된 행·탭은 `bg-accent` 무채색이다. 밝은 면 위 Saffron 글자는 `text-primary-ink`. 상태 점의 "됨" 은 주 색이 아니라 `bg-success`(Teal).
+주 색(밝은 테마 검정·어두운 테마 흰색)은 세 곳에만 쓴다 — 주 동작 버튼 채움, 활성 메뉴와 검색 일치의 **형광펜**(`highlighter` 유틸리티, 글자 아래 절반),
+본문 링크 밑줄. 선택된 행·탭은 `bg-accent` 무채색이다. 주 색 글자는 `text-primary-ink`. 상태 점의 "됨" 은 주 색이 아니라 `bg-success`(Teal).
 로고는 주 색을 쓰지 않는다 — 랜딩 로고 그대로 둥근 사각 세 장(Coral·Saffron·Teal)이 대각선으로 겹친 그림이고, 색은 테마 토큰이 아니라
 그림이다(`lib/logo.ts` — `components/brand-mark.tsx` 와 그래프 가운데 3D 로고 `lib/graph-growth-scene.ts` 가 같이 쓴다). 앱 안에서는 뒤 두 장을
 .92 불투명으로 겹쳐(랜딩 헤더 `#i-mark`) 밝은·어두운 바탕에서 같은 그림이다. 로고는 사이드바 맨 위·시작하기 머리·설정 → 앱 업데이트 세 곳에만 둔다.
