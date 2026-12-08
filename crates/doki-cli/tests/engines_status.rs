@@ -25,11 +25,18 @@ fn cache() -> ModelCache {
     ModelCache::new(Duration::from_secs(600))
 }
 
-/// GUI 앱처럼 짧은 PATH — 사용자 셸의 nvm·npm 경로가 없다
+/// GUI 앱처럼 짧은 PATH — 사용자 셸의 nvm·npm 경로가 없다. ollama 는 닫힌 포트로 — 이 PC 에서 켜 둔 ollama 가
+/// 로컬 모델로 잡혀 "모델 없음" 시험이 준비됨으로 바뀌지 않게(로컬 모델 시험은 local_models.rs)
 fn env() -> Env {
-    [("PATH".to_string(), "/usr/bin:/bin".to_string())]
-        .into_iter()
-        .collect()
+    [
+        ("PATH".to_string(), "/usr/bin:/bin".to_string()),
+        (
+            doki_cli::local::OLLAMA_URL_ENV.to_string(),
+            "http://127.0.0.1:9".to_string(),
+        ),
+    ]
+    .into_iter()
+    .collect()
 }
 
 #[tokio::test]
