@@ -1,5 +1,5 @@
 // 왼쪽 사이드바 = 레일 + 패널 2단(Onlook 레퍼런스, 2026-12-08).
-// 레일: 로고 · 파일 · 태그 · (시작하기) · 지식 관리 · 사용 안내 · 설정 — 칸마다 아이콘 아래 글자가 붙는다
+// 레일: 로고(누르면 메뉴) · 파일 · 태그 · (시작하기) · 지식 관리 · 사용 안내 · 설정 · 맨 아래 ?(도움말 메뉴) — 칸마다 아이콘 아래 글자가 붙는다
 // (예전 "아이콘 레일이 아니라 글자다" 결정은 글자를 늘 보이는 레일로 바꿨다 — DESIGN.md § 셸).
 // 패널: 보관함 이름(바꾸기) · 동기화·공유 줄 · 레일이 고른 칸(파일 트리·태그) · 아래 둘러보기 알약.
 // AI 연결 줄은 채팅 입력 아래로 옮겼다(views/chat/chat-engine-line.tsx, 2026-12-08).
@@ -7,7 +7,7 @@ import { useCallback, useEffect, useState } from 'react'
 import {
   Boxes,
   ChevronDown,
-  CircleHelp,
+  BookOpen,
   Files,
   Hash,
   Lightbulb,
@@ -16,7 +16,6 @@ import {
 } from 'lucide-react'
 import type { AppInfo, VaultStatus } from '../../../../shared/ipc-contract'
 import { cn } from '../../lib/utils'
-import { BrandMark } from '../brand-mark'
 import { useWorkbench, type SidebarPane } from '../../store/workbench'
 import { VAULT_SECTION, revealSettingsSection } from '../../lib/reveal-settings'
 import { useSetup } from '../../hooks/use-setup'
@@ -29,7 +28,8 @@ import { PanelResizeHandle } from './panel-resize-handle'
 import { StatusDot } from './settings-section'
 import { SyncLine } from './sync-line'
 import { ShareLine } from './share-line'
-import { UpdateRestart } from './update-restart'
+import { LogoMenu } from './logo-menu'
+import { HelpMenu } from './help-menu'
 import type { PanelWidth } from './use-panel-width'
 import { getT } from '../../lib/i18n'
 import { useT } from '../../lib/i18n'
@@ -114,7 +114,7 @@ export const Sidebar = ({
         shown && 'border-r border-hairline'
       )}
     >
-      <SidebarRail label={t.shell.sidebarViews} top={<BrandMark size={20} />}>
+      <SidebarRail label={t.shell.sidebarViews} top={<LogoMenu />} bottom={<HelpMenu />}>
         <RailButton
           id="files"
           label={t.files.panes.files}
@@ -151,7 +151,7 @@ export const Sidebar = ({
         <RailButton
           id="guide"
           label={t.views.guide}
-          icon={CircleHelp}
+          icon={BookOpen}
           active={view === 'guide'}
           onClick={() => setView('guide')}
         />
@@ -217,7 +217,6 @@ export const Sidebar = ({
         {/* 팀 변경 받기·내 수정 보내기는 보관함이 있어야 뜻이 있다 — 첫 실행에 "다시 확인" 이 떠 있었다(2026-12-01) */}
         {hasVault && <SyncLine />}
         {hasVault && <ShareLine />}
-        <UpdateRestart />
 
         <div className="flex min-h-0 flex-1 flex-col border-t border-hairline pt-2">
           <SidebarPanes />

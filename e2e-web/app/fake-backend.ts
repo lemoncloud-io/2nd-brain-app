@@ -372,8 +372,12 @@ export const installFakeBackend = (params: URLSearchParams): void => {
     webStop: () => null,
     webClip: () => ({ status: 'refused' as const, reason: { kind: 'page-unreadable' as const } }),
     webCapture: () => null,
-    // 웹 e2e 는 업데이트를 받지 않는 빌드다 — 화면이 업데이트 칸을 감춘다
-    updateGetState: () => ({ kind: 'off' as const }),
+    // 웹 e2e 는 업데이트를 받지 않는 빌드다 — 화면이 업데이트 칸을 감춘다.
+    // ?update=ready 만 새 버전을 받아 둔 상태로 연다(로고 점·"다시 시작" 항목을 보는 spec)
+    updateGetState: () =>
+      params.get('update') === 'ready'
+        ? { kind: 'ready' as const, version: '9.9.9' }
+        : { kind: 'off' as const },
     updateCheck: () => undefined,
     updateInstall: () => false,
     diagnosticsGetState: () => ({ developerMode: false, traceStartedAt: null }),

@@ -4,7 +4,7 @@ export const commands: typeof ko = {
   palette: 'Find and open a page',
   paletteCommands: 'Command palette',
   randomPage: 'Open a random wiki page',
-  ask: 'Ask',
+  ask: 'Go to chat input',
   chatToggle: 'Show or hide chat',
   find: 'Find in page',
   back: 'Back',
@@ -15,5 +15,6 @@ export const commands: typeof ko = {
   tabPrev: 'Tab on the left',
   tabNext: 'Tab on the right',
   tabN: (n: number): string => `Go to tab ${n}`,
-  tabLast: 'Go to last tab'
+  tabLast: 'Go to last tab',
+  settings: 'Open settings'
 }

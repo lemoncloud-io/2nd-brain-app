@@ -1,4 +1,4 @@
-// 앱 업데이트 상태 구독 + "다시 시작하면 새 버전". 설정 칸과 사이드바 버튼이 같이 쓴다.
+// 앱 업데이트 상태 구독 + "다시 시작하면 새 버전". 설정 칸과 레일 로고 메뉴가 같이 쓴다.
 import { useEffect, useRef, useState } from 'react'
 import type { UpdateState } from '../../../shared/ipc-contract'
 import { useWorkbench } from '../store/workbench'
@@ -9,12 +9,14 @@ const checkFailed = (error: unknown): UpdateState => ({
   detail: error instanceof Error ? error.message : String(error)
 })
 
-export const useUpdate = (): {
+export type UseUpdate = {
   state: UpdateState | null
   restarting: boolean
   restart: () => void
   check: () => void
-} => {
+}
+
+export const useUpdate = (): UseUpdate => {
   const [state, setState] = useState<UpdateState | null>(null)
   const [restarting, setRestarting] = useState(false)
   // 두 번 누름은 렌더 사이에 온다 — state 로는 막지 못해 ref 로 막는다

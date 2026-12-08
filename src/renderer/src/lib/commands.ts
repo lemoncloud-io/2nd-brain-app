@@ -2,7 +2,7 @@
 // 여기 없는 단축키는 없다(Escape 만 훅이 직접 — 명령이 아니라 "열린 것 닫기" 다).
 // 팔레트가 떠 있는 동안은 훅이 팔레트 여닫기 말고는 다 막는다 — 여기 `when` 은 팔레트 안 목록에도 쓰이니 팔레트를 보지 않는다.
 // Mod 는 macOS ⌘, 그 밖은 Ctrl. Alt 를 더한 것은 탭 — Mod+T 는 어느 명령에도 묶지 않는다.
-// Mod+W 는 이 탭 닫기 — main 이 기본 메뉴의 창 닫기보다 먼저 가로챈다(메뉴에 닫기를 두지 않는다).
+// Mod+, 는 설정. Mod+W 는 이 탭 닫기 — main 이 기본 메뉴의 창 닫기보다 먼저 가로챈다(메뉴에 닫기를 두지 않는다).
 import { randomPage } from './random-page'
 import type { WorkbenchState } from '../store/workbench'
 import { getT } from './i18n'
@@ -90,6 +90,18 @@ export const COMMANDS: Command[] = [
     keys: `${MOD}\\`,
     when: noEdit,
     run: (s) => s.toggleChat()
+  },
+  {
+    id: 'settings',
+    get label() {
+      return getT().commands.settings
+    },
+    // 앱 메뉴의 설정 자리(macOS ⌘,)와 같은 키 — 로고 메뉴·도움말 메뉴의 설정 항목도 이 명령을 부른다
+    shortcut: { code: 'Comma' },
+    keys: `${MOD},`,
+    // 글을 고치는 중이면 양보한다 — 편집기 안의 쉼표 조합을 가로채지 않는다
+    when: noEdit,
+    run: (s) => s.setView('settings')
   },
   {
     id: 'find',

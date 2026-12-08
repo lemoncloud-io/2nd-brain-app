@@ -11,7 +11,6 @@ import { messages } from '../../../../shared/i18n'
 
 vi.mock('./sidebar-panes', () => ({ SidebarPanes: () => null }))
 vi.mock('./share-line', () => ({ ShareLine: () => null }))
-vi.mock('./update-restart', () => ({ UpdateRestart: () => null }))
 vi.mock('../../lib/knowledge-badge', async (actual) => ({
   ...(await actual<typeof import('../../lib/knowledge-badge')>()),
   useKnowledgeCounts: () => ({ approvals: 0, items: 0, clippings: 0 })

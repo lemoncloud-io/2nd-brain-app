@@ -41,6 +41,34 @@ export const shell: typeof ko = {
     hint: (repo: string, ahead: number, behind: number, at: string | null): string =>
       `${repo} · ${ahead} to send · ${behind} to receive · ${at === null ? 'not checked yet' : `checked ${at}`}`
   },
+  logoMenu: {
+    open: 'Doki menu',
+    update: 'Check for updates',
+    updateOff: "This install doesn't receive updates",
+    updateChecking: 'Checking for updates…',
+    updateLatest: "You're up to date",
+    updateFailed: "Couldn't check · check again",
+    updateInstallFailed: "Couldn't install · check again",
+    updateDownloading: (percent: number): string => `Downloading new version ${percent}%`,
+    updateRestart: (version: string): string => `Restart to use version ${version}`,
+    dot: (version: string): string => `Version ${version} is ready`,
+    file: 'File',
+    view: 'View'
+  },
+  helpMenu: {
+    open: 'Help',
+    report: 'Report a problem',
+    shortcuts: 'Keyboard shortcuts',
+    tour: 'Intro tour',
+    shortcutsTitle: 'Keyboard shortcuts',
+    shortcutsDetail: 'Keys that work anywhere in the app. Some step aside while you edit text.',
+    reportTitle: 'Report a problem',
+    reportNext:
+      'Try again. If it keeps failing, you can also export from Troubleshooting in Settings.',
+    reportRetry: 'Try again',
+    reportDone: (name: string): string => `Saved as ${name}. Send this file to the team`,
+    close: 'Close'
+  },
   syncPick: 'Choose in Approvals',
   syncSignIn: 'Sign in from Settings',
   syncConnect: 'Connect a team repository',

@@ -175,3 +175,23 @@ describe('Esc — 열어 둔 근거 닫기(그래프 화면이 따로 듣지 않
     act(() => useWorkbench.getState().closePeek())
   })
 })
+
+describe('Mod+, — test: use-workbench-shortcuts.ts', () => {
+  it('어디서 누르든 설정을 열고, 편집기 안·글 고치는 중에는 양보한다', () => {
+    useWorkbench.setState({ view: 'doc', selectedPage: 'wiki/a.md' })
+    const e = press('Comma')
+    expect(useWorkbench.getState().view).toBe('settings')
+    expect(e.defaultPrevented).toBe(true)
+    useWorkbench.setState({ view: 'doc' })
+    const editor = document.createElement('div')
+    editor.className = 'cm-editor'
+    const inside = document.createElement('div')
+    editor.appendChild(inside)
+    document.body.appendChild(editor)
+    expect(press('Comma', inside).defaultPrevented).toBe(false)
+    expect(useWorkbench.getState().view).toBe('doc')
+    // 팔레트가 떠 있으면 그 뒤에서 화면을 바꾸지 않는다
+    useWorkbench.setState({ paletteOpen: true })
+    expect(press('Comma').defaultPrevented).toBe(false)
+  })
+})

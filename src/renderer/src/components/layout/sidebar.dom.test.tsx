@@ -18,7 +18,6 @@ vi.mock('../../lib/reveal-settings', async (original) => ({
 vi.mock('./sidebar-panes', () => ({ SidebarPanes: () => <div data-testid="panes" /> }))
 vi.mock('./sync-line', () => ({ SyncLine: () => null }))
 vi.mock('./share-line', () => ({ ShareLine: () => null }))
-vi.mock('./update-restart', () => ({ UpdateRestart: () => null }))
 
 const { Sidebar } = await import('./sidebar')
 
@@ -35,7 +34,10 @@ beforeEach(() => {
     getVaultStatus: async () => ({ vaultDir: VAULT, valid: true, missing: [], recentVaults: [] }),
     listReview: async () => ({ error: '', idle: true }),
     listReviewItems: async () => [],
-    onWikiChanged: () => () => undefined
+    onWikiChanged: () => () => undefined,
+    // 레일 로고 메뉴가 업데이트 상태를 읽는다
+    getUpdateState: async () => ({ kind: 'off' }),
+    onUpdateChanged: () => () => undefined
   }
   host = document.body.appendChild(document.createElement('div'))
   root = createRoot(host)
@@ -122,6 +124,15 @@ describe('Sidebar', () => {
     // 패널을 접어도 레일은 남는다 — 좁은 창에서 설정·지식 관리 입구가 사라지지 않게
     expect(byTestId('sidebar')!.className).not.toContain('hidden')
     expect(byTestId('nav-settings')).not.toBeNull()
+  })
+
+  it('레일 맨 위는 로고 메뉴 단추, 맨 아래는 도움말 메뉴 단추다', async () => {
+    await mount()
+    const rail = byTestId('sidebar-rail')!
+    expect(rail.firstElementChild?.querySelector('[data-testid="logo-menu"]')).not.toBeNull()
+    expect(rail.lastElementChild).toBe(byTestId('help-menu'))
+    // 패널에는 예전 다시 시작 줄이 없다 — 업데이트는 로고 메뉴가 맡는다
+    expect(byTestId('sidebar-update-restart')).toBeNull()
   })
 
   it('사용 안내는 설정 바로 위에 있고 누르면 사용 안내를 연다', async () => {
