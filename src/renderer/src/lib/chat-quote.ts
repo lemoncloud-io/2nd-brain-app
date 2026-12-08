@@ -38,7 +38,7 @@ export const composeQuoted = (quote: ChatQuote, question: string): string => {
 
 /** 끝 인용 블록을 칩 몫으로 떼어 낸다 — 표지 줄로 끝나고 앞에 질문이 있을 때만 */
 export const splitQuoted = (text: string): { quote: ChatQuote | null; question: string } => {
-  const match = /^([\s\S]+?)\n\n((?:> .*(?:\n|$))+)$/.exec(text)
+  const match = /^([\s\S]+?)\n\n((?:> [^\n]*(?:\n|$))+)$/.exec(text)
   if (!match) return { quote: null, question: text }
   const lines = match[2]!
     .trimEnd()

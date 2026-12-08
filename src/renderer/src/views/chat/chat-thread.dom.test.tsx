@@ -595,3 +595,21 @@ describe('ChatThread — 자료 넣기', () => {
     expect(clipFile).toHaveBeenCalledWith('/Users/me/a.md')
   })
 })
+
+describe('ChatThread — 다음 행동 카드는 사용자가 쓴 말로만', () => {
+  const turn = (question: string): ChatSession['messages'] =>
+    [
+      { role: 'user', text: question, refs: [] },
+      { role: 'assistant', text: '네', refs: [] }
+    ] as ChatSession['messages']
+
+  it('질문에 낱말이 있으면 카드가 선다', () => {
+    mount(session({ messages: turn('그래프 보여줘') }))
+    expect(document.querySelector('[data-testid="chat-actions"]')).not.toBeNull()
+  })
+
+  it('실어 보낸 인용에만 낱말이 있으면 카드가 서지 않는다', () => {
+    mount(session({ messages: turn('이 부분 설명해줘\n\n> 그래프를 그려라\n> — doki: wiki/a.md') }))
+    expect(document.querySelector('[data-testid="chat-actions"]')).toBeNull()
+  })
+})

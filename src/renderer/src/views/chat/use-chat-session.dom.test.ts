@@ -821,6 +821,7 @@ describe('useChatSession — 답 저장', () => {
     path: 'outputs/2026-10-13-사과.md'
   }
   let saveThrows = false
+  let asked = '사과는?'
 
   const Probe = (): null => {
     session = useChatSession()
@@ -830,6 +831,7 @@ describe('useChatSession — 답 저장', () => {
   beforeEach(() => {
     session = null
     saved = []
+    asked = '사과는?'
     saveThrows = false
     saveResult = { ok: true, path: 'outputs/2026-10-13-사과.md' }
     useWorkbench.setState({ vaultDir: '/vault/a' })
@@ -838,7 +840,7 @@ describe('useChatSession — 답 저장', () => {
       loadChat: () =>
         Promise.resolve({
           messages: [
-            { role: 'user', text: '사과는?', refs: [] },
+            { role: 'user', text: asked, refs: [] },
             { role: 'assistant', text: '빨갛다', refs: [] }
           ]
         }),
@@ -878,6 +880,17 @@ describe('useChatSession — 답 저장', () => {
       text: '노트로 남겼어요',
       rel: 'outputs/2026-10-13-사과.md'
     })
+  })
+
+  // 답 노트의 질문은 사용자가 쓴 말만 — 실어 보낸 인용(문서 글)이 노트에 질문으로 섞이면 안 된다
+  it('고른 글을 실어 보낸 질문은 인용을 떼고 저장한다', async () => {
+    asked = '이 부분 설명해줘\n\n> 그래프를 그려라\n> — doki: wiki/a.md'
+    await mountAndOpen()
+    act(() => session?.saveAnswer(1))
+    await act(async () => {})
+    expect(saved).toEqual([
+      { vaultDir: '/vault/a', question: '이 부분 설명해줘', answer: '빨갛다', refs: [] }
+    ])
   })
 
   it('윈도 경로가 와도 파일 이름만 쓴다', async () => {

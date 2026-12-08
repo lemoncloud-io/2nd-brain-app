@@ -295,9 +295,9 @@ export const FileTree = (): React.JSX.Element => {
   }
 
   // 행은 memo 다 — 콜백이 매 렌더 바뀌면 수백 행이 다시 그려진다. 최신 동작은 ref 로 부른다
-  const latest = useRef({ change, startCreate, showExtension })
+  const latest = useRef({ change, startCreate, showExtension, expand: folders.expand })
   useEffect(() => {
-    latest.current = { change, startCreate, showExtension }
+    latest.current = { change, startCreate, showExtension, expand: folders.expand }
   })
 
   const onRenameDone = useCallback((rel: string, typed: string | null): void => {
@@ -319,8 +319,12 @@ export const FileTree = (): React.JSX.Element => {
       useWorkbench.subscribe((state, before) => {
         const request = state.treeRequest
         if (request === null || request === before.treeRequest) return
-        if (request.kind === 'rename') setRenaming(request.rel)
-        else if (request.kind === 'trash') setTrashTarget({ rel: request.rel, dir: false })
+        if (request.kind === 'rename') {
+          // 열 때 펴진 조상도 사용자가 그 뒤에 접었을 수 있다 — 이름 칸이 숨은 행에 서지 않게 편다
+          const folder = parentOf(request.rel)
+          if (folder) latest.current.expand(folder)
+          setRenaming(request.rel)
+        } else if (request.kind === 'trash') setTrashTarget({ rel: request.rel, dir: false })
         else latest.current.startCreate('note', parentOf(request.rel))
       }),
     []

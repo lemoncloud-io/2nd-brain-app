@@ -206,7 +206,8 @@ export const ChatMessageList = ({
                 {message.changes && <ChangeCard changes={message.changes} />}
                 {/* 다음 행동은 마지막 답에만 — 지난 답마다 카드가 남으면 대화가 지난 행동 더미가 된다(Onlook 채팅 턴) */}
                 {!streaming && i === lastAssistant && (
-                  <ActionCards question={messages[i - 1]?.text ?? ''} />
+                  // 사용자가 쓴 말로만 고른다 — 실어 보낸 인용(문서 글)에 "그래프" 따위가 있어도 카드가 서지 않게 인용은 뗀다
+                  <ActionCards question={splitQuoted(messages[i - 1]?.text ?? '').question} />
                 )}
                 {/* 걸린 시간은 정보라 늘 보인다 — 손이 갈 때만 뜨는 단추 줄 밖에 둔다 */}
                 {!streaming && message.turn?.seconds !== undefined && (

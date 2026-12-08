@@ -445,6 +445,18 @@ describe('FileTree — 문서 머리 메뉴가 시킨 일', () => {
     expect(at('tree-rename-input')).not.toBeNull()
   })
 
+  it('이름 바꾸기 요청은 문서가 든 폴더가 접혀 있어도 펴서 이름 칸을 보인다', () => {
+    const container = mount()
+    open('wiki/topics/deep.md')
+    // 열린 문서의 조상은 펴져 있다 — 사용자가 그 뒤에 모두 접었다
+    act(() =>
+      container.querySelector<HTMLButtonElement>('[data-testid="tree-collapse-all"]')?.click()
+    )
+    expect(container.querySelector('[data-testid="tree-file:wiki/topics/deep.md"]')).toBeNull()
+    act(() => useWorkbench.getState().requestTree('rename', 'wiki/topics/deep.md'))
+    expect(at('tree-rename-input')).not.toBeNull()
+  })
+
   it('새 노트 요청은 그 문서가 든 폴더에 이름 칸을 연다', () => {
     mount()
     act(() => useWorkbench.getState().requestTree('newNote', 'wiki/topics/deep.md'))

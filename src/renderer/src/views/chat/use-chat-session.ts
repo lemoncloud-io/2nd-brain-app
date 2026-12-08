@@ -834,7 +834,8 @@ export const useChatSession = (): ChatSession => {
       window.api
         .saveChatAnswer({
           vaultDir,
-          question: messages[index - 1]?.text ?? '',
+          // 답 노트의 질문은 사용자가 쓴 말만 — 실어 보낸 인용(문서 글)은 뗀다
+          question: splitQuoted(messages[index - 1]?.text ?? '').question,
           answer: messages[index]?.text ?? '',
           refs: messages[index]?.refs ?? []
         })

@@ -56,4 +56,14 @@ describe('고른 글 인용', () => {
     expect(titleOfQuestion(sent.slice(0, 40))).toBe('쉽게 설명해줘')
     expect(titleOfQuestion('그냥 질문')).toBe('그냥 질문')
   })
+
+  // `.` 은 \r·U+2028·U+2029 를 못 넘는다 — 그런 글자가 든 고른 글도 칩으로 떼어 낸다
+  it('줄 끝 문자가 섞인 고른 글도 인용으로 뗀다', () => {
+    for (const text of ['한 줄\r끝', '둘\u2028셋', '넷\u2029다섯']) {
+      const sent = composeQuoted({ text, rel: null }, '설명해')
+      const back = splitQuoted(sent)
+      expect(back.question, JSON.stringify(text)).toBe('설명해')
+      expect(back.quote?.text).toBe(text)
+    }
+  })
 })
