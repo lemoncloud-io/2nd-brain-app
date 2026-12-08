@@ -18,7 +18,6 @@ import { COLLISION_PADDING, DANGER, ICON, ITEM, Keys, MENU, SEPARATOR } from '..
 
 const isMac = navigator.userAgent.includes('Mac')
 
-// 레일·문서 머리 메뉴와 같은 모양(menu-style) — 항목·단축키 글자·폭·그림자가 한 곳에서 온다
 const ROW = `${ITEM} ${ICON}`
 
 export const TreeEntryMenu = ({

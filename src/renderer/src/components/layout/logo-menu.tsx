@@ -2,20 +2,18 @@
 // 받아 둔 새 버전이 있으면 로고에 점이 서고 메뉴에 "다시 시작해 새 버전" 항목이 선다 — 예전 사이드바 패널의 다시 시작 줄 자리다
 // (그 줄은 지웠다). 단추와 점만 첫 화면 몫이고, 메뉴 몸통은 처음 쓸 때 받는다.
 import { useState } from 'react'
-import { lazyPart, type PartFailure } from '../lazy-part'
-import { RetryPartButton } from '../retry-part-button'
+import { lazyMenuBody, showChildren } from '../lazy-menu-body'
 import { BrandMark } from '../brand-mark'
 import { useUpdate, type UseUpdate } from '../../hooks/use-update'
 import { useT } from '../../lib/i18n'
 
 type BodyProps = { children: React.ReactElement; wantOpen: boolean; update: UseUpdate }
 
-const LogoMenuBody = lazyPart<BodyProps>(
+const LogoMenuBody = lazyMenuBody<BodyProps>(
   () => import('./logo-menu-body').then((m) => m.LogoMenuBody),
+  'size-8',
   // 받는 동안은 같은 단추를 그대로 — 누르면 받자마자 열리게 알려 둔다(아래 LogoMenu 가 children 을 쥔다)
-  ({ children }: BodyProps) => children,
-  // 못 받으면 말없이 죽은 단추로 두지 않는다 — 다시 불러오기
-  ({ onRetry }: PartFailure) => <RetryPartButton onRetry={onRetry} className="size-8" />
+  showChildren
 )
 
 export const LogoMenu = (): React.JSX.Element => {

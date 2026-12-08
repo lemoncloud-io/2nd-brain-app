@@ -13,7 +13,7 @@ import { ChangeCard } from './change-card'
 import { ChatMarkdown } from './chat-markdown-part'
 import { ActionCards, RefChips, TurnSteps, TypingDots } from './chat-message-parts'
 import { formatElapsed } from '../../lib/elapsed'
-import { quoteLabel, splitQuoted } from '../../lib/chat-quote'
+import { quoteLabel, quoteTitle, splitQuoted } from '../../lib/chat-quote'
 import { PermissionCard } from './permission-card'
 import { ImageZoom } from './image-zoom'
 import { useT } from '../../lib/i18n'
@@ -152,11 +152,7 @@ export const ChatMessageList = ({
                     {quote !== null && (
                       <span
                         data-testid="chat-message-chip-selection"
-                        title={
-                          quote.rel
-                            ? `${quote.rel}\n${quote.text.slice(0, 300)}`
-                            : quote.text.slice(0, 300)
-                        }
+                        title={quoteTitle(quote)}
                         className="inline-flex max-w-full min-w-0 items-center gap-1 rounded-md border border-hairline bg-muted/40 px-1.5 py-0.5 text-micro text-muted-foreground"
                       >
                         <Quote aria-hidden className="size-3 shrink-0" />

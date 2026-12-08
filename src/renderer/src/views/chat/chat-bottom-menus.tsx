@@ -22,19 +22,34 @@ import { HIGH_USED } from '../../lib/usage-text'
 import { cn } from '../../lib/utils'
 import { getT, useT } from '../../lib/i18n'
 import { useWorkbench } from '../../store/workbench'
+import { ITEM, LABEL, SEPARATOR } from '../../components/layout/menu-style'
 import type { ChatSession } from './use-chat-session'
 import { useAccountParts } from './use-account-parts'
 
 const MENU =
   'z-50 max-h-80 min-w-52 overflow-y-auto rounded-md border border-hairline bg-elevated p-1 shadow-overlay'
-const ITEM =
-  'flex h-8 cursor-default items-center gap-2 rounded-sm px-2 text-callout text-foreground outline-none select-none data-[highlighted]:bg-accent'
-const LABEL = 'px-2 py-1 text-micro text-muted-foreground'
 const TRIGGER =
   'focus-ring flex h-6 min-w-0 items-center gap-1 rounded-sm px-1.5 text-micro transition-colors'
 
-/** 고른 모델 이름 — 없으면 CLI 기본 모델 */
-const modelName = (model: string | undefined, fallback: string): string => model ?? fallback
+/** 고르는 한 줄 — 오른쪽 끝에 고른 표시(체크) */
+const RadioRow = ({
+  children,
+  className,
+  ...item
+}: {
+  value: string
+  children: React.ReactNode
+  className?: string
+  'data-testid'?: string
+  title?: string
+}): React.JSX.Element => (
+  <DropdownMenu.RadioItem className={cn(ITEM, className)} {...item}>
+    {children}
+    <DropdownMenu.ItemIndicator>
+      <Check aria-hidden className="size-3.5" />
+    </DropdownMenu.ItemIndicator>
+  </DropdownMenu.RadioItem>
+)
 
 /** 이 엔진에서 고를 수 있는 모델 이름 — Claude 는 별칭, pi·opencode 는 CLI 에게 묻는다, Codex 는 목록이 없다 */
 const useModelChoices = (
@@ -93,7 +108,7 @@ const ModelMenu = ({
   const choices = useModelChoices(settings?.engine ?? null, open)
   if (settings === null) return null
   const current = settings.model ?? null
-  const ai = `${ENGINE_NAME[settings.engine]} · ${modelName(settings.model, t.chatView.bottom.defaultModel)}`
+  const ai = `${ENGINE_NAME[settings.engine]} · ${settings.model ?? t.chatView.bottom.defaultModel}`
   // 저장된 이름이 목록에 없으면(고급에서 직접 넣은 것) 그 이름 하나를 목록에 더해 고른 채로 둔다
   const names =
     current !== null && !choices.names.includes(current)
@@ -129,19 +144,13 @@ const ModelMenu = ({
         <DropdownMenu.Content align="start" side="top" sideOffset={6} className={MENU}>
           <DropdownMenu.Label className={LABEL}>{t.chatView.bottom.modelMenu}</DropdownMenu.Label>
           <DropdownMenu.RadioGroup value={current ?? ''} onValueChange={choose}>
-            <DropdownMenu.RadioItem value="" className={ITEM}>
+            <RadioRow value="">
               <span className="min-w-0 flex-1 truncate">{t.chatView.bottom.defaultModel}</span>
-              <DropdownMenu.ItemIndicator>
-                <Check aria-hidden className="size-3.5" />
-              </DropdownMenu.ItemIndicator>
-            </DropdownMenu.RadioItem>
+            </RadioRow>
             {names.map((name) => (
-              <DropdownMenu.RadioItem key={name} value={name} className={ITEM}>
+              <RadioRow key={name} value={name}>
                 <span className="min-w-0 flex-1 truncate">{name}</span>
-                <DropdownMenu.ItemIndicator>
-                  <Check aria-hidden className="size-3.5" />
-                </DropdownMenu.ItemIndicator>
-              </DropdownMenu.RadioItem>
+              </RadioRow>
             ))}
           </DropdownMenu.RadioGroup>
           {choices.state === 'loading' && (
@@ -154,7 +163,7 @@ const ModelMenu = ({
               {t.chatView.bottom.modelsFailed}
             </p>
           )}
-          <DropdownMenu.Separator className="my-1 h-px bg-hairline" />
+          <DropdownMenu.Separator className={SEPARATOR} />
           <DropdownMenu.Item
             data-testid="chat-model-settings"
             className={ITEM}
@@ -229,22 +238,19 @@ const ModeMenu = ({
             }}
           >
             {CHAT_PERMISSION_MODES.map((m) => (
-              <DropdownMenu.RadioItem
+              <RadioRow
                 key={m}
                 value={m}
                 data-testid={`chat-mode-${m}`}
                 title={t.tools.mode[m].hint}
-                className={cn(ITEM, m === 'all' && 'text-warning-foreground')}
+                className={m === 'all' ? 'text-warning-foreground' : undefined}
               >
                 {m === 'all' && <ShieldAlert aria-hidden className="size-3.5 shrink-0" />}
                 <span className="min-w-0 flex-1">{t.tools.mode[m].label}</span>
-                <DropdownMenu.ItemIndicator>
-                  <Check aria-hidden className="size-3.5" />
-                </DropdownMenu.ItemIndicator>
-              </DropdownMenu.RadioItem>
+              </RadioRow>
             ))}
           </DropdownMenu.RadioGroup>
-          <DropdownMenu.Separator className="my-1 h-px bg-hairline" />
+          <DropdownMenu.Separator className={SEPARATOR} />
           {/* 예전 한 줄은 누르면 설정의 채팅 묶음으로 갔다 — 그 길을 남긴다 */}
           <DropdownMenu.Item
             data-testid="chat-mode-settings"
@@ -261,11 +267,14 @@ const ModeMenu = ({
   )
 }
 
+/** 대화가 이만큼(%) 넘게 차면 막대·고리 색이 바뀐다 */
+const FILL_WARN = 75
+
 /** 대화가 얼마나 찼나 — 숫자를 읽기 전에 눈으로 먼저 안다. 넘칠 때가 가까우면 색이 바뀐다 */
 const Fill = ({ percent }: { percent: number }): React.JSX.Element => (
   <span aria-hidden className="bg-border block h-1 w-full overflow-hidden rounded-full">
     <span
-      className={`block h-full rounded-full ${percent > 75 ? 'bg-changed' : 'bg-muted-foreground/50'}`}
+      className={`block h-full rounded-full ${percent > FILL_WARN ? 'bg-changed' : 'bg-muted-foreground/50'}`}
       // 1% 도 보이게 — 빈 막대는 "모른다" 로 읽힌다
       style={{ width: `${Math.min(100, Math.max(6, percent))}%` }}
     />
@@ -298,7 +307,7 @@ const RingMark = ({ percent }: { percent: number | null }): React.JSX.Element =>
         strokeWidth="2"
         strokeLinecap="round"
         strokeDasharray={`${(Math.min(100, Math.max(0, percent)) / 100) * RING_LENGTH} ${RING_LENGTH}`}
-        className={percent > 75 ? 'stroke-changed' : 'stroke-muted-foreground'}
+        className={percent > FILL_WARN ? 'stroke-changed' : 'stroke-muted-foreground'}
       />
     )}
   </svg>

@@ -9,6 +9,9 @@ import { errorLine } from '../lib/user-error'
 /** 이보다 빨리 받으면 안내를 띄우지 않는다 — PC 안의 파일이라 보통 몇 ms 라, 바로 띄우면 한 줄이 번쩍였다 사라진다 */
 export const PART_LOADING_DELAY_MS = 200
 
+/** 받는 동안·못 받았을 때 그릴 것이 없는 자리 */
+export const Nothing = (): null => null
+
 export const PartLoading = (): React.JSX.Element => {
   const t = useT()
   const [late, setLate] = useState(false)

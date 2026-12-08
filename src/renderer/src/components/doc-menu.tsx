@@ -2,19 +2,16 @@
 // 단추만 첫 화면 몫이고 메뉴 몸통은 처음 쓸 때 받는다(레일 로고·도움말 메뉴와 같은 길).
 import { useState } from 'react'
 import { MoreHorizontal } from 'lucide-react'
-import { lazyPart, type PartFailure } from './lazy-part'
-import { RetryPartButton } from './retry-part-button'
+import { lazyMenuBody, showChildren } from './lazy-menu-body'
 import { Button } from './ui/button'
 import { useT } from '../lib/i18n'
 
 type BodyProps = { children: React.ReactElement; wantOpen: boolean; rel: string }
 
-const DocMenuBody = lazyPart<BodyProps>(
+const DocMenuBody = lazyMenuBody<BodyProps>(
   () => import('./doc-menu-body').then((m) => m.DocMenuBody),
-  // 받는 동안은 같은 단추를 그대로 — 누르면 받자마자 열리게 알려 둔다
-  ({ children }: BodyProps) => children,
-  // 못 받으면 말없이 죽은 단추로 두지 않는다 — 다시 불러오기
-  ({ onRetry }: PartFailure) => <RetryPartButton onRetry={onRetry} className="size-8" />
+  'size-8',
+  showChildren
 )
 
 export const DocMenu = ({ rel }: { rel: string }): React.JSX.Element => {

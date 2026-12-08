@@ -7,11 +7,9 @@ import type { VaultStatus } from '../../../shared/ipc-contract'
 import { SetupContext } from '../hooks/use-setup'
 import type { SetupState } from '../hooks/use-setup-state'
 import { useWorkbench } from '../store/workbench'
-import { FakeResizeObserver } from './chat/fake-resize-observer'
 import { HomeView } from './home-view'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
-;(globalThis as { ResizeObserver?: unknown }).ResizeObserver = FakeResizeObserver
 
 const CURRENT = '/Users/me/Documents/Doki'
 const OTHER = '/Users/me/Documents/Team'

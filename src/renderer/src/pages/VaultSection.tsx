@@ -7,6 +7,7 @@ import { VAULT_SECTION } from '../lib/reveal-settings'
 import { Button } from '../components/ui/button'
 import { useWorkbench } from '../store/workbench'
 import { errorLine } from '../lib/user-error'
+import { dirName } from '../lib/vault-path'
 import { getT, useT } from '../lib/i18n'
 
 const MISSING_LABEL = (missing: string[]): string => {
@@ -222,9 +223,7 @@ function VaultSection(): React.JSX.Element {
                       title={dir}
                       onClick={() => runSwitch(() => window.api.openVaultRecent(dir))}
                     >
-                      <span className="truncate">
-                        {dir.split(/[\\/]/).filter(Boolean).at(-1) ?? dir}
-                      </span>
+                      <span className="truncate">{dirName(dir)}</span>
                     </Button>
                   </li>
                 ))}

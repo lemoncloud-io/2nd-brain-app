@@ -16,6 +16,10 @@ const clip = (text: string, max: number): string =>
 export const quoteLabel = (text: string): string =>
   clip(text.replace(/\s+/g, ' ').trim(), QUOTE_LABEL)
 
+/** 칩 설명(마우스를 올리면) — 출처 문서와 고른 글 앞부분 */
+export const quoteTitle = (quote: ChatQuote): string =>
+  quote.rel ? `${quote.rel}\n${quote.text.slice(0, 300)}` : quote.text.slice(0, 300)
+
 /**
  * 인용 블록 끝의 표지 줄 — 앱이 실은 인용만 칩으로 다시 그린다. 사람이 쓰거나 붙인 `>` 인용은 표지가 없어 그대로 글이다.
  * 출처 문서가 있으면 `> — doki: 경로`, 없으면 `> — doki`(AI 에는 "이 글의 출처" 로 읽힌다)

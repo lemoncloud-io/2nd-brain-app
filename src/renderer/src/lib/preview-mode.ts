@@ -22,19 +22,12 @@ export const restoredChat = (preview: Preview, floating: boolean): boolean =>
   preview.chat && !floating
 
 /**
- * 미리보기를 끝내야 하는가, 끝낸다면 나온 뒤 채팅 칸은 어떤가(`null` 이면 그대로 둔다).
- * - 문서 화면이 아니게 됐다(다른 화면·홈·웹 탭): 들어가기 전 값으로 돌린다.
- * - 미리보기 중에 채팅 칸이 열렸다(토글·⌘J·채팅에 묻기·기록 등 어느 길이든): 사용자가 연 것이니 열린 채로 둔다.
- *   사이드바는 가리기만 했으니 따로 돌릴 것이 없다.
+ * 미리보기를 끝내야 하는가(`null` 이면 그대로 둔다). 끝낸다면 `true` 는 미리보기 중에 사용자가 채팅 칸을 열었다는 뜻이라
+ * 열린 채로 둔다(토글·⌘J·채팅에 묻기·기록 등 어느 길이든), `false` 는 문서 화면을 벗어났다는 뜻(다른 화면·홈·웹 탭)이라
+ * 들어가기 전 값(`restoredChat`)으로 돌린다. 사이드바는 가리기만 했으니 따로 돌릴 것이 없다.
  */
-export const previewExit = (
-  preview: Preview,
-  now: { view: ViewId; chatOpen: boolean },
-  floating: boolean
-): { chat: boolean } | null =>
-  now.view !== 'doc' || now.chatOpen
-    ? { chat: restoredChat(preview, floating) || now.chatOpen }
-    : null
+export const previewExit = (now: { view: ViewId; chatOpen: boolean }): boolean | null =>
+  now.chatOpen ? true : now.view !== 'doc' ? false : null
 
 /**
  * Esc 를 이미 쓰고 있는 자리인가 — 편집기·입력칸·대화상자·메뉴 안이면 미리보기 나오기가 가로채지 않는다

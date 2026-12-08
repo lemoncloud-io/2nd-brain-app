@@ -104,23 +104,25 @@ export const SetupGate = ({
   if (blocker) {
     // 볼트가 깨진 경우만 설정 — 나머지 준비는 시작하기가 순서대로 이끈다
     // (설정은 중앙 화면이 아니라 대화상자라 연다 — 이미 열려 있으면 가는 단추를 두지 않는다)
-    const target: 'settings' | 'start' =
-      needs.includes('vault') && setup.vault === 'invalid' ? 'settings' : 'start'
+    const toSettings = needs.includes('vault') && setup.vault === 'invalid'
+    // 이미 그 화면이 열려 있으면 가는 단추를 두지 않는다 — 시작하기 옆 채팅 칸이 "시작하기로" 를 또 내밀었다
+    const goto = toSettings
+      ? settingsOpen
+        ? null
+        : { label: t.shell.gate.toSettings, go: () => openSettings() }
+      : view === 'start'
+        ? null
+        : { label: t.shell.gate.toStart, go: () => setView('start') }
     return (
       <div data-testid={`setup-gate:${id}`} className="flex min-h-0 flex-1 flex-col justify-center">
         <EmptyState
           icon={blocker.icon}
           title={blocker.copy[0]}
           description={blocker.copy[1]}
-          // 이미 그 화면이 열려 있으면 가는 단추를 두지 않는다 — 시작하기 옆 채팅 칸이 "시작하기로" 를 또 내밀었다
           action={
-            (target === 'start' ? view === 'start' : settingsOpen)
+            goto === null
               ? undefined
-              : {
-                  label: target === 'start' ? t.shell.gate.toStart : t.shell.gate.toSettings,
-                  testId: `setup-cta:${id}`,
-                  onClick: () => (target === 'start' ? setView('start') : openSettings())
-                }
+              : { label: goto.label, testId: `setup-cta:${id}`, onClick: goto.go }
           }
         />
       </div>

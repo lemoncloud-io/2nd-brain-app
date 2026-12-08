@@ -43,6 +43,24 @@ describe('미리보기', () => {
     expect(useWorkbench.getState()).toMatchObject({ preview: null, chatOpen: true })
   })
 
+  it('나오는 규칙은 한 곳이다 — 인자 없는 나오기는 채팅 칸이 문서 위에 뜨는 좁은 창이면 접힌 채, 넓으면 들어가기 전 값', () => {
+    const was = window.innerWidth
+    try {
+      for (const [width, expected] of [
+        [700, false],
+        [1400, true]
+      ] as const) {
+        Object.defineProperty(window, 'innerWidth', { value: width, configurable: true })
+        reset(true)
+        useWorkbench.getState().enterPreview()
+        useWorkbench.getState().leavePreview()
+        expect(useWorkbench.getState().chatOpen, String(width)).toBe(expected)
+      }
+    } finally {
+      Object.defineProperty(window, 'innerWidth', { value: was, configurable: true })
+    }
+  })
+
   it('미리보기가 아닐 때 나오기는 아무것도 하지 않는다', () => {
     reset(false)
     useWorkbench.getState().leavePreview()

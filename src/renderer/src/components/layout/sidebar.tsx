@@ -14,9 +14,10 @@ import {
   ListChecks,
   Settings
 } from 'lucide-react'
-import type { AppInfo, VaultStatus } from '../../../../shared/ipc-contract'
+import type { VaultStatus } from '../../../../shared/ipc-contract'
 import { cn } from '../../lib/utils'
 import { useWorkbench, type SidebarPane } from '../../store/workbench'
+import { useAppInfo } from '../../hooks/use-app-info'
 import { VAULT_SECTION, revealSettingsSection } from '../../lib/reveal-settings'
 import { useSetup } from '../../hooks/use-setup'
 import { setupComplete } from '../../lib/start-steps'
@@ -31,11 +32,12 @@ import { ShareLine } from './share-line'
 import { LogoMenu } from './logo-menu'
 import { HelpMenu } from './help-menu'
 import type { PanelWidth } from './use-panel-width'
+import { dirName } from '../../lib/vault-path'
 import { getT } from '../../lib/i18n'
 import { useT } from '../../lib/i18n'
 
 const vaultName = (dir: string | null): string =>
-  dir === null ? getT().shell.vaultNotChosen : (dir.split(/[\\/]/).filter(Boolean).pop() ?? dir)
+  dir === null ? getT().shell.vaultNotChosen : dirName(dir)
 
 export const Sidebar = ({
   panel,
@@ -61,17 +63,13 @@ export const Sidebar = ({
   const setPane = useWorkbench((s) => s.setSidebarPane)
   const vaultDir = useWorkbench((s) => s.vaultDir)
   const setup = useSetup()
-  const [info, setInfo] = useState<AppInfo | null>(null)
+  const info = useAppInfo()
   const [vault, setVault] = useState<VaultStatus | null>(null)
   const counts = useKnowledgeCounts()
 
   const refresh = useCallback((): void => {
     // 보관함 줄 문구만 채운다 — 못 읽으면 "확인 중…" 으로 남고, 실제 안내와 다시 확인은 SetupGate 가 맡는다
     window.api.getVaultStatus().then(setVault).catch(console.error)
-  }, [])
-
-  useEffect(() => {
-    window.api.getAppInfo().then(setInfo).catch(console.error)
   }, [])
 
   // 설정에서 로그인·보관함을 바꾸고 나오면 다시 확인한다

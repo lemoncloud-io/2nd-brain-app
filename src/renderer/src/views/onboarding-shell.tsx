@@ -45,7 +45,6 @@ export const OnboardingShell = ({
           aria-label={t.onboarding.shellLabel}
           aria-describedby={undefined}
           onEscapeKeyDown={(event) => event.preventDefault()}
-          onPointerDownOutside={(event) => event.preventDefault()}
           onInteractOutside={(event) => event.preventDefault()}
           className="fixed inset-0 z-50 grid bg-background outline-none md:grid-cols-2"
         >

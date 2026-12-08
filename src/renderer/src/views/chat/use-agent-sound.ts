@@ -3,7 +3,7 @@
 // 끄면 재생기를 받지도 않는다. 오디오를 깨우는 일은 질문을 보내는 몸짓 안에서 한다(lib/audio-context.ts primeAnswerAudio).
 import { useEffect, useRef } from 'react'
 import { readAgentSound } from '../../lib/agent-sound-pref'
-import { warnAudio } from '../../lib/audio-context'
+import { playAgentSoundLazy } from '../../lib/audio-context'
 import type { ChatSession } from './use-chat-session'
 
 export const useAgentSound = (answerDone: ChatSession['answerDone']): void => {
@@ -15,9 +15,6 @@ export const useAgentSound = (answerDone: ChatSession['answerDone']): void => {
     heard.current = seq
     const pref = readAgentSound()
     if (pref === 'off') return
-    // 재생기는 쓸 때 받는다 — 첫 화면 묶음에 합성 코드를 싣지 않는다
-    void import('../../lib/agent-sound-player')
-      .then((player) => player.playAgentSound(pref))
-      .catch((failure: unknown) => warnAudio('could not load the player', failure))
+    playAgentSoundLazy(pref)
   }, [answerDone])
 }

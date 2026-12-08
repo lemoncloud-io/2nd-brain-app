@@ -2,16 +2,15 @@
 // 단추만 첫 화면 몫이고 메뉴 몸통은 처음 쓸 때 받는다. 레일의 사용 안내·설정 칸은 그대로 둔다(AC-1 — 이 메뉴는 같은 곳으로 가는 또 하나의 입구).
 import { useState } from 'react'
 import { CircleHelp } from 'lucide-react'
-import { lazyPart, type PartFailure } from '../lazy-part'
-import { RetryPartButton } from '../retry-part-button'
+import { lazyMenuBody, showChildren } from '../lazy-menu-body'
 import { useT } from '../../lib/i18n'
 
 type BodyProps = { children: React.ReactElement; wantOpen: boolean }
 
-const HelpMenuBody = lazyPart<BodyProps>(
+const HelpMenuBody = lazyMenuBody<BodyProps>(
   () => import('./help-menu-body').then((m) => m.HelpMenuBody),
-  ({ children }: BodyProps) => children,
-  ({ onRetry }: PartFailure) => <RetryPartButton onRetry={onRetry} className="size-8" />
+  'size-8',
+  showChildren
 )
 
 export const HelpMenu = (): React.JSX.Element => {

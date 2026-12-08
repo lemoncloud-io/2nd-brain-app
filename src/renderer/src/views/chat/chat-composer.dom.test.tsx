@@ -1,25 +1,19 @@
 // @vitest-environment jsdom
 // 압축 확인 — 요약 대상 개수와 되돌릴 수 없는 이유를 확정 전에 보인다.
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { act, createRef } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { ChatComposer, ChatAttachMenu } from './chat-composer'
 import { ChatBottomMenus } from './chat-bottom-line'
-import { FakeResizeObserver } from './fake-resize-observer'
 import type { ChatSession } from './use-chat-session'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 const roots: Root[] = []
 
-// 메뉴 몸통은 처음 쓸 때 받는다 — 받은 뒤의 입력칸을 본다. Radix 메뉴는 크기 관찰자를 쓴다(jsdom 에는 없다)
-const realObserver = (globalThis as { ResizeObserver?: unknown }).ResizeObserver
+// 메뉴 몸통은 처음 쓸 때 받는다 — 받은 뒤의 입력칸을 본다
 beforeAll(async () => {
-  ;(globalThis as { ResizeObserver?: unknown }).ResizeObserver = FakeResizeObserver
   await Promise.all([ChatAttachMenu.preload(), ChatBottomMenus.preload()])
-})
-afterAll(() => {
-  ;(globalThis as { ResizeObserver?: unknown }).ResizeObserver = realObserver
 })
 
 const chat = (messages: ChatSession['messages'], usage: ChatSession['usage'] = null): ChatSession =>

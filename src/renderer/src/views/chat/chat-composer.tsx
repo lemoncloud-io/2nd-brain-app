@@ -3,8 +3,7 @@ import { useRef, type RefObject } from 'react'
 import { ArrowUp, AtSign, Info, Square, X } from 'lucide-react'
 import { Button } from '../../components/ui/button'
 import { ErrorNote } from '../../components/error-note'
-import { lazyPart, type PartFailure } from '../../components/lazy-part'
-import { RetryPartButton } from '../../components/retry-part-button'
+import { lazyMenuBody } from '../../components/lazy-menu-body'
 import { cn } from '../../lib/utils'
 import { imageFiles } from '../../lib/chat-images'
 import { ImageZoom } from './image-zoom'
@@ -25,19 +24,11 @@ import { DROP_ZONE_ATTR, useDropPaths } from '../../lib/drop-paths'
 import type { LaunchItem } from '../../../../shared/ipc-contract'
 
 // "+" 메뉴 몸통은 눌러야 뜬다 — 첫 화면 밖에서 받는다(받는 동안은 빈 자리, 못 받으면 다시 불러오기 단추)
-const Nothing = (): null => null
-export const ChatAttachMenu = lazyPart<{
+export const ChatAttachMenu = lazyMenuBody<{
   onPickFiles: () => void
   onPickImages: (files: File[]) => void
   onQuickCommand: () => void
-}>(
-  () => import('./chat-attach-menu').then((m) => m.ChatAttachMenu),
-  Nothing,
-  // 못 받으면 말없이 사라지지 않게 — 그 자리에 다시 불러오기 단추
-  ({ onRetry }: PartFailure) => (
-    <RetryPartButton onRetry={onRetry} className="size-8 rounded-full" />
-  )
-)
+}>(() => import('./chat-attach-menu').then((m) => m.ChatAttachMenu), 'size-8 rounded-full')
 
 /**
  * 압축 미리보기 — 요약 대상(지금까지 주고받은 것)과 되돌릴 수 없는 이유를 확정 전에 보인다.
@@ -107,6 +98,16 @@ export const ChatComposer = ({
   const dropZone = useRef<HTMLDivElement>(null)
   useDropPaths(dropZone, onDropPaths)
 
+  // 입력칸에 초점을 주고 커서를 그 자리에 둔다 — 글이 바뀐 뒤라 한 프레임 기다린다
+  const placeCaret = (pos: number): void => {
+    requestAnimationFrame(() => {
+      const input = inputRef.current
+      if (!input) return
+      input.focus()
+      input.setSelectionRange(pos, pos)
+      assist.trackCaret()
+    })
+  }
   // 입력칸의 커서 자리에 `@` 를 넣어 문서 고르기를 연다 — 앞이 글자면 메일 주소로 읽히니 띄어쓰기를 먼저 둔다
   const insertAt = (): void => {
     const el = inputRef.current
@@ -114,14 +115,7 @@ export const ChatComposer = ({
     const before = chat.draft.slice(0, at)
     const lead = before === '' || /\s$/.test(before) ? '' : ' '
     chat.setDraft(`${before}${lead}@${chat.draft.slice(at)}`)
-    const caret = before.length + lead.length + 1
-    requestAnimationFrame(() => {
-      const input = inputRef.current
-      if (!input) return
-      input.focus()
-      input.setSelectionRange(caret, caret)
-      assist.trackCaret()
-    })
+    placeCaret(before.length + lead.length + 1)
   }
   // `/` 명령은 질문 전체다(`/이름 …`) — 입력칸이 비었을 때만 `/` 를 넣어 목록을 연다
   const quickCommand = (): void => {
@@ -131,13 +125,7 @@ export const ChatComposer = ({
       return
     }
     chat.setDraft('/')
-    requestAnimationFrame(() => {
-      const input = inputRef.current
-      if (!input) return
-      input.focus()
-      input.setSelectionRange(1, 1)
-      assist.trackCaret()
-    })
+    placeCaret(1)
   }
   return (
     <div className="shrink-0 px-3 pb-5">

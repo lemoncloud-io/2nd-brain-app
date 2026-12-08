@@ -1,5 +1,5 @@
 // 답 끝 소리 합성 — 파일 없이 OscillatorNode 로 만든다. 처음 소리를 낼 때 받는다(import() — 첫 화면 묶음 밖).
-import { audioContext, warnAudio } from './audio-context'
+import { audioContext, primeAudio, warnAudio } from './audio-context'
 import type { AgentSound } from './agent-sound-pref'
 
 type Note = { at: number; length: number; from: number; to: number; peak: number }
@@ -21,9 +21,7 @@ export const playAgentSound = (sound: AgentSound): void => {
     const ctx = audioContext()
     if (ctx === null) return
     // 몸짓 밖에서 불려도 한 번 더 깨워 본다 — 막히면 아래 소리는 조용히 사라진다
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch((error: unknown) => warnAudio('resume failed', error))
-    }
+    primeAudio()
     const start = ctx.currentTime + 0.02
     for (const note of NOTES[sound]) {
       const osc = ctx.createOscillator()

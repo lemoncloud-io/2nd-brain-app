@@ -2,17 +2,16 @@
 // 행과 아바타만 이 파일이고 메뉴 몸통은 처음 쓸 때 받는다. 못 받으면 같은 자리에 다시 불러오기가 선다
 import { useState } from 'react'
 import { ChevronsUpDown } from 'lucide-react'
-import { lazyPart, type PartFailure } from '../lazy-part'
-import { RetryPartButton } from '../retry-part-button'
+import { lazyMenuBody, showChildren } from '../lazy-menu-body'
 import { useSetup } from '../../hooks/use-setup'
 import { useT } from '../../lib/i18n'
 
 type BodyProps = { children: React.ReactElement; wantOpen: boolean }
 
-const AccountMenuBody = lazyPart<BodyProps>(
+const AccountMenuBody = lazyMenuBody<BodyProps>(
   () => import('./account-menu-body').then((m) => m.AccountMenuBody),
-  ({ children }: BodyProps) => children,
-  ({ onRetry }: PartFailure) => <RetryPartButton onRetry={onRetry} className="size-8" />
+  'size-8',
+  showChildren
 )
 
 export const AccountMenu = (): React.JSX.Element => {

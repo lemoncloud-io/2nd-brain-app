@@ -6,11 +6,9 @@ import { createRoot, type Root } from 'react-dom/client'
 import { SetupContext } from '../../hooks/use-setup'
 import type { SetupState } from '../../hooks/use-setup-state'
 import { useWorkbench } from '../../store/workbench'
-import { FakeResizeObserver } from '../../views/chat/fake-resize-observer'
 import { AccountMenu } from './account-menu'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
-;(globalThis as { ResizeObserver?: unknown }).ResizeObserver = FakeResizeObserver
 
 const roots: Root[] = []
 const githubSignOut = vi.fn<() => Promise<void>>()

@@ -13,7 +13,7 @@ import { useWorkbench } from '../../store/workbench'
 import type { ChatSession } from './use-chat-session'
 import { ContextChip as Chip } from './context-chip'
 import { useT } from '../../lib/i18n'
-import { quoteLabel } from '../../lib/chat-quote'
+import { quoteLabel, quoteTitle } from '../../lib/chat-quote'
 
 const MAX_MENTIONS = 8
 const SHOWN = 8
@@ -216,9 +216,7 @@ export const useComposerAssist = ({
             testId="chat-chip-selection"
             icon={<Quote aria-hidden className="size-3 shrink-0" />}
             label={quoteLabel(quote.text)}
-            title={
-              quote.rel ? `${quote.rel}\n${quote.text.slice(0, 300)}` : quote.text.slice(0, 300)
-            }
+            title={quoteTitle(quote)}
             removeLabel={t.chatView.chips.removeQuote}
             onRemove={clearQuote}
           />

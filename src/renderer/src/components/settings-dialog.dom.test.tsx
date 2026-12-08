@@ -5,7 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { useWorkbench } from '../store/workbench'
-import { FakeResizeObserver } from '../views/chat/fake-resize-observer'
 
 const scroll = vi.hoisted(() => vi.fn())
 /** 몸통 대역이 그릴 때마다 본 "보이는가" */
@@ -45,7 +44,6 @@ vi.mock('../views/settings-view', async () => {
 const { SettingsDialog } = await import('./settings-dialog')
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
-;(globalThis as { ResizeObserver?: unknown }).ResizeObserver = FakeResizeObserver
 
 let root: Root
 

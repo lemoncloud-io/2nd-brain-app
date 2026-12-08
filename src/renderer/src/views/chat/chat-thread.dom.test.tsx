@@ -10,7 +10,6 @@ import { ChatMarkdown } from './chat-markdown-part'
 import { ChatThread } from './chat-thread'
 import { ChatAttachMenu } from './chat-composer'
 import { ChatBottomMenus } from './chat-bottom-line'
-import { FakeResizeObserver } from './fake-resize-observer'
 import type { ChatSession } from './use-chat-session'
 import { applyLanguage } from '../../lib/i18n'
 import { STOPPED_MARK } from '../../../../shared/chat-turn'
@@ -74,7 +73,6 @@ const mount = (chat: ChatSession): HTMLElement => {
 // 답 본문·맨 아래 줄·첨부 메뉴 묶음은 처음 쓸 때 받는다 — 받은 뒤의 대화를 본다(받는 동안은 lazy-part 시험이 본다).
 // Radix 팝오버·메뉴는 크기 관찰자를 쓴다 — jsdom 에는 없다
 beforeAll(async () => {
-  ;(globalThis as { ResizeObserver?: unknown }).ResizeObserver = FakeResizeObserver
   await Promise.all([ChatMarkdown.preload(), ChatBottomMenus.preload(), ChatAttachMenu.preload()])
 })
 

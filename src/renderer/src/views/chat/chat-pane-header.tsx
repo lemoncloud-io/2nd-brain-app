@@ -2,7 +2,7 @@
 // 탭(채팅·위키 초안·참고·기록)은 글자 띠가 아니라 아이콘 단추다 — 이름은 aria-label·툴팁, 진행 점은 아이콘에 붙는다.
 // 창이 좁아 채팅 칸이 문서 위에 뜨면 도구 막대의 채팅 토글이 pane에 덮여 마우스로 못 누른다 —
 // 그때 머리글의 접기 단추가 닫는 길이다. 자리잡힌 채팅은 토글이 맡으므로 단추를 두지 않는다.
-import { useContext, useEffect, useState } from 'react'
+import { useContext, useState } from 'react'
 import {
   Bell,
   BellOff,
@@ -15,7 +15,9 @@ import {
   type LucideIcon
 } from 'lucide-react'
 import { Button } from '../../components/ui/button'
-import { lazyPart, type PartFailure } from '../../components/lazy-part'
+import { lazyPart } from '../../components/lazy-part'
+import { Nothing } from '../../components/part-states'
+import { ResetOnFail } from '../../components/reset-on-fail'
 import { cn } from '../../lib/utils'
 import { useWorkbench, type ChatTab } from '../../store/workbench'
 import { useReviewDecisions } from '../../store/review-decisions'
@@ -25,17 +27,11 @@ import { useT } from '../../lib/i18n'
 import { readAgentSound } from '../../lib/agent-sound-pref'
 
 // 소리 대화상자는 종을 눌러야 뜬다 — 첫 화면 밖에서 받는다. 받는 동안은 아무것도 그리지 않는다.
-// 못 받으면(업데이트로 파일이 바뀐 직후·디스크 오류) 열림 표시를 내린다 — tour-failed.tsx 와 같다: 그대로 두면 종을 다시 눌러도
-// 열려 있는 줄 알고 아무 일이 없다. 내려 두면 다음 누름이 다시 받는다(못 받은 일은 lazyPart 경계가 기록한다)
-const Nothing = (): null => null
-const SoundFailed = ({ onClose }: { onClose: () => void } & Partial<PartFailure>): null => {
-  useEffect(() => onClose(), [onClose])
-  return null
-}
+// 못 받으면 열림 표시를 내린다 — 다음 누름이 다시 받는다(components/reset-on-fail.tsx)
 const AgentSoundDialog = lazyPart<{ onClose: () => void }>(
   () => import('../../components/agent-sound').then((m) => m.AgentSoundDialog),
   Nothing,
-  SoundFailed
+  ({ onClose }) => <ResetOnFail reset={onClose} />
 )
 
 const TAB_ICON: Record<ChatTab, LucideIcon> = {

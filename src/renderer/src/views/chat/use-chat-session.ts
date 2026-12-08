@@ -17,18 +17,18 @@ import { toolActivity } from '../../lib/tool-text'
 import { onChatDefaultsChanged } from '../../lib/chat-defaults-sync'
 import { primeAnswerAudio } from '../../lib/audio-context'
 import { useWorkbench } from '../../store/workbench'
-import { composeQuoted, splitQuoted, titleOfQuestion } from '../../lib/chat-quote'
+import { composeQuoted, splitQuoted, titleOfQuestion, type ChatQuote } from '../../lib/chat-quote'
 import { useVaultSwitch } from '../../hooks/use-vault-switch'
 import { imageCountError, readImage, type PendingImage } from '../../lib/chat-images'
 import { MAX_CHAT_IMAGES } from '../../../../shared/chat-image'
 import { getT } from '../../lib/i18n'
 
-/** imageUrls — 이번 화면에서 보낸 질문의 그림 미리보기. 저장하지 않으므로 다시 열면 그림 수(`images`)만 남는다 */
 /** 답 턴의 실행 단계(도구 사건마다 한 줄)와 걸린 초 — 화면 상태만이다. 대화 파일에 남기지 않으므로 다시 열면 없다 */
 export type TurnInfo = { steps: string[]; seconds?: number }
 
 export type ViewMessage = ChatMessage & {
   streaming?: boolean
+  /** 이번 화면에서 보낸 질문의 그림 미리보기. 저장하지 않으므로 다시 열면 그림 수(`images`)만 남는다 */
   imageUrls?: string[]
   turn?: TurnInfo
 }
@@ -125,10 +125,16 @@ export type ChatSession = {
   removeConversation: (id: string) => void
 }
 
+/** 입력칸에서 비운 질문을 되돌릴 때 실었던 고른 글을 칩으로 되살린다 — 그 사이 새로 고른 칩이 있으면 덮지 않는다 */
+const restoreQuote = (quote: ChatQuote | null): void => {
+  if (quote !== null && useWorkbench.getState().chatQuote === null) {
+    useWorkbench.setState({ chatQuote: quote })
+  }
+}
+
 /** 말풍선이 열리기 전에 끝난 답 — 글도 카드도 없다 */
 const EMPTY_ANSWER: ChatMessage = { role: 'assistant', text: '', refs: [] }
 
-/** 아직 안 끝난 답 하나 — thinking·text·refs 중 무엇이 먼저 오든 같은 모양으로 연다 */
 /** 그 대화의 도는 턴을 꺼내 지운다 — 걸린 초는 시작 시각을 안 때만 */
 const takeTurn = (
   turns: Map<string, { steps: string[]; startedAt?: number }>,
@@ -150,6 +156,7 @@ export const withTurn = (messages: ViewMessage[], turn: TurnInfo): ViewMessage[]
   return last?.role === 'assistant' ? [...messages.slice(0, -1), { ...last, turn }] : messages
 }
 
+/** 아직 안 끝난 답 하나 — thinking·text·refs 중 무엇이 먼저 오든 같은 모양으로 연다 */
 const openAssistant = (partial: Partial<ViewMessage>): ViewMessage => ({
   role: 'assistant',
   text: '',
@@ -666,9 +673,7 @@ export const useChatSession = (): ChatSession => {
         // 그 사이 새로 쓴 글이 있으면(드물다) 그걸 지우지 않는다
         // 고른 글을 실은 질문이면 칩도 되돌린다 — 입력칸에는 질문만
         const { quote, question: asked } = splitQuoted(question)
-        if (quote !== null && useWorkbench.getState().chatQuote === null) {
-          useWorkbench.setState({ chatQuote: quote })
-        }
+        restoreQuote(quote)
         setDraft((prev) => (prev === '' ? asked : prev))
         const lostMentions = context.mentions ?? []
         if (lostMentions.length > 0) {
@@ -701,9 +706,7 @@ export const useChatSession = (): ChatSession => {
   /** 보낸 질문을 입력칸으로 되돌린다(고쳐 다시 묻기) — 실었던 고른 글은 칩으로 되살린다 */
   const restoreQuestion = useCallback((text: string): void => {
     const { quote, question } = splitQuoted(text)
-    if (quote !== null && useWorkbench.getState().chatQuote === null) {
-      useWorkbench.setState({ chatQuote: quote })
-    }
+    restoreQuote(quote)
     setDraft(question)
   }, [])
 

@@ -9,7 +9,11 @@ import { AgentSoundDialog } from './agent-sound'
 const play = vi.fn()
 const prime = vi.fn()
 vi.mock('../lib/agent-sound-player', () => ({ playAgentSound: (s: string) => play(s) }))
-vi.mock('../lib/audio-context', () => ({ primeAudio: () => prime(), warnAudio: vi.fn() }))
+vi.mock('../lib/audio-context', async (original) => ({
+  ...(await original<typeof import('../lib/audio-context')>()),
+  primeAudio: () => prime(),
+  warnAudio: vi.fn()
+}))
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 

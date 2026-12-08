@@ -9,13 +9,9 @@ import { SetupContext } from '../../hooks/use-setup'
 import { announceEngineSettings } from '../../lib/engine-settings-sync'
 import { useWorkbench } from '../../store/workbench'
 import { ChatBottomMenus } from './chat-bottom-menus'
-import { FakeResizeObserver } from './fake-resize-observer'
 import type { ChatSession } from './use-chat-session'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
-
-// Radix 팝오버·메뉴는 크기 관찰자를 쓴다 — jsdom 에는 없다
-;(globalThis as { ResizeObserver?: unknown }).ResizeObserver = FakeResizeObserver
 
 const roots: Root[] = []
 

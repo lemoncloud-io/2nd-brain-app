@@ -11,7 +11,7 @@ import {
   type AgentSound,
   type AgentSoundPref
 } from '../lib/agent-sound-pref'
-import { primeAudio, warnAudio } from '../lib/audio-context'
+import { playAgentSoundLazy, primeAudio } from '../lib/audio-context'
 import { cn } from '../lib/utils'
 import { useT } from '../lib/i18n'
 import { Button } from './ui/button'
@@ -19,9 +19,7 @@ import { Button } from './ui/button'
 const preview = (sound: AgentSound): void => {
   // 눌린 몸짓 안에서 깨워 둔다 — 합성기를 받는 사이 몸짓이 끝나도 컨텍스트는 이미 켜져 있다
   primeAudio()
-  void import('../lib/agent-sound-player')
-    .then((player) => player.playAgentSound(sound))
-    .catch((error: unknown) => warnAudio('could not load the player', error))
+  playAgentSoundLazy(sound)
 }
 
 export const AgentSoundDialog = ({ onClose }: { onClose: () => void }): React.JSX.Element => {

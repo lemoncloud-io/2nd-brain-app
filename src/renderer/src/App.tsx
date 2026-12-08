@@ -26,11 +26,11 @@ import { Button } from './components/ui/button'
 import { cn } from './lib/utils'
 import { SetupGate, SetupProvider, type SetupNeed } from './components/setup-gate'
 import { StartLanding } from './components/start-landing'
-import { TourFailed } from './components/tour-failed'
-import { SettingsFailed } from './components/settings-failed'
+import { ResetOnFail } from './components/reset-on-fail'
 import { IngestSection } from './pages/IngestSection'
 import { useWorkbench, type ViewId } from './store/workbench'
 import { lazyPart } from './components/lazy-part'
+import { Nothing } from './components/part-states'
 import { ChatPanel } from './views/chat/chat-panel'
 import { CHAT_TABS } from './views/chat/chat-tabs'
 import { ChatPaneHeader } from './views/chat/chat-pane-header'
@@ -55,7 +55,6 @@ const HomeView = lazyPart(() => import('./views/home-view').then((m) => m.HomeVi
 const GuideView = lazyPart(() => import('./views/guide-view').then((m) => m.GuideView))
 const PeekPane = lazyPart(() => import('./views/wiki/peek-pane').then((m) => m.PeekPane))
 // 보관함 도구 실행 확인·진행 카드 — 띄울 것이 생길 때 받는다(받는 동안·못 받으면 아무것도 그리지 않고 다음 이벤트를 기다린다)
-const Nothing = (): null => null
 const LaunchHost = lazyPart(
   () => import('./views/launch/launch-host').then((m) => m.LaunchHost),
   Nothing,
@@ -63,12 +62,18 @@ const LaunchHost = lazyPart(
 )
 // 소개 투어 — 처음 열 때 받는다(첫 화면 묶음 밖)
 // 못 받으면 열림 표시를 내려 둔다 — 다음 누름이 다시 받는다
-const Tour = lazyPart(() => import('./components/tour').then((m) => m.Tour), Nothing, TourFailed)
+const closeTour = (): void => useWorkbench.getState().setTourOpen(false)
+const Tour = lazyPart(
+  () => import('./components/tour').then((m) => m.Tour),
+  Nothing,
+  () => <ResetOnFail reset={closeTour} />
+)
 // 설정 대화상자 — 처음 열 때 받는다(첫 화면 묶음 밖). 못 받으면 열림 표시를 내려 둔다 — 다음 누름이 다시 받는다
 const SettingsDialog = lazyPart(
   () => import('./components/settings-dialog').then((m) => m.SettingsDialog),
   Nothing,
-  SettingsFailed
+  // 열림 표시를 내리고 호스트를 걷는다 — 호스트를 걷어야 다음 누름이 실패한 조각 대신 새로 받는다
+  ({ onFailed }) => <ResetOnFail reset={onFailed} />
 )
 const HistoryPane = lazyPart(() => import('./views/wiki/history-pane').then((m) => m.HistoryPane))
 
@@ -126,7 +131,10 @@ function App(): React.JSX.Element {
   // 한 번 열면 닫아도 호스트를 둔다 — 절 몸통의 쓰던 입력이 남는다(components/settings-dialog.tsx)
   const [settingsMounted, setSettingsMounted] = useState(false)
   if (settingsOpen && !settingsMounted) setSettingsMounted(true)
-  const dropSettings = useCallback(() => setSettingsMounted(false), [])
+  const dropSettings = useCallback(() => {
+    useWorkbench.getState().closeSettings()
+    setSettingsMounted(false)
+  }, [])
   const seenViews = useSeen(view)
   const seenTabs = useSeen(chatTab)
   const toggleChat = useWorkbench((s) => s.toggleChat)

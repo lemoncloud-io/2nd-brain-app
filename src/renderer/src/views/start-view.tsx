@@ -24,8 +24,7 @@ import { useT } from '../lib/i18n'
 import { LanguagePicker } from '../components/language-picker'
 import { OnboardingShell } from './onboarding-shell'
 import { toUserError } from '../lib/user-error'
-
-const basename = (path: string): string => path.split(/[\\/]/).filter(Boolean).at(-1) ?? path
+import { dirName } from '../lib/vault-path'
 
 const StepMarker = ({
   index,
@@ -317,7 +316,7 @@ export const StartView = (): React.JSX.Element => {
       summary: starter
         ? starterSummary(publishFailed ? starter : { ...starter, publishError: undefined })
         : vaultDir
-          ? basename(vaultDir)
+          ? dirName(vaultDir)
           : t.start.vault.ready,
       body: (
         <VaultCreate

@@ -7,32 +7,47 @@ import type { UseUpdate } from '../../hooks/use-update'
 import { useT } from '../../lib/i18n'
 import { COLLISION_PADDING, CommandItem, ITEM, LABEL, MENU, SEPARATOR } from './menu-parts'
 
+type UpdateRow = { text: string; disabled: boolean; run: () => void }
+
+/**
+ * 업데이트 항목의 글·잠금·누르면 할 일. 받아 뒀으면 다시 시작, 확인·받는 중이면 그 말(잠금), 이 설치본이 업데이트를 안 받으면 잠금,
+ * 확인이 끝났으면 그 결과(최신·실패)를 항목에 보이고 다시 누르면 다시 확인한다
+ */
+const updateRow = (
+  { state, restarting, restart, check }: UseUpdate,
+  t: ReturnType<typeof useT>['shell']
+): UpdateRow => {
+  const l = t.logoMenu
+  switch (state?.kind) {
+    case 'ready':
+      return {
+        text: restarting ? t.restarting : l.updateRestart(state.version),
+        disabled: restarting,
+        run: restart
+      }
+    case 'downloading':
+      return { text: l.updateDownloading(Math.round(state.percent)), disabled: true, run: check }
+    case 'checking':
+      return { text: l.updateChecking, disabled: true, run: check }
+    case 'off':
+      return { text: l.update, disabled: true, run: check }
+    case 'latest':
+      return { text: l.updateLatest, disabled: false, run: check }
+    case 'failed':
+      return {
+        text: state.during === 'install' ? l.updateInstallFailed : l.updateFailed,
+        disabled: false,
+        run: check
+      }
+    default:
+      return { text: l.update, disabled: false, run: check }
+  }
+}
+
 const UpdateItem = ({ update }: { update: UseUpdate }): React.JSX.Element => {
   const t = useT().shell
-  const { state, restarting, restart, check } = update
-  const kind = state?.kind ?? null
-  // 받아 뒀으면 다시 시작, 확인·받는 중이면 그 말(잠금), 이 설치본이 업데이트를 안 받으면 잠금,
-  // 확인이 끝났으면 그 결과(최신·실패)를 항목에 보이고 다시 누르면 다시 확인한다
-  const [text, disabled, run] =
-    state?.kind === 'ready'
-      ? [restarting ? t.restarting : t.logoMenu.updateRestart(state.version), restarting, restart]
-      : state?.kind === 'downloading'
-        ? [t.logoMenu.updateDownloading(Math.round(state.percent)), true, check]
-        : kind === 'checking'
-          ? [t.logoMenu.updateChecking, true, check]
-          : kind === 'off'
-            ? [t.logoMenu.update, true, check]
-            : kind === 'latest'
-              ? [t.logoMenu.updateLatest, false, check]
-              : state?.kind === 'failed'
-                ? [
-                    state.during === 'install'
-                      ? t.logoMenu.updateInstallFailed
-                      : t.logoMenu.updateFailed,
-                    false,
-                    check
-                  ]
-                : [t.logoMenu.update, false, check]
+  const kind = update.state?.kind ?? null
+  const { text, disabled, run } = updateRow(update, t)
   return (
     <DropdownMenu.Item
       data-testid="logo-menu-update"

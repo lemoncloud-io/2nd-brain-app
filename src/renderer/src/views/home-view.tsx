@@ -4,7 +4,7 @@
 // 홈은 탭 하나다(store openHome) — 문서 탭을 누르거나 지금 열린 카드를 누르면 보관함으로 돌아온다
 import { useCallback, useEffect, useState } from 'react'
 import { FolderPlus, Settings } from 'lucide-react'
-import type { AppInfo, VaultStatus } from '../../../shared/ipc-contract'
+import type { VaultStatus } from '../../../shared/ipc-contract'
 import { AccountMenu } from '../components/layout/account-menu'
 import { useViewVisible } from '../components/layout/view-id'
 import { Button } from '../components/ui/button'
@@ -13,8 +13,8 @@ import { cn } from '../lib/utils'
 import { errorLine } from '../lib/user-error'
 import { getT, useT } from '../lib/i18n'
 import { useWorkbench } from '../store/workbench'
-
-const folderName = (dir: string): string => dir.split(/[\\/]/).filter(Boolean).at(-1) ?? dir
+import { useAppInfo } from '../hooks/use-app-info'
+import { dirName } from '../lib/vault-path'
 
 const VaultCard = ({
   dir,
@@ -31,7 +31,7 @@ const VaultCard = ({
   onPick: () => void
 }): React.JSX.Element => {
   const t = useT()
-  const name = folderName(dir)
+  const name = dirName(dir)
   return (
     <li>
       <button
@@ -79,7 +79,7 @@ export const HomeView = (): React.JSX.Element => {
   const leaveHome = useWorkbench((s) => s.leaveHome)
   const openSettings = useWorkbench((s) => s.openSettings)
   const [vault, setVault] = useState<VaultStatus | null>(null)
-  const [info, setInfo] = useState<AppInfo | null>(null)
+  const info = useAppInfo()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -94,9 +94,6 @@ export const HomeView = (): React.JSX.Element => {
   useEffect(() => {
     if (visible) refresh()
   }, [visible, refresh])
-  useEffect(() => {
-    window.api.getAppInfo().then(setInfo).catch(console.error)
-  }, [])
 
   // 보관함을 바꾸는 일의 공통 틀 — 쓰던 글을 먼저 묻고, 진행 중 표시, 결과(오류 포함) 반영
   const run = (action: () => Promise<VaultStatus>, thenLeave = false): void =>

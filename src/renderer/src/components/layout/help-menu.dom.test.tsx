@@ -5,12 +5,9 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { COMMANDS } from '../../lib/commands'
 import { useWorkbench } from '../../store/workbench'
-import { FakeResizeObserver } from '../../views/chat/fake-resize-observer'
 import { HelpMenu } from './help-menu'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
-// Radix 메뉴는 크기 관찰자를 쓴다 — jsdom 에는 없다
-;(globalThis as { ResizeObserver?: unknown }).ResizeObserver = FakeResizeObserver
 
 const roots: Root[] = []
 const exportDiagnostics = vi.fn<() => Promise<string | null>>()
