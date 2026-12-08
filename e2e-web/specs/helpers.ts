@@ -48,7 +48,11 @@ export interface Watched {
 export const openApp = async (
   page: Page,
   world: WorldName,
-  { firstRun = false, holdIngest = false }: { firstRun?: boolean; holdIngest?: boolean } = {}
+  {
+    firstRun = false,
+    holdIngest = false,
+    query = ''
+  }: { firstRun?: boolean; holdIngest?: boolean; query?: string } = {}
 ): Promise<Watched> => {
   const watched: Watched = { errors: [], notPorted: [] }
   const take = (text: string): void => {
@@ -64,7 +68,11 @@ export const openApp = async (
     take(m.text())
   })
   await page.goto(
-    '/?world=' + world + (firstRun ? '&firstRun' : '') + (holdIngest ? '&holdIngest' : '')
+    '/?world=' +
+      world +
+      (firstRun ? '&firstRun' : '') +
+      (holdIngest ? '&holdIngest' : '') +
+      (query ? '&' + query : '')
   )
   // 첫 열기는 개발 서버가 모듈을 처음 변환하는 몫까지 기다린다 — CI 러너(작업자 2)에서 5초를 넘긴다
   await expect(page.getByTestId('chat-pane')).toBeAttached({ timeout: 30000 })

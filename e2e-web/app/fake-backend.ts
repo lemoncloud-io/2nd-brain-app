@@ -54,6 +54,12 @@ export interface FakeControl {
   emit: (event: string, payload: unknown) => Promise<void>
   /** ?holdIngest — 위키화가 글 조각을 보낸 뒤 이것을 부를 때까지 멈춘다(도는 중 화면을 보는 spec) */
   releaseIngest: () => void
+  /** 웹 탭이 연 주소 — 보관함 도구가 열렸는지 본다 */
+  webOpened: string[]
+  /** 렌더러가 보낸 확인 답 — 한 요청에 한 번만 와야 한다 */
+  launchAnswers: { requestId: number; allow: boolean }[]
+  /** 채팅 AI 의 launch 도구가 Doki 에 요청한 것처럼(소켓 길) 확인을 띄운다 */
+  agentLaunch: (id: string) => Promise<void>
 }
 
 declare global {
@@ -109,9 +115,31 @@ const camel = (snake: string): string =>
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
 
+/** ?launch — 보관함이 볼트 뷰어를 선언했다(Rust launcher 가 viewers.yml 에서 읽는 것과 같은 모양) */
+const LAUNCHERS = [
+  {
+    id: 'knowledge-viewer',
+    title: '볼트 뷰어',
+    description: '볼트 문서를 렌더해 읽는 뷰어',
+    ask: '볼트 뷰어 열어줘',
+    runnable: true
+  },
+  {
+    id: 'hybrid-app',
+    title: '하이브리드 앱 셸',
+    description: '',
+    ask: '〈앱〉 시작',
+    runnable: false
+  }
+]
+const LAUNCH_URL = 'http://127.0.0.1:8778/'
+
 export const installFakeBackend = (params: URLSearchParams): void => {
   const worldName: WorldName = params.get('world') === 'ready' ? 'ready' : 'fresh'
   const w = worldName === 'ready' ? readyWorld() : freshWorld()
+  // ?engine=missing — 보관함은 있고 AI 프로그램만 없는 세계(도구 열기는 AI 없이 된다)
+  if (params.get('engine') === 'missing') w.engine = 'missing'
+  const launchers = params.has('launch') ? LAUNCHERS : []
   // 준비가 끝난 사람은 시작하기가 아니라 문서 자리로 연다 — 앱이 그 힌트를 localStorage 에서 읽는다(lib/start-done.ts)
   if (worldName === 'ready') localStorage.setItem(START_DONE_KEY, '1')
   // 처음 실행의 사용 안내 자동 열기는 guide.spec 만 본다(?firstRun) — 다른 spec 은 시작하기·문서 자리에서 시작한다(lib/guide-seen.ts)
@@ -124,7 +152,10 @@ export const installFakeBackend = (params: URLSearchParams): void => {
     badArgs: [],
     reported: [],
     emit: (event, payload) => emit(event, payload),
-    releaseIngest: () => undefined
+    releaseIngest: () => undefined,
+    webOpened: [],
+    launchAnswers: [],
+    agentLaunch: (id) => askLaunch(id, 'agent')
   }
   window.__fake = control
 
@@ -247,6 +278,39 @@ export const installFakeBackend = (params: URLSearchParams): void => {
     return a[key]
   }
 
+  // 도구 열기 — 확인을 기다리는 요청(요청 번호 → 도구)
+  const launchAsks = new Map<number, (typeof LAUNCHERS)[number]>()
+  let launchNo = 0
+  const launchEvent = (
+    tool: (typeof LAUNCHERS)[number],
+    phase: string,
+    url: string | null = null,
+    origin = 'button',
+    requestId = 0
+  ): Promise<void> =>
+    emit('launch:event', {
+      requestId:
+        requestId || [...launchAsks.entries()].find(([, t]) => t === tool)?.[0] || launchNo,
+      phase,
+      origin,
+      id: tool.id,
+      title: tool.title,
+      command: ['node', 'start.js'],
+      cwd: 'projects/knowledge-viewer/config/app',
+      url,
+      problem: null,
+      detail: null,
+      alreadyRunning: false,
+      elapsedMs: 0
+    })
+  const askLaunch = async (id: string, origin: 'button' | 'agent'): Promise<void> => {
+    const tool = launchers.find((t) => t.id === id && t.runnable)
+    if (tool === undefined) return
+    launchNo += 1
+    launchAsks.set(launchNo, tool)
+    await launchEvent(tool, 'confirm', null, origin, launchNo)
+  }
+
   const handlers: Handlers = {
     appGetInfo: () => ({
       version: '0.0.0-web-e2e',
@@ -280,7 +344,11 @@ export const installFakeBackend = (params: URLSearchParams): void => {
     closeWindow: () => undefined,
     appSetEditorDirty: () => undefined,
     // 웹 탭 — 웹 e2e 에는 자식 webview 가 없다. 열면 아무것도 뜨지 않고, 담기·캡처는 못 한다고 답한다
-    webEnsure: () => null,
+    webEnsure: (a) => {
+      // 연 주소를 적는다 — 보관함 도구가 웹 탭으로 열렸는지 launch.spec 이 본다
+      control.webOpened.push(String(arg(a, 'url')))
+      return null
+    },
     webNavigate: () => true,
     webSetBounds: () => null,
     webClose: () => null,
@@ -558,7 +626,28 @@ export const installFakeBackend = (params: URLSearchParams): void => {
       held: null,
       via: null
     }),
-    miniappList: () => []
+    miniappList: () => [],
+
+    // 보관함 선언 도구 — 진짜 판(src-tauri launcher.rs)처럼 확인 → 실행 → ready 를 launch:event 로 민다
+    launchList: () => launchers,
+    launchOpen: (a) => {
+      void askLaunch(String(arg(a, 'id')), 'button')
+      return null
+    },
+    launchAnswer: (a) => {
+      const requestId = Number(arg(a, 'requestId'))
+      control.launchAnswers.push({ requestId, allow: arg(a, 'allow') === true })
+      const pending = launchAsks.get(requestId)
+      if (pending === undefined) return false
+      launchAsks.delete(requestId)
+      void (async () => {
+        if (arg(a, 'allow') !== true) return launchEvent(pending, 'declined')
+        await launchEvent(pending, 'starting')
+        await sleep(50)
+        await launchEvent(pending, 'ready', LAUNCH_URL)
+      })()
+      return true
+    }
   }
 
   mockIPC(

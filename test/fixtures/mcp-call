@@ -26,7 +26,8 @@ const callTool = (server, name, args) =>
         send({ id: 2, method: 'tools/call', params: { name, arguments: args } })
       } else if (msg.id === 2) {
         child.kill()
-        const text = msg.result?.content?.map((c) => c.text).join('') ?? 'error: ' + JSON.stringify(msg.error)
+        const text =
+          msg.result?.content?.map((c) => c.text).join('') ?? 'error: ' + JSON.stringify(msg.error)
         resolve(text)
       }
     })
@@ -34,7 +35,11 @@ const callTool = (server, name, args) =>
     send({
       id: 1,
       method: 'initialize',
-      params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'fake-engine', version: '0' } }
+      params: {
+        protocolVersion: '2025-06-18',
+        capabilities: {},
+        clientInfo: { name: 'fake-engine', version: '0' }
+      }
     })
   })
 
@@ -57,7 +62,8 @@ const codexServer = (args) => {
     if (key === 'args') server.args = JSON.parse(value)
     if (key === 'env') {
       server.env = {}
-      for (const m of value.matchAll(/("(?:[^"\\]|\\.)*")=("(?:[^"\\]|\\.)*")/g)) server.env[JSON.parse(m[1])] = JSON.parse(m[2])
+      for (const m of value.matchAll(/("(?:[^"\\]|\\.)*")=("(?:[^"\\]|\\.)*")/g))
+        server.env[JSON.parse(m[1])] = JSON.parse(m[2])
     }
   }
   return server.command ? server : null

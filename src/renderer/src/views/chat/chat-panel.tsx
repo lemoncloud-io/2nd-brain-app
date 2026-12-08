@@ -9,14 +9,17 @@ import { Button } from '../../components/ui/button'
 import { MessageSquarePlus, ListTree } from 'lucide-react'
 import { useState } from 'react'
 import { useT } from '../../lib/i18n'
+import { useHasRunnableLauncher } from '../launch/use-launchers'
 
 export const ChatPanel = (): React.JSX.Element => {
   const t = useT()
   const chat = useChat()
   const askChat = useWorkbench((s) => s.askChat)
   const [listOpen, setListOpen] = useState(false)
+  // 보관함이 Doki 가 켤 수 있는 도구를 선언했으면 AI 프로그램 없이도 입력칸을 연다 — 여는 말은 AI 를 거치지 않는다
+  const launchable = useHasRunnableLauncher()
   return (
-    <SetupGate id="chat" needs={['vault', 'engine']}>
+    <SetupGate id="chat" needs={launchable ? ['vault'] : ['vault', 'engine']}>
       <div className="flex min-h-0 flex-1 flex-col" data-testid="chat-panel">
         <div className="flex h-9 shrink-0 items-center gap-1 border-b border-hairline pr-1 pl-3">
           <p className="min-w-0 flex-1 truncate text-caption text-muted-foreground">

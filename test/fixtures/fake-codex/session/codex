@@ -10,7 +10,7 @@
 // contextCompaction item 으로만 알리고 turn 알림 없이 끝낸다(타입 정의가 thread/compacted 를 deprecated 로 둔다)
 const { appendFileSync, existsSync } = require('node:fs')
 const readline = require('node:readline')
-const { callTool, codexServer, launchAsk } = require('../../mcp-call.js')
+const { callTool, codexServer, launchAsk } = require('../../mcp-call')
 let resumeFailed = false
 
 const args = process.argv.slice(2)

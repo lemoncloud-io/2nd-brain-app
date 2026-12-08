@@ -58,6 +58,8 @@ const mount = (
         onPasteUrl={() => undefined}
         clipNote={null}
         onRequestIngest={() => undefined}
+        launchOffer={null}
+        onLaunch={() => undefined}
         dragOver={false}
         onDragOver={() => undefined}
         onDropPaths={() => undefined}

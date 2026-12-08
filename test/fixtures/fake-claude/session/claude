@@ -7,7 +7,7 @@
 // --resume=gone: 없는 세션 — claude 2.1.309 실측(2026-10-23)처럼 initialize 전에 오류 result 를 내고 끝난다
 const { appendFileSync } = require('node:fs')
 const readline = require('node:readline')
-const { callTool, claudeServer, launchAsk } = require('../../mcp-call.js')
+const { callTool, claudeServer, launchAsk } = require('../../mcp-call')
 
 const args = process.argv.slice(2)
 if (args[0] === '--version') {

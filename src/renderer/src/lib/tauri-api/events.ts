@@ -9,5 +9,6 @@ export const APP_EVENTS = {
   ingestEvent: 'ingest:event',
   activityChanged: 'activity:changed',
   chatEvent: 'chat:event',
-  lintAiEvent: 'lint:ai-event'
+  lintAiEvent: 'lint:ai-event',
+  launchEvent: 'launch:event'
 } as const

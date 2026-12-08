@@ -24,7 +24,7 @@ use tauri::{App, Manager, WebviewWindow, WebviewWindowBuilder};
 type Seen = Arc<Mutex<Vec<(String, Value)>>>;
 
 fn fixture() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../test/fixtures/launch-server/server.js")
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../test/fixtures/launch-server/server")
 }
 
 fn free_port() -> u16 {
