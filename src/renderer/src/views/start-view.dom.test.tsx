@@ -182,8 +182,9 @@ describe('첫 실행 시작하기 — 질문 → AI 연결 → GitHub → 보관
     return container
   }
 
+  // 첫 실행 덮개는 body 아래 포털에 그린다 — 화면 전체에서 찾는다
   const byTestId = (container: HTMLElement, id: string): HTMLElement | null =>
-    container.querySelector(`[data-testid="${id}"]`)
+    (container.ownerDocument ?? document).querySelector(`[data-testid="${id}"]`)
   const stateOf = (container: HTMLElement, step: string): string | null =>
     byTestId(container, `start-step-${step}`)!.getAttribute('data-state')
 
@@ -191,7 +192,7 @@ describe('첫 실행 시작하기 — 질문 → AI 연결 → GitHub → 보관
     const container = await mountFirstRun({ engine: 'missing' })
     expect(stateOf(container, 'purpose')).toBe('current')
     expect(byTestId(container, 'purpose-ask')).not.toBeNull()
-    expect(container.querySelector('header, h1')!.parentElement!.textContent).toContain(
+    expect(document.querySelector('header, h1')!.parentElement!.textContent).toContain(
       '5단계 중 1단계'
     )
   })
@@ -246,7 +247,9 @@ describe('첫 실행 시작하기 — 질문 → AI 연결 → GitHub → 보관
     )
     expect(stateOf(container, 'github')).toBe('done')
     expect(stateOf(container, 'vault')).toBe('current')
-    const step = byTestId(container, 'start-step-vault')!
+    // 첫 실행 덮개는 지금 단계 하나를 화면에 둔다
+    const step = byTestId(container, 'onboarding-step')!
+    expect(step.dataset.step).toBe('vault')
     expect(step.textContent).toContain('나만 볼 수 있는')
     await act(async () => byTestId(container, 'vault-starter-create')!.click())
     expect(createStarterVault).toHaveBeenCalledWith({ github: true, pickParent: false })
@@ -261,9 +264,32 @@ describe('첫 실행 시작하기 — 질문 → AI 연결 → GitHub → 보관
     }))
     const container = await mountFirstRun(
       { github: { loggedIn: true, login: 'kim' } },
-      { getOnboardingPurpose: async () => '답', createStarterVault }
+      {
+        getOnboardingPurpose: async () => '답',
+        createStarterVault,
+        // 덮개가 걷힌 뒤 펼쳐지는 GitHub에 올리기 칸이 부른다
+        githubOrgs: async () => ({ ok: true, orgs: [] })
+      }
     )
     await act(async () => byTestId(container, 'vault-starter-create')!.click())
+    // 만들면 보관함이 열려 준비가 끝난다 — 덮개가 걷히고 시작하기 화면이 무엇이 안 됐는지 말한다
+    await act(async () =>
+      roots.at(-1)!.render(
+        <SetupContext.Provider
+          value={firstRunSetup({
+            github: { loggedIn: true, login: 'kim' },
+            vault: 'ok',
+            remoteKnown: true,
+            remote: null
+          })}
+        >
+          <ChatContext.Provider value={session()}>
+            <ViewContext.Provider value="start">{<StartView />}</ViewContext.Provider>
+          </ChatContext.Provider>
+        </SetupContext.Provider>
+      )
+    )
+    expect(byTestId(container, 'onboarding')).toBeNull()
     expect(byTestId(container, 'starter-publish-error')!.textContent).toContain(
       'GitHub에 올리지 못했어요'
     )

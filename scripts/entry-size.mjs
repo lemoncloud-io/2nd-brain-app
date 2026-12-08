@@ -7,7 +7,9 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-/** 바이트. 줄이면 같이 낮추고, 올릴 때는 무엇이 첫 화면에 꼭 필요한지 PR 에 적는다 */
+/** 바이트. 줄이면 같이 낮추고, 올릴 때는 무엇이 첫 화면에 꼭 필요한지 PR 에 적는다
+ * 2026-12-08 745_000 → 746_000: 셸 개정(레일 사이드바·창 머리줄·채팅 토글 점·입력 아래 AI 연결 줄)과 첫 실행 질문 칩 사전 —
+ * 모두 첫 화면 그 자체다. 메뉴·대화상자처럼 눌러야 뜨는 것은 lazyPart 로 받는다 */
 const LIMIT = 750_000
 
 const dist = join(dirname(fileURLToPath(import.meta.url)), '..', 'dist-web')

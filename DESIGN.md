@@ -79,6 +79,8 @@ CodeMirror 는 JS 테마 확장 대신 `main.css` 의 `.cm-*` 규칙으로 토�
 "이름을 대야 뜬다"는 글자를 늘 보이면 풀린다). 파일·태그 칸은 문서 자리와 짝이라 다른 화면에서 누르면 문서 자리로 돌아온다(옛 "문서로 돌아가기" 자리). 파일 트리는 사이드바의 상주물이라
 어느 화면에서도 사라지지 않는다.
 
+**첫 실행 덮개 (2026-12-08, Onlook 레퍼런스)** — 시작하기를 끝낸 적 없는 사람이 준비(AI 연결·보관함)를 마치기 전에는 시작하기가 창 전체를 덮는 좌우 반반이다(`views/onboarding-shell.tsx`). 왼쪽: 로고·언어 고르기, 큰 질문 하나(`h1`)와 그 답만 — 목적은 칩(고르면 답 칸이 채워진다)과 답 칸, 보관함은 큰 카드 셋(새로 만들기 = 채움 하나 · 내 폴더 열기 · 팀 보관함 받기), 아래 단계 막대(끝낸 단계를 누르면 다시 연다)와 뒤로/계속. 오른쪽: 어두운 바탕 위 떠 있는 Doki 화면 그림과 아래 반사(`assets/onboarding-mockup.webp` — `scripts/capture-ui-shots.mjs` 가 웹 e2e 가짜 보관함 화면을 찍는다, 실제 자료가 안 들어간다). 좁은 창에서는 그림을 숨긴다. 준비가 끝나면 걷히고 처음 2걸음은 시작하기 화면에 남는다. 끝낸 사람이 설정 → 시작하기로 오면 덮개 없이 셸 안의 화면이다. 첫 실행은 사용 안내가 아니라 이 덮개로 연다.
+
 **창 머리줄 (2026-12-08, Onlook 레퍼런스)** — 창 맨 위 35px 한 줄이 사이드바·문서·채팅 칸 위를 가로지른다(`components/layout/window-bar.tsx`).
 macOS 는 제목 줄을 Overlay 로 숨기고(`tauri.conf.json` `titleBarStyle`·`hiddenTitle`·`trafficLightPosition` x14·y20) 이 줄이 제목 줄이다 —
 신호등 자리 78px 는 Rust 부팅 값이 있는 macOS 창에서만 비운다(웹 e2e 의 mockIPC 는 부팅 값이 없다). Windows 는 기본 제목 줄 그대로.
@@ -260,7 +262,7 @@ macOS 는 제목 줄을 Overlay 로 숨기고(`tauri.conf.json` `titleBarStyle`�
 본문 링크 밑줄. 선택된 행·탭은 `bg-accent` 무채색이다. 주 색 글자는 `text-primary-ink`. 상태 점의 "됨" 은 주 색이 아니라 `bg-success`(Teal).
 로고는 주 색을 쓰지 않는다 — 랜딩 로고 그대로 둥근 사각 세 장(Coral·Saffron·Teal)이 대각선으로 겹친 그림이고, 색은 테마 토큰이 아니라
 그림이다(`lib/logo.ts` — `components/brand-mark.tsx` 와 그래프 가운데 3D 로고 `lib/graph-growth-scene.ts` 가 같이 쓴다). 앱 안에서는 뒤 두 장을
-.92 불투명으로 겹쳐(랜딩 헤더 `#i-mark`) 밝은·어두운 바탕에서 같은 그림이다. 로고는 사이드바 맨 위·시작하기 머리·설정 → 앱 업데이트 세 곳에만 둔다.
+.92 불투명으로 겹쳐(랜딩 헤더 `#i-mark`) 밝은·어두운 바탕에서 같은 그림이다. 로고는 사이드바 맨 위·시작하기 머리(첫 실행 덮개 왼쪽 위)·설정 → 앱 업데이트 세 곳에만 둔다.
 설치본 아이콘의 원본은 `src-tauri/icons/app-icon.svg`(랜딩 favicon 을 mac 아이콘 격자에, 종이 바탕에 multiply 로 겹침) — 바꾸면 크롬으로
 1024 PNG 를 뽑아 `pnpm exec tauri icon <png> -o <임시 폴더>` 로 만들고 `tauri.conf.json` `bundle.icon` 이 가리키는 여섯 파일만 옮긴다.
 
