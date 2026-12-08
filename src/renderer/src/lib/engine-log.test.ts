@@ -114,11 +114,11 @@ describe('splitIngestLog', () => {
   it('초안 본문·경로 줄은 자세히로만 가고, 사람 말 줄은 단계·오류·끝만 남는다', () => {
     const lines = describeEvents(
       [
-        { type: 'phase', label: '초안 중', progress: { done: 0, total: 2, pages: 0 } },
+        { type: 'phase', label: '초안 중', progress: { done: 0, total: 2, pages: 0, sources: [] } },
         { type: 'tool', name: 'Read', target: `${VAULT}/Clippings/a.md` },
         { type: 'text', text: '@@ wiki/a.md\n---\ntype: concept\n---\n# 가' },
         { type: 'thinking', text: '생각' },
-        { type: 'phase', label: '초안 중', progress: { done: 1, total: 2, pages: 1 } },
+        { type: 'phase', label: '초안 중', progress: { done: 1, total: 2, pages: 1, sources: [] } },
         { type: 'file-change', path: `${VAULT}/wiki/a.md` },
         { type: 'error', message: 'boom' },
         { type: 'phase', label: '정리 중' },

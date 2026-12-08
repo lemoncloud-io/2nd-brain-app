@@ -341,12 +341,14 @@ impl OneShot {
     }
 }
 
-/// 원샷 프로필 — ingest 는 쓰기 도구와 acceptEdits, 나머지는 읽기 전용이고 웹 도구가 없다
+/// 원샷 프로필 — ingest 는 쓰기 도구와 acceptEdits, 나머지는 읽기 전용이고 웹 도구가 없다.
+/// draft 는 query 와 같은 읽기 전용에 쓰는 중인 글을 조각으로 흘린다(위키 초안 과정 보기)
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Profile {
     Ingest,
     Query,
     Lint,
+    Draft,
 }
 
 const READONLY_ARGS: [&str; 4] = [
@@ -365,6 +367,8 @@ const INGEST_ARGS: [&str; 6] = [
     "Bash(git push:*),Bash(git merge:*)",
 ];
 const BASE_ARGS: [&str; 3] = ["--output-format", "stream-json", "--verbose"];
+/// 조각 출력 — `stream_event` 줄로 온다(`--print` + stream-json 에서만)
+const PARTIAL_ARG: &str = "--include-partial-messages";
 /// 보관함의 설정만 읽는다 — 사용자 PC 의 설정이 위키화·점검·읽기 전용 답에 섞이지 않게
 const VAULT_SETTINGS: [&str; 2] = ["--setting-sources", "project"];
 
@@ -376,10 +380,13 @@ fn owned(args: &[&str]) -> Vec<String> {
 pub fn claude_args(profile: Profile, model: Option<&str>, mcp: &[McpServer]) -> Vec<String> {
     let profile_args = match profile {
         Profile::Ingest => owned(&INGEST_ARGS),
-        Profile::Query | Profile::Lint => owned(&READONLY_ARGS),
+        Profile::Query | Profile::Lint | Profile::Draft => owned(&READONLY_ARGS),
     };
     let mut args = vec!["-p".to_string()];
     args.extend(owned(&BASE_ARGS));
+    if profile == Profile::Draft {
+        args.push(PARTIAL_ARG.to_string());
+    }
     args.extend(owned(&VAULT_SETTINGS));
     args.extend(claude_mcp_args(mcp, &profile_args));
     if let Some(model) = model {
@@ -410,4 +417,27 @@ pub fn claude_oneshot(
         no_result_message: "claude ended without a result line".into(),
         parser: claude_parser,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn partial_text_flag_rides_only_the_draft_profile() {
+        let flag = "--include-partial-messages".to_string();
+        assert!(claude_args(Profile::Draft, None, &[]).contains(&flag));
+        for profile in [Profile::Ingest, Profile::Query, Profile::Lint] {
+            assert!(
+                !claude_args(profile, None, &[]).contains(&flag),
+                "{profile:?}"
+            );
+        }
+        // 초안은 읽기 전용 그대로 — 플래그 하나만 다르다
+        let draft: Vec<String> = claude_args(Profile::Draft, None, &[])
+            .into_iter()
+            .filter(|a| *a != flag)
+            .collect();
+        assert_eq!(draft, claude_args(Profile::Query, None, &[]));
+    }
 }

@@ -42,12 +42,37 @@ pub enum Phase {
     Assemble,
 }
 
-/// 위키 초안 진행 — 마친 자료 수/전체·지금까지 나온 페이지 초안 수
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
+/// 위키 초안 진행 — 마친 자료 수/전체·지금까지 나온 페이지 초안 수, 자료마다의 형편(매번 전부 싣는다 — 화면은 마지막 것만 본다)
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
 pub struct PhaseProgress {
     pub done: u32,
     pub total: u32,
     pub pages: u32,
+    pub sources: Vec<SourceProgress>,
+}
+
+/// 위키 초안 자료 하나 — name 은 자료 파일 이름(목록 키), pages 는 이 자료로 쓴 페이지 초안 제목
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+pub struct SourceProgress {
+    pub name: String,
+    pub title: String,
+    pub state: SourceState,
+    pub pages: Vec<String>,
+}
+
+/// 위키 초안 자료의 형편 — 이름은 렌더러 사전이 만든다
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "kebab-case")]
+pub enum SourceState {
+    Waiting,
+    Writing,
+    Done,
+    /// AI 가 쓸 것이 없다고 했다
+    Empty,
+    /// 다시 써도 계약을 못 지켰다
+    Failed,
+    /// 같은 내용이 이미 있어 AI 를 부르지 않았다
+    Skipped,
 }
 
 /// 앱(엔진 실행부)이 내는 실패 — 문구는 렌더러 사전이 만든다(Rust 는 화면 말을 갖지 않는다)
@@ -92,6 +117,14 @@ pub enum EngineEvent {
         text: String,
     },
     Thinking {
+        text: String,
+    },
+    /// 쓰는 중인 답의 조각(부분 출력을 켠 실행만) — 같은 내용이 블록 끝에 `Text` 로 한 번 더 온다
+    TextDelta {
+        text: String,
+    },
+    /// 생각의 조각 — 블록 끝에 `Thinking` 으로 한 번 더 온다
+    ThinkingDelta {
         text: String,
     },
     /// 엔진이 파일을 쓰거나 고쳤다

@@ -104,10 +104,18 @@ describe('IngestSection', () => {
   it('초안 본문·경로 줄은 자세히로만 가고, 진행은 main 이 센 수로 말한다', async () => {
     const { container, emit } = await mount()
     act(() => byTestId(container, 'ingest-start')!.click())
-    emit({ type: 'phase', label: '초안 중', progress: { done: 0, total: 2, pages: 0 } })
+    emit({
+      type: 'phase',
+      label: '초안 중',
+      progress: { done: 0, total: 2, pages: 0, sources: [] }
+    })
     emit({ type: 'text', text: '@@ wiki/a.md\n---\ntype: concept\n---\n# 가' })
     emit({ type: 'file-change', path: `${VAULT}/wiki/a.md` })
-    emit({ type: 'phase', label: '초안 중', progress: { done: 1, total: 2, pages: 1 } })
+    emit({
+      type: 'phase',
+      label: '초안 중',
+      progress: { done: 1, total: 2, pages: 1, sources: [] }
+    })
 
     const shown = byTestId(container, 'ingest-events')!
     expect(shown.textContent).toBe('초안 중')
@@ -117,6 +125,33 @@ describe('IngestSection', () => {
     expect(byTestId(container, 'ingest-summary')!.textContent).toBe(
       '자료 2개 중 1개 초안 마침 · 페이지 초안 1개'
     )
+  })
+
+  it('초안 단계 줄의 과정 보기 — 자료 형편과 지금 쓰는 글을 펴고, 글 조각은 자세히 기록에 쌓지 않는다', async () => {
+    const { container, emit } = await mount()
+    act(() => byTestId(container, 'ingest-start')!.click())
+    emit({
+      type: 'phase',
+      label: 'AI가 초안을 쓰는 중이에요',
+      progress: {
+        done: 0,
+        total: 1,
+        pages: 0,
+        sources: [{ name: 'a.md', title: '가', state: 'writing', pages: [] }]
+      }
+    })
+    emit({ type: 'text-delta', text: '# 가' })
+    emit({ type: 'text-delta', text: ' 나' })
+
+    const toggle = byTestId(container, 'ingest-process-toggle')!
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    expect(byTestId(container, 'ingest-process')).toBeNull()
+    act(() => toggle.click())
+    expect(toggle.getAttribute('aria-expanded')).toBe('true')
+    expect(byTestId(container, 'ingest-process')!.id).toBe(toggle.getAttribute('aria-controls'))
+    expect(byTestId(container, 'ingest-source')!.textContent).toBe('가AI가 쓰는 중')
+    expect(byTestId(container, 'ingest-live')!.textContent).toBe('# 가 나')
+    expect(byTestId(container, 'ingest-raw')!.textContent).not.toContain('# 가')
   })
 
   it('지난 단계는 체크와 끝난 말로, 지금 단계만 도는 표시 — 성공으로 끝나면 마지막 단계도 끝난 말', async () => {

@@ -46,6 +46,21 @@ export const sources = {
       `자료 ${total}개 중 ${done}개 초안 마침 · 페이지 초안 ${pages}개`,
     waiting: '기다리는 자료',
     raw: '자세히 — 도움을 청할 때 보여주세요',
+    processShow: '과정 보기',
+    processHide: '과정 접기',
+    processLabel: '위키 초안 과정',
+    sourceState: {
+      waiting: '기다리는 중',
+      writing: 'AI가 쓰는 중',
+      done: '초안 마침',
+      empty: '만들 페이지가 없었어요',
+      failed: '초안을 쓰지 못했어요',
+      skipped: '이미 넣은 내용이라 건너뛰었어요'
+    },
+    /** titles — 쉼표로 이은 페이지 초안 제목 */
+    sourcePages: (titles: string): string => `페이지 초안: ${titles}`,
+    liveTitle: 'AI가 지금 쓰는 글',
+    liveEmpty: 'AI가 자료를 읽고 있어요. 쓰기 시작하면 여기에 보여요',
     emptyTitle: '초안으로 만들 자료가 없어요',
     emptyBody:
       '먼저 글·문서·웹 페이지를 넣어 주세요. 채팅에 파일을 끌어다 놓아도 돼요. 넣은 자료를 AI가 읽고 위키 페이지를 만들어요'

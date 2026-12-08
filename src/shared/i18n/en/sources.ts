@@ -47,6 +47,20 @@ export const sources: typeof ko = {
       `${done} of ${total} ${total === 1 ? 'source' : 'sources'} drafted · ${pages} page ${pages === 1 ? 'draft' : 'drafts'}`,
     waiting: 'Waiting sources',
     raw: 'Details — show this when asking for help',
+    processShow: 'Show progress',
+    processHide: 'Hide progress',
+    processLabel: 'Wiki draft progress',
+    sourceState: {
+      waiting: 'Waiting',
+      writing: 'AI is writing',
+      done: 'Draft done',
+      empty: 'No pages to make',
+      failed: "Couldn't write the draft",
+      skipped: 'Already added — skipped'
+    },
+    sourcePages: (titles: string): string => `Page drafts: ${titles}`,
+    liveTitle: 'What the AI is writing now',
+    liveEmpty: 'The AI is reading the source. What it writes will show here once it starts',
     emptyTitle: 'No sources to draft',
     emptyBody:
       'Add some writing, documents or web pages first. You can also drag files into the chat. The AI reads what you add and makes wiki pages'

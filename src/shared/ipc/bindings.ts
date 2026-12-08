@@ -931,6 +931,10 @@ export type EngineEvent = EngineEvent_Serialize | EngineEvent_Deserialize;
 export type EngineEvent_Deserialize = { type: "session"; id: string } | { type: "usage"; usage: EngineUsage_Deserialize } | 
 /**  앞부분이 요약으로 바뀌었다 */
 { type: "compacted" } | { type: "text"; text: string } | { type: "thinking"; text: string } | 
+/**  쓰는 중인 답의 조각(부분 출력을 켠 실행만) — 같은 내용이 블록 끝에 `Text` 로 한 번 더 온다 */
+{ type: "text-delta"; text: string } | 
+/**  생각의 조각 — 블록 끝에 `Thinking` 으로 한 번 더 온다 */
+{ type: "thinking-delta"; text: string } | 
 /**  엔진이 파일을 쓰거나 고쳤다 */
 { type: "file-change"; path: string } | { type: "tool"; name: string; target: string } | 
 /**  엔진이 도구를 써도 되는지 묻는다 — `ClaudeControl::respond(id, …)` 로 답할 때까지 CLI 가 기다린다 */
@@ -944,6 +948,10 @@ rule?: string | null } | { type: "error"; message: string } | { type: "fail"; re
 export type EngineEvent_Serialize = { type: "session"; id: string } | { type: "usage"; usage: EngineUsage_Serialize } | 
 /**  앞부분이 요약으로 바뀌었다 */
 { type: "compacted" } | { type: "text"; text: string } | { type: "thinking"; text: string } | 
+/**  쓰는 중인 답의 조각(부분 출력을 켠 실행만) — 같은 내용이 블록 끝에 `Text` 로 한 번 더 온다 */
+{ type: "text-delta"; text: string } | 
+/**  생각의 조각 — 블록 끝에 `Thinking` 으로 한 번 더 온다 */
+{ type: "thinking-delta"; text: string } | 
 /**  엔진이 파일을 쓰거나 고쳤다 */
 { type: "file-change"; path: string } | { type: "tool"; name: string; target: string } | 
 /**  엔진이 도구를 써도 되는지 묻는다 — `ClaudeControl::respond(id, …)` 로 답할 때까지 CLI 가 기다린다 */
@@ -1597,11 +1605,12 @@ export type Phase =
 /**  초안을 보관함에 정리 */
 "assemble";
 
-/**  위키 초안 진행 — 마친 자료 수/전체·지금까지 나온 페이지 초안 수 */
+/**  위키 초안 진행 — 마친 자료 수/전체·지금까지 나온 페이지 초안 수, 자료마다의 형편(매번 전부 싣는다 — 화면은 마지막 것만 본다) */
 export type PhaseProgress = {
 	done: number,
 	total: number,
 	pages: number,
+	sources: SourceProgress[],
 };
 
 /**  Node 의 `process.platform` 값 — 렌더러 `AppInfo.platform` 과 같은 이름 */
@@ -2121,6 +2130,23 @@ export type SkillsOutcome = SkillsOutcome_Serialize | SkillsOutcome_Deserialize;
 export type SkillsOutcome_Deserialize = { status: "ready"; skills: ChatSkill_Deserialize[] } | { status: "failed"; reason: ChatFailure };
 
 export type SkillsOutcome_Serialize = { status: "ready"; skills: ChatSkill_Serialize[] } | { status: "failed"; reason: ChatFailure };
+
+/**  위키 초안 자료 하나 — name 은 자료 파일 이름(목록 키), pages 는 이 자료로 쓴 페이지 초안 제목 */
+export type SourceProgress = {
+	name: string,
+	title: string,
+	state: SourceState,
+	pages: string[],
+};
+
+/**  위키 초안 자료의 형편 — 이름은 렌더러 사전이 만든다 */
+export type SourceState = "waiting" | "writing" | "done" | 
+/**  AI 가 쓸 것이 없다고 했다 */
+"empty" | 
+/**  다시 써도 계약을 못 지켰다 */
+"failed" | 
+/**  같은 내용이 이미 있어 AI 를 부르지 않았다 */
+"skipped";
 
 export type Starter = Starter_Serialize | Starter_Deserialize;
 

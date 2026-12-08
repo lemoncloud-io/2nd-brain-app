@@ -19,7 +19,7 @@ const NO_WEB_SEARCH: [&str; 2] = ["-c", "web_search=\"disabled\""];
 fn sandbox(profile: Profile) -> &'static str {
     match profile {
         Profile::Ingest => "workspace-write",
-        Profile::Query | Profile::Lint => "read-only",
+        Profile::Query | Profile::Lint | Profile::Draft => "read-only",
     }
 }
 

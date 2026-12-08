@@ -32,7 +32,8 @@ impl EngineRun {
         match self {
             Self::Ingest => Profile::Ingest,
             Self::Lint => Profile::Lint,
-            Self::Draft | Self::Aside => Profile::Query,
+            Self::Draft => Profile::Draft,
+            Self::Aside => Profile::Query,
         }
     }
 }

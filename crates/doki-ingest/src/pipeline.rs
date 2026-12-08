@@ -7,7 +7,7 @@ use std::path::Path;
 use std::pin::Pin;
 use std::time::Instant;
 
-use doki_engine::{EngineEvent, Phase, PhaseProgress};
+use doki_engine::{EngineEvent, Phase, PhaseProgress, SourceProgress, SourceState};
 use doki_git::Git;
 use doki_vault::PURPOSE_REL;
 use doki_wiki::{PageCache, SearchablePage, list_docs, search_pages};
@@ -322,27 +322,79 @@ fn drafted_status(d: &DraftedOne) -> QueueStatus {
     }
 }
 
+/// 큐 기록의 상태 → 화면 진행의 자료 형편(취소는 진행을 더 알리지 않으므로 실패 자리에 둔다)
+fn source_state(status: QueueStatus) -> SourceState {
+    match status {
+        QueueStatus::Pending => SourceState::Waiting,
+        QueueStatus::Processing => SourceState::Writing,
+        QueueStatus::Done => SourceState::Done,
+        QueueStatus::Skipped => SourceState::Skipped,
+        QueueStatus::Empty => SourceState::Empty,
+        QueueStatus::Failed | QueueStatus::Canceled => SourceState::Failed,
+    }
+}
+
 struct Drafting<'a, 'e> {
     drafts: Vec<Draft>,
-    total: usize,
+    sources: Vec<SourceProgress>,
     emit: &'a mut Emit<'e>,
 }
 
-impl Drafting<'_, '_> {
-    /// 초안 호출은 도구 없이 돈다 — 화면은 여기서 센 수로 진행을 말한다(같은 단계로 다시 알리면 화면이 한 줄로 접는다)
+impl<'a, 'e> Drafting<'a, 'e> {
+    fn new(clippings: &[PreparedClipping], emit: &'a mut Emit<'e>) -> Self {
+        let sources = clippings
+            .iter()
+            .map(|c| SourceProgress {
+                name: c.clipping_name.clone(),
+                title: c.title.clone(),
+                state: SourceState::Waiting,
+                pages: Vec::new(),
+            })
+            .collect();
+        Self {
+            drafts: Vec::new(),
+            sources,
+            emit,
+        }
+    }
+
+    /// 초안 호출은 도구 없이 돈다 — 화면은 여기서 센 수와 자료 형편으로 진행을 말한다(같은 단계로 다시 알리면 화면이 한 줄로 접는다)
     fn report(&mut self) {
         let pages: usize = self.drafts.iter().map(|d| d.pages.len()).sum();
         (self.emit)(EngineEvent::Phase {
             phase: Phase::Draft,
             progress: Some(PhaseProgress {
                 done: self.drafts.len() as u32,
-                total: self.total as u32,
+                total: self.sources.len() as u32,
                 pages: pages as u32,
+                sources: self.sources.clone(),
             }),
         });
     }
 
-    fn add(&mut self, clipping: PreparedClipping, pages: Vec<DraftPage>, updatable: Vec<String>) {
+    fn set(&mut self, name: &str, state: SourceState, pages: &[DraftPage]) {
+        if let Some(source) = self.sources.iter_mut().find(|s| s.name == name) {
+            source.state = state;
+            source.pages = pages.iter().map(|p| p.title.clone()).collect();
+        }
+    }
+
+    /// AI 에 보내기 직전 — 묶음이면 함께 보내는 자료 모두
+    fn writing<'n>(&mut self, names: impl IntoIterator<Item = &'n str>) {
+        for name in names {
+            self.set(name, SourceState::Writing, &[]);
+        }
+        self.report();
+    }
+
+    fn add(
+        &mut self,
+        clipping: PreparedClipping,
+        pages: Vec<DraftPage>,
+        updatable: Vec<String>,
+        status: QueueStatus,
+    ) {
+        self.set(&clipping.clipping_name, source_state(status), &pages);
         self.drafts.push(Draft {
             clipping,
             pages,
@@ -360,16 +412,17 @@ async fn draft_all(
     emit: &mut Emit<'_>,
     hooks: &mut dyn IngestHooks,
 ) -> Fallible<Option<Vec<Draft>>> {
-    let mut state = Drafting {
-        drafts: Vec::new(),
-        total: clippings.len(),
-        emit,
-    };
+    let mut state = Drafting::new(clippings, emit);
     state.report();
     // 같은 내용은 AI 호출 없이 건너뛴다 — raw/ 이동·이력은 준비가 이미 끝냈다
     for clipping in clippings.iter().filter(|c| c.skip_draft) {
         hooks.mark(&clipping.clipping_name, QueueStatus::Skipped);
-        state.add(clipping.clone(), Vec::new(), Vec::new());
+        state.add(
+            clipping.clone(),
+            Vec::new(),
+            Vec::new(),
+            QueueStatus::Skipped,
+        );
     }
     let live: Vec<&PreparedClipping> = clippings.iter().filter(|c| !c.skip_draft).collect();
     if live.is_empty() {
@@ -388,13 +441,15 @@ async fn draft_all(
                 return Ok(None);
             }
             hooks.mark(&clipping.clipping_name, QueueStatus::Processing);
+            state.writing([clipping.clipping_name.as_str()]);
             let ctx = collect_context(vault, clipping, &docs);
             let Some(drafted) = draft_one(runner, vault, clipping, ctx, &purpose, state.emit).await
             else {
                 return Ok(None);
             };
-            hooks.mark(&clipping.clipping_name, drafted_status(&drafted));
-            state.add(clipping.clone(), drafted.pages, drafted.updatable);
+            let status = drafted_status(&drafted);
+            hooks.mark(&clipping.clipping_name, status);
+            state.add(clipping.clone(), drafted.pages, drafted.updatable, status);
         }
         return Ok(Some(state.drafts));
     }
@@ -410,18 +465,21 @@ async fn draft_all(
         if chunk.len() == 1 {
             let (clipping, ctx) = chunk.into_iter().next().expect("one item");
             hooks.mark(&clipping.clipping_name, QueueStatus::Processing);
+            state.writing([clipping.clipping_name.as_str()]);
             let Some(drafted) =
                 draft_one(runner, vault, &clipping, ctx, &purpose, state.emit).await
             else {
                 return Ok(None);
             };
-            hooks.mark(&clipping.clipping_name, drafted_status(&drafted));
-            state.add(clipping, drafted.pages, drafted.updatable);
+            let status = drafted_status(&drafted);
+            hooks.mark(&clipping.clipping_name, status);
+            state.add(clipping, drafted.pages, drafted.updatable, status);
             continue;
         }
         for (c, _) in &chunk {
             hooks.mark(&c.clipping_name, QueueStatus::Processing);
         }
+        state.writing(chunk.iter().map(|(c, _)| c.clipping_name.as_str()));
         match draft_batch(runner, vault, &chunk, &purpose, state.emit).await {
             Batched::Canceled => return Ok(None),
             Batched::Done(per_source) => {
@@ -432,22 +490,28 @@ async fn draft_all(
                         QueueStatus::Done
                     };
                     hooks.mark(&clipping.clipping_name, status);
-                    state.add(clipping, pages, ctx.updatable);
+                    state.add(clipping, pages, ctx.updatable, status);
                 }
             }
             // 묶음 실패 시 낱개로 — 느려지지만 결과는 건당 품질과 같다
             Batched::Fallback => {
+                // 묶음 때 함께 쓰는 중으로 둔 자료는 낱개 차례가 올 때까지 기다림이다
+                for (c, _) in &chunk {
+                    state.set(&c.clipping_name, SourceState::Waiting, &[]);
+                }
                 for (clipping, ctx) in chunk {
                     if runner.runner.is_canceled() {
                         return Ok(None);
                     }
+                    state.writing([clipping.clipping_name.as_str()]);
                     let Some(drafted) =
                         draft_one(runner, vault, &clipping, ctx, &purpose, state.emit).await
                     else {
                         return Ok(None);
                     };
-                    hooks.mark(&clipping.clipping_name, drafted_status(&drafted));
-                    state.add(clipping, drafted.pages, drafted.updatable);
+                    let status = drafted_status(&drafted);
+                    hooks.mark(&clipping.clipping_name, status);
+                    state.add(clipping, drafted.pages, drafted.updatable, status);
                 }
             }
         }

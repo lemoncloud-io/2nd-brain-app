@@ -218,6 +218,11 @@ fn a_wikify_run_commits_drafts_on_a_work_branch_and_streams_progress() {
     let last_draft = phases.iter().rev().find(|e| e["phase"] == "draft").unwrap();
     assert_eq!(last_draft["progress"]["done"], 1, "{last_draft}");
     assert_eq!(last_draft["progress"]["total"], 1, "{last_draft}");
+    // 자료 형편은 kebab 종류로 실린다 — 화면 이름은 렌더러 사전이 만든다
+    assert_eq!(
+        last_draft["progress"]["sources"][0]["state"], "done",
+        "{last_draft}"
+    );
     // 진행 표시는 켜졌다 꺼진다
     assert_eq!(
         h.seen(events::ACTIVITY_CHANGED),

@@ -183,6 +183,10 @@ impl StreamParser {
                 events: assistant_events(message),
                 result: None,
             },
+            (Some("stream_event"), _) => Parsed {
+                events: partial_event(message).into_iter().collect(),
+                result: None,
+            },
             _ => Parsed::default(),
         }
     }
@@ -224,6 +228,27 @@ impl StreamParser {
                 message: text,
             }),
         }
+    }
+}
+
+/// 부분 출력 줄(`--include-partial-messages`) — 글·생각 조각만 알린다. 도구 입력·서명 조각과 블록 경계는 버린다
+fn partial_event(message: &Value) -> Option<EngineEvent> {
+    let event = message.get("event")?;
+    if event.get("type").and_then(Value::as_str) != Some("content_block_delta") {
+        return None;
+    }
+    let delta = event.get("delta")?;
+    let piece = |key: &str| {
+        delta
+            .get(key)
+            .and_then(Value::as_str)
+            .filter(|t| !t.is_empty())
+            .map(str::to_string)
+    };
+    match delta.get("type").and_then(Value::as_str)? {
+        "text_delta" => piece("text").map(|text| EngineEvent::TextDelta { text }),
+        "thinking_delta" => piece("thinking").map(|text| EngineEvent::ThinkingDelta { text }),
+        _ => None,
     }
 }
 
@@ -279,6 +304,36 @@ fn assistant_events(message: &Value) -> Vec<EngineEvent> {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn partial_text_deltas_become_delta_events_and_other_partials_pass_quietly() {
+        let mut p = StreamParser::new();
+        let delta = |d: Value| json!({"type": "stream_event", "event": {"type": "content_block_delta", "index": 0, "delta": d}});
+        assert_eq!(
+            p.parse_message(&delta(json!({"type": "text_delta", "text": "Hel"})))
+                .events,
+            vec![EngineEvent::TextDelta { text: "Hel".into() }]
+        );
+        assert_eq!(
+            p.parse_message(&delta(json!({"type": "thinking_delta", "thinking": "hmm"})))
+                .events,
+            vec![EngineEvent::ThinkingDelta { text: "hmm".into() }]
+        );
+        // 도구 입력·서명 조각, 빈 조각, 조각 아닌 스트림 줄은 이벤트도 결과도 아니다
+        for quiet in [
+            delta(json!({"type": "input_json_delta", "partial_json": "{"})),
+            delta(json!({"type": "signature_delta", "signature": "x"})),
+            delta(json!({"type": "text_delta", "text": ""})),
+            json!({"type": "stream_event", "event": {"type": "message_start"}}),
+            json!({"type": "stream_event", "event": {"type": "content_block_stop", "index": 0}}),
+        ] {
+            let parsed = p.parse_message(&quiet);
+            assert!(
+                parsed.events.is_empty() && parsed.result.is_none(),
+                "{quiet}"
+            );
+        }
+    }
 
     #[test]
     fn an_array_line_is_passed_over_quietly_and_a_bare_value_is_skipped() {

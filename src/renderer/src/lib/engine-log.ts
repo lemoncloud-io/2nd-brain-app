@@ -64,6 +64,10 @@ export const describeEvents = (
       case 'session':
         // 세션 id 는 사용자가 쓸 데가 없다
         break
+      case 'text-delta':
+      case 'thinking-delta':
+        // 쓰는 중인 조각은 기록 줄이 아니다 — 같은 글이 블록 끝에 text·thinking 으로 한 번 더 온다
+        break
       case 'text':
         lines.push({ kind: 'text', label: event.text })
         break
