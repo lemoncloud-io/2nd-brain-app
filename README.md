@@ -165,7 +165,7 @@ Apple Silicon mac(arm64)과 Windows x64 입니다. Intel mac·Linux 설치본은
 
 ## 설치와 삭제
 
-**mac** — dmg 를 열어 앱을 `Applications` 로 옮기세요. 지울 때는 앱을 휴지통으로 옮기면 됩니다.
+**mac** — dmg 를 열어 앱을 `Applications` 로 옮기세요(설치 창 배경의 화살표대로 끌어 놓으면 됩니다). 지울 때는 앱을 휴지통으로 옮기면 됩니다.
 
 **Windows** — `setup.exe` 를 실행하세요. 관리자 권한은 필요 없습니다. 아직 코드 서명이 없어서 SmartScreen 경고가 뜨면
 "추가 정보 → 실행" 을 누르세요. 지울 때는 "프로그램 추가/제거" 를 쓰면 됩니다.

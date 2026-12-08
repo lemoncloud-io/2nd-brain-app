@@ -35,6 +35,14 @@ mac 서명 비밀값이 비어 있으면 ad-hoc 서명, Windows 는 서명 없�
 앱 실행 파일 옆에 싣는다(개발 설정에는 넣지 않는다 — 파일이 없으면 `cargo build`·`cargo test` 가 멈춘다). Windows 설치본은 WebView2 가 없는 PC 에서도
 설치되게 부트스트래퍼를 품는다(`webviewInstallMode: embedBootstrapper`), 설치는 사용자별(`%LOCALAPPDATA%\Doki`)이다.
 
+## 설치 창(DMG) 배경
+
+mac 설치 창은 `src-tauri/dmg/background.png`(660×400) 위에 Doki 아이콘 → Applications 자리를 보인다.
+크기·아이콘 자리는 `src-tauri/tauri.conf.json` `bundle.macOS.dmg` 에 있고 `src-tauri/tests/release_config.rs` 가
+그림 크기와 맞는지 본다. 문구·자리를 바꾸면 `scripts/dmg-background.mjs` 의 값을 같이 고치고 `node scripts/dmg-background.mjs` 로
+다시 그린다(설치된 Google Chrome 으로 그린다). CI(화면 없는 러너)에서는 아이콘 자리가 안 먹을 수 있다(tauri#1731) —
+릴리스 dmg 를 마운트해 화살표 양끝에 아이콘이 서는지 한 번 본다.
+
 ## 한 번 할 일 — 서명 준비
 
 GitHub 설정에서 사람이 한다. 코드에는 없다.

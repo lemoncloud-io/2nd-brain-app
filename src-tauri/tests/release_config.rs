@@ -213,3 +213,36 @@ fn release_signs_bundled_git_before_building_and_refuses_to_ship_unsigned_update
     assert!(yml.contains("xcrun stapler validate"));
     assert!(yml.contains("latest.json"));
 }
+
+#[test]
+fn the_mac_installer_window_has_a_background_and_icon_spots() {
+    // 설치 창(DMG) — 배경 그림 위 Doki → Applications 끌기 자리(2026-12-08 Onlook 레퍼런스).
+    // 그림은 scripts/dmg-background.mjs 가 다시 그린다. 경로가 틀리면 tauri build 가 dmg 단계에서 멈춘다
+    let conf = conf();
+    let dmg = &conf["bundle"]["macOS"]["dmg"];
+    let background = dmg["background"]
+        .as_str()
+        .expect("bundle.macOS.dmg.background");
+    let png = fs::read(repo().join("src-tauri").join(background)).expect("dmg background file");
+    assert_eq!(&png[..8], b"\x89PNG\r\n\x1a\n", "background is a PNG");
+    // PNG IHDR 의 폭·높이가 창 크기와 같아야 그림이 잘리거나 비지 않는다
+    let width = u32::from_be_bytes(png[16..20].try_into().unwrap());
+    let height = u32::from_be_bytes(png[20..24].try_into().unwrap());
+    assert_eq!(dmg["windowSize"]["width"].as_u64(), Some(u64::from(width)));
+    assert_eq!(
+        dmg["windowSize"]["height"].as_u64(),
+        Some(u64::from(height))
+    );
+    let app_x = dmg["appPosition"]["x"].as_u64().expect("appPosition.x");
+    let apps_x = dmg["applicationFolderPosition"]["x"]
+        .as_u64()
+        .expect("applicationFolderPosition.x");
+    assert!(
+        app_x < apps_x && apps_x < u64::from(width),
+        "{app_x} → {apps_x} in {width}"
+    );
+    assert_eq!(
+        dmg["appPosition"]["y"],
+        dmg["applicationFolderPosition"]["y"]
+    );
+}
