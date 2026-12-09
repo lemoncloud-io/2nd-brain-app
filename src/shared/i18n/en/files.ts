@@ -41,7 +41,7 @@ export const files: typeof ko = {
   trashConfirm: 'Move to trash',
   tasks: (done: number, total: number): string => `Tasks ${done}/${total}`,
   tagsFailed: "Couldn't read tags",
-  tagFilter: 'Filter tags',
+  tagFilter: 'Find tags',
   tagsEmpty: 'No tags yet. Write #tag in a document or add it to the tags property',
   noVault: 'Your documents show up here once you create a library',
   tagsNoMatch: 'No matching tags',

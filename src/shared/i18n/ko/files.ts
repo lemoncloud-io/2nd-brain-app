@@ -44,7 +44,7 @@ export const files = {
   trashConfirm: '휴지통으로',
   tasks: (done: number, total: number): string => `할 일 ${done}/${total}`,
   tagsFailed: '태그를 읽지 못했어요',
-  tagFilter: '태그 거르기',
+  tagFilter: '태그 찾기',
   tagsEmpty: '아직 태그가 없어요. 문서에 #태그를 쓰거나 속성의 태그 칸에 적어 주세요',
   /** 보관함을 만들기 전의 파일·태그 칸 — 여기서 먼저 할 일이 없다는 것만 말한다 */
   noVault: '보관함을 만들면 여기에 문서가 보여요',
