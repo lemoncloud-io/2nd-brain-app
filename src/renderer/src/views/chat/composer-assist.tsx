@@ -24,10 +24,13 @@ type Item = { kind: 'skill'; skill: ChatSkill } | { kind: 'doc'; rel: string; ti
 
 export const useComposerAssist = ({
   chat,
-  inputRef
+  inputRef,
+  launch = null
 }: {
   chat: ChatSession
   inputRef: React.RefObject<HTMLTextAreaElement | null>
+  /** 입력이 보관함 도구를 여는 말이면 그 도구를 여는 일 — 보내기(Enter·보내기 단추)가 AI 대신 이것을 한다 */
+  launch?: (() => void) | null
 }): {
   chips: React.JSX.Element | null
   menu: React.JSX.Element | null
@@ -144,12 +147,16 @@ export const useComposerAssist = ({
     focusAt(at.start)
   }
 
-  /** 보내기 — `/스킬` 도 질문 그대로 간다 */
+  /** 보내기 — `/스킬` 도 질문 그대로 간다. 도구를 여는 말이면 AI 를 거치지 않고 연다(입력칸 위 "열기" 단추와 같다) */
   const submit = (): void => {
-    // 답하는 중에 Enter 는 멈추기(■와 같음) — main 이 같은 대화의 겹질문을 거절하므로
+    // 답하는 중에 Enter 는 중지(■와 같음) — main 이 같은 대화의 겹질문을 거절하므로
     // 보내기를 막기만 하면 쓴 글 앞에서 키가 죽는다. 쓴 글은 그대로 두고 한 번 더 누르면 보낸다
     if (chat.running) {
       chat.stop()
+      return
+    }
+    if (launch) {
+      launch()
       return
     }
     chat.ask()

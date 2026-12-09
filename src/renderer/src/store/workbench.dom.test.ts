@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // 이동 기록의 계약 — 뒤로가 "되돌아가기" 인가. 화면이 아니라 store 가 정하는 부분만 본다.
 // 셸은 문서 한 자리 + 지식 관리 + 설정이고, 채팅은 뷰가 아니라 옆 칸이다.
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useWorkbench } from './workbench'
 import { EMPTY_HISTORY } from './history'
 import { emptyTab } from './tabs'
@@ -554,5 +554,73 @@ describe('탭', () => {
     useWorkbench.getState().newTab()
     useWorkbench.getState().relocated('wiki/a.md', 'wiki/b.md')
     expect(tabs()[0].page).toBe('wiki/b.md')
+  })
+})
+describe('도구 웹 탭(openToolWeb)', () => {
+  const BASE = 'http://127.0.0.1:43187/?agent=claude'
+  const webNavigate = vi.fn(async () => true)
+  beforeEach(() => {
+    reset()
+    useWorkbench.setState({ toolUrls: {} })
+    webNavigate.mockClear()
+    window.api = { webNavigate } as unknown as typeof window.api
+  })
+  const current = (): string => {
+    const { tabs, tabAt } = useWorkbench.getState()
+    return tabs[tabAt].id
+  }
+
+  it('같은 도구(같은 출처)의 탭이 이미 있으면 새로 열지 않고 그 탭으로 간다', () => {
+    useWorkbench.getState().openToolWeb(BASE)
+    const toolTab = current()
+    useWorkbench.getState().openTab(useWorkbench.getState().tabs[0].id)
+    useWorkbench.getState().openToolWeb(BASE)
+    const state = useWorkbench.getState()
+    expect(state.tabs).toHaveLength(2)
+    expect(current()).toBe(toolTab)
+    expect(state.view).toBe('web')
+    expect(webNavigate).not.toHaveBeenCalled()
+  })
+
+  it('같은 주소를 다시 열어 달라면 도구 안에서 옮겨 간 자리는 그대로다', () => {
+    useWorkbench.getState().openToolWeb(BASE)
+    useWorkbench.getState().setWebUrl('http://127.0.0.1:43187/pr/12')
+    useWorkbench.getState().openTab(useWorkbench.getState().tabs[0].id)
+    useWorkbench.getState().openToolWeb(BASE)
+    expect(useWorkbench.getState().web?.url).toBe('http://127.0.0.1:43187/pr/12')
+    expect(webNavigate).not.toHaveBeenCalled()
+  })
+
+  it('다른 자리(/apps/… · ?src=…)를 열어 달라면 그 탭의 웹뷰를 실제로 옮긴다', () => {
+    useWorkbench.getState().openToolWeb('http://127.0.0.1:8778/')
+    const toolTab = current()
+    useWorkbench.getState().openToolWeb('http://127.0.0.1:8778/apps/clip-review')
+    expect(useWorkbench.getState().tabs).toHaveLength(2)
+    expect(useWorkbench.getState().web?.url).toBe('http://127.0.0.1:8778/apps/clip-review')
+    expect(webNavigate).toHaveBeenLastCalledWith(toolTab, 'http://127.0.0.1:8778/apps/clip-review')
+    useWorkbench.getState().openToolWeb('http://127.0.0.1:8778/?src=pr:12')
+    expect(webNavigate).toHaveBeenLastCalledWith(toolTab, 'http://127.0.0.1:8778/?src=pr:12')
+  })
+
+  it('다른 도구(다른 포트)는 새 탭으로 연다', () => {
+    useWorkbench.getState().openToolWeb(BASE)
+    useWorkbench.getState().openToolWeb('http://127.0.0.1:8778/')
+    expect(useWorkbench.getState().tabs).toHaveLength(3)
+  })
+
+  it('고치던 글이 있으면 묻는 동안 미루고, 확인하면 도구 탭으로 가서 그 자리로 옮긴다 — 지금 탭을 도구로 바꾸지 않는다', () => {
+    useWorkbench.getState().openToolWeb('http://127.0.0.1:8778/')
+    const toolTab = current()
+    useWorkbench.getState().openTab(useWorkbench.getState().tabs[0].id)
+    useWorkbench.setState({ editorDirty: true })
+    useWorkbench.getState().openToolWeb('http://127.0.0.1:8778/apps/clip-review')
+    expect(current()).not.toBe(toolTab)
+    expect(webNavigate).not.toHaveBeenCalled()
+    useWorkbench.getState().confirmNavigation()
+    const state = useWorkbench.getState()
+    expect(state.tabs).toHaveLength(2)
+    expect(current()).toBe(toolTab)
+    expect(state.tabs[0].view).not.toBe('web')
+    expect(webNavigate).toHaveBeenCalledWith(toolTab, 'http://127.0.0.1:8778/apps/clip-review')
   })
 })

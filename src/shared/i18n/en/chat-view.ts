@@ -5,6 +5,7 @@ export const chatView: typeof ko = {
     steps: (count: number): string => `Ran ${count} ${count === 1 ? 'step' : 'steps'}`,
     elapsedHint: 'Time from sending the question to the end of the answer',
     underSecond: 'Under 1s',
+    looked: 'Pages used',
     actionHints: {
       ingest: 'Write wiki page drafts from the sources you added',
       review: 'Look at the pages the AI wrote and decide what goes in',
@@ -22,7 +23,7 @@ export const chatView: typeof ko = {
   },
   tabsLabel: 'Chat pane',
   draftTab: 'Reading draft',
-  dot: { running: 'In progress', answering: 'Answer coming in', unseen: 'New answer' },
+  dot: { running: 'In progress', answering: 'Answer arriving', unseen: 'New answer' },
   collapse: 'Collapse chat pane',
   newConversation: 'New conversation',
   history: 'Past conversations',
@@ -48,6 +49,19 @@ export const chatView: typeof ko = {
     modelsLoading: 'Reading the model list…',
     modelsFailed: "Couldn't read the model list",
     modelSaveFailed: "Couldn't change the model",
+    effortMenu: 'Thinking effort',
+    defaultEffort: 'Default effort',
+    effortSaveFailed: "Couldn't change the thinking effort",
+    effortName: (level: string): string =>
+      ({
+        off: 'Off',
+        minimal: 'Minimal',
+        low: 'Low',
+        medium: 'Medium',
+        high: 'High',
+        xhigh: 'Extra high',
+        max: 'Max'
+      })[level] ?? level,
     changeAi: 'Change the AI in Settings',
     mode: (mode: string): string => `How it asks — now ${mode}`,
     modeMenu: 'How it asks',
@@ -63,12 +77,12 @@ export const chatView: typeof ko = {
     limitScoped: (name: string): string => `${name} weekly limit`,
     refills: (when: string): string => `refills in ${when}`,
     moreInSettings: 'More in Settings',
-    modelNow: (model: string): string => `Model in use ${model}`
+    modelNow: (model: string): string => `Model in use: ${model}`
   },
   memoryHint:
-    'How much of what the AI can remember at once this conversation uses. Shorten the chat when it fills up',
+    "How much of the AI's memory this conversation is using. Shorten the chat when it fills up",
   memory: (percent: number): string => `Memory ${percent}%`,
-  usageHint: 'Account usage — share used; in brackets, time until it refills',
+  usageHint: 'Account usage — share used; in parentheses, time until it refills',
   usageReread: 'Check usage again',
   permission: { fold: 'Collapse', more: 'Details', allow: 'Allow', deny: 'Deny' },
   hunk: {
@@ -150,7 +164,7 @@ export const chatView: typeof ko = {
     stopped: '(stopped)',
     toBottom: 'Jump to bottom',
     examplesTitle: 'You can ask things like',
-    examplesHint: 'To include the page you are viewing, click its @ name above the input',
+    examplesHint: 'To include the document you are viewing, click its @ name above the input',
     examples: [
       'Give me the key points of the sources I added in three lines',
       'Sum up what changed in my wiki this week',
@@ -184,10 +198,10 @@ export const chatView: typeof ko = {
       `${n} ${n === 1 ? 'option' : 'options'} — choose with the up and down arrows`,
     placeholderRunning: 'Answering… press Enter to stop',
     placeholderWaiting: 'Choose Allow or Deny on the card above',
-    placeholder: 'Sources or questions · @ attach a page · / quick commands',
+    placeholder: 'Sources or questions · @ attach a document · / quick commands',
     input: 'Question input',
-    pick: 'Pick a page',
-    pickHint: 'Puts @ in the box so you can pick a vault page to attach',
+    pick: 'Pick a document',
+    pickHint: 'Puts @ in the box so you can pick a library document to attach',
     attach: 'Add',
     attachHint:
       'Adds writing, documents and notes to your sources — you can also drag files into the input box',

@@ -61,6 +61,9 @@ pub fn codex_session_args(spec: &SessionSpec) -> Vec<String> {
         "-c".into(),
         "web_search=\"live\"".into(),
     ];
+    if let Some(effort) = &spec.effort {
+        args.extend(["-c".into(), format!("model_reasoning_effort=\"{effort}\"")]);
+    }
     args.extend(codex_mcp_args(&spec.mcp));
     args
 }

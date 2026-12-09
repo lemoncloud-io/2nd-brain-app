@@ -29,5 +29,5 @@ export const bases: typeof ko = {
   unreadable: (reason: string): string => `Couldn't read this file — ${reason}`,
   noTables: 'This file has no tables',
   tableN: (n: number): string => `Table ${n}`,
-  cantCompute: (reason: string): string => `This view couldn't be worked out — ${reason}`
+  cantCompute: (reason: string): string => `Couldn't calculate this view — ${reason}`
 }

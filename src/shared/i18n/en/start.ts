@@ -6,7 +6,7 @@ export const start: typeof ko = {
   intro: 'Add sources and the AI reads them and organizes them into a wiki',
   doneTitle: "You're all set",
   doneBody:
-    'Now ask the chat for things in plain words, and read pages right next to it. Turning the sources you added into wiki pages happens in Knowledge.',
+    'Now ask the chat for things in plain words, and read documents right next to it. Turning the sources you added into wiki pages happens in Knowledge.',
   stepsLabel: 'Setup steps',
   skipped: 'Skipped',
   setupDone: (n: number): string => `${n} setup steps done`,
@@ -19,7 +19,7 @@ export const start: typeof ko = {
   descSteps: (n: number): string => `Get started in ${n} steps`,
   purpose: {
     title: 'What you want to organize',
-    laterVault: "You can write it in the library's direction page",
+    laterVault: "You can write it in the library's direction document",
     skipped: 'You chose to write it later'
   },
   engine: {

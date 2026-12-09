@@ -37,6 +37,15 @@ process.stdin.on('data', (d) => {
       else out({ id: m.id, type: 'response', command: 'set_model', success: true, data: {} })
       continue
     }
+    // 생각 깊이 — get_state 는 처음 연 단계(medium)를, set_thinking_level 은 받은 단계를 기억한다
+    if (m.type === 'get_state') {
+      out({ id: m.id, type: 'response', command: 'get_state', success: true, data: { thinkingLevel: 'medium' } })
+      continue
+    }
+    if (m.type === 'set_thinking_level') {
+      out({ id: m.id, type: 'response', command: 'set_thinking_level', success: true })
+      continue
+    }
     if (m.type === 'abort') {
       if (running === 'slow') { answer('', { stopReason: 'aborted' }); settle(); running = null }
       out({ id: m.id, type: 'response', command: 'abort', success: true })

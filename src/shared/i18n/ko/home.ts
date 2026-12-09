@@ -4,7 +4,7 @@ export const home = {
   recents: '최근 보관함',
   recentsEmpty: '아직 연 보관함이 없어요',
   openNow: '열려 있음',
-  localOnly: '내 PC 에만',
+  localOnly: '내 PC에만',
   withTeam: '팀과 함께',
   account: '계정',
   signOutTitle: '로그아웃할까요?',

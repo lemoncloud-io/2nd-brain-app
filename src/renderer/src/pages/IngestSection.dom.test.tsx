@@ -256,7 +256,7 @@ describe('IngestSection', () => {
     expect(relive.querySelector('button')).toBeNull()
   })
 
-  it('멈추기 전송이 실패하면 단추가 돌아오고 이유를 말한다', async () => {
+  it('중지 요청을 보내지 못하면 단추가 돌아오고 이유를 말한다', async () => {
     const { container } = await mount()
     act(() => byTestId(container, 'ingest-start')!.click())
     ;(window as unknown as { api: { cancelIngest: () => Promise<void> } }).api.cancelIngest =
@@ -268,9 +268,9 @@ describe('IngestSection', () => {
       await Promise.resolve()
     })
     const cancel = byTestId(container, 'ingest-cancel')!
-    expect(cancel.textContent).toContain('멈추기')
+    expect(cancel.textContent).toContain('중지')
     expect(cancel.hasAttribute('disabled')).toBe(false)
-    expect(container.querySelector('[role="alert"]')?.textContent).toContain('멈추기')
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain('중지 요청')
     expect(container.querySelector('[role="alert"]')?.textContent).toContain('끊겼어요')
   })
 })

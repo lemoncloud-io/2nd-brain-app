@@ -35,7 +35,7 @@ export const vaultSettings: typeof ko = {
   awaiting: (names: string): string => `Hidden for a while: ${names}`,
   carry: (names: string): string => `Documents you edited in the app come along: ${names}`,
   restoreAnyway: 'Clean up anyway',
-  keep: 'Keep',
+  keep: 'Keep as is',
   invalid: "This folder doesn't have what the wiki needs",
   reopen: 'Open again'
 }

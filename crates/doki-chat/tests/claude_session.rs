@@ -9,9 +9,9 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use doki_chat::claude::{ClaudeSessionOptions, open_claude_session};
+use doki_chat::claude::{ClaudeSessionOptions, open_claude_session, session_args};
 use doki_chat::pool::{ChatSessions, OpenSession, SessionBase, SessionUse};
-use doki_chat::session::BoxFuture;
+use doki_chat::session::{BoxFuture, session_key};
 use doki_chat::{
     ChatImage, ChatPermissionMode, ChatSession, ChatSkill, Job, SessionSpec, SessionTurn,
 };
@@ -32,6 +32,7 @@ fn spec(vault: &Path, env: &[(&str, String)]) -> SessionSpec {
         mcp: Vec::new(),
         user_settings: true,
         model: None,
+        effort: None,
         resume: None,
         env: env
             .iter()
@@ -485,6 +486,7 @@ fn base() -> SessionBase {
         mcp: Vec::new(),
         user_settings: true,
         model: None,
+        effort: None,
         env: Vec::new(),
     }
 }
@@ -644,6 +646,7 @@ async fn making_room_never_cuts_a_real_turn_waiting_for_a_card() {
         mcp: Vec::new(),
         user_settings: true,
         model: None,
+        effort: None,
         env: Vec::new(),
     };
     let writer = pool.engine_for("a", base.clone(), SessionUse::Note);
@@ -716,4 +719,25 @@ async fn a_stop_before_the_turn_starts_still_reaches_the_session() {
     }
     assert!(!first.busy(), "the stop never reached the turn");
     assert!(events.iter().any(|e| matches!(e, EngineEvent::Done { .. })));
+}
+
+#[test]
+fn effort_reaches_claude_as_a_flag_and_a_new_effort_reopens_with_resume() {
+    let plain = spec(Path::new("/v"), &[]);
+    assert!(
+        !session_args(&plain)
+            .iter()
+            .any(|a| a.starts_with("--effort"))
+    );
+    let mut high = plain.clone();
+    high.effort = Some("high".into());
+    high.resume = Some("s-1".into());
+    let args = session_args(&high);
+    assert!(args.contains(&"--effort=high".to_string()), "{args:?}");
+    assert!(args.contains(&"--resume=s-1".to_string()), "{args:?}");
+    // 단계가 바뀌면 풀이 다시 연다 — 대화는 resume 으로 잇는다
+    let mut max = high.clone();
+    max.effort = Some("max".into());
+    assert_ne!(session_key(&high), session_key(&max));
+    assert_ne!(session_key(&plain), session_key(&high));
 }

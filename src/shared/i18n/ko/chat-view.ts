@@ -2,11 +2,12 @@ import { josa } from '../../josa'
 
 // 채팅 칸 — 탭 띠·머리글·지표 줄·승인 카드·변경 카드·고친 곳 검토·대화 목록·입력칸 칩(renderer views/chat)
 export const chatView = {
-  // 답 턴 — 실행 단계 접힘 줄 · 다음 행동 카드의 한 줄 설명
+  // 답 턴 — 실행 단계 접힘 줄 · 참고한 페이지 칩 앞 글 · 다음 행동 카드의 한 줄 설명
   turn: {
     steps: (count: number): string => `${count}단계 실행`,
     elapsedHint: '질문을 보낸 뒤 답이 끝날 때까지 걸린 시간',
     underSecond: '1초 안에 끝남',
+    looked: '참고한 페이지',
     actionHints: {
       ingest: '넣어 둔 자료로 위키 페이지 초안을 써요',
       review: 'AI가 쓴 페이지를 보고 위키에 넣을지 정해요',
@@ -56,6 +57,20 @@ export const chatView = {
     modelsLoading: '모델 목록을 읽는 중…',
     modelsFailed: '모델 목록을 읽지 못했어요',
     modelSaveFailed: '모델을 바꾸지 못했어요',
+    effortMenu: '생각 깊이',
+    defaultEffort: '기본 깊이',
+    effortSaveFailed: '생각 깊이를 바꾸지 못했어요',
+    /** CLI 단계 이름(low…max)을 화면 말로 — 모르는 단계는 그대로 */
+    effortName: (level: string): string =>
+      ({
+        off: '생각 안 함',
+        minimal: '아주 얕게',
+        low: '얕게',
+        medium: '보통',
+        high: '깊게',
+        xhigh: '더 깊게',
+        max: '가장 깊게'
+      })[level] ?? level,
     changeAi: '설정에서 AI 바꾸기',
     mode: (mode: string): string => `묻는 방식 — 지금 ${mode}`,
     modeMenu: '묻는 방식',
@@ -167,7 +182,7 @@ export const chatView = {
     ]
   },
   images: {
-    typeError: '그림은 PNG·JPEG·GIF·WebP 만 붙일 수 있어요',
+    typeError: '그림은 PNG·JPEG·GIF·WebP만 붙일 수 있어요',
     sizeError: '그림이 너무 커서 붙이지 못했어요 — 더 작게 잘라 붙여 주세요',
     countError: (max: number): string => `그림은 한 질문에 ${max}장까지 붙일 수 있어요`,
     readError: '그림을 읽지 못했어요 — 다시 붙여 넣어 주세요',
@@ -194,7 +209,7 @@ export const chatView = {
     placeholder: '질문이나 자료 · @ 문서 붙이기 · / 빠른 명령',
     input: '질문 입력',
     pick: '문서 고르기',
-    pickHint: '입력칸에 @ 를 넣어 보관함 문서를 골라 붙여요',
+    pickHint: '입력칸에 @를 넣어 보관함 문서를 골라 붙여요',
     attach: '더하기',
     attachHint: '글·문서·메모를 자료로 넣어요 — 파일을 입력칸에 끌어다 놓아도 돼요',
     attachMenu: '더하기 메뉴',
@@ -203,7 +218,7 @@ export const chatView = {
     quickCommands: '빠른 명령',
     quickCommandsBusy: '빠른 명령은 입력칸을 비운 뒤에 쓸 수 있어요 — 명령이 질문 전체가 돼요',
     stop: '중지',
-    stopHint: '답 멈추기',
+    stopHint: '답 중지',
     send: '질문',
     sendHint: '보내기 (Enter · 줄 바꿈은 Shift+Enter)',
     compactHint: '대화 줄이기 — AI가 앞부분을 요약해서 기억해요',

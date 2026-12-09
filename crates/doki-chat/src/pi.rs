@@ -170,6 +170,10 @@ struct State {
     parser: PiParser,
     /// 지금 열린 모델 — 턴의 모델이 다르면 set_model
     model: Option<String>,
+    /// 우리가 맞춘 생각 깊이 — None 이면 pi 가 연 그대로. 턴의 effort 가 다르면 set_thinking_level
+    effort: Option<String>,
+    /// pi 가 처음 연 생각 깊이 — 기본으로 되돌릴 때 쓴다. 처음 바꾸기 전에 get_state 로 물어 둔다
+    opened_effort: Option<String>,
     stderr: String,
 }
 
@@ -525,7 +529,38 @@ impl Inner {
         );
     }
 
-    /// 모델을 바꾸고 질문을 보낸다
+    /// 턴의 생각 깊이로 맞춘다 — 기본(None)으로 되돌리면 pi 가 처음 연 단계로. 처음 바꾸기 전에 그 단계를 물어 둔다
+    async fn set_effort(&self, next: Option<String>) -> Result<(), String> {
+        let (current, opened) = {
+            let st = lock(&self.state);
+            (st.effort.clone(), st.opened_effort.clone())
+        };
+        if next == current {
+            return Ok(());
+        }
+        let opened = if current.is_none() {
+            // 못 물어도 바꾸는 것은 막지 않는다 — 되돌릴 단계만 모른다
+            let state = self.request(json!({"type": "get_state"})).await.ok();
+            let level = state
+                .as_ref()
+                .and_then(|s| s.get("thinkingLevel"))
+                .and_then(Value::as_str)
+                .map(str::to_string);
+            lock(&self.state).opened_effort = level.clone();
+            level
+        } else {
+            opened
+        };
+        let Some(level) = next.clone().or(opened) else {
+            return Ok(());
+        };
+        self.request(json!({"type": "set_thinking_level", "level": level}))
+            .await?;
+        lock(&self.state).effort = next;
+        Ok(())
+    }
+
+    /// 모델·생각 깊이를 바꾸고 질문을 보낸다
     async fn start(self: Arc<Self>, turn_id: u64, turn: SessionTurn) {
         let change = {
             let st = lock(&self.state);
@@ -538,7 +573,12 @@ impl Inner {
                 .await;
             let mut st = lock(&self.state);
             match reply {
-                Ok(_) => st.model = Some(model.clone()),
+                Ok(_) => {
+                    st.model = Some(model.clone());
+                    // pi 는 모델을 바꾸며 생각 깊이를 그 모델 기본으로 다시 잡는다 — 맞춘 단계·처음 단계를 잊고 아래에서 다시 맞춘다
+                    st.effort = None;
+                    st.opened_effort = None;
+                }
                 Err(detail) => {
                     if st.current.as_ref().is_some_and(|t| t.id == turn_id) {
                         self.fail(
@@ -552,6 +592,20 @@ impl Inner {
                     return;
                 }
             }
+        }
+        // 모델 다음에 — set_model 이 생각 깊이를 덮으므로
+        if let Err(detail) = self.set_effort(turn.effort.clone()).await {
+            let mut st = lock(&self.state);
+            if st.current.as_ref().is_some_and(|t| t.id == turn_id) {
+                self.fail(
+                    &mut st,
+                    EngineEvent::Fail {
+                        reason: FailReason::Engine,
+                        detail,
+                    },
+                );
+            }
+            return;
         }
         {
             let mut st = lock(&self.state);

@@ -17,7 +17,7 @@ export const syncMain: typeof ko = {
   nothingToSend: 'No edits to send to the team',
   unknownPick: "Can't tell which one to keep",
   conflictPending: (action: string): string =>
-    `You haven't picked a version for a document two people edited. Pick one in Approvals, then ${action}`,
+    `You and your team edited the same document separately, and you haven't picked which to keep yet. Pick one in Approvals, then ${action}`,
   midMerge: (action: string): string =>
     `Merging team changes stopped partway. Do what the top line of the sidebar says first, then ${action}`,
   fetchLogin:
@@ -36,7 +36,7 @@ export const syncMain: typeof ko = {
     "Couldn't get team changes, so nothing was uploaded. Follow the notice at the top of the sidebar, then upload again",
   mergeFailed:
     'Couldn\'t merge team changes. Press "Clean up stopped work" in Settings, then get changes again',
-  switchFailed: "Couldn't move to the team's latest. Get changes again in a moment",
+  switchFailed: "Couldn't switch to the latest team version. Get changes again in a moment",
   restoreDraft:
     'A wiki draft is waiting for approval. Add it to the wiki or reject it all in Approvals',
   restorePick:
@@ -59,7 +59,7 @@ export const syncMain: typeof ko = {
   pushLogin:
     'You need to sign in to GitHub. Sign in under Team repository in Settings, then upload again',
   pushBehind:
-    "The GitHub repository has team changes you haven't got yet. Press the top line of the sidebar to get them, then upload again",
+    "The GitHub repository has team changes you don't have yet. Press the top line of the sidebar to get them, then upload again",
   pushOffline: "Couldn't connect to GitHub. Check your internet connection and upload again",
   githubNotLinked:
     'No GitHub repository is connected. Connect one under Team repository in Settings',

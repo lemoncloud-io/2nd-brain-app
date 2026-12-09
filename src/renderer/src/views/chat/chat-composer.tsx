@@ -128,7 +128,7 @@ export const ChatComposer = ({
     placeCaret(1)
   }
   return (
-    <div className="shrink-0 px-3 pb-5">
+    <div className="shrink-0 border-t border-hairline px-3 pt-2 pb-3 transition-colors focus-within:border-focus-border">
       <div>
         {chat.notice && (
           <div
@@ -273,8 +273,9 @@ export const ChatComposer = ({
           {...{ [DROP_ZONE_ATTR]: '' }}
           data-testid="chat-composer"
           className={cn(
-            'relative flex cursor-text flex-col gap-1 rounded-2xl border border-input-border bg-background p-1.5 shadow-raised transition-colors focus-within:border-focus-border',
-            dragOver && 'border-dashed border-focus-border bg-accent'
+            // 상자 없이 채팅 칸 바닥에 눕는다 — 위 가는 선이 경계다. 끌어 놓는 동안만 점선 테두리
+            'relative flex cursor-text flex-col gap-1 rounded-xl transition-colors',
+            dragOver && 'bg-accent outline-2 outline-focus-border outline-dashed'
           )}
         >
           {assist.menu}
@@ -330,7 +331,7 @@ export const ChatComposer = ({
             }}
             onKeyDown={assist.onKeyDown}
             onSelect={assist.trackCaret}
-            // 답하는 중 Enter 는 멈추기(■와 같음) — 다음 질문은 써 두고 멈춘 뒤 한 번 더 누르면 보낸다.
+            // 답하는 중 Enter 는 중지(■와 같음) — 다음 질문은 써 두고 멈춘 뒤 한 번 더 누르면 보낸다.
             // 승인 카드가 떠 있으면 AI 가 아니라 사람 차례다 — 카드를 가리킨다
             placeholder={
               chat.pendingPermission
@@ -346,7 +347,7 @@ export const ChatComposer = ({
             // 조작법을 말한다. textarea 에는 combobox 역할도 aria-expanded 도 허용되지 않는다(ARIA in HTML · axe aria-allowed-attr)
             aria-controls={assist.assistOpen ? 'chat-assist-list' : undefined}
             aria-activedescendant={assist.assistOpen ? assist.assistActiveId : undefined}
-            className="field-sizing-content max-h-48 min-h-10 w-full resize-none bg-transparent px-2 py-1.5 text-body caret-primary outline-none placeholder:text-muted-foreground"
+            className="field-sizing-content max-h-48 min-h-20 w-full resize-none bg-transparent px-1.5 py-2 text-body caret-primary outline-none placeholder:text-muted-foreground"
             data-testid="chat-input"
           />
           <div className="flex items-center justify-between">
@@ -395,7 +396,7 @@ export const ChatComposer = ({
             )}
           </div>
         </div>
-        {/* 입력 상자 밖 맨 아래 — 엔진·모델 · 묻는 방식 · 사용량 고리(카드에 계정 사용량·대화 줄이기)와 AI 연결 줄 */}
+        {/* 입력칸 아래 한 줄 — 연결 점 · 엔진·모델·생각 깊이 · 묻는 방식 · 사용량 고리(카드에 계정 사용량·대화 줄이기) */}
         <ChatBottomLine chat={chat} onCompactAsk={onCompactAsk} />
         <AlertDialog open={compactAsk} onOpenChange={(open) => !open && onCompactAsk(false)}>
           <AlertDialogContent data-testid="chat-compact-dialog">

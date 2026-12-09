@@ -740,6 +740,10 @@ impl Inner {
         {
             body["model"] = json!({"providerID": provider, "modelID": model});
         }
+        // 생각 깊이 — opencode 는 provider 의 variant 로 받는다. 고르지 않았으면 싣지 않아 모델 기본으로 돈다
+        if let Some(variant) = &turn.effort {
+            body["variant"] = json!(variant);
+        }
         let sent = self
             .post(&base, &format!("/session/{session}/prompt_async"), body)
             .await;

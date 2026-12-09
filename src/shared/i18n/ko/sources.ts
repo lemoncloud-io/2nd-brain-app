@@ -27,12 +27,12 @@ export const sources = {
   ingest: {
     succeeded: '위키 초안을 마쳤어요. 승인에서 페이지를 읽고 위키에 넣어 주세요',
     syncNeeded: (reason: string): string =>
-      `${reason} 팀 변경을 아직 못 받았어요. 그대로 시작하면 팀이 고친 것과 겹칠 수 있어요 — 먼저 다시 받기를 권해요.`,
+      `${reason} 팀 변경을 아직 받지 못했어요. 그대로 시작하면 팀이 고친 것과 겹칠 수 있어요 — 먼저 다시 받기를 권해요.`,
     startFailed: '위키 초안 만들기를 시작하지 못했어요',
     running: (elapsed: string): string => `위키 초안 만드는 중 · ${elapsed} 지남`,
-    cancelFailed: '멈추기를 보내지 못했어요',
-    canceling: '멈추는 중…',
-    cancel: '멈추기',
+    cancelFailed: '중지 요청을 보내지 못했어요',
+    canceling: '중지하는 중…',
+    cancel: '중지',
     pressAgain: ' — 다시 눌러 주세요',
     toReview: '승인으로',
     withoutSync: '그대로 시작',
@@ -45,7 +45,7 @@ export const sources = {
     progress: (total: number, done: number, pages: number): string =>
       `자료 ${total}개 중 ${done}개 초안 마침 · 페이지 초안 ${pages}개`,
     waiting: '기다리는 자료',
-    raw: '자세히 — 도움을 청할 때 보여주세요',
+    raw: '자세히 — 도움을 청할 때 보여 주세요',
     processShow: '과정 보기',
     processHide: '과정 접기',
     processLabel: '위키 초안 과정',

@@ -18,8 +18,8 @@ export const clipMain: typeof ko = {
   unsupported: (ext: string, list: string): string =>
     `${ext} files can't be added — only ${list} can be added`,
   noExtension: 'Extensionless',
-  goneAfterDrop: "Couldn't open the file — check whether it was deleted after you dropped it",
-  tooBig: 'The file is too big — up to 200MB can be added',
+  goneAfterDrop: "Couldn't open the file — check that it wasn't deleted after you dropped it",
+  tooBig: 'The file is too big — the limit is 200MB',
   fileUnreadable: "Couldn't open the file — add it again",
   pdfUnreadable: "Couldn't open the PDF — it's password-protected or damaged",
   pdfNoText:
@@ -43,7 +43,7 @@ export const clipMain: typeof ko = {
   timeout: 'No response within 30 seconds — paste it again in a moment',
   unreachable: "Couldn't connect to the page — check the address and your internet connection",
   inside:
-    "This address leads to this computer or an internal network, so it wasn't clipped — paste that address directly or copy the text you see in the browser",
+    "This address leads to this computer or an internal network, so it wasn't saved — paste the address it leads to or copy the text you see in the browser",
   httpFailed: (status: number): string =>
     `Couldn't get the page (HTTP ${status}) — check that the address is right and that the page doesn't need a sign-in`,
   notText: (type: string): string =>

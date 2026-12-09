@@ -17,13 +17,13 @@ export const clipMain = {
   unsupported: (ext: string, list: string): string =>
     `${ext} 파일은 넣을 수 없어요 — ${list}만 넣을 수 있어요`,
   noExtension: '확장자 없는',
-  goneAfterDrop: '파일을 열지 못했어요 — 드롭한 뒤 지워졌는지 확인해 주세요',
+  goneAfterDrop: '파일을 열지 못했어요 — 끌어다 놓은 뒤 지워졌는지 확인해 주세요',
   tooBig: '파일이 너무 커요 — 200MB까지 넣을 수 있어요',
   fileUnreadable: '파일을 열지 못했어요 — 다시 넣어 주세요',
   pdfUnreadable: 'PDF를 열지 못했어요 — 암호가 걸렸거나 손상된 파일이에요',
   pdfNoText: '이 PDF에서 글자를 찾지 못했어요 — 스캔한 이미지 PDF는 글자로 바꾼 뒤 넣어 주세요',
   docImagesOnly:
-    '이 문서에서 글자를 찾지 못했어요 — 그림 위주 문서라 글자가 없어요. 그림 속 글은 옮겨 적어서 넣어 주세요',
+    '이 문서에서 글자를 찾지 못했어요 — 그림 위주 문서예요. 그림 속 글은 옮겨 적어서 넣어 주세요',
   docNoText: '이 문서에서 글자를 찾지 못했어요 — 빈 문서이거나 글자가 그림으로만 들어 있어요',
   xlsxUnreadable: '엑셀 파일을 열지 못했어요 — 암호가 걸렸거나 손상된 파일이에요',
   xlsxEmpty: '이 엑셀에서 글자를 찾지 못했어요 — 모든 시트가 비어 있어요',
@@ -41,7 +41,7 @@ export const clipMain = {
   timeout: '30초 안에 응답이 없었어요 — 잠시 뒤 다시 붙여 넣어 주세요',
   unreachable: '페이지에 연결하지 못했어요 — 주소와 인터넷 연결을 확인해 주세요',
   inside:
-    '이 주소가 이 컴퓨터나 사내망 주소로 넘어가서 담지 않았어요 — 그 주소를 직접 붙여 넣거나 브라우저에서 본 글을 옮겨 주세요',
+    '이 주소가 이 컴퓨터나 사내망 주소로 넘어가서 담지 않았어요 — 넘어간 주소를 직접 붙여 넣거나 브라우저에서 본 글을 옮겨 주세요',
   httpFailed: (status: number): string =>
     `페이지를 가져오지 못했어요 (HTTP ${status}) — 주소가 맞는지, 로그인해야 보이는 페이지가 아닌지 확인해 주세요`,
   notText: (type: string): string =>

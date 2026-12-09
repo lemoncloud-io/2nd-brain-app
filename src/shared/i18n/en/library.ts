@@ -12,7 +12,7 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 export const library: typeof ko = {
   kind: {
     all: 'All',
-    doc: 'Pages',
+    doc: 'Documents',
     pdf: 'PDF',
     image: 'Images',
     html: 'Web page',
@@ -32,9 +32,9 @@ export const library: typeof ko = {
     `${MONTHS[month - 1] ?? month} ${day} wiki draft`,
   runRepeat: (date: string, repeat: string): string => `${date} (${ordinal(repeat)})`,
   nodePage: 'Page',
-  nodeSystem: 'Library housekeeping page',
+  nodeSystem: 'Library housekeeping document',
   nodeGhost: "Page that doesn't exist yet",
-  nodeSystemLabel: (label: string): string => `${label} (library housekeeping page)`,
+  nodeSystemLabel: (label: string): string => `${label} (library housekeeping document)`,
   linksAtMost: (n: number): string => `${n} or fewer`,
   linksAbout: (n: number): string => `about ${n}`,
   linksAtLeast: (n: number): string => `${n} or more`,

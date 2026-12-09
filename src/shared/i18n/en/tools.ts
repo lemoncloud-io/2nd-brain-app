@@ -6,8 +6,10 @@ export const tools: typeof ko = {
   permissionTitle: 'The AI wants to do this — allow it?',
   allowCommand: 'Always allow this command in this chat',
   allowTool: 'Always allow in this chat',
-  allowCommandScope: 'Always allow stops asking about this same command in this chat',
-  allowToolScope: 'Always allow stops asking about this kind of action in this chat',
+  allowCommandScope:
+    "With Always allow, you won't be asked about this same command again in this chat",
+  allowToolScope:
+    "With Always allow, you won't be asked about this kind of action again in this chat",
   mode: {
     ask: {
       label: 'Ask',

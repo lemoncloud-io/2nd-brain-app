@@ -47,7 +47,9 @@ test('설정에서 pi·OpenCode를 고르면 그 엔진의 모델 목록에서 �
         .filter((c) => c.cmd === 'engineSetSettings')
         .map((c) => c.args)
     )
-  ).toContainEqual({ settings: { engine: 'opencode', model: null, draftModel: null } })
+  ).toContainEqual({
+    settings: { engine: 'opencode', model: null, draftModel: null, effort: null }
+  })
   await expectClean(page, watched)
 })
 

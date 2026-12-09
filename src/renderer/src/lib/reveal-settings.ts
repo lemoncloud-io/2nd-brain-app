@@ -22,16 +22,21 @@ export const revealSettingsSection = (id: string): void => useWorkbench.getState
 /**
  * 그 묶음으로 스크롤해 제목(`<id>-title`)에 초점을 둔다. 대화상자는 마운트 직후라 아직 크기가 없을 수 있어
  * 보일 때까지 기다린다 — 최대 60프레임(약 1초). 그래도 안 보이면 설정 맨 위에 둔다:
- * 설정은 이미 열렸고 그 묶음은 스크롤하면 있다
+ * 설정은 이미 열렸고 그 묶음은 스크롤하면 있다. onDone 은 스크롤한 직후(또는 포기한 때) 한 번 부른다
  */
-export const scrollToSettingsSection = (id: string, tries = 60): void => {
-  requestAnimationFrame(() => {
-    const section = document.getElementById(id)
-    if (!section || section.offsetParent === null) {
-      if (tries > 0) scrollToSettingsSection(id, tries - 1)
-      return
-    }
-    section.scrollIntoView({ block: 'start' })
-    document.getElementById(`${id}-title`)?.focus({ preventScroll: true })
-  })
+export const scrollToSettingsSection = (id: string, onDone?: () => void): void => {
+  const attempt = (tries: number): void => {
+    requestAnimationFrame(() => {
+      const section = document.getElementById(id)
+      if (!section || section.offsetParent === null) {
+        if (tries > 0) attempt(tries - 1)
+        else onDone?.()
+        return
+      }
+      section.scrollIntoView({ block: 'start' })
+      document.getElementById(`${id}-title`)?.focus({ preventScroll: true })
+      onDone?.()
+    })
+  }
+  attempt(60)
 }

@@ -39,7 +39,7 @@ export const sourceView = {
     empty: '이 조건에 드는 문서가 없어요',
     asTable: (type: string): string =>
       `이 보기(${type})는 아직 그리지 못해서 같은 문서를 표로 보여 줘요`,
-    ignored: (keys: string): string => `이 앱이 쓰지 않는 설정은 빼고 보였어요: ${keys}`,
+    ignored: (keys: string): string => `이 앱이 쓰지 않는 설정은 빼고 보여 줘요: ${keys}`,
     hidden: (n: number): string => `묶음 순서 설정에 없는 묶음의 문서 ${n}개는 뺐어요`
   },
   markdown: {

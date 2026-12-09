@@ -39,7 +39,7 @@ export const wikiPanes: typeof ko = {
     newKeyPlaceholder: 'Name (e.g. owner)',
     newValue: 'Property value',
     newValuePlaceholder: 'Value',
-    unreadable: "Couldn't read the properties at the top of this page. The body still reads fine",
+    unreadable: "Couldn't read this page's properties. The text itself is still readable",
     rest: (n: number): string => `${n} other ${n === 1 ? 'property' : 'properties'}`
   },
   diff: {
@@ -68,7 +68,7 @@ export const wikiPanes: typeof ko = {
     opened: (who: string, when: string): string =>
       `Opened the version by ${who} · ${when} in the center`,
     hint: 'Click a version to compare it with the current text',
-    unrecorded: "This document is somewhere that doesn't keep history. Saving won't add versions",
+    unrecorded: "This document is in a place that doesn't keep history. Saving won't add versions",
     empty: 'No history yet. It starts building up once you save',
     labelsPartial:
       "Couldn't tell who made some of the edits. Versions written by the AI may show a person's name",

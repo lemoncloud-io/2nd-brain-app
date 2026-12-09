@@ -33,7 +33,7 @@ export const wikiPanes = {
       next_action: '다음 할 일'
     } as Record<string, string>,
     value: (label: string): string => `${label} 값`,
-    editListHint: '눌러서 고칠 수 있어요 — 여러 값은 쉼표로',
+    editListHint: '눌러서 고칠 수 있어요 — 여러 값은 쉼표로 나눠 주세요',
     editHint: '눌러서 고칠 수 있어요',
     empty: '비어 있음',
     remove: (label: string): string => `${label} 지우기`,
@@ -42,14 +42,14 @@ export const wikiPanes = {
     newKeyPlaceholder: '이름 (예: 담당자)',
     newValue: '속성 값',
     newValuePlaceholder: '값',
-    unreadable: '이 페이지 맨 위 속성 블록을 읽지 못했어요. 본문은 그대로 읽을 수 있어요',
+    unreadable: '이 페이지 맨 위 속성을 읽지 못했어요. 본문은 그대로 읽을 수 있어요',
     rest: (n: number): string => `그 밖의 속성 ${n}개`
   },
   diff: {
     readFailed: '이 버전을 읽지 못했어요',
     restoreFailed: '되돌리지 못했어요',
     same: '지금 글과 같은 버전이에요',
-    differs: '이 버전과 지금 글에서 다른 줄이에요',
+    differs: '이 버전과 지금 글이 다른 줄이에요',
     restoring: '되돌리는 중…',
     restore: '이 버전으로 되돌리기',
     close: '비교 닫기',

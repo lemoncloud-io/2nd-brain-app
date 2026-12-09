@@ -10,7 +10,7 @@ export const verifyDefect = {
   nextActionJoined: '다음 할 일 한 줄에 여러 개가 붙어 있어요. 한 줄에 하나씩 나눠 주세요',
   nextActionLong: '다음 할 일 한 줄이 너무 길어요. 자세한 내용은 본문으로 옮겨 주세요',
   nextActionShape:
-    '다음 할 일을 한 칸에 묶거나 여러 줄로 쓰지 말고, 한 줄 글 하나나 한 줄에 하나씩인 목록으로 써 주세요',
+    '다음 할 일은 한 칸에 묶거나 여러 줄에 걸쳐 쓰지 말고, 한 줄로 쓰거나 줄마다 하나씩 목록으로 써 주세요',
   memoryMissing: 'AI가 남겨야 할 보관함 메모가 없어요. 위키 초안을 다시 만들어 주세요',
   memoryLong: 'AI가 남긴 보관함 메모가 너무 길어요. 위키 초안을 다시 만들어 주세요',
   memoryRepeated:

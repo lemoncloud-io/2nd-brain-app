@@ -44,7 +44,7 @@ describe('renderer lib text in English', () => {
     const palette = COMMANDS.find((c) => c.id === 'palette')!
     expect(palette.label).toBe('문서 찾아 열기')
     applyLanguage('en')
-    expect(palette.label).toBe('Find and open a page')
+    expect(palette.label).toBe('Find and open a document')
   })
 
   it('next-action cards understand an English question', () => {

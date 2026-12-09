@@ -86,7 +86,7 @@ describe('홈 — 최근 보관함 카드', () => {
     expect(current.querySelector('[data-testid="home-vault-open-badge"]')?.textContent).toBe(
       '열려 있음'
     )
-    expect(current.textContent).toContain('내 PC 에만')
+    expect(current.textContent).toContain('내 PC에만')
     // 다른 보관함은 위치를 보인다
     expect(cards().find((c) => c !== current)?.textContent).toContain(OTHER)
     // 그림이 없으면 이름 머리글자 면

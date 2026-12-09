@@ -18,7 +18,7 @@ export const graph = {
   /** 종류 버튼 설명 — 이름만으로는 무엇인지 모른다 */
   kindHint: {
     page: '위키 페이지',
-    system: 'INDEX 같은, 위키를 굴리는 관리 문서예요',
+    system: 'INDEX처럼 위키를 관리하는 문서예요',
     ghost: '링크는 있지만 아직 만들지 않은 페이지예요'
   },
   legendLabel: (least: string, most: string, mid: string): string =>
@@ -32,7 +32,7 @@ export const graph = {
   community: '묶음',
   communityAll: '전체',
   communityN: (n: number): string => `묶음 ${n}`,
-  communityWeak: ' (얽힘 약함)',
+  communityWeak: ' (연결 약함)',
   fit: '전체 보기',
   fitHint: '그래프 전체가 보이게 맞춰요',
   growth: '성장 재생',

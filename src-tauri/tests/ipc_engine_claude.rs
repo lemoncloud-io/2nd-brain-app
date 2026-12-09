@@ -207,22 +207,30 @@ fn engine_settings_are_normalized_saved_and_read_back() {
     let h = Harness::new(json!({"models": {"chat": "opus"}, "keep": 1}), &[]);
     assert_eq!(
         h.call("engine_get_settings", json!({})).unwrap(),
-        json!({"engine": "claude", "model": "opus", "draftModel": null})
+        json!({"engine": "claude", "model": "opus", "draftModel": null, "effort": null})
     );
     let saved = h
         .call(
             "engine_set_settings",
-            json!({"settings": {"engine": "claude", "model": "sonnet", "draftModel": "-bad"}}),
+            json!({"settings": {"engine": "claude", "model": "sonnet", "draftModel": "-bad", "effort": "max"}}),
         )
         .unwrap();
     assert_eq!(
         saved,
-        json!({"engine": "claude", "model": "sonnet", "draftModel": null})
+        json!({"engine": "claude", "model": "sonnet", "draftModel": null, "effort": "max"})
     );
     assert_eq!(
         h.settings(),
-        json!({"engine": "claude", "model": "sonnet", "keep": 1})
+        json!({"engine": "claude", "model": "sonnet", "effort": "max", "keep": 1})
     );
+    // 다른 엔진의 단계는 저장하지 않는다
+    let codex = h
+        .call(
+            "engine_set_settings",
+            json!({"settings": {"engine": "codex", "effort": "max"}}),
+        )
+        .unwrap();
+    assert_eq!(codex["effort"], serde_json::Value::Null);
 }
 
 #[test]

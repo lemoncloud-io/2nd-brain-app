@@ -15,12 +15,12 @@ export const engineMain = {
     unreachable: '주소에 닿지 않아요. 인터넷 연결과 주소를 확인해 주세요',
     spawnFailed: '명령을 실행하지 못했어요. 명령을 확인해 주세요',
     commandTimeout: '10초 안에 답이 없어요. 명령과 인자를 확인해 주세요',
-    badReply: '서버가 이상한 답을 보내요',
+    badReply: '서버가 예상과 다른 답을 보내요',
     exited: '서버가 바로 꺼졌어요',
     noTalk: '서버에 말을 걸지 못했어요'
   },
   draft: {
-    nothingQueued: '초안으로 만들 자료가 없어요 — 먼저 위키 초안 대기함에 자료를 넣어 주세요',
+    nothingQueued: '초안으로 만들 자료가 없어요 — 먼저 초안 대기 폴더에 자료를 넣어 주세요',
     wikiMoved: '위키 초안을 만드는 동안 위키가 바뀌어 결과를 쓰지 않았어요 — 다시 만들어 주세요',
     notCollected: 'AI가 위키 초안을 따로 모아 두지 않았어요 — 다시 만들어 주세요',
     noPages: 'AI가 위키 페이지를 하나도 만들지 않았어요 — 진행 기록을 보고 다시 만들어 주세요',

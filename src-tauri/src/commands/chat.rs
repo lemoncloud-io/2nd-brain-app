@@ -105,13 +105,17 @@ fn session_base(state: &AppState, cli: &EngineCli) -> SessionBase {
         .get("chatDefaults")
         .and_then(|d| d.get("userSettings"))
         != Some(&serde_json::Value::Bool(false));
+    let engine = settings.engine_settings();
     SessionBase {
         engine: cli.kind.name().to_string(),
         cli: cli.path.clone(),
         mcp: with_launch_server(state, normalize_mcp_servers(settings.mcp_servers_raw())),
         user_settings,
-        model: settings
-            .engine_settings()
+        // 설정의 엔진과 지금 도는 CLI 가 다르면(설정을 바꾼 직후) 단계가 그 CLI 의 것이 아닐 수 있다 — 그 CLI 의 단계만 넘긴다
+        effort: engine
+            .effort
+            .filter(|e| cli.kind.effort_levels().contains(&e.as_str())),
+        model: engine
             .model
             .or_else(|| crate::engine::default_model(state, cli)),
         env: crate::engine::engine_env(state, cli).into_iter().collect(),

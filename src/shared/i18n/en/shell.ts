@@ -13,7 +13,7 @@ export const shell: typeof ko = {
   sidecar: 'side panel',
   sidecarOpened: (label: string): string => `Opened ${label} in the side panel`,
   resizeValue: (label: string, width: number): string => `${label} ${width} pixels`,
-  openTabs: 'Open pages',
+  openTabs: 'Open documents',
   closeTab: (label: string): string => `Close ${label} tab`,
   newTab: 'New tab',
   docOpened: (folder: string): string => `Opened a document in ${folder}`,
@@ -37,7 +37,7 @@ export const shell: typeof ko = {
     synced: 'In sync with team',
     receive: (n: number): string => `${n} to receive`,
     send: (n: number): string => `${n} to send`,
-    soloHint: "This vault isn't connected to a team repository — it lives on this PC only",
+    soloHint: "This library isn't connected to a team repository — it lives on this PC only",
     hint: (repo: string, ahead: number, behind: number, at: string | null): string =>
       `${repo} · ${ahead} to send · ${behind} to receive · ${at === null ? 'not checked yet' : `checked ${at}`}`
   },
@@ -74,15 +74,15 @@ export const shell: typeof ko = {
   syncRetry: 'Get again',
   syncReceive: 'Get',
   recheck: 'Check again',
-  syncPickLabel: 'pages edited by both you and the team',
+  syncPickLabel: 'documents edited by both you and the team',
   syncSignInLabel: 'GitHub needs reconnecting',
   syncReceiveLabel: 'team changes',
   shareFailed: "Couldn't send to the team",
   sharing: 'Sending to the team…',
-  shareNothing: 'Choose new pages to send below',
+  shareNothing: 'Choose new documents to send below',
   shareMore: 'Send new edits',
   shareEdits: (n: number): string =>
-    `${n} edited ${n === 1 ? 'page' : 'pages'} · ask the team to review`,
+    `${n} edited ${n === 1 ? 'document' : 'documents'} · ask the team to review`,
   shareOpenHint: 'Opens the GitHub review page in your browser',
   shareOpen: 'Team is reviewing · open',
   shareHeldReview: 'Waiting for approval — your edits go along with it',
@@ -90,7 +90,7 @@ export const shell: typeof ko = {
     'Your earlier work is under team review — send new edits here once the review is done',
   shareFiles: (list: string): string => `Pages to send:\n${list}`,
   shareFreshFiles: (list: string): string => `Pages created outside the app:\n${list}`,
-  shareWithFresh: (n: number): string => `Also send ${n} new ${n === 1 ? 'page' : 'pages'}`,
+  shareWithFresh: (n: number): string => `Also send ${n} new ${n === 1 ? 'document' : 'documents'}`,
   restarting: 'Restarting…',
   restartForUpdate: (version: string): string => `New version ${version} · restart`,
   gate: {
@@ -123,7 +123,7 @@ export const shell: typeof ko = {
     toStart: 'Go to Get started',
     toSettings: 'Go to Settings',
     checking:
-      "Checking the library and AI connection… If it isn't done in 8 seconds, Check again appears"
+      'Checking the library and AI connection… If it takes longer than 8 seconds, a Check again button appears'
   },
   setupRead: {
     journey: "Couldn't read your progress",
@@ -147,26 +147,26 @@ export const shell: typeof ko = {
     "This computer can't play this format. Use the button below to open it in another app",
   unsavedTitle: 'You have unsaved writing',
   unsavedDetail:
-    'If you discard, what you wrote this time is gone for good. To keep it, keep editing and save',
+    "If you discard, what you've written is gone for good. To keep it, go back to editing and save",
   keepEditing: 'Keep editing',
   discard: 'Discard',
   revealIn: (app: string): string => `Show in ${app}`,
   fileExplorer: 'File Explorer',
   fileManager: 'file manager',
   palette: {
-    title: 'Find pages and commands',
+    title: 'Find documents and commands',
     noCommand: 'No such command',
-    noDocs: 'Your library has no pages yet',
-    noRecent: 'No recently opened pages. Type a title or some text',
+    noDocs: 'Your library has no documents yet',
+    noRecent: 'No recently opened documents. Type a title or some text',
     searchFailed: (error: string): string => `${error} — showing title matches only`,
     commandName: 'Command name',
-    inputLabel: 'Page title or text, > for commands',
-    inputPlaceholder: 'Page title or text — > for commands',
+    inputLabel: 'Document title or text, > for commands',
+    inputPlaceholder: 'Document title or text — > for commands',
     commands: 'Commands',
-    docs: 'Pages',
+    docs: 'Documents',
     recent: 'Recently opened',
     body: 'In text',
     searchView: (text: string): string => `Find "${text}" in Search`,
-    openDoc: 'Open'
+    openDoc: 'Open documents'
   }
 }

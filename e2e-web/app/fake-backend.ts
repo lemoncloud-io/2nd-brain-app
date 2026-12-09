@@ -38,6 +38,8 @@ interface World {
   /** 설정에서 고른 엔진·모델 — ?engineKind=pi 로 고른 채 연다 */
   engineKind: 'claude' | 'codex' | 'pi' | 'opencode'
   model: string | null
+  /** 채팅 모델 메뉴에서 고른 생각 깊이 */
+  effort: string | null
   purpose: string | null
   vaultDir: string | null
   files: Map<string, string>
@@ -90,6 +92,7 @@ const freshWorld = (): World => ({
   engine: 'missing',
   engineKind: 'claude',
   model: null,
+  effort: null,
   purpose: null,
   vaultDir: null,
   files: new Map(),
@@ -101,6 +104,7 @@ const readyWorld = (): World => ({
   engine: 'ok',
   engineKind: 'claude',
   model: null,
+  effort: null,
   purpose: null,
   vaultDir: VAULT_DIR,
   files: new Map(SEED),
@@ -404,13 +408,23 @@ export const installFakeBackend = (params: URLSearchParams): void => {
       })),
 
     engineGetStatus: () => engineStatus(),
-    engineGetSettings: () => ({ engine: w.engineKind, model: w.model, draftModel: null }),
+    engineGetSettings: () => ({
+      engine: w.engineKind,
+      model: w.model,
+      draftModel: null,
+      effort: w.effort
+    }),
     // 엔진을 바꾸면 모델은 기본으로 — Rust set_engine_settings 처럼 넘어온 값만 남긴다
     engineSetSettings: (a) => {
-      const s = arg(a, 'settings') as { engine: World['engineKind']; model: string | null }
+      const s = arg(a, 'settings') as {
+        engine: World['engineKind']
+        model: string | null
+        effort: string | null
+      }
       w.engineKind = s.engine
       w.model = s.model ?? null
-      return { engine: w.engineKind, model: w.model, draftModel: null }
+      w.effort = s.effort ?? null
+      return { engine: w.engineKind, model: w.model, draftModel: null, effort: w.effort }
     },
     // CLI 목록 + 이 PC 의 ollama 모델(crates/doki-cli models)
     // fresh 는 "목록 다시 읽기" — spec 이 calls 로 본다

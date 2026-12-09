@@ -45,6 +45,7 @@ const session = (over: Partial<ChatSession> = {}): ChatSession =>
     pendingPermission: null,
     answerPermission: vi.fn(),
     activity: null,
+    runningSince: () => null,
     saveNote: null,
     openConversation: vi.fn(),
     newConversation: vi.fn(),

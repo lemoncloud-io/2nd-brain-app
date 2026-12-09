@@ -9,7 +9,7 @@ export const doc = {
   taskUndone: '완료 해제',
   task: '할 일',
   propertiesChip: (n: number): string => `속성 ${n}개 · 펼치기`,
-  propertiesChipHint: '눌러서 펼쳐요(본문 첫 줄에서 ↑ 도 돼요). 글로 돌아가면 다시 접혀요',
+  propertiesChipHint: '눌러서 펼쳐요 (본문 첫 줄에서 ↑를 눌러도 돼요). 글로 돌아가면 다시 접혀요',
   deletedLines: (n: number): string => `지운 글 ${n}줄`,
   diagramFallback: '다이어그램을 그리지 못해서 원문을 보여 드려요',
   diagramFailed: '그림을 읽지 못했어요',

@@ -7,7 +7,7 @@ export const wikiMain = {
   createFailed: '새 항목을 만들지 못했어요',
   renameFailed: '이름을 바꾸거나 옮기지 못했어요',
   trashFailed: '휴지통에 버리지 못했어요',
-  pageUnreadable: '페이지를 읽을 수 없어요',
+  pageUnreadable: '페이지를 읽지 못했어요',
   historyFailed: '기록을 읽지 못했어요',
   versionMissing: '이 버전을 찾지 못했어요',
   versionFailed: '이 버전을 읽지 못했어요',
@@ -22,7 +22,7 @@ export const wikiMain = {
   mergeFailed: '합치지 못했어요',
   undoMissing: '되돌릴 합치기를 찾지 못했어요',
   undoFailed: '되돌리지 못했어요',
-  searchFailed: '위키를 찾지 못했어요',
+  searchFailed: '위키를 검색하지 못했어요',
   mergeOnlyWiki: '위키 페이지만 합칠 수 있어요',
   pageGone: (name: string): string => `${name} 페이지가 없어요. 그사이 옮기거나 지웠어요`,
   mergeSame: '같은 페이지는 합칠 수 없어요',
@@ -34,7 +34,7 @@ export const wikiMain = {
   mergeEmpty: '합친 글이 비어 있어요',
   mergeDirty:
     '아직 기록되지 않은 변경이 있는 페이지가 있어요. 저장하거나 받기를 끝낸 뒤 합쳐 주세요',
-  unrestored: '돌리지 못한 파일(직접 확인이 필요해요)',
+  unrestored: '되돌리지 못한 파일(직접 확인이 필요해요)',
   undoChanged:
     '합친 뒤 다른 변경이 있어 바로 되돌릴 수 없어요. 남긴 페이지의 기록에서 옛 버전을 볼 수 있어요',
   undoUnsaved: '합친 페이지에 저장 안 한 변경이 있어요. 저장한 뒤 되돌려 주세요',

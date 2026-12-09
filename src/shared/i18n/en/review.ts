@@ -69,7 +69,7 @@ export const review: typeof ko = {
   readDone: 'Opened',
   readLabel: (title: string): string => `Read ${title}`,
   rereadLabel: (title: string): string => `Read ${title} again (already read)`,
-  rejectUndo: 'Undo leave out',
+  rejectUndo: 'Include again',
   rejectPage: 'Leave this page out',
   approveAll: 'Include all',
   allApproved: 'All pages included',
@@ -80,7 +80,7 @@ export const review: typeof ko = {
   reject: 'Leave out',
   edited: 'Edited by you',
   editedLocked:
-    'You edited this page while it waited. Leaving it out would erase your edits, so it can’t be left out',
+    "You edited this page while it waited. Leaving it out would erase your edits, so it can't be left out",
   others: (n: number): string => `${n} ${n === 1 ? 'file comes' : 'files come'} with the pages`,
   emptyTitle: 'No pages to approve',
   emptyBody:
@@ -94,7 +94,7 @@ export const review: typeof ko = {
     restoreFailed: "Couldn't bring the item back",
     empty: 'Nothing to review',
     title: 'To review',
-    moved: 'Moved to See later — you can find it again in the folded list below',
+    moved: 'Moved to See later — you can find it again in the collapsed list below',
     noDoc: "There's no linked document, so it can't be opened here",
     open: 'Open',
     later: 'Later',

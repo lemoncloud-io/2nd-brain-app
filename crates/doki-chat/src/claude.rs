@@ -81,6 +81,9 @@ pub fn session_args(spec: &SessionSpec) -> Vec<String> {
     if let Some(model) = &spec.model {
         args.push(format!("--model={model}"));
     }
+    if let Some(effort) = &spec.effort {
+        args.push(format!("--effort={effort}"));
+    }
     if let Some(resume) = &spec.resume {
         args.push(format!("--resume={resume}"));
     }

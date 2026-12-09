@@ -8,7 +8,7 @@ export const engineLog: typeof ko = {
     MultiEdit: 'Editing',
     NotebookEdit: 'Editing',
     Glob: 'Finding files',
-    Grep: 'Searching contents',
+    Grep: 'Searching file contents',
     WebSearch: 'Searching the web',
     WebFetch: 'Reading a web page'
   },

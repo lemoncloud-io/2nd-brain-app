@@ -9,7 +9,7 @@ export const wikiMain: typeof ko = {
   createFailed: "Couldn't create it",
   renameFailed: "Couldn't rename or move it",
   trashFailed: "Couldn't move it to the trash",
-  pageUnreadable: "Can't read this page",
+  pageUnreadable: "Couldn't read this page",
   historyFailed: "Couldn't read the history",
   versionMissing: "Couldn't find this version",
   versionFailed: "Couldn't read this version",

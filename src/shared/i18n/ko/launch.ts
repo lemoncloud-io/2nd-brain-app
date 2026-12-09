@@ -7,7 +7,7 @@ export const launch = {
   open: '열기',
   openLabel: (title: string): string => `${title} 열기`,
   confirmTitle: (title: string): string => `${josa(title, '을/를')} 실행할까요?`,
-  byAgent: 'AI 가 이 보관함의 도구를 열려고 해요.',
+  byAgent: 'AI가 이 보관함의 도구를 열려고 해요.',
   byButton: '이 보관함에 들어 있는 도구예요.',
   confirmBody:
     '보관함에 담긴 프로그램을 이 컴퓨터에서 실행해요. 믿을 수 있는 보관함일 때만 실행해 주세요 — 도구가 바뀌면 다시 물어봐요.',
@@ -21,7 +21,7 @@ export const launch = {
   failed: (title: string): string => `${josa(title, '을/를')} 열지 못했어요`,
   problem: {
     unknown: '이 보관함에 그런 도구가 없어요 — 보관함을 새로 받은 뒤 다시 열어 주세요',
-    noRun: '이 도구는 Doki 가 켤 수 없어요 — AI 에게 여는 방법을 물어보세요',
+    noRun: '이 도구는 Doki가 켤 수 없어요 — AI에게 여는 방법을 물어봐 주세요',
     busy: '이미 여는 중이에요 — 잠시 기다려 주세요',
     programMissing: '도구를 켜는 데 필요한 프로그램(Node.js)이 없어요 — 설치한 뒤 다시 열어 주세요',
     exited: '도구가 켜지다 멈췄어요 — 자세히를 확인하고 다시 열어 주세요',

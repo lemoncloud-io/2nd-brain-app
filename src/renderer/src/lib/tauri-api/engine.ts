@@ -54,7 +54,8 @@ const toInstallResult = (r: RustInstallResult): InstallResult =>
 const toEngineSettings = (s: RustEngineSettings): EngineSettings => ({
   engine: s.engine,
   ...(s.model ? { model: s.model } : {}),
-  ...(s.draftModel ? { draftModel: s.draftModel } : {})
+  ...(s.draftModel ? { draftModel: s.draftModel } : {}),
+  ...(s.effort ? { effort: s.effort } : {})
 })
 
 /** 거절을 옛 판처럼 문장 하나를 든 Error 로 — 화면은 message 를 보인다 */
@@ -142,7 +143,8 @@ export const engineApi = {
       await commands.engineSetSettings({
         engine: settings.engine,
         model: settings.model ?? null,
-        draftModel: settings.draftModel ?? null
+        draftModel: settings.draftModel ?? null,
+        effort: settings.effort ?? null
       })
     ),
   startEngineLogin: () =>
