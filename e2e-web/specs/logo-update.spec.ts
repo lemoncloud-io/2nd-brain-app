@@ -42,10 +42,14 @@ test('업데이트를 받지 않는 빌드는 점이 없고 항목이 잠겨 있
 })
 
 test('웹 탭이 열린 채 로고 메뉴를 열어도 role=menu 가 붙는다', async ({ page }) => {
-  const watched = await openApp(page, 'ready', { query: 'launch' })
-  await page.getByTestId('chat-input').fill('볼트 뷰어 열어줘')
-  await page.getByTestId('launch-offer-open').click()
-  await page.getByTestId('launch-run').click()
+  const watched = await openApp(page, 'ready')
+  // 빈 탭 → 웹 페이지 열기 → 주소 넣기 — 보관함 도구는 이제 따로 창이라 웹 탭을 직접 연다
+  // 위키 입구가 첫 탭을 채운 뒤에 새 탭을 연다 — 먼저 열면 입구가 그 탭을 채운다
+  await expect(page.getByRole('tab', { name: /INDEX/ })).toBeVisible()
+  await page.getByTestId('doc-tab-new').click()
+  await page.getByTestId('blank-web').click()
+  await page.getByTestId('web-address').fill('https://example.com/')
+  await page.getByTestId('web-address').press('Enter')
   await expect
     .poll(() =>
       page.evaluate(() => (window as unknown as { __fake: UpdateFake }).__fake.webOpened.length)
@@ -58,10 +62,14 @@ test('웹 탭이 열린 채 로고 메뉴를 열어도 role=menu 가 붙는다',
 })
 
 test('웹 탭이 열린 채 설정 대화상자를 열어도 role=dialog 가 붙는다', async ({ page }) => {
-  const watched = await openApp(page, 'ready', { query: 'launch' })
-  await page.getByTestId('chat-input').fill('볼트 뷰어 열어줘')
-  await page.getByTestId('launch-offer-open').click()
-  await page.getByTestId('launch-run').click()
+  const watched = await openApp(page, 'ready')
+  // 빈 탭 → 웹 페이지 열기 → 주소 넣기 — 보관함 도구는 이제 따로 창이라 웹 탭을 직접 연다
+  // 위키 입구가 첫 탭을 채운 뒤에 새 탭을 연다 — 먼저 열면 입구가 그 탭을 채운다
+  await expect(page.getByRole('tab', { name: /INDEX/ })).toBeVisible()
+  await page.getByTestId('doc-tab-new').click()
+  await page.getByTestId('blank-web').click()
+  await page.getByTestId('web-address').fill('https://example.com/')
+  await page.getByTestId('web-address').press('Enter')
   await expect
     .poll(() =>
       page.evaluate(() => (window as unknown as { __fake: UpdateFake }).__fake.webOpened.length)
