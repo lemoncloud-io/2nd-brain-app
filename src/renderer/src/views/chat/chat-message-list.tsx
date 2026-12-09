@@ -11,7 +11,14 @@ import { cn } from '../../lib/utils'
 import type { ChatSession } from './use-chat-session'
 import { ChangeCard } from './change-card'
 import { ChatMarkdown } from './chat-markdown-part'
-import { ActionCards, RefChips, TurnSteps, TypingDots } from './chat-message-parts'
+import {
+  ActionCards,
+  LiveElapsed,
+  RefChips,
+  TurnRow,
+  TurnSteps,
+  TypingDots
+} from './chat-message-parts'
 import { formatElapsed } from '../../lib/elapsed'
 import { quoteLabel, quoteTitle, splitQuoted } from '../../lib/chat-quote'
 import { PermissionCard } from './permission-card'
@@ -211,15 +218,15 @@ export const ChatMessageList = ({
                 )}
                 {/* 걸린 시간은 정보라 늘 보인다 — 손이 갈 때만 뜨는 단추 줄 밖에 둔다 */}
                 {!streaming && message.turn?.seconds !== undefined && (
-                  <span
+                  <TurnRow
                     data-testid="chat-turn-elapsed"
                     title={t.chatView.turn.elapsedHint}
-                    className="-mt-2 text-micro text-muted-foreground tabular-nums"
+                    className="tabular-nums"
                   >
                     {message.turn.seconds === 0
                       ? t.chatView.turn.underSecond
                       : formatElapsed(message.turn.seconds)}
-                  </span>
+                  </TurnRow>
                 )}
                 {!streaming && (
                   <div
@@ -298,10 +305,16 @@ export const ChatMessageList = ({
               <TypingDots />
             </div>
           )}
-          {chat.running && chat.activity && (
-            <p data-testid="chat-activity" className="px-1 text-caption text-muted-foreground">
-              {chat.activity}
-            </p>
+          {/* 도는 턴의 진행 — 지금 쓰는 도구 한 줄과 오르는 걸린 시간. 둘 다 답 턴과 같은 흐린 줄이다 */}
+          {chat.running && (
+            <div className="-mt-3 flex flex-col gap-3">
+              {chat.activity && (
+                <TurnRow active data-testid="chat-activity">
+                  {chat.activity}
+                </TurnRow>
+              )}
+              <LiveElapsed since={chat.runningSince} />
+            </div>
           )}
           {chat.pendingPermission && (
             <PermissionCard

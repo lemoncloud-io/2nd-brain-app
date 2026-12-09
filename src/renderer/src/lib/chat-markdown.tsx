@@ -104,18 +104,21 @@ const Thinking = ({
       data-testid="chat-thinking"
       open={open}
       onToggle={(e) => setOpen(e.currentTarget.open)}
-      className="group/thinking mb-2 text-caption text-muted-foreground"
+      className="group/thinking mb-2 text-callout text-muted-foreground"
     >
       <summary className="focus-ring inline-flex cursor-pointer list-none items-center gap-1 rounded-sm select-none hover:text-foreground [&::-webkit-details-marker]:hidden">
         <span className={cn(active && 'shimmer')}>
           {active ? t.chat.thinkingActive : t.chat.thinking}
         </span>
+        {/* 답 턴의 다른 줄처럼 흐린 글 — 화살표는 손이 가거나 펼 때만 */}
         <ChevronDown
           aria-hidden
-          className="size-3.5 transition-transform group-open/thinking:rotate-180"
+          className="size-3.5 opacity-0 transition group-focus-within/thinking:opacity-100 group-hover/thinking:opacity-100 group-open/thinking:rotate-180 group-open/thinking:opacity-100"
         />
       </summary>
-      <p className="mt-1.5 border-l-2 border-hairline pl-3 whitespace-pre-wrap">{text}</p>
+      <p className="mt-1.5 border-l-2 border-hairline pl-3 text-caption whitespace-pre-wrap">
+        {text}
+      </p>
     </details>
   )
 }

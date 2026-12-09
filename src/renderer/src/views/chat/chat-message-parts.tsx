@@ -1,18 +1,45 @@
-// 대화 메시지 줄의 작은 조각 — 참조 칩·답 아래 실행 카드·입력 대기 점.
-import { ArrowUpRight, ChevronRight, FileText, ListChecks } from 'lucide-react'
+// 대화 메시지 줄의 작은 조각 — 답 턴의 흐린 글 줄(단계·살펴본 문서·기다림·진행·걸린 시간)·답 아래 실행 카드.
+import { useEffect, useState } from 'react'
+import { ArrowUpRight, ChevronRight, FileText } from 'lucide-react'
 import { folderLabel, shortLabel } from '../../lib/vault-path'
 import { suggestActions, type ChatAction } from '../../lib/chat-actions'
 import { cn } from '../../lib/utils'
 import { useWorkbench } from '../../store/workbench'
 import { useT } from '../../lib/i18n'
+import { formatElapsed } from '../../lib/elapsed'
 
+/** 답 턴의 줄은 한 모양이다 — 아이콘·테두리 없는 흐린 글. 무엇이 일어났는지는 글이 말한다 */
+const ROW = 'text-callout text-muted-foreground'
+
+/** 답 턴의 흐린 글 한 줄. 도는 중인 줄은 글자 위로 빛이 지나간다 */
+export const TurnRow = ({
+  children,
+  active = false,
+  className,
+  ...rest
+}: {
+  children: React.ReactNode
+  active?: boolean
+  className?: string
+  'data-testid'?: string
+  title?: string
+  'aria-hidden'?: boolean
+}): React.JSX.Element => (
+  <p className={cn(ROW, className)} {...rest}>
+    <span className={cn(active && 'shimmer')}>{children}</span>
+  </p>
+)
+
+/** 답이 살펴본 문서 — "살펴본 문서" 흐린 글 뒤에 칩. 누르면 옆 칸에서 읽는다 */
 export const RefChips = ({ rels }: { rels: string[] }): React.JSX.Element | null => {
+  const t = useT()
   const openPeek = useWorkbench((s) => s.openPeek)
   // 지금 옆 칸에서 읽는 근거 — 눌림으로 보인다(어느 칩을 읽고 있는지)
   const reading = useWorkbench((s) => s.peek?.rel ?? null)
   if (rels.length === 0) return null
   return (
-    <div className="flex flex-wrap gap-1.5" data-testid="chat-refs">
+    <div className="flex flex-wrap items-center gap-1.5" data-testid="chat-refs">
+      <span className={ROW}>{t.chatView.turn.looked}</span>
       {rels.map((rel) => (
         <button
           key={rel}
@@ -24,8 +51,8 @@ export const RefChips = ({ rels }: { rels: string[] }): React.JSX.Element | null
           // 전체 자리는 올려 두면 보인다
           title={folderLabel(rel)}
           className={cn(
-            'focus-ring tactile inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-md border px-2 py-0.5 text-caption text-label hover:bg-accent',
-            reading === rel ? 'border-foreground/30 bg-accent' : 'border-hairline'
+            'focus-ring tactile inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-md px-2 py-0.5 text-caption text-label hover:bg-accent',
+            reading === rel ? 'bg-accent text-foreground' : 'bg-accent/50'
           )}
         >
           <FileText aria-hidden className="size-3 shrink-0 text-muted-foreground" />
@@ -89,36 +116,52 @@ export const ActionCards = ({ question }: { question: string }): React.JSX.Eleme
   )
 }
 
-/** 답 첫 글자를 기다리는 동안 — 글자 대신 점 셋이 튄다 */
-export const TypingDots = (): React.JSX.Element => (
-  <div className="flex h-7 items-center gap-1" data-testid="chat-typing" aria-hidden>
-    {[0, 1, 2].map((i) => (
-      <span
-        key={i}
-        className="size-1.5 rounded-full bg-muted-foreground [animation:typing-dot_1.2s_ease-in-out_infinite]"
-        style={{ animationDelay: `${i * 0.15}s` }}
-      />
-    ))}
-  </div>
-)
+/** 답 첫 글자를 기다리는 동안 — "생각하는 중" 흐린 줄. 기록(log)이 바쁨으로 묶여 있어 읽어 주지 않는다 */
+export const TypingDots = (): React.JSX.Element => {
+  const t = useT()
+  return (
+    <TurnRow active data-testid="chat-typing" aria-hidden>
+      {t.chat.thinkingActive}
+    </TurnRow>
+  )
+}
+
+/** 도는 턴의 걸린 시간 — 1초마다 다시 센다. 시작 시각을 모르면 줄을 세우지 않는다 */
+export const LiveElapsed = ({
+  since
+}: {
+  since: () => number | null
+}): React.JSX.Element | null => {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 1000)
+    return () => window.clearInterval(id)
+  }, [])
+  const start = since()
+  if (start === null) return null
+  return (
+    <TurnRow data-testid="chat-live-elapsed" className="tabular-nums">
+      {formatElapsed(Math.max(0, Math.floor((now - start) / 1000)))}
+    </TurnRow>
+  )
+}
 /**
- * 답 턴의 실행 단계 — 도구를 쓴 만큼 "N단계 실행" 접힌 한 줄. 펴면 단계마다 한 줄.
+ * 답 턴의 실행 단계 — 도구를 쓴 만큼 "N단계 실행" 접힌 흐린 줄. 펴면 단계마다 한 줄. 화살표는 손이 가거나 펼 때만.
  * 단계가 없으면 줄을 세우지 않는다 — "0단계 실행" 은 뜻 없는 줄이다
  */
 export const TurnSteps = ({ steps }: { steps: string[] }): React.JSX.Element | null => {
   const t = useT()
   if (steps.length === 0) return null
   return (
-    <details data-testid="chat-steps" className="group/steps text-caption text-muted-foreground">
-      <summary className="focus-ring inline-flex cursor-pointer list-none items-center gap-1.5 rounded-sm hover:text-foreground [&::-webkit-details-marker]:hidden">
-        <ListChecks aria-hidden className="size-3.5" />
+    <details data-testid="chat-steps" className={cn('group/steps', ROW)}>
+      <summary className="focus-ring inline-flex cursor-pointer list-none items-center gap-1 rounded-sm hover:text-foreground [&::-webkit-details-marker]:hidden">
         {t.chatView.turn.steps(steps.length)}
         <ChevronRight
           aria-hidden
-          className="size-3 transition-transform group-open/steps:rotate-90"
+          className="size-3.5 opacity-0 transition group-focus-within/steps:opacity-100 group-hover/steps:opacity-100 group-open/steps:rotate-90 group-open/steps:opacity-100"
         />
       </summary>
-      <ol className="mt-1.5 flex flex-col gap-0.5 border-l border-hairline pl-3">
+      <ol className="mt-1.5 flex flex-col gap-0.5 border-l border-hairline pl-3 text-caption">
         {steps.map((step, i) => (
           <li key={i} className="truncate" title={step}>
             {step}

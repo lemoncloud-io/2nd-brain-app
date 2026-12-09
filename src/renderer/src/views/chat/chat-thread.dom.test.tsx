@@ -35,6 +35,7 @@ const session = (over: Partial<ChatSession> = {}): ChatSession =>
     compact: vi.fn(),
     permissionMode: 'ask',
     setPermissionMode: vi.fn(),
+    runningSince: () => null,
     compacting: false,
     retry: null,
     regenerate: null,
