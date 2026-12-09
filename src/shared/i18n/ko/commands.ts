@@ -11,8 +11,8 @@ export const commands = {
   tabNew: '새 탭',
   noteNew: '새 탭',
   tabClose: '이 탭 닫기',
-  tabPrev: '왼쪽 탭',
-  tabNext: '오른쪽 탭',
+  tabPrev: '왼쪽 탭으로',
+  tabNext: '오른쪽 탭으로',
   tabN: (n: number): string => `${n}번째 탭으로`,
   tabLast: '마지막 탭으로',
   settings: '설정 열기'

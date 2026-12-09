@@ -17,7 +17,7 @@ export const knowledge: typeof ko = {
     },
     apps: {
       label: 'Mini apps',
-      describe: 'Where you open small apps kept in your vault',
+      describe: 'Where you open small apps kept in your library',
       countWord: ''
     },
     requests: {

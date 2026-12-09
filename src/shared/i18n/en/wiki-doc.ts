@@ -36,7 +36,7 @@ export const wikiDoc: typeof ko = {
   movedHint: 'The page may have been moved or deleted. Open it again',
   reopen: 'Open again',
   openFailed: "Couldn't open this page",
-  checkMismatch: "Couldn't find the line to check, so the document was reread",
+  checkMismatch: "Couldn't find the line to check, so the document was reloaded",
   checkSaveFailed: "Couldn't save the check",
   editor: {
     copyFailed: "Couldn't copy your text",
@@ -59,7 +59,7 @@ export const wikiDoc: typeof ko = {
     source: 'Show markup',
     cancelHint: 'Cancel (Esc)',
     cancel: 'Cancel',
-    staleBlocked: "The document changed while you were editing, so it won't be saved",
+    staleBlocked: "The document changed while you were editing, so it can't be saved",
     saveHint: (keys: string): string => `Save (${keys})`,
     saving: 'Saving…',
     save: 'Save',

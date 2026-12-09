@@ -52,22 +52,22 @@ export const engineConnect: typeof ko = {
   recheck: 'Check again',
   docs: 'Install guide',
   unreadable: (name: string): string =>
-    `${name} on this computer doesn't report whether you're signed in. The installed version may be old. 1. Copy the line below, paste it into a terminal and press Enter to reinstall, then 2. restart the app.`,
+    `${name} on this computer doesn't report whether you're signed in. The installed version may be old. Copy the line below, paste it into a terminal, and press Enter to reinstall. Then restart the app.`,
   loginIntro: (account: string): string =>
     `Sign in with your ${account} account. When the browser opens, sign in and come back to this window.`,
   loginReopen: 'Reopen sign-in window',
   loginBrowser: 'Sign in with browser',
   loginStalled:
     "Sign-in isn't confirmed yet. If you closed the browser window, open it again above.",
-  loginWaiting: 'Once you finish signing in in the browser, this updates by itself',
+  loginWaiting: 'Once you finish signing in through the browser, this updates by itself',
   terminalIntro: (name: string): string =>
-    `${name} signs in to the AI provider you want in the terminal. You only do it once.`,
+    `Sign in to the AI provider you want to use with ${name} in the terminal. You only need to do it once.`,
   terminalRun: 'Copy the line below, paste it, and press Enter',
   terminalPick: {
     pi: 'When pi opens, type /login and pick a provider to sign in. Then leave with /quit',
     opencode: 'Pick a provider from the list and sign in'
   },
-  terminalDone: 'When you have signed in, press Check again below',
+  terminalDone: 'When you have signed in, press "Check again" below',
   localHint: 'If ollama is running on this computer, you can use local models without signing in.',
   terminalSignOut: (name: string): string => `Disconnect ${name} in the terminal`
 }

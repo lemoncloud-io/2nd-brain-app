@@ -151,7 +151,7 @@ describe('도움말 메뉴', () => {
     await choose('help-menu-report')
     expect(byId('help-report-failed')).not.toBeNull()
     // 다음 할 일 한 줄과 다시 시도 단추
-    expect(byId('help-report')?.textContent).toContain('다시 시도해 보세요')
+    expect(byId('help-report')?.textContent).toContain('다시 시도해 주세요')
     exportDiagnostics.mockResolvedValue('/tmp/doki-diagnostics.zip')
     await choose('help-report-retry')
     expect(exportDiagnostics).toHaveBeenCalledTimes(2)

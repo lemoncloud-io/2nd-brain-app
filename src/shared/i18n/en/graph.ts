@@ -10,14 +10,14 @@ export const graph: typeof ko = {
   redraw: 'Redraw',
   redrawHint: 'Lay out the positions again from scratch',
   emptyTitle: 'No pages to draw yet',
-  emptyHint: 'Once you have documents, how they link to each other is drawn here',
+  emptyHint: "Once you have pages, you'll see how they link to each other here",
   loading: 'Drawing the graph…',
   pickFromList: 'Pick from the page list',
   weak: (n: number): string => `${n} ${n === 1 ? 'cluster' : 'clusters'} barely linked to the rest`,
   kindGroup: 'Kinds of dots shown',
   kindHint: {
     page: 'Wiki page',
-    system: 'A document that runs the wiki, like INDEX',
+    system: 'A page that manages the wiki, like INDEX',
     ghost: "A page that is linked to but hasn't been made yet"
   },
   legendLabel: (least: string, most: string, mid: string): string =>
@@ -36,13 +36,13 @@ export const graph: typeof ko = {
   growth: 'Play growth',
   growthUnready: 'You can play it once every dot has settled',
   growthStop: 'Press to stop (D)',
-  growthPlay: 'Show the wiki growing from one page to the whole (D)',
+  growthPlay: 'Show the wiki growing from one page to the whole wiki (D)',
   canvas: 'Wiki page link graph (3D) — open the same pages from the page list below',
   demo: {
     heading: 'How the wiki grew',
     pages: 'pages',
     tally: (groups: number, born: number, total: number): string =>
-      `${groups} ${groups === 1 ? 'group' : 'groups'} · ${born} / ${total} pages`,
+      `${groups} ${groups === 1 ? 'cluster' : 'clusters'} · ${born} / ${total} pages`,
     progress: 'Growth playback progress',
     done: 'Your whole brain, connected.',
     seed: 'It starts with a single thought.',

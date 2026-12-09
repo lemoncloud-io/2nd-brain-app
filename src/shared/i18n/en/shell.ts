@@ -16,7 +16,7 @@ export const shell: typeof ko = {
   openTabs: 'Open pages',
   closeTab: (label: string): string => `Close ${label} tab`,
   newTab: 'New tab',
-  docOpened: (folder: string): string => `Opened a document in ${folder}`,
+  docOpened: (folder: string): string => `Opened a page in ${folder}`,
   checking: 'Checking…',
   loading: 'Loading…',
   reading: 'Reading…',
@@ -37,7 +37,7 @@ export const shell: typeof ko = {
     synced: 'In sync with team',
     receive: (n: number): string => `${n} to receive`,
     send: (n: number): string => `${n} to send`,
-    soloHint: "This vault isn't connected to a team repository — it lives on this PC only",
+    soloHint: "This library isn't connected to a team repository — it lives on this PC only",
     hint: (repo: string, ahead: number, behind: number, at: string | null): string =>
       `${repo} · ${ahead} to send · ${behind} to receive · ${at === null ? 'not checked yet' : `checked ${at}`}`
   },
@@ -123,7 +123,7 @@ export const shell: typeof ko = {
     toStart: 'Go to Get started',
     toSettings: 'Go to Settings',
     checking:
-      "Checking the library and AI connection… If it isn't done in 8 seconds, Check again appears"
+      'Checking the library and AI connection… If it takes longer than 8 seconds, a Check again button appears'
   },
   setupRead: {
     journey: "Couldn't read your progress",
@@ -147,7 +147,7 @@ export const shell: typeof ko = {
     "This computer can't play this format. Use the button below to open it in another app",
   unsavedTitle: 'You have unsaved writing',
   unsavedDetail:
-    'If you discard, what you wrote this time is gone for good. To keep it, keep editing and save',
+    "If you discard, what you've written is gone for good. To keep it, go back to editing and save",
   keepEditing: 'Keep editing',
   discard: 'Discard',
   revealIn: (app: string): string => `Show in ${app}`,
@@ -167,6 +167,6 @@ export const shell: typeof ko = {
     recent: 'Recently opened',
     body: 'In text',
     searchView: (text: string): string => `Find "${text}" in Search`,
-    openDoc: 'Open'
+    openDoc: 'Open pages'
   }
 }
