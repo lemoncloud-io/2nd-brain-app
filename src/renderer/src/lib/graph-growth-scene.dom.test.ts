@@ -15,7 +15,7 @@ import {
 } from 'three'
 import { STAGE } from './graph-3d-look'
 import { LOGO_SHEETS } from './logo'
-import { makeGrowthStage, ringFacing } from './graph-growth-scene'
+import { LOGO_REST, LOGO_SWAY, makeGrowthStage, ringFacing } from './graph-growth-scene'
 
 const materials = (root: Object3D): Material[] => {
   const all: Material[] = []
@@ -66,7 +66,7 @@ describe('makeGrowthStage', () => {
     expect(teal!.z).toBeGreaterThan(coral!.z)
   })
 
-  it('로고는 천천히 자전한다 — 움직임 줄이기면 멈춘다', () => {
+  it('로고는 고개를 젓되 옆모습까지 돌지 않는다 — 움직임 줄이기면 서 있는 각도 그대로다', () => {
     const stage = makeGrowthStage(STAGE.dark.growth, 200)
     const pieces: Mesh[] = []
     stage.group.traverse((part) => {
@@ -75,11 +75,18 @@ describe('makeGrowthStage', () => {
     const parent = pieces[0].parent
     if (!parent) throw new Error('로고 조각이 무리에 없다')
     stage.update({ t: 10, reveal: 1, fade: 1, motion: false, eye })
-    expect(parent.rotation.y).toBe(0)
+    expect(parent.rotation.y).toBe(LOGO_REST)
     stage.update({ t: 30, reveal: 1, fade: 1, motion: false, eye })
-    expect(parent.rotation.y).toBe(0)
-    stage.update({ t: 30, reveal: 1, fade: 1, motion: true, eye })
-    expect(parent.rotation.y).toBeCloseTo(30 * 0.2)
+    expect(parent.rotation.y).toBe(LOGO_REST)
+    const seen = new Set<number>()
+    for (let time = 0; time < 40; time += 0.5) {
+      stage.update({ t: time, reveal: 1, fade: 1, motion: true, eye })
+      seen.add(parent.rotation.y)
+      // 옆모습(90°)에 한참 못 미친다
+      expect(Math.abs(parent.rotation.y)).toBeLessThanOrEqual(Math.abs(LOGO_REST) + LOGO_SWAY)
+      expect(Math.abs(parent.rotation.y)).toBeLessThan(1)
+    }
+    expect(seen.size).toBeGreaterThan(10)
   })
 
   it('낮 무대는 어느 재질도 빛을 더하지 않는다', () => {

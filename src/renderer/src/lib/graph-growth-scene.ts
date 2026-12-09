@@ -27,6 +27,7 @@
 // SOFTWARE.
 import {
   AdditiveBlending,
+  BufferAttribute,
   BufferGeometry,
   CanvasTexture,
   Color,
@@ -99,6 +100,18 @@ const haloTexture = (color: string): CanvasTexture | null => {
  * 로고 한 장 — 둥근 모서리 사각 판(lib/logo.ts 의 비율 그대로: 한 변 120 에 모서리 30). 세 장이 지오메트리
  * 하나를 같이 쓰고, 대각선으로 비켜 놓고 앞뒤로 살짝 띄운다(뒤 장이 Coral, 맨 앞이 Teal — 랜딩 SVG 의 그리는 순서)
  */
+/** 타일 두께(한 변 대비)와 옆면 밝기(앞면 대비) */
+const SHEET_DEPTH = 0.2
+const SHEET_SIDE_SHADE = 0.72
+/** 세 장을 앞뒤로 띄우는 간격(한 변 대비) — 두께보다 넓어야 장 사이로 틈이 보인다 */
+const SHEET_GAP = 0.3
+/**
+ * 로고가 서 있는 각도와 고개를 젓는 폭(rad). 한 바퀴 돌리지 않는다 — 옆모습에서는 로고가 아니라 막대 셋이다.
+ * 서 있는 각도부터 옆면이 보이고, 가장 많이 돌아가도 55° 를 넘지 않는다
+ */
+export const LOGO_REST = -0.45
+export const LOGO_SWAY = 0.5
+
 const sheetGeometry = (side: number): ExtrudeGeometry => {
   const half = side / 2
   const r = side * (LOGO_SHEET.corner / LOGO_SHEET.size)
@@ -112,10 +125,20 @@ const sheetGeometry = (side: number): ExtrudeGeometry => {
   shape.absarc(-half + r, half - r, r, Math.PI / 2, Math.PI, false)
   shape.lineTo(-half, -half + r)
   shape.absarc(-half + r, -half + r, r, Math.PI, Math.PI * 1.5, false)
-  const depth = side * 0.06
-  // 모서리 둥글림(bevel)은 뺀다 — 로고 원본도 평면이라 얇은 판으로 충분하다
+  // 두께가 있는 타일 — 종잇장 두께면 고개를 돌릴 때 색 실 세 가닥으로 보인다
+  const depth = side * SHEET_DEPTH
   const geometry = new ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 16 })
   geometry.translate(0, 0, -depth / 2)
+  // 옆면을 한 단 어둡게 — 조명 없는 재질이라 그대로면 앞면과 옆면이 한 색으로 붙어 두께가 안 읽힌다.
+  // 꼭짓점 색이 재질 색에 곱해지므로 세 장이 지오메트리 하나를 그대로 같이 쓴다(묶음 0 = 앞뒤 면, 1 = 옆면)
+  const count = geometry.getAttribute('position').count
+  const shade = new Float32Array(count * 3).fill(1)
+  for (const { start, count: length, materialIndex } of geometry.groups) {
+    if (materialIndex !== 1) continue
+    shade.fill(SHEET_SIDE_SHADE, start * 3, (start + length) * 3)
+  }
+  geometry.setAttribute('color', new BufferAttribute(shade, 3))
+  geometry.clearGroups()
   return geometry
 }
 
@@ -159,16 +182,18 @@ export const makeGrowthStage = (look: GrowthLook, radius: number): GrowthStage =
     return { ring, bead, material, beadMaterial, radius: ringRadius }
   })
 
-  // 로고 전체 폭 0.14R
-  const side = (radius * 0.14 * LOGO_SHEET.size) / LOGO_SHEET.span
+  // 로고 전체 폭 0.09R — 더 크면 그래프 한가운데에서 점보다 로고가 먼저 읽힌다
+  const side = (radius * 0.09 * LOGO_SHEET.size) / LOGO_SHEET.span
   const step = (side * LOGO_SHEET.step) / LOGO_SHEET.size
   const sheetShape = sheetGeometry(side)
   const sheetMaterials = LOGO_SHEETS.map(
     (sheet) =>
       new MeshBasicMaterial({
         color: sheet.color,
-        transparent: true,
-        opacity: sheet.opacity,
+        vertexColors: true,
+        // 불투명하게 그린다 — 반투명한 두꺼운 타일 셋은 그리는 순서가 프레임마다 뒤집혀 깜빡인다.
+        // 평면 로고의 비침(.92)은 겹친 자리를 보이려는 것인데, 여기서는 실제 앞뒤가 그 일을 한다
+        transparent: false,
         fog: false,
         toneMapped: false
       })
@@ -177,7 +202,7 @@ export const makeGrowthStage = (look: GrowthLook, radius: number): GrowthStage =
   sheetMaterials.forEach((material, i) => {
     const piece = new Mesh(sheetShape, material)
     // 화면 y 는 위가 + — SVG 의 왼쪽 위(Coral)에서 오른쪽 아래(Teal)로
-    piece.position.set((i - 1) * step, (1 - i) * step, (i - 1) * side * 0.08)
+    piece.position.set((i - 1) * step, (1 - i) * step, (i - 1) * side * SHEET_GAP)
     medallion.add(piece)
   })
   group.add(medallion)
@@ -197,7 +222,7 @@ export const makeGrowthStage = (look: GrowthLook, radius: number): GrowthStage =
     : null
   if (texture && haloMaterial) {
     const halo = new Sprite(haloMaterial)
-    halo.scale.set(radius * 0.9, radius * 0.9, 1)
+    halo.scale.set(radius * 0.6, radius * 0.6, 1)
     group.add(halo)
     owned.push(texture, haloMaterial)
   }
@@ -208,13 +233,16 @@ export const makeGrowthStage = (look: GrowthLook, radius: number): GrowthStage =
       const spin = motion ? t : 0
       const view = new Vector3(eye.x, eye.y, eye.z)
       const normal = new Vector3()
-      // 로고는 살짝 기울인 채 천천히 자전한다 — 한 바퀴에 30초, 옆모습은 스쳐 간다
-      medallion.rotation.set(0.3, spin * 0.2, 0)
-      sheetMaterials.forEach((material, i) => {
-        material.opacity = LOGO_SHEETS[i]!.opacity * fade
+      // 로고는 살짝 기울인 채 천천히 고개를 젓는다 — 16초에 한 번 오가고, 움직임 줄이기면 서 있는 각도 그대로다
+      medallion.rotation.set(0.3, LOGO_REST + Math.sin(spin * 0.4) * LOGO_SWAY, 0)
+      sheetMaterials.forEach((material) => {
+        // 다 보일 때만 불투명 — 스며들고 물러나는 동안에만 섞어 그린다
+        material.transparent = fade < 1
+        material.opacity = fade
       })
       if (haloMaterial)
-        haloMaterial.opacity = look.haloAlpha * fade * (motion ? 1 + Math.sin(t * 0.7) * 0.12 : 1)
+        // 빛무리는 숨 쉬게 하지 않는다 — 밤 무대에서는 번짐을 거쳐 로고 둘레가 깜빡이는 것으로 보인다
+        haloMaterial.opacity = look.haloAlpha * fade
       const open = Math.min(1, Math.max(0, reveal))
       rings.forEach(({ ring, bead, material, beadMaterial, radius: ringRadius }, i) => {
         ring.visible = open > 0.01
