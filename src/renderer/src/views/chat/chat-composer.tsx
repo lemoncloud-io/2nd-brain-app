@@ -128,7 +128,7 @@ export const ChatComposer = ({
     placeCaret(1)
   }
   return (
-    <div className="shrink-0 border-t border-hairline px-3 pt-2 pb-3">
+    <div className="shrink-0 border-t border-hairline px-3 pt-2 pb-3 transition-colors focus-within:border-focus-border">
       <div>
         {chat.notice && (
           <div

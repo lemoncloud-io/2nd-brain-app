@@ -115,7 +115,7 @@ export const TurnSteps = ({ steps }: { steps: string[] }): React.JSX.Element | n
         {t.chatView.turn.steps(steps.length)}
         <ChevronRight
           aria-hidden
-          className="size-3 opacity-0 transition group-hover/steps:opacity-100 group-open/steps:rotate-90 group-open/steps:opacity-100"
+          className="size-3 opacity-0 transition group-hover/steps:opacity-100 group-has-[:focus-visible]/steps:opacity-100 group-open/steps:rotate-90 group-open/steps:opacity-100"
         />
       </summary>
       <ol className="mt-1.5 flex flex-col gap-0.5 border-l border-hairline pl-3 text-caption">
