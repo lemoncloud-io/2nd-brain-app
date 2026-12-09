@@ -69,13 +69,12 @@ const contrast = (a: number[], b: number[]): number => {
   return (hi! + 0.05) / (lo! + 0.05)
 }
 
-describe('강조 면 위 Saffron 글자(primary-ink)', () => {
-  // 2026-12-07 UI 리뷰 #4 — 자료·점검 탭의 강조 면(#E8DABC·#E4DED2) 위에서 #8A5A00 이 4.3–4.4:1 이었다
+describe('강조 면 위 Teal 글자(primary-ink)', () => {
+  // 2026-12-07 UI 리뷰 #4 — 강조 면 위 주 색 글자가 4.3–4.4:1 이었다(그때 Saffron 판의 #E8DABC 면은 2026-12-08 에 사라졌다)
   it.each([
     ['바탕(background)', hslToRgb(lightVar('background'))],
     ['강조 면(accent)', hslToRgb(lightVar('accent'))],
-    ['강조 면(secondary)', hslToRgb(lightVar('secondary'))],
-    ['리뷰가 잰 강조 면 #E8DABC', [0xe8, 0xda, 0xbc]]
+    ['강조 면(secondary)', hslToRgb(lightVar('secondary'))]
   ])('%s 위에서 4.5:1 이상이다', (_name, bg) => {
     expect(contrast(hslToRgb(lightVar('primary-ink')), bg)).toBeGreaterThanOrEqual(4.5)
   })

@@ -1,4 +1,4 @@
-// 흑백 팔레트·크기 체계 — main.css 의 토큰 값을 읽어 계약으로 묶는다
+// 로고 팔레트·크기 체계 — main.css 의 토큰 값을 읽어 계약으로 묶는다
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -17,30 +17,29 @@ const tokenOf = (body: string, name: string): string => {
   return m[1]!.trim()
 }
 
-/** 화면 면·글자·선 — 상태(오류·경고·완료·바뀜·새로)만 색을 쓴다 */
+/** 바탕·글자·선 — 색은 주 색(Teal)·형광펜(Saffron)·선택 면·상태에만 든다 */
 const NEUTRAL = [
   'background',
   'foreground',
-  'primary',
   'primary-foreground',
-  'primary-ink',
   'secondary',
   'muted',
   'muted-foreground',
-  'accent',
   'sidebar',
   'label',
   'border',
   'input-border',
-  'focus-border',
   'elevated',
   'hairline',
   'well'
 ]
 
-describe('흑백 팔레트', () => {
+/** 로고 세 장의 색상(hue) — Coral 11~12 · Saffron 42 · Teal 177~178 */
+const hueOf = (hsl: string): number => parseFloat(hsl.split(/\s+/)[0]!)
+
+describe('로고 팔레트', () => {
   for (const selector of [':root', '.dark']) {
-    it(selector + ' 의 면·글자·선 토큰은 채도 0 이다', () => {
+    it(selector + ' 의 바탕·글자·선 토큰은 채도 0 이다', () => {
       const body = block(selector)
       for (const name of NEUTRAL) {
         const [, s] = tokenOf(body, name).split(/\s+/)
@@ -81,7 +80,32 @@ const contrast = (a: string, b: string): number => {
   return (hi! + 0.05) / (lo! + 0.05)
 }
 
-describe('흑백에서도 읽힌다', () => {
+describe('로고 색', () => {
+  for (const selector of [':root', '.dark']) {
+    it(selector + ' 주 색·초점·선택 면은 Teal, 형광펜은 Saffron, 오류는 Coral 이다', () => {
+      const body = block(selector)
+      for (const name of ['primary', 'primary-ink', 'focus-border', 'accent']) {
+        expect(Math.abs(hueOf(tokenOf(body, name)) - 177), name).toBeLessThanOrEqual(3)
+      }
+      expect(hueOf(tokenOf(body, 'highlight'))).toBe(42)
+      expect(Math.abs(hueOf(tokenOf(body, 'destructive')) - 11.5)).toBeLessThanOrEqual(1)
+    })
+
+    it(selector + ' 주 색 글자·단추가 AA 를 지킨다', () => {
+      const body = block(selector)
+      const prim = tokenOf(body, 'primary')
+      expect(contrast(tokenOf(body, 'primary-foreground'), prim)).toBeGreaterThanOrEqual(4.5)
+      for (const face of ['background', 'accent', 'elevated']) {
+        expect(
+          contrast(tokenOf(body, 'primary-ink'), tokenOf(body, face)),
+          face
+        ).toBeGreaterThanOrEqual(4.5)
+      }
+    })
+  }
+})
+
+describe('어느 면에서도 읽힌다', () => {
   for (const selector of [':root', '.dark']) {
     // 보조 글자가 바탕·hover 면·떠 있는 면 위에서 AA 를 지킨다 — 색을 빼면 회색끼리 대비가 먼저 무너진다
     it.each(['background', 'accent', 'secondary', 'elevated'])(
@@ -105,8 +129,8 @@ describe('흑백에서도 읽힌다', () => {
   }
 })
 
-describe('흑백 링크', () => {
-  // 색이 없으니 링크는 밑줄로 갈린다 — hover 에만 밑줄이면 문장 속 링크가 안 보인다(2026-12-08 UI 리뷰)
+describe('링크 밑줄', () => {
+  // 링크는 색만으로 가르지 않는다 — hover 에만 밑줄이면 문장 속 링크가 안 보인다(2026-12-08 UI 리뷰, WCAG 1.4.1)
   it('주 색 글자 링크는 늘 밑줄이다', () => {
     const at = css.indexOf('a.text-primary-ink {')
     expect(at).toBeGreaterThan(-1)

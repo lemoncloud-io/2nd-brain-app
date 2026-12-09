@@ -37,7 +37,7 @@ export const RailItemInner = ({
       className={cn(
         'relative flex size-8 items-center justify-center rounded-md',
         active
-          ? 'bg-accent text-foreground'
+          ? 'bg-accent text-primary-ink'
           : 'text-muted-foreground group-hover:bg-accent/60 group-hover:text-foreground'
       )}
     >

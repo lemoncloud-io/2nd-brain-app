@@ -78,7 +78,7 @@ describe('도움말 메뉴', () => {
     useWorkbench.setState({ view: 'guide' })
     await mount()
     expect(byId('help-menu')?.querySelector('span')?.className).toContain(
-      'bg-accent text-foreground'
+      'bg-accent text-primary-ink'
     )
   })
 
