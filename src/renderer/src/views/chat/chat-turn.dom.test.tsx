@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 // 답 턴의 실행 단계 줄 — 단계가 없으면 줄을 세우지 않는다("0단계 실행" 같은 빈 줄이 없다)
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { messages } from '../../../../shared/i18n'
-import { TurnSteps } from './chat-message-parts'
+import { LiveElapsed, TurnSteps } from './chat-message-parts'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -23,6 +23,7 @@ const render = (node: React.ReactNode): HTMLElement => {
 afterEach(() => {
   for (const root of roots.splice(0)) act(() => root.unmount())
   document.body.innerHTML = ''
+  vi.useRealTimers()
 })
 
 describe('TurnSteps — 답 턴의 실행 단계 접힘 줄', () => {
@@ -37,5 +38,22 @@ describe('TurnSteps — 답 턴의 실행 단계 접힘 줄', () => {
   it('단계가 없으면 아무것도 그리지 않는다', () => {
     const c = render(<TurnSteps steps={[]} />)
     expect(c.querySelector('[data-testid="chat-steps"]')).toBeNull()
+  })
+})
+describe('LiveElapsed — 도는 턴의 걸린 시간 줄', () => {
+  it('턴 시작 시각부터 1초마다 다시 센다', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(10_000)
+    const c = render(<LiveElapsed since={() => 10_000} />)
+    const line = (): string | null | undefined =>
+      c.querySelector('[data-testid="chat-live-elapsed"]')?.textContent
+    expect(line()).toBe(ko.common.elapsed(0))
+    act(() => vi.advanceTimersByTime(3_000))
+    expect(line()).toBe(ko.common.elapsed(3))
+  })
+
+  it('시작 시각을 모르면 줄을 세우지 않는다', () => {
+    const c = render(<LiveElapsed since={() => null} />)
+    expect(c.querySelector('[data-testid="chat-live-elapsed"]')).toBeNull()
   })
 })

@@ -117,7 +117,7 @@ export const ActionCards = ({ question }: { question: string }): React.JSX.Eleme
 }
 
 /** 답 첫 글자를 기다리는 동안 — "생각하는 중" 흐린 줄. 기록(log)이 바쁨으로 묶여 있어 읽어 주지 않는다 */
-export const TypingDots = (): React.JSX.Element => {
+export const ThinkingRow = (): React.JSX.Element => {
   const t = useT()
   return (
     <TurnRow active data-testid="chat-typing" aria-hidden>

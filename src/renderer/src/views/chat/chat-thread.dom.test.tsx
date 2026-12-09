@@ -207,7 +207,7 @@ describe('ChatThread — 메시지와 입력칸', () => {
     { role: 'assistant', text: '둘째 답', refs: [] }
   ] as ChatSession['messages']
 
-  it('답 첫 글자를 기다리는 동안은 점 셋이 튄다 — 글자가 오면 사라진다', () => {
+  it('답 첫 글자를 기다리는 동안은 "생각하는 중" 줄이 선다 — 글자가 오면 사라진다', () => {
     mount(
       session({
         running: true,
@@ -232,7 +232,7 @@ describe('ChatThread — 메시지와 입력칸', () => {
   })
 
   // 근거 칩이 답 뒤로 가면서 답 전에 풍선을 열어 주던 것이 없어졌다 — 그래도 기다리는 중임은 보인다
-  it('답 풍선이 열리기 전에도 답을 기다리는 동안은 점 셋이 튄다', () => {
+  it('답 풍선이 열리기 전에도 답을 기다리는 동안은 "생각하는 중" 줄이 선다', () => {
     const asked = [{ role: 'user', text: '질문', refs: [] }] as ChatSession['messages']
     mount(session({ running: true, messages: asked }))
     expect(button('chat-pending')).not.toBeNull()

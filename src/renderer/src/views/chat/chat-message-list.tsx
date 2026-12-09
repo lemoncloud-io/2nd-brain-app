@@ -17,7 +17,7 @@ import {
   RefChips,
   TurnRow,
   TurnSteps,
-  TypingDots
+  ThinkingRow
 } from './chat-message-parts'
 import { formatElapsed } from '../../lib/elapsed'
 import { quoteLabel, quoteTitle, splitQuoted } from '../../lib/chat-quote'
@@ -60,7 +60,7 @@ export const ChatMessageList = ({
   const t = useT()
   const { messages, running } = chat
   const last = messages.at(-1)
-  // 답 풍선은 첫 글자·생각이 와야 열린다 — 그 전에도 답을 기다리는 중임을 점 셋으로 보인다
+  // 답 풍선은 첫 글자·생각이 와야 열린다 — 그 전에도 답을 기다리는 중임을 "생각하는 중" 줄로 보인다
   const awaiting = running && !(last?.role === 'assistant' && last.streaming === true)
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
@@ -192,7 +192,7 @@ export const ChatMessageList = ({
                 {message.turn && <TurnSteps steps={message.turn.steps} />}
                 {/* 답은 markdown·수식·다이어그램으로 — 글자가 오기 전에도 생각 블록은 보인다 */}
                 {streaming && message.text === '' && !message.thinking ? (
-                  <TypingDots />
+                  <ThinkingRow />
                 ) : (
                   <ChatMarkdown
                     text={answer}
@@ -302,7 +302,7 @@ export const ChatMessageList = ({
           })}
           {awaiting && (
             <div data-testid="chat-pending">
-              <TypingDots />
+              <ThinkingRow />
             </div>
           )}
           {/* 도는 턴의 진행 — 지금 쓰는 도구 한 줄과 오르는 걸린 시간. 둘 다 답 턴과 같은 흐린 줄이다 */}

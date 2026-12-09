@@ -275,6 +275,8 @@ export const ChatComposer = ({
           data-testid="chat-composer"
           className={cn(
             'relative flex cursor-text flex-col gap-1 rounded-lg transition-colors',
+            // 상자가 없으니 키보드로 들어온 것은 흐린 윤곽 하나로 알린다(DESIGN.md 포커스 링 — 3:1 색)
+            'has-[textarea:focus-visible]:outline-1 has-[textarea:focus-visible]:outline-offset-4 has-[textarea:focus-visible]:outline-focus-border',
             // 테두리가 없으니 놓을 자리는 점선 윤곽으로 알린다
             dragOver && 'bg-accent outline-1 outline-focus-border outline-dashed'
           )}
