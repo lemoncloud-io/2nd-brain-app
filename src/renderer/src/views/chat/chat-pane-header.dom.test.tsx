@@ -206,7 +206,7 @@ describe('채팅 탭의 답 점', () => {
 
     act(() => root.render(header(true)))
     expect(chatTab().getAttribute('aria-label')).toBe('Chat')
-    expect(chatTab().textContent).toBe('Answer coming in')
+    expect(chatTab().textContent).toBe('Answer arriving')
     expect(dot()?.className).toContain('animate-pulse')
     act(() => root.render(header(false)))
     expect(chatTab().textContent).toBe('New answer')

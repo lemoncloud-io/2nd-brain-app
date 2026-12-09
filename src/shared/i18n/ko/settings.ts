@@ -26,12 +26,13 @@ export const settings = {
     help: {
       claude: 'Claude 구독으로 써요. 로그인과 연결 끊기는 위의 AI 연결에서 할 수 있어요.',
       codex:
-        'ChatGPT 구독으로 써요. 로그인과 연결 끊기는 위의 AI 연결에서 할 수 있어요. 위키 초안 품질은 Claude 쪽으로 확인했어요. 어느 쪽이 좋을지 모르겠으면 Claude를 골라 주세요.',
+        'ChatGPT 구독으로 써요. 로그인과 연결 끊기는 위의 AI 연결에서 할 수 있어요. 위키 초안 품질은 Claude에서 확인했어요. 어느 쪽이 좋을지 모르겠으면 Claude를 골라 주세요.',
       pi: '쓰려는 AI 제공자의 구독이나 API 키로 써요. 제공자 로그인은 위의 AI 연결이 알려 주는 대로 터미널에서 해요. 이 컴퓨터에 ollama가 켜져 있으면 로컬 모델도 목록에 나와요.',
       opencode:
         '무료 모델이나 로그인한 AI 제공자의 모델로 써요. 제공자 로그인은 위의 AI 연결이 알려 주는 대로 터미널에서 해요. 이 컴퓨터에 ollama가 켜져 있으면 로컬 모델도 목록에 나와요.'
     },
-    saveNote: '고르면 바로 저장되고 다음 실행부터 써요. 엔진을 바꾸면 모델은 기본 모델로 돌아가요.',
+    saveNote:
+      '고르면 바로 저장되고 다음 실행부터 써요. 쓸 AI를 바꾸면 모델은 기본 모델로 돌아가요.',
     model: '모델',
     defaultModel: '기본 모델 (추천)',
     /** 목록 별칭 옆 한 줄 — 무엇이 다른지(별칭만으로는 고를 수 없다) */
@@ -106,7 +107,7 @@ export const settings = {
     },
     showChatMeters: {
       label: '채팅 사용량을 숫자로 보이기',
-      hint: '채팅 입력칸 아래 고리 옆에 대화가 찬 정도를 숫자로 보이고, 올리면 뜨는 카드에 쓰는 모델 이름도 보여요.'
+      hint: '채팅 입력칸 아래 고리 옆에 대화가 찬 정도를 숫자로 보여요. 고리에 마우스를 올리면 뜨는 카드에는 쓰는 모델 이름도 보여요.'
     }
   },
   panelReset: {
@@ -135,7 +136,7 @@ export const settings = {
     probe: '연결 확인',
     removeLabel: (name: string): string => `${name} 지우기`,
     presetHint:
-      '서버 문서의 예시를 그대로 넣으면 돼요. 저장한 뒤에는 행의 연결 확인으로 바로 닿는지 볼 수 있어요.',
+      '서버 문서의 예시를 그대로 넣으면 돼요. 저장한 뒤에는 그 서버의 "연결 확인"을 눌러 바로 닿는지 볼 수 있어요.',
     presetStdio: '로컬 명령 예시 채우기',
     presetStdioTarget: 'npx -y @modelcontextprotocol/server-filesystem /넣을-폴더',
     presetHttp: '웹 주소 예시 채우기',
@@ -154,7 +155,7 @@ export const settings = {
     import: '가져오기',
     removeTitle: (name: string): string => `${name} 서버를 지울까요?`,
     removeDetail:
-      '목록에서 바로 빠져요. 다시 쓰려면 처음부터 다시 추가해야 해요. 채팅은 다음 질문부터 이 서버를 쓰지 않아요.',
+      '목록에서 바로 빠져요. 다시 쓰려면 새로 추가해 주세요. 채팅은 다음 질문부터 이 서버를 쓰지 않아요.',
     keep: '그대로 두기',
     remove: '지우기'
   }

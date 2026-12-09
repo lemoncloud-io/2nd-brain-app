@@ -11,7 +11,7 @@ export const sourceView: typeof ko = {
   saving: 'Saving…',
   save: 'Save',
   discard: 'Discard changes',
-  discardConfirm: 'Really discard',
+  discardConfirm: 'Yes, discard',
   cancel: 'Cancel',
   dirty: 'Unsaved changes',
   saveKey: '⌘S to save',
@@ -44,7 +44,7 @@ export const sourceView: typeof ko = {
     empty: 'No documents match these conditions',
     asTable: (type: string): string =>
       `This view (${type}) can't be drawn yet, so the same documents are shown as a table`,
-    ignored: (keys: string): string => `Shown without settings this app doesn't use: ${keys}`,
+    ignored: (keys: string): string => `Left out settings this app doesn't use: ${keys}`,
     hidden: (n: number): string =>
       `Left out ${n} ${plural(n, 'document', 'documents')} in groups the group order doesn't list`
   },

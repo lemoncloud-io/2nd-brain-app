@@ -167,7 +167,7 @@ export const chatView = {
     ]
   },
   images: {
-    typeError: '그림은 PNG·JPEG·GIF·WebP 만 붙일 수 있어요',
+    typeError: '그림은 PNG·JPEG·GIF·WebP만 붙일 수 있어요',
     sizeError: '그림이 너무 커서 붙이지 못했어요 — 더 작게 잘라 붙여 주세요',
     countError: (max: number): string => `그림은 한 질문에 ${max}장까지 붙일 수 있어요`,
     readError: '그림을 읽지 못했어요 — 다시 붙여 넣어 주세요',
@@ -194,7 +194,7 @@ export const chatView = {
     placeholder: '질문이나 자료 · @ 문서 붙이기 · / 빠른 명령',
     input: '질문 입력',
     pick: '문서 고르기',
-    pickHint: '입력칸에 @ 를 넣어 보관함 문서를 골라 붙여요',
+    pickHint: '입력칸에 @를 넣어 보관함 문서를 골라 붙여요',
     attach: '더하기',
     attachHint: '글·문서·메모를 자료로 넣어요 — 파일을 입력칸에 끌어다 놓아도 돼요',
     attachMenu: '더하기 메뉴',
@@ -203,7 +203,7 @@ export const chatView = {
     quickCommands: '빠른 명령',
     quickCommandsBusy: '빠른 명령은 입력칸을 비운 뒤에 쓸 수 있어요 — 명령이 질문 전체가 돼요',
     stop: '중지',
-    stopHint: '답 멈추기',
+    stopHint: '답 중지',
     send: '질문',
     sendHint: '보내기 (Enter · 줄 바꿈은 Shift+Enter)',
     compactHint: '대화 줄이기 — AI가 앞부분을 요약해서 기억해요',

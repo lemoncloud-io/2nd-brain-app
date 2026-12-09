@@ -58,7 +58,7 @@ export const lintView = {
     cancel: '취소',
     reading: (n: number, total: number): string => `페이지 ${n}/${total} 읽는 중`,
     running: '점검 중',
-    stopping: '멈추는 중…',
+    stopping: '중지하는 중…',
     stop: '중지',
     found: (n: number): string => `발견 ${n}개`,
     merge: '두 페이지 합치기',
@@ -82,7 +82,7 @@ export const lintView = {
     applyFailed: '합치지 못했어요',
     undoFailed: '되돌리지 못했어요',
     summary: (keep: string, drop: string): string =>
-      `${josa(keep, '으로/로')} 합치고 ${josa(drop, '은/는')} 지워요. 그 이름으로 찾아도 ${josa(keep, '이/가')} 열려요.`,
+      `${josa(keep, '으로/로')} 합치고 ${josa(drop, '은/는')} 지워요. ${josa(drop, '으로/로')} 찾아도 ${josa(keep, '이/가')} 열려요.`,
     noEdits: '고칠 링크는 없어요.',
     edits: '링크를 고칠 문서',
     edit: (name: string, count: number): string => `${name}(${count}곳)`,
@@ -99,7 +99,7 @@ export const lintView = {
     undoing: '되돌리는 중…',
     undo: '되돌리기',
     open: '합친 페이지 열기',
-    stop: '멈추기',
+    stop: '중지',
     close: '닫기'
   }
 }

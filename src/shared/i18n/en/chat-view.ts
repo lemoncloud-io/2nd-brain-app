@@ -22,7 +22,7 @@ export const chatView: typeof ko = {
   },
   tabsLabel: 'Chat pane',
   draftTab: 'Reading draft',
-  dot: { running: 'In progress', answering: 'Answer coming in', unseen: 'New answer' },
+  dot: { running: 'In progress', answering: 'Answer arriving', unseen: 'New answer' },
   collapse: 'Collapse chat pane',
   newConversation: 'New conversation',
   history: 'Past conversations',
@@ -63,12 +63,12 @@ export const chatView: typeof ko = {
     limitScoped: (name: string): string => `${name} weekly limit`,
     refills: (when: string): string => `refills in ${when}`,
     moreInSettings: 'More in Settings',
-    modelNow: (model: string): string => `Model in use ${model}`
+    modelNow: (model: string): string => `Model in use: ${model}`
   },
   memoryHint:
-    'How much of what the AI can remember at once this conversation uses. Shorten the chat when it fills up',
+    "How much of the AI's memory this conversation is using. Shorten the chat when it fills up",
   memory: (percent: number): string => `Memory ${percent}%`,
-  usageHint: 'Account usage — share used; in brackets, time until it refills',
+  usageHint: 'Account usage — share used; in parentheses, time until it refills',
   usageReread: 'Check usage again',
   permission: { fold: 'Collapse', more: 'Details', allow: 'Allow', deny: 'Deny' },
   hunk: {
@@ -187,7 +187,7 @@ export const chatView: typeof ko = {
     placeholder: 'Sources or questions · @ attach a page · / quick commands',
     input: 'Question input',
     pick: 'Pick a page',
-    pickHint: 'Puts @ in the box so you can pick a vault page to attach',
+    pickHint: 'Puts @ in the box so you can pick a library page to attach',
     attach: 'Add',
     attachHint:
       'Adds writing, documents and notes to your sources — you can also drag files into the input box',

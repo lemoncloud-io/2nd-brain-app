@@ -9,7 +9,7 @@ export const preview: typeof ko = {
   zoomIn: 'Zoom in',
   zoomOut: 'Zoom out',
   zoomTools: 'Image zoom — ⌘(Ctrl) + wheel, ⌘= ⌘- ⌘0',
-  officeTooLarge: "Documents over 20MB aren't previewed here — open it in the default app",
+  officeTooLarge: "Documents over 20MB aren't previewed here — open them in the default app",
   officeNotFound: "Couldn't find the document — it may have been moved or deleted",
   officeUnreadable: "Couldn't read this document — open it in the default app"
 }

@@ -5,10 +5,10 @@ export const launch: typeof ko = {
   open: 'Open',
   openLabel: (title) => `Open ${title}`,
   confirmTitle: (title) => `Run ${title}?`,
-  byAgent: 'The AI wants to open a tool from this vault.',
-  byButton: 'This tool comes with this vault.',
+  byAgent: 'The AI wants to open a tool from this library.',
+  byButton: 'This tool comes with this library.',
   confirmBody:
-    'This runs a program from the vault on this computer. Run it only if you trust this vault — Doki asks again if the tool changes.',
+    'This runs a program from the library on this computer. Run it only if you trust this library — Doki asks again if the tool changes.',
   command: 'Command to run',
   folder: (folder) => `Folder: ${folder}`,
   run: 'Run',
@@ -16,20 +16,20 @@ export const launch: typeof ko = {
   starting: (title) => `Starting ${title}…`,
   firstRun: 'The first start can take a few minutes while it downloads what it needs',
   close: 'Close',
-  failed: (title) => `Couldn’t open ${title}`,
+  failed: (title) => `Couldn't open ${title}`,
   problem: {
-    unknown: 'This vault has no such tool — get the latest vault and try again',
-    noRun: 'Doki can’t start this tool — ask the AI how to open it',
+    unknown: 'This library has no such tool — update the library and try again',
+    noRun: "Doki can't start this tool — ask the AI how to open it",
     busy: 'Already opening — wait a moment',
     programMissing:
-      'A program this tool needs (Node.js) isn’t installed — install it and try again',
+      "A program this tool needs (Node.js) isn't installed — install it and try again",
     exited: 'The tool stopped while starting — check the details and try again',
     timeout: 'The tool took too long to respond, so Doki stopped it — try again',
     stopped: 'Doki stopped the tool because the app is closing',
     changed:
-      'The tool kept changing while you were asked — try again after the vault finishes updating',
-    spawnFailed: 'Couldn’t start the tool — try again',
+      'The tool kept changing while Doki was checking it — try again after the library finishes updating',
+    spawnFailed: "Couldn't start the tool — try again",
     tooLarge: 'A tool file is too large to check — let whoever made it know',
-    other: 'The tool is set up wrong and can’t open — let whoever made it know'
+    other: "The tool is set up wrong and can't open — let whoever made it know"
   }
 }

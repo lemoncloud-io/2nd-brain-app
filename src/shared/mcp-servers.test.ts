@@ -129,7 +129,7 @@ describe('checkMcpServer direct', () => {
       error: '실행할 명령을 적어 주세요'
     })
     expect(checkMcpServer({ name: 'x', kind: 'http', url: 'gopher://h' })).toEqual({
-      error: '주소는 http:// 나 https://로 시작해야 해요'
+      error: '주소는 http://나 https://로 시작해 주세요'
     })
   })
 })

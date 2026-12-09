@@ -12,7 +12,7 @@ export const teamRepo = {
   repoName: '저장소 이름',
   createAndUpload: '만들고 올리기',
   signInFirst: '먼저 위에서 GitHub에 로그인해 주세요. 계정이 없으면',
-  signUp: '먼저 만들어 주세요',
+  signUp: '만들어 주세요',
   signUpFree: '— 무료예요',
   reload: '다시 읽기',
   creating: '만들고 올리는 중…',
@@ -36,7 +36,7 @@ export const teamRepo = {
   uploads: (approveUpload: string): string =>
     `올라가는 것: 승인한 위키와 넣어 둔 원본 자료. 승인 전 위키 초안은 올라가지 않아요.${approveUpload} 위키 초안 만들기 없이 고친 문서는 사이드바의 “팀에 확인 요청”으로 보내요.`,
   pushWarning:
-    '이 버튼은 팀 확인을 건너뛰고 내 보관함을 그대로 올려요. 팀과 함께 쓰는 보관함이면 승인 화면에서 보내 주세요. 그쪽은 팀이 확인한 뒤에 들어가요.',
+    '이 버튼은 팀 확인을 건너뛰고 내 보관함을 그대로 올려요. 팀과 함께 쓰는 보관함이면 승인 화면에서 보내 주세요. 그러면 팀이 확인한 뒤에 들어가요.',
   pushNow: '지금 올리기',
   change: '다른 저장소로 바꾸기',
   disconnect: '연결 끊기',

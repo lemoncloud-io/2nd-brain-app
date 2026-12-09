@@ -8,7 +8,7 @@ export const lintView: typeof ko = {
   kinds: {
     orphan: {
       label: 'Pages nothing opens',
-      hint: 'No other page links here, so it is hard to find'
+      hint: "No other page links to this one, so it's hard to find"
     },
     'broken-link': {
       label: 'Links that lead nowhere',
@@ -81,14 +81,14 @@ export const lintView: typeof ko = {
     applyFailed: "Couldn't merge",
     undoFailed: "Couldn't undo",
     summary: (keep: string, drop: string): string =>
-      `Merges into ${keep} and deletes ${drop}. Searching for that name opens ${keep}.`,
+      `Merges into ${keep} and deletes ${drop}. Searching for ${drop} still opens ${keep}.`,
     noEdits: 'No links need fixing.',
     edits: 'Documents whose links get fixed:',
     edit: (name: string, count: number): string => `${name} (${count})`,
     moreEdits: (n: number): string => ` and ${n} more`,
     body: 'Merged page',
-    keep: (title: string): string => `Page kept — ${title}`,
-    drop: (title: string): string => `Page deleted — ${title}`,
+    keep: (title: string): string => `Page to keep — ${title}`,
+    drop: (title: string): string => `Page to delete — ${title}`,
     merged: (keep: string, drop: string, edited: number): string =>
       `Merged. Searching for ${drop} now opens ${keep}${edited > 0 ? ` · fixed links in ${edited} ${plural(edited, 'document', 'documents')}` : ''}.`,
     undone: 'Undid the merge.',
