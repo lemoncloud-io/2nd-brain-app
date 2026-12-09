@@ -193,8 +193,8 @@ cargo test --workspace  # Rust 크레이트·src-tauri
 pnpm exec tauri build   # 설치본 (릴리스 절차는 docs/RELEASE.md)
 ```
 
-- **CI** — main 으로 가는 PR 마다 `ci.yml`(macOS: lint·typecheck·vitest·웹 e2e)과 `rust.yml`(macOS·Windows: cargo test)을
-  돌립니다. 통과해야 머지됩니다.
+- **CI** — main 으로 가는 PR 마다 `ci.yml`(macOS 두 러너가 나란히: lint·typecheck·vitest·빌드 / 웹 e2e)을, Rust 쪽 경로가 바뀐 PR 에는
+  `rust.yml`(macOS·Windows: cargo test)도 돌립니다. `ci` 의 `macos` 관문이 초록이어야 머지됩니다.
 - **웹 e2e** — 앱 대신 렌더러를 브라우저에 띄우고 백엔드는 `e2e-web/app/fake-backend.ts` 가짜가 맡습니다. 화면 이동은
   `e2e-web/specs/helpers.ts` 함수로만 합니다.
 - **git·Python 없이 동작** — 앱은 git 을 번들하고(`node scripts/fetch-git.mjs`), 병합 전 검증은 Rust

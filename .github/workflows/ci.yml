@@ -1,6 +1,7 @@
 name: ci
 
 # PR 과 main push 마다 렌더러 검사·테스트(TS). Rust 크레이트·src-tauri 는 rust.yml(macOS·Windows), 설치본은 release.yml 이 만든다.
+# 검사와 웹 e2e 는 두 러너에서 나란히 돌고, 브랜치 보호가 보는 `macos` 잡은 둘이 다 초록일 때만 초록이다(한 줄로 돌던 때 7분 → 약 4분).
 on:
   pull_request:
     branches: [main]
@@ -16,9 +17,9 @@ permissions:
   contents: read
 
 jobs:
-  macos:
+  checks:
     runs-on: macos-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
@@ -32,8 +33,17 @@ jobs:
       - run: pnpm build:web
       # 첫 화면이 받는 JS 상한 — 안 쓰는 화면이 첫 묶음에 다시 들어오면 막는다
       - run: pnpm check:entry
+
+  e2e:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-build
       # 렌더러를 브라우저에서 가짜 백엔드 위에 띄운 웹 e2e — 러너의 Google Chrome 을 쓴다(playwright.web.config.ts).
-      # Rust 쪽은 rust.yml 이 본다
+      # vite 개발 서버로 띄우므로 build:web 이 필요 없다. Rust 쪽은 rust.yml 이 본다
       - run: pnpm test:e2e
       - name: Stray web e2e servers must be zero
         if: always()
@@ -45,3 +55,15 @@ jobs:
           retention-days: 3
           path: test-results-web/
           if-no-files-found: ignore
+
+  # 브랜치 보호의 필수 체크 이름(`macos`)을 지키는 관문 — 검사·e2e 가 둘 다 성공해야 성공한다
+  macos:
+    needs: [checks, e2e]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checks and web e2e both passed
+        run: |
+          test "${{ needs.checks.result }}" = success
+          test "${{ needs.e2e.result }}" = success
