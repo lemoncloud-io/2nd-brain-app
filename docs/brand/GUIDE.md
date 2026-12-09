@@ -1,93 +1,89 @@
-# 2nd-brain — 로고 사용 가이드
+# Doki — 로고 사용 가이드
 
-> 이름이 바뀌면 워드마크(`lockups/`)만 다시 만든다. 심볼·색·아이콘은 그대로 쓴다.
+이 폴더는 `scripts/brand-kit.mjs` 가 만든다. 그림을 손으로 고치지 않고 스크립트를 고쳐 다시 만든다
+(`BRAND_PYTHON=<fonttools·uharfbuzz 가 있는 python> node scripts/brand-kit.mjs`).
+로고 그림의 정본은 앱 `src/renderer/src/lib/logo.ts` 와 랜딩(`doki-landing-front` `src/index.html` 의 `#i-mark`)이고, 이 키트는 같은 좌표를 쓴다.
 
 ## 1. 로고
 
-**아이디어:** 사분원 네 조각을 반듯이 놓으면, 그리지 않은 반짝임이 가운데 빈자리에 생긴다. 흩어진 자료를 정리하면 통찰이 저절로 보인다는 뜻이다.
-네 조각은 앱의 네 흐름(모으기·위키화·승인·읽기)이고, 주황 한 조각은 사람이 승인한 지식이다.
-
-**구성:** 한 변 184 단위 정사각 안에 반지름 88 사분원 4개를 놓는다. 조각 간격은 8, 바깥 모서리 반지름은 26이다. 주황 조각은 늘 오른쪽 아래에 둔다.
+**구성:** 184 단위 정사각 안에 한 변 120, 모서리 반지름 30 인 둥근 사각 세 장을 32 씩 대각선으로 비켜 겹친다.
+뒤에서 앞으로 Coral(왼쪽 위) · Saffron · Teal(오른쪽 아래) 순서이고, 뒤 두 장은 불투명도 0.92 라 겹친 자리가 비친다.
 
 | 버전 | 파일 | 쓰는 곳 |
 |---|---|---|
-| 가로 락업 (기본) | `lockups/2nd-brain-horizontal-light.svg` · `-dark.svg` | 웹 헤더, 문서, 소개 자료 |
-| 세로 락업 | `lockups/2nd-brain-stacked-light.svg` · `-dark.svg` | 정사각에 가까운 자리, 스플래시 |
-| 심볼 | `symbol/symbol-color.svg` · `symbol-color-on-dark.svg` | 앱 안 로고, 아바타 |
-| 작은 크기 심볼 | `symbol/symbol-small.svg` · `symbol-small-on-dark.svg` | 32px 이하 (간격 22, 모서리 18 로 벌려 반짝임이 막히지 않게 함) |
-| 단색 | `symbol/variants/*-black·white·mono-ff8a3d.svg` | 인쇄 1도, 각인, 워터마크 |
-| 워드마크만 | `lockups/2nd-brain-wordmark.svg` | 심볼이 이미 보이는 자리 |
-| 앱 아이콘 | `app-icon/` | 아래 6절 |
-| 웹 아이콘 | `web/` | 아래 6절 |
+| 가로 락업 (기본) | `lockups/doki-horizontal-light.svg` · `-dark.svg` | 웹 헤더, 문서, 소개 자료 |
+| 세로 락업 | `lockups/doki-stacked-light.svg` · `-dark.svg` | 정사각에 가까운 자리, 스플래시 |
+| 워드마크만 | `lockups/doki-wordmark.svg` | 심볼이 이미 보이는 자리 |
+| 심볼 | `symbol/doki-symbol.svg` | 앱 안 로고, 아바타 |
+| 타일 심볼 | `symbol/doki-symbol-tile.svg` | 바탕을 고를 수 없는 자리(파비콘·SNS 프로필) |
+| 단색 | `symbol/doki-symbol-black.svg` · `-white.svg` | 인쇄 1도, 각인, 워터마크 |
+| PNG | `symbol/png/<이름>-64.png` · `-512.png` | SVG 를 못 쓰는 자리 |
+
+`-light` 는 밝은 바탕용(글자 Ink), `-dark` 는 어두운 바탕용(글자 Paper)이다. 심볼 색은 두 바탕에서 같다.
+단색 심볼은 한 색이면 장이 뭉치므로 앞 장 둘레를 8 단위 파내 장을 가른다. 파낸 자리는 투명이라 어느 바탕에도 놓인다.
 
 ## 2. 여백
 
-로고 둘레에 **X** 만큼 비워 둔다. X = 심볼 너비의 1/4 (사분원 반지름의 절반쯤)이다. 로고가 커지면 X 도 같은 비율로 커진다.
-고정 px 값을 쓰지 않는다.
+로고 둘레에 **X** 만큼 비워 둔다. X = 심볼 너비의 1/4 이다. 로고가 커지면 X 도 같은 비율로 커진다.
 
 ## 3. 최소 크기
 
-| 버전 | 화면 | 인쇄 |
-|---|---|---|
-| 가로 락업 | 너비 120px | 너비 30mm |
-| 세로 락업 | 너비 80px | 너비 20mm |
-| 심볼 | 24px (24px 미만은 `symbol-small`) | 6mm |
-| 앱 아이콘 타일 | 16px (`app-icon-small`) | — |
+| 버전 | 화면 |
+|---|---|
+| 가로 락업 | 높이 20px |
+| 세로 락업 | 너비 64px |
+| 심볼·타일 심볼 | 16px |
+| 단색 심볼 | 24px — 16px 에서는 장 사이 틈이 거의 사라진다 |
 
-16·32·48px 파비콘은 직접 렌더해 반짝임이 열려 있는 것을 확인했다. 인쇄 최소 크기는 권장값이고 실물로 확인하지 않았다.
+심볼·타일·단색을 16·24·32px 로 렌더해 확인했다. 락업 최소 크기와 인쇄 크기는 권장값이고 실물로 확인하지 않았다.
 
 ## 4. 색
 
-| 이름 | 역할 | HEX | RGB | CMYK (단순 변환) |
-|---|---|---|---|---|
-| Ink | 조각·글자 (밝은 바탕), 타일 바탕 | `#20242C` | 32 36 44 | 27 18 0 83 |
-| Paper | 조각·글자 (어두운 바탕) | `#F6EFE2` | 246 239 226 | 0 3 8 4 |
-| Spark | 승인된 한 조각, 강조 | `#FF8A3D` | 255 138 61 | 0 46 76 0 |
+| 이름 | 역할 | HEX |
+|---|---|---|
+| Coral | 로고 맨 뒤 장, 앱의 주 색 | `#FF6B4A` |
+| Saffron | 로고 가운데 장, 형광펜 | `#FFC43D` |
+| Teal | 로고 맨 앞 장, 완료·바뀜 | `#2BA5A0` |
+| Paper | 밝은 바탕, 어두운 바탕 위 글자 | `#F6EFE2` |
+| Ink | 밝은 바탕 위 글자 | `#161716` |
+| Night | 어두운 바탕 | `#0C0D0C` |
 
-- CMYK 는 ICC 프로파일 없이 계산한 근사값이다. 인쇄 전에 인쇄소 프로파일로 다시 잡는다. Pantone 대응은 정하지 않았다. 스와치북으로 실물 대조가 필요하다.
-- 대비 (WCAG): Paper/Ink 13.6:1 · Spark/Ink 6.63:1 · Spark/Paper 2.05:1 · Spark/흰색 2.35:1.
-  → **Spark 는 밝은 바탕 위 글자색으로 쓰지 않는다.** 밝은 바탕에서는 면(조각·버튼 채움)으로만 쓰고, 그 위 글자는 Ink 로 쓴다.
+- 값은 랜딩 `site.config.json` `theme` 과 같다. 앱 화면 토큰은 `DESIGN.md` § 토큰 이 정본이다.
+- 대비 (WCAG): Ink/Paper 15.72:1 · Paper/Night 17.03:1 · Coral/Paper 2.46:1 · Teal/Paper 2.63:1 · Saffron/Paper 1.39:1 ·
+  Coral/Night 6.91:1 · Teal/Night 6.48:1 · Saffron/Night 12.25:1.
+  → **로고 세 색은 밝은 바탕 위 글자색으로 쓰지 않는다.** 밝은 바탕에서는 면으로만 쓰고, 그 위 글자는 Ink 로 쓴다.
 
 **허용하는 로고·바탕 조합:**
-- 컬러(Ink + Spark): 흰색·Paper 바탕 위
-- 컬러(Paper + Spark): Ink·검정 바탕 위
+- 컬러 + Ink 글자(`-light`): 흰색·Paper 바탕 위
+- 컬러 + Paper 글자(`-dark`): Night·검정 바탕 위
 - 단색 검정: 흰 바탕 위
-- 단색 흰색: Ink·사진의 어두운 면 위
-- 사진 위: 차분한 영역에만 놓고, 복잡하면 앱 아이콘 타일째로 놓는다
+- 단색 흰색: Night·사진의 어두운 면 위
+- 사진 위: 차분한 영역에만 놓고, 복잡하면 타일 심볼로 놓는다
 
 ## 5. 글꼴
 
-- 워드마크: Pretendard SemiBold, 자간 -1%. 글자는 윤곽선(path)으로 바꿔 두었다. 타이핑해서 다시 만들지 않는다.
-- 본문·UI: Pretendard (앱이 이미 번들). 웹 대체: `-apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif`.
-- 라이선스: Pretendard 는 SIL OFL 1.1 이라 로고에 쓸 수 있다.
-- 워드마크에는 커닝(GPOS)을 적용하지 않았다. 글자 기본 폭으로만 놓았다. 이름이 확정되면 광학 간격을 손으로 다듬는다.
+- 워드마크: Pretendard Variable, 굵기 760, 자간 -0.04em(랜딩 헤더 `.brand` 와 같다). harfbuzz 로 커닝을 넣어 조판한 뒤
+  윤곽선(path)으로 바꿨다. 타이핑해서 다시 만들지 않는다.
+- 가로 락업 비율은 랜딩 헤더를 따른다: 로고 26 · 간격 10 · 글자 크기 20. 대문자 높이의 가운데를 로고 가운데에 맞춘다.
+- 세로 락업은 글자 크기가 로고의 1/2, 로고와 대문자 사이가 로고의 1/4 이다.
+- 본문·UI: Pretendard(앱이 번들한다). 라이선스는 SIL OFL 1.1 이라 로고에 쓸 수 있다.
 
 ## 6. 앱·웹 아이콘
 
-| 파일 | 용도 |
-|---|---|
-| `app-icon/icon.icns` | macOS 앱 (16–1024, 64px 이하는 작은 크기 컷) |
-| `app-icon/icon.ico` | Windows 앱 (16–256, 작은 크기 컷) |
-| `app-icon/icon.png` | 1024px, macOS 아이콘 그리드(824 타일 + 여백 100) |
-| `app-icon/app-icon.svg` | 꽉 찬 타일 원본 (모서리 반지름 58/256) |
-| `web/favicon.ico`·`favicon.svg`·`favicon-16/32/48.png` | 브라우저 탭 — 타일째로 써서 밝은·어두운 탭 모두에서 보인다 |
-| `web/apple-touch-icon.png`·`icon-192/512.png`·`maskable-512.png`·`site.webmanifest`·`head-snippet.html` | 웹·PWA |
+이 폴더에 복사본을 두지 않는다.
 
-이 앱(2nd-brain-app)에 넣는 자리: `src-tauri/tauri.conf.json` 의 `bundle.icon` 이 `src-tauri/icons/` 의 `icon.icns`·`icon.ico`·PNG 를 가리켜, 같은 이름으로 덮어쓰면 설치본 아이콘이 바뀐다. 레포에는 이미 이 키트의 아이콘이 들어가 있다(글자가 없어 이름 변경과 무관).
+- 앱 아이콘: `src-tauri/icons/` 가 정본이다(`app-icon.svg` · `icon.icns` · `icon.ico` · PNG). `tauri.conf.json` 의 `bundle.icon` 이 이 파일들을 가리킨다.
+- 웹 아이콘(파비콘·PWA): 랜딩 레포 `doki-landing-front` 의 `src/` 가 정본이다(`favicon.svg` · `favicon.ico` · `icon-192/512.png` · `maskable-512.png` · `site.webmanifest`).
 
 ## 7. 하지 말 것
 
-- 늘리거나 찌그러뜨리지 않는다.
-- 돌리지 않는다. 45° 돌리면 다른 마크(4차 A7)가 된다.
-- 주황 조각의 자리를 옮기거나 두 개 이상 칠하지 않는다.
+- 늘리거나 찌그러뜨리지 않는다. 돌리지 않는다.
+- 장의 순서(Coral 뒤 · Teal 앞)와 겹치는 방향(왼쪽 위 → 오른쪽 아래)을 바꾸지 않는다.
 - 팔레트 밖 색을 쓰지 않는다. 그림자·외곽선·그라데이션·광택을 더하지 않는다.
-- 조각 간격을 좁히거나 없애지 않는다. 반짝임이 사라진다.
 - 락업 안 심볼과 글자의 크기·간격을 바꾸지 않는다.
 - 복잡한 사진 위에 맨몸으로 올리지 않는다.
 
 ## 8. 아직 안 한 것
 
-- 상표 검색 (KIPRIS·USPTO·역이미지 검색). 사분원 그리드는 바우하우스 계열에 흔한 구성이라 특히 필요하다.
-- 인쇄용 PDF·AI·EPS 마스터 (이 환경에 Illustrator·Inkscape 가 없다)
-
-원본 생성 스크립트 `gen_kit.py` 와 목업 보드는 레포 밖 로고 작업 폴더에 있다. 형태·색·이름을 바꾸면 거기서 다시 만들어 이 폴더를 덮어쓴다.
+- 상표 검색 (KIPRIS·USPTO·역이미지 검색)
+- 인쇄용 PDF·AI·EPS 마스터와 CMYK·Pantone 대응
