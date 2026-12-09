@@ -50,7 +50,8 @@ export const useLaunchers = create<LaunchState>((set) => ({
       // 새로 열린 도구가 있으면 지난 실패 카드는 내린다 — 카드는 하나만 띄운다
       failed: event.phase === 'failed' ? event : event.phase === 'ready' ? null : s.failed
     }))
-    if (event.phase === 'ready' && event.url !== null) useWorkbench.getState().openWeb(event.url)
+    if (event.phase === 'ready' && event.url !== null)
+      useWorkbench.getState().openToolWeb(event.url)
   },
   answered: (requestId) => set((s) => ({ asks: s.asks.filter((e) => e.requestId !== requestId) })),
   dismiss: () => set({ failed: null })
