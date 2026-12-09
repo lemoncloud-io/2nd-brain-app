@@ -1,12 +1,13 @@
-// 채팅 맨 아래 줄의 단추 셋 — 엔진·모델(누르면 메뉴) · 묻는 방식(누르면 메뉴) · 대화 사용량 고리(올리면 카드).
+// 채팅 맨 아래 줄의 단추 셋 — 엔진·모델·생각 깊이(누르면 메뉴) · 묻는 방식(누르면 메뉴) · 대화 사용량 고리(올리면 카드).
 // 메뉴·카드 몸통은 눌러야 뜨는 것이라 이 파일 통째로 lazyPart 로 받는다(chat-bottom-line.tsx) — 첫 화면 묶음 밖.
-// 새 IPC 는 없다: 모델은 getEngineSettings·setEngineSettings·listEngineModels, 묻는 방식은 setChatDefaults(설정과 같은 길),
+// 새 IPC 는 없다: 모델·생각 깊이는 getEngineSettings·setEngineSettings·listEngineModels, 묻는 방식은 setChatDefaults(설정과 같은 길),
 // 사용량은 세션이 알려 온 값과 getAccountUsage.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { DropdownMenu, Popover } from 'radix-ui'
 import { Check, FoldVertical, RotateCw, ShieldAlert } from 'lucide-react'
 import {
   CLAUDE_MODEL_ALIASES,
+  EFFORT_LEVELS,
   listsModels,
   type EngineKind,
   type EngineSettings
@@ -108,23 +109,36 @@ const ModelMenu = ({
   const choices = useModelChoices(settings?.engine ?? null, open)
   if (settings === null) return null
   const current = settings.model ?? null
-  const ai = `${ENGINE_NAME[settings.engine]} · ${settings.model ?? t.chatView.bottom.defaultModel}`
+  const effort = settings.effort ?? null
+  const ai = [
+    ENGINE_NAME[settings.engine],
+    settings.model ?? t.chatView.bottom.defaultModel,
+    ...(effort ? [t.chatView.bottom.effortName(effort)] : [])
+  ].join(' · ')
   // 저장된 이름이 목록에 없으면(고급에서 직접 넣은 것) 그 이름 하나를 목록에 더해 고른 채로 둔다
   const names =
     current !== null && !choices.names.includes(current)
       ? [...choices.names, current]
       : choices.names
 
+  // 엔진 설정을 새로 읽어 고른 칸 하나만 바꾼다 — 그사이 설정에서 바뀐 엔진·초안 모델을 덮지 않는다
+  const save = (patch: Partial<EngineSettings>, failed: () => string): void => {
+    onError(null)
+    Promise.resolve()
+      .then(() => window.api.getEngineSettings())
+      .then((saved) => window.api.setEngineSettings({ ...saved, ...patch }))
+      .then(announceEngineSettings)
+      .catch(() => onError(failed()))
+  }
   const choose = (value: string): void => {
     const next = value === '' ? undefined : value
     if ((next ?? null) === current) return
-    onError(null)
-    // 엔진 설정을 새로 읽어 model 만 바꾼다 — 그사이 설정에서 바뀐 엔진·초안 모델을 덮지 않는다
-    Promise.resolve()
-      .then(() => window.api.getEngineSettings())
-      .then((saved) => window.api.setEngineSettings({ ...saved, model: next }))
-      .then(announceEngineSettings)
-      .catch(() => onError(getT().chatView.bottom.modelSaveFailed))
+    save({ model: next }, () => getT().chatView.bottom.modelSaveFailed)
+  }
+  const chooseEffort = (value: string): void => {
+    const next = value === '' ? undefined : value
+    if ((next ?? null) === effort) return
+    save({ effort: next }, () => getT().chatView.bottom.effortSaveFailed)
   }
 
   return (
@@ -163,6 +177,25 @@ const ModelMenu = ({
               {t.chatView.bottom.modelsFailed}
             </p>
           )}
+          <DropdownMenu.Separator className={SEPARATOR} />
+          <DropdownMenu.Label className={LABEL}>{t.chatView.bottom.effortMenu}</DropdownMenu.Label>
+          <DropdownMenu.RadioGroup value={effort ?? ''} onValueChange={chooseEffort}>
+            <RadioRow value="" data-testid="chat-effort-default">
+              <span className="min-w-0 flex-1 truncate">{t.chatView.bottom.defaultEffort}</span>
+            </RadioRow>
+            {EFFORT_LEVELS[settings.engine].map((level) => (
+              <RadioRow
+                key={level}
+                value={level}
+                data-testid={`chat-effort-${level}`}
+                title={level}
+              >
+                <span className="min-w-0 flex-1 truncate">
+                  {t.chatView.bottom.effortName(level)}
+                </span>
+              </RadioRow>
+            ))}
+          </DropdownMenu.RadioGroup>
           <DropdownMenu.Separator className={SEPARATOR} />
           <DropdownMenu.Item
             data-testid="chat-model-settings"
