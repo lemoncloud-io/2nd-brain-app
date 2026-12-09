@@ -9,4 +9,4 @@
 - [ ] `pnpm test`
 - [ ] `pnpm test:e2e` (if the renderer changed)
 - [ ] `cargo test --workspace` (if Rust changed)
-- [ ] `README.md § 기능` updated (if a feature changed)
+- [ ] `README.md § Features` and `README.ko.md § 기능` updated (if a feature changed)

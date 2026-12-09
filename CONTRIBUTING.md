@@ -29,7 +29,7 @@ cargo test --workspace
   e.g. `fix(chat): keep scroll position after reply`.
 - Screen text lives in the i18n dictionaries (`src/shared/i18n/ko`, `src/shared/i18n/en`), not in components.
   `pnpm lint` fails on stray Korean literals.
-- When a change alters a feature, update the matching line in `README.md § 기능` in the same pull request.
+- When a change alters a feature, update the matching line in `README.md § Features` and `README.ko.md § 기능` in the same pull request.
 
 If you use Claude Code, the shared settings and project skills live in `.claude/` — run `/doki-setup` first,
 `/doki-check` before committing and `/doki-pr` to open the pull request (`CLAUDE.md § Claude Code 하네스`).
