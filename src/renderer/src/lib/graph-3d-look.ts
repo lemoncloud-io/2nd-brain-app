@@ -11,9 +11,9 @@ import { getT } from './i18n'
  * 더하면 선이 바탕에 묻히고 번진 점은 종이에 번진 물감이 된다. 그래서 낮에는 번짐을 끄고
  * 선을 보통 합성으로 깔고 점 색을 잉크 쪽으로 당긴다 — 같은 자료의 낮 그림이다.
  * 점 색도 밤 색을 어둡게 한 것이 아니라 낮 전용 등급표(STELLAR_DAY)를 쓴다.
- * 낮 그림은 앱의 종이·잉크·Saffron·Coral 로만 그린다(main.css `:root`) — 종이 위에 웜톤 농도로
- * 등급을 말하고, 가장 많이 이어진 점만 Coral 로 탄다. 무대에 제 색을 따로 주면 종이 화면
- * 한가운데에 색 판이 박힌다.
+ * 낮 그림은 앱의 낮 테마 그대로다(main.css `:root` — 흰 바탕·무채색·포인트 Coral): 흰 바탕 위에
+ * 연결 적은 점은 옅은 회색, 많이 이어질수록 Coral 로 물들어 진해진다. 무대에 제 색을 따로 주면
+ * 흰 화면 한가운데에 색 판이 박힌다.
  */
 export type Stage = 'dark' | 'light'
 
@@ -51,8 +51,8 @@ export type StageLook = {
 }
 
 /**
- * 성장 연출 무대 색. 밤은 가운데 빛무리를 더해(가산 합성) 번짐과 함께 태운다. 낮은 흰 종이라 빛을
- * 더하면 묻힌다 — 빛무리 대신 옅은 Saffron 물든 자리를 둔다.
+ * 성장 연출 무대 색. 밤은 가운데 빛무리를 더해(가산 합성) 번짐과 함께 태운다. 낮은 흰 바탕이라 빛을
+ * 더하면 묻힌다 — 빛무리 대신 옅은 Coral 물든 자리를 둔다.
  * 중앙 로고는 두 무대 모두 로고 그대로 세 장(Coral·Saffron·Teal, `lib/logo.ts`) — 무대 색표에 두지 않는다.
  * 링은 두 무대 모두 무채색이다 — 링이 옆으로 누우면 곧은 선이 되는데, 색이 있으면 가장 진한
  * 그래프 선으로 읽힌다(없는 연결을 보이는 셈이다). 색은 링 위 구슬에만 둔다
@@ -92,27 +92,28 @@ export const STAGE: Record<Stage, StageLook> = {
     }
   },
   light: {
-    color: '#f6efe2',
-    canvas: '#f6efe2',
+    // 앱 바탕(main.css `--background`) 그대로 — 무대에 제 색을 주면 흰 화면 한가운데에 색 판이 박힌다
+    color: '#ffffff',
+    canvas: '#ffffff',
     bloom: false,
     glow: false,
-    // 잉크를 옅게 탄 회색 — 보통 합성은 겹칠수록 선 색으로 수렴하므로, 잉크 그대로 깔면
-    // 선이 몰린 가운데가 검은 덩어리가 된다. 옅은 색이면 아무리 겹쳐도 이 회색에서 멈춘다.
-    // 점이 읽히게 낮 등급을 진하게 한 뒤라 선도 한 단 진하게 맞춘다
-    link: '#857f73',
+    // 옅은 무채색 — 보통 합성은 겹칠수록 선 색으로 수렴하므로, 잉크 그대로 깔면
+    // 선이 몰린 가운데가 검은 덩어리가 된다. 옅은 색이면 아무리 겹쳐도 이 회색에서 멈춘다
+    link: '#8f8f8f',
     linkAlpha: { direct: 0.28, inferred: 0.08 },
-    label: '#161716',
-    labelStroke: 'rgba(246,239,226,0.92)',
+    label: '#0a0a0a',
+    labelStroke: 'rgba(255,255,255,0.92)',
+    // 바탕 그림(backdropEdge)은 두지 않는다 — 가장자리가 가라앉으면 흰 앱 화면 안에서 그래프 칸만 회색 판으로 갈린다
     fog: true,
-    backdropEdge: '#ebe3d4',
-    // 옅은 잉크 링과 primary-ink(밝은 면 위 Saffron 글자색) 구슬, 옅은 Saffron 물든 자리
+    // 옅은 무채색 링과 primary-ink(밝은 면 위 Coral 글자색) 구슬, 옅은 Coral 물든 자리.
+    // 링은 소품이지 자료가 아니다 — 그래프 선보다 옅게 둔다
     growth: {
       additive: false,
-      rings: ['#7a756b', '#a39d91'],
-      ringAlpha: 0.42,
-      bead: '#8a5a00',
-      halo: '#ffc43d',
-      haloAlpha: 0.14
+      rings: ['#9a9a9a', '#b8b8b8'],
+      ringAlpha: 0.3,
+      bead: '#a7371b',
+      halo: '#ff6b4a',
+      haloAlpha: 0.08
     }
   }
 }
@@ -193,26 +194,25 @@ const WHITE_GIANT = '#ffffff'
 
 /**
  * 낮 무대의 등급 색 — 밤 색을 어둡게 당기는 것으로는 안 된다. 밤 팔레트는 위로 갈수록
- * 흰색에 가까워지는데(흰 별이 가장 세다), 흰 종이에서는 그 위쪽 네 등급이 한 색으로 뭉친다.
- * 그래서 낮은 밝기 대신 하나의 웜톤 family로 등급을 말한다 — 옅은 종이색에서 Saffron 빛 호박색을
- * 거쳐 Coral 글자색까지 단조롭게 진해진다. 가장 옅은 칸도 종이 바탕 위 1.6:1 은 넘긴다. 회색 덩이와 주황 덩이를 붙이면 중간에 탁한 띠가
- * 생긴다(2026-10-12) — 밤이 불씨에서 흰빛까지 한 색상인 것과 같은 이치다. 잉크 원색까지
- * 가면 큰 점이 검은 덩어리로 화면을 누른다 — 가장 짙은 칸도 한 단 옅은 먹색에서 멈춘다. 색상을
- * 등급마다 돌리면 점 색이 중심이 아니라 종류로 읽힌다. 구간 문턱은 밤과 같아 같은 그래프가
- * 같은 이야기를 한다.
+ * 흰색에 가까워지는데(흰 별이 가장 세다), 흰 바탕에서는 그 위쪽 네 등급이 한 색으로 뭉친다.
+ * 그래서 낮은 앱 테마처럼 무채색 바탕에 Coral 하나로 말한다 — 색상은 Coral(11°)에 고정하고 채도와
+ * 농도만 단조롭게 올린다: 옅은 회색(연결 1개 이하)에서 primary(#c6472a)·primary-ink 를 지나 짙은 Coral 까지.
+ * 가장 옅은 칸도 흰 바탕 위 2:1 은 넘긴다 — 수천 점 보관함에서는 점이 몇 픽셀이라 그보다 옅으면 안 보인다. 색상을 등급마다 돌리면 점 색이 중심이 아니라 종류로
+ * 읽히고, 무채색 덩이와 딴 색상 덩이를 붙이면 중간에 탁한 띠가 생긴다(2026-10-12). 구간 문턱은 밤과 같아
+ * 같은 그래프가 같은 이야기를 한다.
  */
 const STELLAR_DAY: { upTo: number; color: string }[] = [
-  { upTo: 1, color: '#c9bba2' },
-  { upTo: 3, color: '#d2b47c' },
-  { upTo: 5, color: '#deaa4a' },
-  { upTo: 8, color: '#eaa032' },
-  { upTo: 12, color: '#eb9634' },
-  { upTo: 18, color: '#e27c36' },
-  { upTo: 25, color: '#d66238' },
-  { upTo: 35, color: '#c84b33' },
-  { upTo: Infinity, color: '#b93a1b' }
+  { upTo: 1, color: '#b3b3b3' },
+  { upTo: 3, color: '#aea5a3' },
+  { upTo: 5, color: '#ac9691' },
+  { upTo: 8, color: '#b08278' },
+  { upTo: 12, color: '#ba6f5e' },
+  { upTo: 18, color: '#c6573f' },
+  { upTo: 25, color: '#c6472a' },
+  { upTo: 35, color: '#a7351b' },
+  { upTo: Infinity, color: '#8b2913' }
 ]
-const DAY_GIANT = '#9c2f15'
+const DAY_GIANT = '#6e200c'
 
 const table = (stage: Stage): { steps: { upTo: number; color: string }[]; giant: string } =>
   stage === 'light'

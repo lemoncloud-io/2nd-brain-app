@@ -4,6 +4,7 @@ import {
   globeLayout,
   globeRadius,
   growthPosition,
+  growthSpread,
   overviewLinks,
   isLinkGrown,
   isNodeGrown,
@@ -176,8 +177,19 @@ describe('growthPosition', () => {
   it('첫 점은 스프링 없이 연출 60% 시점에 제자리에 선다', () => {
     const first = { id: 'a', parent: null, index: 0, born: 0 }
     const t = GROWTH.duration * 0.3
-    const spread = 0.17 + 0.83 * (t / GROWTH.lastBorn)
+    const spread = 0.17 + 0.83 * growthSpread(t)
     expect(growthPosition(first, t, origin, home).x).toBeCloseTo(100 * spread * 0.5)
+  })
+
+  it('제자리를 지나치지 않는다 — 스프링처럼 넘쳤다 돌아오지 않는다', () => {
+    const record = { id: 'b', parent: 'a', index: 1, born: 1 }
+    let last = 0
+    for (let t = 1; t <= GROWTH.lastBorn; t += 0.05) {
+      const x = growthPosition(record, t, origin, home).x
+      expect(x).toBeGreaterThanOrEqual(last)
+      expect(x).toBeLessThanOrEqual(100 + 1e-9)
+      last = x
+    }
   })
 
   it('다 자라면 퍼짐만큼 제 자리에 선다', () => {
@@ -263,17 +275,19 @@ describe('globeLayout', () => {
     }
   })
 
-  it('구획마다 경도 한 구간 — 구획끼리 겹치지 않고, 큰 구획이 첫 구간', () => {
+  it('구획마다 경도 한 구간 — 구획끼리 겹치지 않고, 큰 구획이 첫 구간을 점 수만큼 넓게 받는다', () => {
     const at = globeLayout(nodes)
     const span = (sector: string): [number, number] => {
       const ts = nodes.filter((n) => n.sector === sector).map((n) => turn(n.id, at))
       return [Math.min(...ts), Math.max(...ts)]
     }
     const [big, mid, small] = [span('big'), span('mid'), span('small')]
-    expect(big[1]).toBeLessThan(1 / 3)
-    expect(mid[0]).toBeGreaterThan(1 / 3)
-    expect(mid[1]).toBeLessThan(2 / 3)
-    expect(small[0]).toBeGreaterThan(2 / 3)
+    // 30·6·4 점 — 0.75·0.15·0.10 바퀴
+    expect(big[1]).toBeLessThan(0.75)
+    expect(big[1] - big[0]).toBeGreaterThan(0.5)
+    expect(mid[0]).toBeGreaterThan(0.75)
+    expect(mid[1]).toBeLessThan(0.9)
+    expect(small[0]).toBeGreaterThan(0.9)
   })
 
   it('구획 안에서는 같은 묶음이 이웃한 위도에 모인다', () => {
@@ -293,11 +307,11 @@ describe('globeLayout', () => {
   it('구획이 많으면 작은 구획을 마지막 구간에 모은다 — 구간이 가늘어지면 점이 기둥으로 선다', () => {
     const many = Array.from({ length: 20 }, (_, i) => ({ ...node(`m${i}`), sector: `s${i % 10}` }))
     const at = globeLayout(many)
-    // 구간은 최대 6 — 크기가 같으면 이름순으로 앞 다섯이 제 구간, 나머지(s5~s9)는 마지막 구간을 나눠 쓴다
+    // 구간은 최대 6 — 크기가 같으면 이름순으로 앞 다섯이 제 구간(2점씩 0.1 바퀴), 나머지(s5~s9)는 마지막 구간(0.5 바퀴)을 나눠 쓴다
     for (const n of many) {
       const t = turn(n.id, at)
-      if (n.sector === 's0') expect(t).toBeLessThan(1 / 6)
-      if (Number(n.sector.slice(1)) >= 5) expect(t).toBeGreaterThan(5 / 6)
+      if (n.sector === 's0') expect(t).toBeLessThan(0.1)
+      if (Number(n.sector.slice(1)) >= 5) expect(t).toBeGreaterThan(0.5)
     }
   })
 

@@ -137,14 +137,26 @@ export const isLinkGrown = (plan: GrowthPlan, a: string, b: string, t: number): 
 }
 
 /**
- * 시각 t 의 자리 — 태어난 점은 부모 자리(origin)에서 튀어나와 제 자리(home)로 스프링처럼 선다.
+ * 전체가 퍼진 정도 0~1 — 작게 뭉친 채 시작해 `lastBorn` 에 제 크기가 된다. 끝으로 갈수록 느려져
+ * 멎는다(ease-out): 일정한 속도로 부풀다 뚝 멎으면 마지막 프레임이 걸려 보인다. 카메라도 같은 곡선으로
+ * 물러나야 구가 화면에 차 있는 정도가 연출 내내 같다
+ */
+export const growthSpread = (t: number): number =>
+  Math.sin((Math.min(1, Math.max(0, t / GROWTH.lastBorn)) * Math.PI) / 2)
+
+/** 점 하나가 나타나며 제자리로 가는 곡선 0~1 — 빠르게 나가 넘치지 않고 선다 */
+export const settle = (u: number, power = 4): number =>
+  1 - Math.pow(1 - Math.min(1, Math.max(0, u)), power)
+
+/**
+ * 시각 t 의 자리 — 태어난 점은 부모 자리(origin)에서 나와 제 자리(home)에 넘치지 않고 선다. 수천 점이
+ * 저마다 제자리를 지나쳤다 돌아오면(스프링) 화면 전체가 떨린다.
  * 전체는 작게 뭉친 채 시작해 `lastBorn` 까지 제 크기로 퍼진다. 첫 점은 천천히 밀려난다
  */
 export const growthPosition = (record: GrowthRecord, t: number, origin: Vec3, home: Vec3): Vec3 => {
   const u = Math.min(1, Math.max(0, t - record.born) / 1.6)
-  const spring = u >= 1 ? 1 : 1 - Math.exp(-5 * u) * Math.cos(7 * u)
-  const spread = 0.17 + 0.83 * Math.min(1, t / GROWTH.lastBorn)
-  const progress = record.index === 0 ? Math.min(1, t / (GROWTH.duration * 0.6)) : spring
+  const spread = 0.17 + 0.83 * growthSpread(t)
+  const progress = record.index === 0 ? Math.min(1, t / (GROWTH.duration * 0.6)) : settle(u)
   const at = (axis: keyof Vec3): number =>
     origin[axis] + (home[axis] * spread - origin[axis]) * progress
   return { x: at('x'), y: at('y'), z: at('z') }
@@ -155,13 +167,16 @@ export const globeRadius = (count: number): number => Math.max(80, 22 * Math.sqr
 
 /** 경도 구간 수 상한 — 구간이 가늘어지면 점이 세로 기둥으로 선다. 넘치는 작은 구획은 마지막 구간에 모은다 */
 const MAX_SECTORS = 6
+/** 구간 하나가 받는 경도의 하한(바퀴) — 점 몇 개짜리 구획도 기둥이 되지 않게 */
+const MIN_SHARE = 0.08
 
 /** 구면에 놓을 점 — 구획(sector)이 경도 구간을 정한다 */
 export type GlobeNode = GrowthNode & { sector: string }
 
 /**
- * 결정적 구면 배치 — 원본 composeGlobe 그대로: 구획마다 경도 한 구간(앞뒤 8% 틈)을 주고, 그 안에서 위도를
- * 등면적으로 고르게 깐다. 큰 구획은 빽빽한 초승달이, 작은 구획은 듬성듬성한 점이 된다. 원본의 구획은 출처였고
+ * 결정적 구면 배치 — 원본 composeGlobe 를 따른다: 구획마다 경도 한 구간(앞뒤 8% 틈)을 주고, 그 안에서 위도를
+ * 등면적으로 고르게 깐다. 구간 너비는 점 수에 비례한다(원본은 등분) — 등분하면 페이지가 한 폴더에 몰린
+ * 보관함에서 점 대부분이 좁은 초승달 하나에 뭉치고 구의 나머지가 빈다. 원본의 구획은 출처였고
  * 여기서는 점의 종류·폴더다(부르는 쪽이 정한다). 구획 안에서는 묶음 순서로 줄 세워 같은 묶음이 이웃한 위도에 모인다.
  * 껍질은 R~1.3R(원본 350~450). 같은 그래프면 같은 자리다
  */
@@ -176,15 +191,21 @@ export const globeLayout = (nodes: GlobeNode[]): Map<string, Vec3> => {
   const slots = sectors.slice(0, MAX_SECTORS - 1).map(([, list]) => list)
   const rest = sectors.slice(MAX_SECTORS - 1).flatMap(([, list]) => list)
   if (rest.length > 0) slots.push(rest)
+  // 구간 너비 — 점 수 비례에 하한을 주고 한 바퀴로 다시 맞춘다
+  const share = (list: GlobeNode[]): number => Math.max(list.length / nodes.length, MIN_SHARE)
+  const whole = slots.reduce((sum, list) => sum + share(list), 0)
   const at = new Map<string, Vec3>()
-  slots.forEach((list, sector) => {
+  let from = 0
+  for (const list of slots) {
+    const span = { from, width: share(list) / whole }
+    from += span.width
     const ordered = [...list].sort(
       (a, b) => a.community - b.community || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
     )
     ordered.forEach((n, i) => {
       const y = 1 - 2 * ((i + 0.5) / ordered.length)
       const turn = (i * 0.61803398875) % 1
-      const angle = ((sector + 0.08 + turn * 0.84) / slots.length) * Math.PI * 2
+      const angle = (span.from + span.width * (0.08 + turn * 0.84)) * Math.PI * 2
       // 껍질 두께 — 다 같은 반지름이면 얇은 껍데기라 깊이가 안 읽힌다
       const radius = R * (1 + 0.3 * ((i * 0.754877666) % 1))
       const flat = Math.sqrt(1 - y * y)
@@ -194,7 +215,7 @@ export const globeLayout = (nodes: GlobeNode[]): Map<string, Vec3> => {
         z: radius * flat * Math.cos(angle)
       })
     })
-  })
+  }
   return at
 }
 

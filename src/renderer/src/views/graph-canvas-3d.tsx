@@ -65,11 +65,13 @@ import {
   globeLayout,
   globeRadius,
   growthPosition,
+  growthSpread,
   isLinkGrown,
   isNodeGrown,
   overviewLinks,
   pairKey,
   planGrowth,
+  settle,
   type GrowthPlan,
   type GrowthState,
   type Vec3
@@ -118,6 +120,9 @@ type Playback = {
  * 멎으며 고정 자리만 물체에 옮긴다(layoutTick). 재생 중에만 무한히 돌려 매 틱 움직인 자리를 옮긴다
  */
 const ENGINE_IDLE = { ticks: 0, time: 15000 }
+
+/** 자막 카드가 물러나는 길이 — 나타날 때(250ms)보다 짧다. 카드의 `data-leaving` 전환 길이와 같아야 한다 */
+const DEMO_EXIT_MS = 150
 
 /** 선 끝의 점 id — 엔진이 돌기 시작하면 라이브러리가 id 문자열을 점 객체로 바꿔 끼운다 */
 const endId = (end: Link3D['source']): string =>
@@ -358,6 +363,14 @@ export const GraphCanvas3D = ({
     t: number
     groups: number
   } | null>(null)
+  // 자막 카드가 물러나는 중 — 재생이 끝나면 바로 떼지 않고 짧게 흐려진 뒤 뗀다(나타날 때보다 짧게)
+  const [demoLeaving, setDemoLeaving] = useState(false)
+  const demoExit = useRef<number | undefined>(undefined)
+  /** 물러나던 카드를 그만 물린다 — 새 재생이 시작되거나 그래프가 바뀔 때 */
+  const cancelDemoExit = useCallback((): void => {
+    window.clearTimeout(demoExit.current)
+    setDemoLeaving(false)
+  }, [])
   // 평소엔 첫 틱에 멎고, 연출 중에는 끝까지 돈다 — 기본 수명(15초)이면 성장이 중간에 굳는다
   const [engine, setEngine] = useState(ENGINE_IDLE)
 
@@ -545,9 +558,10 @@ export const GraphCanvas3D = ({
       playback.current = null
       setEngine(ENGINE_IDLE)
       setPlaying(false)
+      cancelDemoExit()
       setDemo(null)
     }
-  }, [data])
+  }, [data, cancelDemoExit])
 
   // 이전 세대에 쓰던 GPU 자원을 놓는다 — 놓지 않으면 다시 그릴 때마다 텍스처가 쌓인다
   useEffect(() => {
@@ -789,7 +803,13 @@ export const GraphCanvas3D = ({
   }, [size.width, size.height, stopFraming, data, look, backdrop, measureSphere, onView])
 
   // 화면을 떠나면 시뮬레이션·렌더 루프를 멈춘다 — 안 보이는 화면이 계속 돌면 안 된다
-  useEffect(() => () => void graphRef.current?.pauseAnimation(), [])
+  useEffect(
+    () => () => {
+      graphRef.current?.pauseAnimation()
+      window.clearTimeout(demoExit.current)
+    },
+    []
+  )
   // 캔버스가 내려가면(오류 경계 포함) 툴바가 "재생 중" 에 남지 않게 한다 — 다시 뜨면 캔버스가 다시 알린다
   useEffect(() => () => onGrowth('unready'), [onGrowth])
 
@@ -978,7 +998,12 @@ export const GraphCanvas3D = ({
     if (p?.ending) {
       playback.current = null
       setPlaying(false)
-      setDemo(null)
+      setDemoLeaving(true)
+      window.clearTimeout(demoExit.current)
+      demoExit.current = window.setTimeout(() => {
+        setDemo(null)
+        setDemoLeaving(false)
+      }, DEMO_EXIT_MS)
       if (containerRef.current) containerRef.current.dataset['growthBorn'] = '0'
       markLayout()
       reveal()
@@ -1104,6 +1129,7 @@ export const GraphCanvas3D = ({
     setEngine({ ticks: Infinity, time: Infinity })
     instance.d3ReheatSimulation()
     setPlaying(true)
+    cancelDemoExit()
     setDemo({ born: 0, total: plan.records.length, t: 0, groups: 0 })
     reveal()
 
@@ -1140,13 +1166,13 @@ export const GraphCanvas3D = ({
         node.x = node.fx = at.x
         node.y = node.fy = at.y
         node.z = node.fz = at.z
-        const appear = p.motion ? Math.min(1, Math.max(0.05, (t - record.born) / 0.6)) : 1
+        // 커지는 것도 빠르게 나가 느리게 선다 — 일정한 속도로 커지다 멎으면 점마다 뚝 끊겨 보인다
+        const appear = p.motion ? Math.max(0.05, settle((t - record.born) / 0.6, 3)) : 1
         node.__threeObj?.scale.setScalar(0.3 + 0.7 * appear)
       }
+      // 구가 퍼지는 곡선 그대로 물러난다 — 구가 화면에 찬 정도가 내내 같고, 끝에서 같이 느려져 멎는다
       if (!p.manual && p.motion)
-        instance
-          .camera()
-          .position.setLength(distance * (0.56 + 0.44 * Math.min(1, t / GROWTH.lastBorn)))
+        instance.camera().position.setLength(distance * (0.56 + 0.44 * growthSpread(t)))
       // 보일지 말지는 매 프레임 다시 묻지 않는다 — 점·선 전부를 훑는 일이라 0.12초에 한 번.
       // 자막 카드도 같은 박자로 갱신한다(원본 updateDemo 의 growthLastPaint)
       if (now - p.lastReveal > 120 || t >= GROWTH.duration) {
@@ -1175,7 +1201,7 @@ export const GraphCanvas3D = ({
     }
     document.addEventListener('visibilitychange', onVisible)
     playVisible.current = () => document.removeEventListener('visibilitychange', onVisible)
-  }, [shown, reveal, finish, select])
+  }, [shown, reveal, finish, select, cancelDemoExit])
 
   // 가운데 오브·궤도 링 — 늘 장면에 있다. 무대(밤낮)나 그래프(구 크기)가 바뀌면 새로 세운다.
   // 매 프레임 돌리고, 재생 중이면 링을 그 시각만큼 펼친다. 움직임 줄이기면 돌지 않는다
@@ -1282,6 +1308,8 @@ export const GraphCanvas3D = ({
     onClear()
   }, [select, onClear])
 
+  const demoCaption = demo ? demoTitle(demo.t, demo.t >= GROWTH.duration) : ''
+
   return (
     <div
       ref={containerRef}
@@ -1300,14 +1328,20 @@ export const GraphCanvas3D = ({
       {demo !== null && (
         <div
           data-testid="graph-demo-caption"
-          className="absolute right-4 bottom-4 z-10 w-72 rounded-xl border border-hairline bg-elevated/95 px-5 py-4 shadow-raised backdrop-blur-md"
+          data-leaving={demoLeaving ? '' : undefined}
+          // 아래에서 8px 올라오며 나타나고(250ms), 4px 내려가며 더 짧게(150ms) 물러난다.
+          // 움직임 줄이기면 main.css 가 이동을 끄고 흐려짐만 남긴다
+          className="absolute right-4 bottom-4 z-10 w-72 rounded-xl border border-hairline bg-elevated/95 px-5 py-4 shadow-raised backdrop-blur-md transition-[opacity,translate] duration-250 ease-out data-leaving:translate-y-1 data-leaving:opacity-0 data-leaving:duration-150 starting:translate-y-2 starting:opacity-0"
         >
           <p className="text-caption font-medium text-muted-foreground">{t.graph.demo.heading}</p>
           <p className="mt-1.5 flex items-baseline gap-1.5 tabular-nums">
             <span className="text-display">{demo.born}</span>
             <span className="text-caption text-muted-foreground">{t.graph.demo.pages}</span>
           </p>
-          <p className="mt-1.5 text-title">{demoTitle(demo.t, demo.t >= GROWTH.duration)}</p>
+          {/* 자막은 15초에 네 번 바뀐다 — 바뀔 때마다 새 줄이 4px 올라오며 나타난다(key 가 다시 그린다) */}
+          <p key={demoCaption} className="caption-swap mt-1.5 text-title">
+            {demoCaption}
+          </p>
           <p className="mt-1 text-caption text-muted-foreground tabular-nums">
             {t.graph.demo.tally(demo.groups, demo.born, demo.total)}
           </p>
@@ -1320,9 +1354,10 @@ export const GraphCanvas3D = ({
             data-testid="graph-demo-progress"
             className="mt-3 h-[3px] overflow-hidden rounded-full bg-muted"
           >
+            {/* 너비가 아니라 scale — 0.12초마다 오는 값 사이를 등속으로 이어 막대가 끊기지 않고, 배치를 다시 잡지 않는다 */}
             <div
-              className="h-full rounded-full bg-primary transition-[width] duration-150"
-              style={{ width: `${(demo.t / GROWTH.duration) * 100}%` }}
+              className="h-full origin-left rounded-full bg-primary transition-transform duration-150 ease-linear"
+              style={{ transform: `scaleX(${demo.t / GROWTH.duration})` }}
             />
           </div>
         </div>

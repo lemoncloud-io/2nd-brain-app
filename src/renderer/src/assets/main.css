@@ -444,6 +444,18 @@
   animation: shimmer 2s linear infinite;
 }
 
+/* 성장 재생 자막이 바뀔 때 새 줄 — 한 번 돌고 끝나는 등장이라 keyframes 다(views/graph-canvas-3d.tsx) */
+.caption-swap {
+  animation: caption-swap 200ms ease-out both;
+}
+
+@keyframes caption-swap {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+  }
+}
+
 @keyframes shimmer {
   from {
     background-position: 100% 0;
