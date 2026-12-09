@@ -128,7 +128,8 @@ export const ChatComposer = ({
     placeCaret(1)
   }
   return (
-    <div className="shrink-0 px-3 pb-5">
+    // 입력 자리는 상자 없이 칸 위 가는 선 하나로 대화와 나뉜다 — 쓰는 자리가 넓어 보이게
+    <div className="shrink-0 border-t border-hairline px-3 pt-3 pb-3">
       <div>
         {chat.notice && (
           <div
@@ -273,8 +274,9 @@ export const ChatComposer = ({
           {...{ [DROP_ZONE_ATTR]: '' }}
           data-testid="chat-composer"
           className={cn(
-            'relative flex cursor-text flex-col gap-1 rounded-2xl border border-input-border bg-background p-1.5 shadow-raised transition-colors focus-within:border-focus-border',
-            dragOver && 'border-dashed border-focus-border bg-accent'
+            'relative flex cursor-text flex-col gap-1 rounded-lg transition-colors',
+            // 테두리가 없으니 놓을 자리는 점선 윤곽으로 알린다
+            dragOver && 'bg-accent outline-1 outline-focus-border outline-dashed'
           )}
         >
           {assist.menu}
@@ -346,7 +348,7 @@ export const ChatComposer = ({
             // 조작법을 말한다. textarea 에는 combobox 역할도 aria-expanded 도 허용되지 않는다(ARIA in HTML · axe aria-allowed-attr)
             aria-controls={assist.assistOpen ? 'chat-assist-list' : undefined}
             aria-activedescendant={assist.assistOpen ? assist.assistActiveId : undefined}
-            className="field-sizing-content max-h-48 min-h-10 w-full resize-none bg-transparent px-2 py-1.5 text-body caret-primary outline-none placeholder:text-muted-foreground"
+            className="field-sizing-content max-h-64 min-h-24 w-full resize-none bg-transparent px-1 py-1 text-body caret-primary outline-none placeholder:text-muted-foreground"
             data-testid="chat-input"
           />
           <div className="flex items-center justify-between">
