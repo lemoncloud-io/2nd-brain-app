@@ -8,24 +8,26 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * 구조(토큰 이름·타입·그림자)는 dou-app apps/desktop-web/src/styles.css 에서 옮겼다. 색은 흑백(2026-12-08 개정) — 면·글자·선은 채도 0, 상태(오류·경고·완료·바뀜·새로 생김)만 색이다. 로고 세 장(Coral·Saffron·Teal)은
- * 토큰이 아니라 그림(lib/logo.ts). 규칙·대비 = DESIGN.md § 토큰, 계약 = tokens.test.ts.
+ * 구조(토큰 이름·타입·그림자)는 dou-app apps/desktop-web/src/styles.css 에서 옮겼다. 색은 로고 세 장(2026-12-09 개정) — 바탕·글자·선은
+ * 무채색, 주 색(단추·링크·초점·선택 면)은 Teal, 형광펜(활성 메뉴·찾기 일치)은 Saffron, 오류는 Coral. 로고 그림 자체는
+ * 토큰이 아니라 lib/logo.ts. 규칙·대비 = DESIGN.md § 토큰, 계약 = tokens.test.ts.
  * 변수는 HSL 성분만 담고, @theme inline 이 hsl() 로 감싸 Tailwind 색으로 노출한다.
  */
 :root {
   --background: 0 0% 100%; /* 흰 바탕 */
   --foreground: 0 0% 4%; /* #0A0A0A — 바탕 19.8:1 */
 
-  --primary: 0 0% 9%; /* #171717 주 동작 면 — 밝은 테마는 검정 단추 */
-  --primary-foreground: 0 0% 98%;
-  --primary-ink: 0 0% 9%; /* 밝은 면 위 주 글자 — 강조 면 15.7:1 */
-  --highlight-alpha: 0.22; /* 형광펜 — 흰 위 회색 #C7C7C7, 글자 12:1 · 검색 일치(0.6배) #DEDEDE */
+  --primary: 177 66% 26%; /* #176E6A Teal 주 동작 면 — 흰 글자 6.0:1 (랜딩 tealText) */
+  --primary-foreground: 0 0% 100%;
+  --primary-ink: 177 66% 26%; /* 밝은 면 위 주 글자 — 바탕 6.0:1 · 선택 면 5.4:1 */
+  --highlight: 42 100% 62%; /* #FFC43D Saffron 형광펜 */
+  --highlight-alpha: 0.45; /* 흰 위 #FFE5A8, 글자 16:1 · 검색 일치(0.6배) #FFEFCB */
 
   --secondary: 0 0% 96%;
   --secondary-foreground: 0 0% 4%;
   --muted: 0 0% 96%;
   --muted-foreground: 0 0% 40%; /* #666 — 바탕 5.7:1 · hover 면 5.0:1 */
-  --accent: 0 0% 94%; /* hover·선택 행 */
+  --accent: 174 32% 94%; /* #EBF5F4 hover·선택 행 — Teal 이 살짝 든 면, 보조 글자 5.2:1 */
   --accent-foreground: 0 0% 4%;
 
   --destructive: 12 75% 42%; /* #B93A1B Coral 글자색 — 흰 글자 5.6:1 · 바탕 위 글자 5.0:1 (랜딩 coralText) */
@@ -43,7 +45,7 @@
 
   --border: 0 0% 90%;
   --input-border: 0 0% 85%;
-  --focus-border: 0 0% 9%; /* 바탕 17.9:1 */
+  --focus-border: 177 66% 26%; /* Teal — 바탕 6.0:1 */
 
   --elevated: 0 0% 100%; /* 떠 있는 면(메뉴·대화상자) — 그림자로 갈린다 */
   --hairline: 0 0% 92%;
@@ -57,16 +59,17 @@
   --background: 0 0% 4%; /* #0A0A0A — 칸 바탕 */
   --foreground: 0 0% 90%; /* #E5E5E5 — 바탕 15.9:1 */
 
-  --primary: 0 0% 98%; /* 어두운 테마 주 동작은 흰 면 */
-  --primary-foreground: 0 0% 9%;
-  --primary-ink: 0 0% 98%; /* 어두운 면 위 주 글자 */
-  --highlight-alpha: 0.25; /* 밤 위 흰 막 #474747, 글자 7.7:1 · 검색 일치(0.6배) #313131 */
+  --primary: 178 59% 41%; /* #2BA6A2 Teal 주 동작 면 — 밤 글자 6.7:1 */
+  --primary-foreground: 0 0% 4%;
+  --primary-ink: 178 59% 41%; /* 어두운 면 위 주 글자 — 바탕 6.7:1 · 선택 면 4.9:1 · 떠 있는 면 5.9:1 */
+  --highlight: 42 100% 62%; /* #FFC43D Saffron 형광펜 */
+  --highlight-alpha: 0.3; /* 밤 위 #544219, 글자 7.8:1 */
 
   --secondary: 0 0% 9%;
   --secondary-foreground: 0 0% 90%;
   --muted: 0 0% 9%;
   --muted-foreground: 0 0% 60%; /* #999 — 바탕 7.0:1 · hover 면 5.3:1 */
-  --accent: 0 0% 15%; /* hover·선택 행 #262626 */
+  --accent: 176 22% 14%; /* #1C2C2B hover·선택 행 — Teal 이 든 밤, 보조 글자 5.1:1 */
   --accent-foreground: 0 0% 90%;
 
   --destructive: 11 100% 65%; /* #FF6B4A Coral — 바탕 6.9:1 · 떠 있는 면 6.3:1 */
@@ -83,7 +86,7 @@
 
   --border: 0 0% 15%;
   --input-border: 0 0% 20%;
-  --focus-border: 0 0% 90%;
+  --focus-border: 178 59% 41%;
 
   --elevated: 0 0% 10%; /* #1A1A1A 떠 있는 면(메뉴·대화상자) */
   --hairline: 0 0% 12%; /* #1F1F1F 칸 구분선 */
@@ -97,6 +100,7 @@
   --color-primary: hsl(var(--primary));
   --color-primary-foreground: hsl(var(--primary-foreground));
   --color-primary-ink: hsl(var(--primary-ink));
+  --color-highlight: hsl(var(--highlight));
   --color-secondary: hsl(var(--secondary));
   --color-secondary-foreground: hsl(var(--secondary-foreground));
   --color-muted: hsl(var(--muted));
@@ -185,7 +189,7 @@
     user-select: none;
   }
 
-  /* 주 색 링크는 늘 밑줄 — 흑백에서는 색으로 링크를 못 가른다(WCAG 1.4.1, axe link-in-text-block).
+  /* 주 색 링크는 늘 밑줄 — 색만으로 링크를 가르지 않는다(WCAG 1.4.1, axe link-in-text-block).
    * base 층이라 요소의 no-underline 유틸리티가 이긴다 */
   a.text-primary-ink {
     text-decoration-line: underline;
@@ -297,7 +301,7 @@
     cursor: pointer;
   }
   .prose-wiki a:hover {
-    background-color: hsl(var(--primary) / var(--highlight-alpha));
+    background-color: hsl(var(--highlight) / var(--highlight-alpha));
   }
   /* 위키 링크의 키보드 포커스 — 브라우저 기본 윤곽이 아니라 focus-ring 과 같은 2px 링 */
   .prose-wiki a:focus-visible {
@@ -310,13 +314,13 @@
   }
   /* 찾기 일치 — 형광펜, 지금 자리는 진하게(두 테마 모두 토큰으로) */
   .prose-wiki mark[data-hit] {
-    background-color: hsl(var(--primary) / calc(var(--highlight-alpha) * 0.6));
+    background-color: hsl(var(--highlight) / calc(var(--highlight-alpha) * 0.6));
     color: inherit;
     border-radius: 2px;
   }
   .prose-wiki mark[data-current] {
-    background-color: hsl(var(--primary) / var(--highlight-alpha));
-    outline: 1px solid var(--color-primary);
+    background-color: hsl(var(--highlight) / var(--highlight-alpha));
+    outline: 1px solid var(--color-highlight);
   }
   /* 바뀐 곳 — 글은 제자리에 두고 왼쪽 여백에만 막대를 긋는다 */
   .prose-wiki .changed-block {
@@ -405,13 +409,13 @@
   }
 }
 
-/* 형광펜 — 글자 아래 절반만 주 색 막으로 칠한다. 활성 메뉴와 검색 일치에만 쓴다 */
+/* 형광펜 — 글자 아래 절반만 Saffron 막으로 칠한다. 활성 메뉴와 검색 일치에만 쓴다 */
 @utility highlighter {
   background-image: linear-gradient(
     to bottom,
     transparent 55%,
-    hsl(var(--primary) / var(--highlight-alpha)) 55%,
-    hsl(var(--primary) / var(--highlight-alpha)) 92%,
+    hsl(var(--highlight) / var(--highlight-alpha)) 55%,
+    hsl(var(--highlight) / var(--highlight-alpha)) 92%,
     transparent 92%
   );
   background-repeat: no-repeat;
@@ -575,10 +579,10 @@
   color: var(--color-muted-foreground);
 }
 .cm-editor .cm-searchMatch {
-  background-color: hsl(var(--primary) / calc(var(--highlight-alpha) * 0.6));
+  background-color: hsl(var(--highlight) / calc(var(--highlight-alpha) * 0.6));
 }
 .cm-editor .cm-searchMatch-selected {
-  background-color: hsl(var(--primary) / var(--highlight-alpha));
+  background-color: hsl(var(--highlight) / var(--highlight-alpha));
 }
 
 .cm-editor .cm-tooltip-autocomplete > ul > li[aria-selected] {
