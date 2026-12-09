@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  2nd-brain 언인스톨 뒤 Windows 에 남은 것을 센다.
+  Doki 언인스톨 뒤 Windows 에 남은 것을 센다.
 
 .DESCRIPTION
   build/uninstall-targets.json 의 win 목록(정본)을 하나씩 검사해 남은 경로를 출력하고 개수를 exit code 로 돌려준다.

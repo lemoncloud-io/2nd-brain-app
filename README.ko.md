@@ -176,14 +176,16 @@ Apple Silicon mac(arm64)과 Windows x64 입니다. Intel mac·Linux 설치본은
 
 ## 설치와 삭제
 
-**mac.** `.dmg` 를 열어 Doki 를 `Applications` 로 끌어 놓으세요. 지울 때는 앱을 휴지통으로 옮기면 됩니다.
+**mac.** `.dmg` 를 열어 Doki 를 `Applications` 로 끌어 놓으세요. 지울 때는 터미널에서
+`bash "/Applications/Doki.app/Contents/Resources/Uninstall Doki.command"` 를 실행하세요. 앱과 앱 데이터, Doki 가 설치한
+CLI 를 지웁니다. 앱을 휴지통으로 옮기면 앱만 지워집니다.
 
 **Windows.** `setup.exe` 를 실행하세요. 관리자 권한은 필요 없습니다. 아직 코드 서명이 없어서 SmartScreen 경고가 뜨면
-**추가 정보**, **실행**을 차례로 누르세요. 지울 때는 **프로그램 추가/제거**를 쓰면 됩니다.
+**추가 정보**, **실행**을 차례로 누르세요. 지울 때는 **설정 → 앱 → 설치된 앱**에서 지우세요.
+Doki 가 설치한 CLI 가 있으면 같이 지울지 한 번 묻습니다. **앱 데이터 지우기**를 고르면 Doki 설정까지 지웁니다.
 
 Claude·Codex CLI 는 설치본에 들어 있지 않고, 첫 화면의 **설치** 단추로 받습니다. Doki 를 지워도 보관함 폴더와 직접 설치한
-CLI 는 그대로 남습니다. 앱이 설치한 CLI 까지 지우는 언인스톨러는 Tauri 판으로 옮기는 중입니다.
-자세한 내용은 [`docs/RELEASE.md`](docs/RELEASE.md) § 언인스톨, 옛 절차는 [`docs/INSTALL-TEST.md`](docs/INSTALL-TEST.md) 에 있습니다.
+CLI 는 그대로 남습니다. 자세한 내용은 [`docs/RELEASE.md`](docs/RELEASE.md) § 언인스톨과 [`docs/INSTALL-TEST.md`](docs/INSTALL-TEST.md) 에 있습니다.
 
 ## 개발
 

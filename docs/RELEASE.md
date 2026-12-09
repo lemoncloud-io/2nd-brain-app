@@ -92,14 +92,18 @@ GitHub 설정에서 사람이 한다. 코드에는 없다.
    `https://lemoncloud.io`)가 외부 사람에게 닿는지 확인한다. 피드 주소(`plugins.updater.endpoints`)는
    레포 `lemoncloud-io/doki-app` 의 `releases/latest/download/latest.json` 이다 — 레포 이름은 2026-12-08 에
    `2nd-brain-app` 에서 `doki-app` 으로 바꿨다(GitHub 이 옛 주소를 새 주소로 넘겨 준다).
-   설치 경로·앱 데이터 폴더의 `2nd-brain-app`(`%APPDATA%\2nd-brain-app` 등)은 레포 이름이 아니다 — 바꾸면 기존 설치의 데이터를 못 찾으므로 그대로 둔다.
+   설치 경로·앱 데이터 폴더는 레포 이름과 무관하다(Tauri 판은 `%LOCALAPPDATA%\Doki`·번들 id `io.lemoncloud.doki` 아래).
 2. 앱에 `tauri-plugin-updater` 를 넣고 시작 30초 뒤·6시간마다 확인하는 흐름과 설정 → 앱 업데이트 화면을 Tauri 판으로 옮긴다.
 3. Windows 서명을 먼저 붙인다 — 서명 없는 설치 파일을 앱이 스스로 받아 실행하게 두지 않는다.
 4. 새 버전을 태그로 내고 draft 를 **공개**한다.
 
-## 언인스톨 — 아직 Electron 판 경로
+## 언인스톨
 
-`build/uninstall-targets.json`·`build/uninstall-mac.command`·`build/installer.nsh` 는 아직 Electron 판
-경로(2nd-brain)를 본다. Tauri 판 경로(`io.lemoncloud.doki`)와 NSIS 훅(`bundle.windows.nsis.installerHooks`)으로 옮기는 일은
-Electron 을 지운 뒤(플랜 s27) 따로 할 일로 남았다 — 언인스톨 스모크(옛 `installer.yml`)는 지웠고 Tauri 이행 뒤 다시 만든다. 그때까지 Tauri 설치본의 Windows 언인스톨러는 설치 폴더와, 사람이 "앱 데이터 지우기" 를
-고르면 `%APPDATA%\io.lemoncloud.doki`·`%LOCALAPPDATA%\io.lemoncloud.doki` 만 지운다 — 앱이 깐 AI 프로그램은 남는다.
+언인스톨러 둘과 삭제 경로 정본은 `build/` 에 있다(절차·매트릭스 = `docs/INSTALL-TEST.md`).
+
+- **mac** — `build/uninstall-mac.command` 를 `src-tauri/tauri.macos.conf.json` 이 `Doki.app/Contents/Resources/Uninstall Doki.command`
+  로 싣는다. `bash "/Applications/Doki.app/Contents/Resources/Uninstall Doki.command"` 로 부르면 앱·앱 데이터(`io.lemoncloud.doki`)와
+  앱이 깐 CLI(마커가 있는 것만)를 지운다. dmg 창에는 따로 두지 않는다(Tauri dmg 설정에 파일을 더할 자리가 없다).
+- **Windows** — `build/installer.nsh` 를 `tauri.conf.json` `bundle.windows.nsis.installerHooks` 가 Tauri NSIS 템플릿에 끼운다.
+  설치 폴더와 앱 데이터(사람이 "앱 데이터 지우기" 를 고를 때)는 템플릿이 지우고, 훅은 앱이 깐 CLI 를 한 번 물어 지운다. 업데이트(`/UPDATE`)에서는 아무것도 안 한다.
+- 정본 `build/uninstall-targets.json` 과 두 언인스톨러는 `src-tauri/tests/uninstall.rs` 가 대조한다. 실제 설치본 언인스톨 스모크는 아직 없다.

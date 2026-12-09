@@ -144,7 +144,7 @@ MCP 서버(`doki-mcp`)와 웹 도구는 채팅 세션과 선택 영역 고치기
   `DOKI_INSTALL_CMD_<ENGINE>` env 로 갈아 끼운다(`test/fixtures/fake-installer`). 보관함 뼈대는 `test/fixtures/vault-template`.
 - `src-tauri/tests/ipc_*.rs` 는 명령을 가짜 CLI·번들 git 으로 끝까지 돈다(먼저 `pnpm build:web`·`node scripts/fetch-git.mjs`).
   `ipc_launch.rs` 는 `cargo build -p doki-mcp` 도 먼저 — 가짜 서버 `test/fixtures/launch-server/server`·MCP 호출기 `test/fixtures/mcp-call` 는 확장자 없는 node 스크립트다(eslint 밖).
-  `brand.rs` 는 옛 이름 잔존, `bindings_fresh.rs` 는 생성물 최신 여부, `release_config.rs` 는 릴리스 설정, `capabilities.rs` 는 웹뷰 권한을 본다.
+  `brand.rs` 는 옛 이름 잔존, `bindings_fresh.rs` 는 생성물 최신 여부, `release_config.rs` 는 릴리스 설정, `capabilities.rs` 는 웹뷰 권한, `uninstall.rs` 는 언인스톨러(`build/`)와 삭제 경로 정본의 대조를 본다.
 - 웹 e2e(`e2e-web/`): `app/` 이 가짜 백엔드(`fake-backend.ts`, tauri `mockIPC`)를 먼저 깔고 렌더러를 띄우고, `specs/*.spec.ts` 가
   Playwright 로 화면을 훑는다. 화면 이동은 `e2e-web/specs/helpers.ts` 의 함수로만 한다 — 셸 구조가 바뀌면 거기만 고친다.
   dev 서버는 5176(`e2e-web/vite.config.ts`), 설치된 Google Chrome 을 쓴다. 부하 높은 머신에서는 무관한 spec 이 흔들린다 — 실패 spec 은 단독 재실행으로 가린다.

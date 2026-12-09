@@ -60,6 +60,7 @@
       },
       "nsis": {
         "installMode": "currentUser",
+        "installerHooks": "../build/installer.nsh",
         "languages": ["Korean", "English"]
       }
     }
