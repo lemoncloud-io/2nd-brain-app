@@ -70,6 +70,7 @@ import {
   type Vec3
 } from '../lib/graph-growth'
 import { makeGrowthStage, type GrowthFrame } from '../lib/graph-growth-scene'
+import { makeRedraw } from '../lib/graph-redraw'
 import {
   makeNodeInstances,
   pickInstance,
@@ -385,6 +386,11 @@ export const GraphCanvas3D = ({
   const containerRef = useRef<HTMLDivElement>(null)
   // 성장 재생에서 전체가 퍼진 정도 — 점·선 셰이더가 같이 읽는다(평소 1). 프레임마다 바뀌어 ref 에 둔다
   const spreadRef = useRef<Spread>({ value: 1 })
+  // 그릴지 말지(lib/graph-redraw) — 바뀐 것이 있으면 poke 로 찔러 한동안 그리게 한다. running 은 라이브러리 루프가 도나
+  const redraw = useRef<{ poke: (ms?: number) => void; running: boolean }>({
+    poke: () => {},
+    running: true
+  })
   const graphRef = useRef<ForceGraphMethods<Node3D, { direct: boolean }> | undefined>(undefined)
   // ForceGraph3D 는 크기를 숫자로 받는다 — 탭은 숨긴 채(0×0) 마운트되므로 실제로 재서 넘긴다
   const [size, setSize] = useState({ width: 0, height: 0 })
@@ -569,6 +575,7 @@ export const GraphCanvas3D = ({
         return node !== undefined && shown(node) && grown(id)
       }
     )
+    redraw.current.poke()
   }, [gen, paper, neighbours, byId, focusOf, look, materials, shown, grown, placePoint])
 
   // 구면 자리가 화면에 오르면 한 번 전체를 맞추고 손을 뗀다 — 그 전에 사용자가 화면을 만지면 맞추지 않는다
@@ -589,6 +596,7 @@ export const GraphCanvas3D = ({
     const at = camera.position
       .clone()
       .setLength(fitDistance(drawnData.current.radius, camera.aspect))
+    redraw.current.poke(ms + 150)
     instance.cameraPosition({ x: at.x, y: at.y, z: at.z }, { x: 0, y: 0, z: 0 }, ms)
   }, [])
   const keepInFrame = useCallback(
@@ -893,6 +901,7 @@ export const GraphCanvas3D = ({
     })
     layer.lines.end()
     flushLayer(layer)
+    redraw.current.poke()
   }, [shown, grown, focusOf, placePoint])
   // 필터가 바뀌면 보일지 말지만 다시 묻는다 — 자료를 다시 먹이면 그래프를 처음부터 다시 그린다
   useEffect(() => {
@@ -959,6 +968,10 @@ export const GraphCanvas3D = ({
       layer.ends[k * 2 + 1] = layer.index.get(endId(link.target)) ?? 0
     })
     instances.mesh.onAfterRender = () => hoverTick.current()
+    // 그린 점·선 — 성능 탐침이 그리기 호출을 셀 때 이름으로 가른다
+    instances.mesh.name = 'graph-points'
+    for (const kind of ['direct', 'inferred', 'focus'] as const)
+      lines.lines[kind].name = `graph-links-${kind}`
     instance
       .scene()
       .add(instances.mesh, lines.lines.direct, lines.lines.inferred, lines.lines.focus, group)
@@ -1035,6 +1048,7 @@ export const GraphCanvas3D = ({
         drawnData.current.radius,
         instance.camera().position
       )
+      redraw.current.poke(motion ? 1250 : 150)
       instance.cameraPosition(to.position, to.lookAt, motion ? 1100 : 0)
       // 다 날아간 뒤의 자리를 탐침에 적는다
       window.clearTimeout(settleProbe.current)
@@ -1142,6 +1156,7 @@ export const GraphCanvas3D = ({
       // 연출 중에는 천천히 돌렸다 — 평소 속도로 되돌린다(원본 stopDemo)
       controls.autoRotateSpeed = CONTROLS.autoRotateSpeed
       // 재생 중 시점을 만졌으면 그 시점을 존중한다 — 안 만졌으면 재생 전 시점으로
+      redraw.current.poke(p.motion ? 750 : 150)
       if (!p.manual) instance.cameraPosition(p.camera.position, p.camera.target, p.motion ? 600 : 0)
     }
     endPlayback(p)
@@ -1381,7 +1396,7 @@ export const GraphCanvas3D = ({
   // 가운데 오브·궤도 링 — 늘 장면에 있다. 무대(밤낮)나 그래프(구 크기)가 바뀌면 새로 세운다.
   // 매 프레임 돌리고, 재생 중이면 링을 그 시각만큼 펼친다. 움직임 줄이기면 돌지 않는다
   // 소품 회전의 기준 시각 — 크기가 바뀌어 소품을 다시 세워도 회전이 0 으로 튀지 않는다
-  const spinFrom = useRef<number | null>(null)
+  const spinClock = useRef(0)
   useEffect(() => {
     const instance = graphRef.current
     if (!instance || size.width === 0 || size.height === 0) return
@@ -1408,10 +1423,17 @@ export const GraphCanvas3D = ({
     // 소품이 장면에 있다는 표시 — e2e 가 기본 화면에 오브·링이 떠 있는지 읽는다
     const container = containerRef.current
     if (container) container.dataset['stage'] = '1'
-    spinFrom.current ??= performance.now()
-    const from = spinFrom.current
+    let last = performance.now()
     let frame = 0
     const tick = (now: number): void => {
+      // 소품 시계는 그리는 동안만 간다 — 멈췄다 다시 그릴 때 오브가 건너뛰지 않는다
+      const dt = now - last
+      last = now
+      if (!redraw.current.running) {
+        frame = requestAnimationFrame(tick)
+        return
+      }
+      spinClock.current += dt
       // 안 보이는 화면의 소품·불씨는 세우지 않는다 — 다음 프레임에 다시 본다
       if (document.hidden) {
         frame = requestAnimationFrame(tick)
@@ -1419,7 +1441,7 @@ export const GraphCanvas3D = ({
       }
       // 설정은 화면이 떠 있는 동안에도 바뀔 수 있다 — 매 프레임 다시 본다
       const motion = !reducedMotion()
-      const spin = motion ? (now - from) / 1000 : 0
+      const spin = motion ? spinClock.current / 1000 : 0
       stage.update(stageFrame(playback.current, spin, motion, instance.camera().position))
       // 흐르는 점 — 선 길이의 0.36 을 1초에(원본 0.006/프레임). 움직임 줄이기면 띄우지 않는다
       let count = 0
@@ -1594,6 +1616,75 @@ export const GraphCanvas3D = ({
       tip.style.display = 'none'
     }
   }, [live, byId, nodeText, onHover, onClick, onBackground])
+
+  // 움직이는 것이 없으면 그리지 않는다 — 라이브러리 루프(그리기·조작·카메라 전환)를 멈췄다가, 자동 회전·카메라
+  // 움직임·재생·흐르는 점·찌르기(poke) 중 하나라도 있으면 다시 돌린다. 판정은 lib/graph-redraw.
+  // 지켜보는 루프는 매 프레임 값 몇 개만 본다 — 그리지 않는다
+  useEffect(() => {
+    const instance = graphRef.current
+    const container = containerRef.current
+    if (!live || !instance || !container) return
+    const camera = instance.camera()
+    const seen = { position: camera.position.clone(), quaternion: camera.quaternion.clone() }
+    const decide = makeRedraw()
+    let until = performance.now() + 300
+    let frame = 0
+    const state = redraw.current
+    state.running = true
+    const run = (): void => {
+      if (state.running) return
+      state.running = true
+      instance.resumeAnimation()
+    }
+    state.poke = (ms = 150): void => {
+      until = Math.max(until, performance.now() + ms)
+      run()
+    }
+    const watch = (now: number): void => {
+      frame = requestAnimationFrame(watch)
+      if (document.hidden) return
+      // 감속은 0 에 한없이 다가가며 아주 작게 계속 움직인다 — OrbitControls 와 같은 문턱(EPS)으로 멎음을 본다
+      const moved =
+        camera.position.distanceToSquared(seen.position) > 1e-6 ||
+        8 * (1 - camera.quaternion.dot(seen.quaternion)) > 1e-6
+      seen.position.copy(camera.position)
+      seen.quaternion.copy(camera.quaternion)
+      const controls = instance.controls() as { autoRotate: boolean }
+      const verdict = decide(
+        {
+          autoRotate: controls.autoRotate,
+          playing: playback.current !== null,
+          sparks: sparks.current.length > 0 && !reducedMotion(),
+          cameraMoved: moved,
+          pokedUntil: until,
+          now
+        },
+        state.running
+      )
+      if (verdict === 'run') run()
+      else if (verdict === 'pause') {
+        state.running = false
+        instance.pauseAnimation()
+      }
+    }
+    frame = requestAnimationFrame(watch)
+    // 손이 닿으면 바로 그린다 — 호버(50ms 마다 묻는다)와 끌기·휠이 다음 프레임에 보이게
+    const touch = (): void => state.poke(150)
+    container.addEventListener('pointermove', touch, { passive: true })
+    container.addEventListener('pointerdown', touch, { passive: true })
+    container.addEventListener('wheel', touch, { passive: true })
+    return () => {
+      cancelAnimationFrame(frame)
+      container.removeEventListener('pointermove', touch)
+      container.removeEventListener('pointerdown', touch)
+      container.removeEventListener('wheel', touch)
+      state.poke = (): void => {}
+      if (!state.running) {
+        state.running = true
+        instance.resumeAnimation()
+      }
+    }
+  }, [live])
 
   const demoCaption = demo ? demoTitle(demo.t, demo.t >= GROWTH.duration) : ''
 

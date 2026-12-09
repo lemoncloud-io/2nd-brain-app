@@ -32,18 +32,23 @@ const load = (label) => {
     .slice(-3)
 }
 
-/** 점·선(그리고 소품) 그리기 호출 — 장면 호출에서 이름표 스프라이트를 뺀 값 */
-const graphCalls = (scene) => scene.sceneCalls.median - (scene.drawn?.Sprite ?? 0)
+/** 점·선 그리기 호출 — 탐침이 점·선을 그리는 물체만 센 값(이름표·소품 제외) */
+const graphCalls = (scene) => scene.drawn?.graph ?? NaN
 
 const rows = [
   ['first show (ms)', (r) => r.firstShow],
+  ['  graph list IPC (ms)', (r) => r.listMs ?? NaN],
+  ['  open to canvas mount (ms)', (r) => r.mount],
+  ['  mount to settled+drawn (ms)', (r) => r.firstShow - r.mount],
   ['idle frame median (ms)', (r) => r.idle.interval.median],
   ['idle frame p95 (ms)', (r) => r.idle.interval.p95],
   ['idle rAF work median (ms)', (r) => r.idle.work.median],
   ['idle draw calls (all passes)', (r) => r.idle.calls.median],
   ['idle draw calls (scene)', (r) => r.idle.sceneCalls.median],
-  ['idle draw calls (scene - labels)', (r) => graphCalls(r.idle)],
+  ['idle draw calls (points+links)', (r) => graphCalls(r.idle)],
   ['idle triangles', (r) => r.idle.triangles.median],
+  ['still draw calls (scene, median frame)', (r) => r.still?.sceneCalls.median ?? NaN],
+  ['still rAF work median (ms)', (r) => r.still?.work.median ?? NaN],
   ['drag frame median (ms)', (r) => r.drag.interval.median],
   ['drag frame p95 (ms)', (r) => r.drag.interval.p95],
   ['drag rAF work median (ms)', (r) => r.drag.work.median],
@@ -78,8 +83,7 @@ if (check) {
   const fails = []
   if (before.length < 3 || after.length < 3) fails.push('need 3 runs each of before and after')
   else {
-    if (value['idle draw calls (scene - labels)'].a > 10)
-      fails.push('scene draw calls (minus labels) > 10')
+    if (value['idle draw calls (points+links)'].a > 10) fails.push('points+links draw calls > 10')
     for (const scene of ['idle', 'drag', 'growth']) {
       const { b, a } = value[`${scene} frame median (ms)`]
       if (!(a <= 16.6 || a <= b / 10)) fails.push(`${scene} frame median ${fmt(a)}ms`)

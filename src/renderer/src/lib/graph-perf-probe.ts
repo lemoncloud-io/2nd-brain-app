@@ -70,14 +70,29 @@ const installWorkMeter = (): void => {
     })
 }
 
-/** 장면 안에서 지금 그려지는 물체 수를 종류별로 — 0 층(보이는 층)에 있고 visible 인 것만 */
+/** 점·선을 그리는 물체인가 — 라이브러리가 만든 점·선(조상에 __graphObjType)이거나 직접 그린 graph-* */
+const isGraphObject = (object: Object3D): boolean => {
+  if (object.name.startsWith('graph-')) return true
+  for (let o: Object3D | null = object; o; o = o.parent)
+    if (Object.prototype.hasOwnProperty.call(o, '__graphObjType')) return true
+  return false
+}
+
+/**
+ * 장면 안에서 지금 그려지는 물체 수를 종류별로 — 0 층(보이는 층)에 있고 visible 인 것만. graph 는 점·선을 그리는
+ * 물체 중 이름표(Sprite)가 아니고 실제로 그릴 것이 있는 것(선 묶음 drawRange 0 은 그리기 호출이 없다)
+ */
 const drawnObjects = (scene: Scene): Record<string, number> => {
-  const out: Record<string, number> = {}
+  const out: Record<string, number> = { graph: 0 }
   scene.traverseVisible((object: Object3D) => {
     if (!object.layers.isEnabled(0)) return
-    const type = object.type
+    const type = (object as { isInstancedMesh?: boolean }).isInstancedMesh
+      ? 'InstancedMesh'
+      : object.type
     if (type === 'Group' || type === 'Object3D' || type === 'Scene') return
     out[type] = (out[type] ?? 0) + 1
+    const range = (object as { geometry?: { drawRange?: { count: number } } }).geometry?.drawRange
+    if (type !== 'Sprite' && isGraphObject(object) && range?.count !== 0) out['graph']! += 1
   })
   return out
 }
@@ -267,6 +282,13 @@ const measure = async (): Promise<void> => {
   await sleep(2500)
   const idle = await sample(h, 6000)
   step('idle')
+  // 아무것도 안 움직이는 화면 — 자동 회전을 끄고 카메라가 멎은 뒤 3초
+  const controls = h.controls() as { autoRotate: boolean }
+  controls.autoRotate = false
+  await sleep(1500)
+  const still = await sample(h, 3000)
+  controls.autoRotate = true
+  step('still')
   const dragging = await drag(h, 4000)
   step('drag')
   await sleep(1000)
@@ -292,7 +314,9 @@ const measure = async (): Promise<void> => {
       stage: document.documentElement.classList.contains('dark') ? 'dark' : 'light',
       firstShow,
       mount,
+      listMs,
       idle,
+      still,
       drag: dragging,
       growth
     }
@@ -337,6 +361,20 @@ const shots = async (): Promise<void> => {
   }
   root.classList.toggle('dark', wasDark)
   await send({ file: `${label}-shots.jsonl`, done: true })
+}
+
+// 그래프 목록 IPC 에 걸린 시간 — 첫 표시 중 렌더러 밖(Rust) 몫을 가른다
+let listMs = 0
+const api = (window as unknown as { api: Record<string, (...a: unknown[]) => Promise<unknown>> })
+  .api
+const list = api['listGraphPages']!.bind(api)
+api['listGraphPages'] = async (...a: unknown[]): Promise<unknown> => {
+  const started = performance.now()
+  try {
+    return await list(...a)
+  } finally {
+    listMs += performance.now() - started
+  }
 }
 
 installWorkMeter()
