@@ -7,6 +7,7 @@ import { VAULT_SECTION } from '../lib/reveal-settings'
 import { Button } from '../components/ui/button'
 import { useWorkbench } from '../store/workbench'
 import { errorLine } from '../lib/user-error'
+import { dirName } from '../lib/vault-path'
 import { getT, useT } from '../lib/i18n'
 
 const MISSING_LABEL = (missing: string[]): string => {
@@ -117,13 +118,13 @@ function VaultSection(): React.JSX.Element {
       .finally(() => setSwitching(false))
   }
 
-  // 설정 탭은 숨긴 채 마운트돼 있다 — 탭 진입과 볼트 상태 재확인 신호(폴더 삭제 등)에 다시 읽는다
-  const view = useWorkbench((s) => s.view)
+  // 설정 대화상자를 열 때마다 마운트된다 — 열림과 볼트 상태 재확인 신호(폴더 삭제 등)에 다시 읽는다
+  const settingsOpen = useWorkbench((s) => s.settingsOpen)
   // 보관함을 바꾸면 이전 볼트의 편집기는 가리킬 곳이 없어 언마운트된다 — 저장 안 한 글이 있으면 먼저 묻는다
   const leaveEditor = useWorkbench((s) => s.leaveEditor)
   useEffect(() => {
-    if (view === 'settings') refresh()
-  }, [view, refresh])
+    if (settingsOpen) refresh()
+  }, [settingsOpen, refresh])
   useEffect(
     () =>
       window.api.onWikiChanged((rels) => {
@@ -222,9 +223,7 @@ function VaultSection(): React.JSX.Element {
                       title={dir}
                       onClick={() => runSwitch(() => window.api.openVaultRecent(dir))}
                     >
-                      <span className="truncate">
-                        {dir.split(/[\\/]/).filter(Boolean).at(-1) ?? dir}
-                      </span>
+                      <span className="truncate">{dirName(dir)}</span>
                     </Button>
                   </li>
                 ))}

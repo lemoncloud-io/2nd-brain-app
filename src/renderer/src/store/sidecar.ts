@@ -2,6 +2,7 @@
 import type { StateCreator } from 'zustand'
 import type { ChangeSince, DocVersion } from '../../../shared/ipc-contract'
 import type { WorkbenchState } from './workbench'
+import type { ChatQuote } from '../lib/chat-quote'
 
 /** 근거 — `cited` 는 답이 줄 없이 페이지 전체를 근거로 댔다는 표시(옆 칸 위에 한 줄로 알린다) */
 export type Peek = { rel: string; line: number | null; cited?: boolean }
@@ -30,6 +31,11 @@ export interface SidecarSlice {
   toggleChat: () => void
   /** ⌘J — 옆 칸을 열고 채팅 탭의 입력칸에 초점을 준다 */
   askChat: () => void
+  /** 문서에서 고른 글 — 다음 질문 앞에 실린다(입력칸 위 칩). 칩을 떼면 null */
+  chatQuote: ChatQuote | null
+  /** 고른 글을 채팅에 싣고 입력칸에 초점을 준다 */
+  quoteInChat: (quote: ChatQuote) => void
+  clearChatQuote: () => void
   /** 위키화 시작 요청 — 옆 칸의 위키화 탭을 열고, 번호가 바뀌면 시작한다(시작하기 체크리스트) */
   ingestRequest: number
   requestIngest: () => void
@@ -75,6 +81,10 @@ export const createSidecarSlice: StateCreator<WorkbenchState, [], [], SidecarSli
     }),
   toggleChat: () => set((s) => ({ chatOpen: !s.chatOpen })),
   askChat: () => set({ chatOpen: true, chatTab: 'chat', chatFocusAt: Date.now() }),
+  chatQuote: null,
+  quoteInChat: (chatQuote) =>
+    set({ chatQuote, chatOpen: true, chatTab: 'chat', chatFocusAt: Date.now() }),
+  clearChatQuote: () => set({ chatQuote: null }),
   chatFocusAt: 0,
   sidecarFocusAt: 0,
   ingestRequest: 0,

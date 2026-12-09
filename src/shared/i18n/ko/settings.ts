@@ -8,6 +8,7 @@ export const settings = {
   reopenStart: '처음 안내(시작하기) 다시 보기',
   /** 설정 머리 아래 절 바로가기 줄의 이름(스크린리더) */
   toc: '설정 바로가기',
+  close: '설정 닫기',
   aiConnect: 'AI 연결',
   aiConnectLead: '로그인·연결 끊기는 여기에서, 쓸 AI·모델 고르기는',
   aiConnectLink: '아래 AI 설정에서',
@@ -104,8 +105,8 @@ export const settings = {
       hint: '트리에서 "메모" 대신 "메모.md"로 보여요. 이름을 바꿀 때 형식도 같이 바꿀 수 있어요.'
     },
     showChatMeters: {
-      label: '채팅 모델·AI 기억·사용량 보이기',
-      hint: '채팅 입력칸 아래에 지금 쓰는 모델, AI가 이 대화를 얼마나 기억하고 있는지, 계정 사용량이 보여요.'
+      label: '채팅 사용량을 숫자로 보이기',
+      hint: '채팅 입력칸 아래 고리 옆에 대화가 찬 정도를 숫자로 보이고, 올리면 뜨는 카드에 쓰는 모델 이름도 보여요.'
     }
   },
   panelReset: {

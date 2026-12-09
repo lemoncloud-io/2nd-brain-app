@@ -3,7 +3,7 @@
 // 보고 있는 문서는 저절로 붙지 않는다 — `@ 보고 있는 문서` 를 누르거나 `@` 목록 맨 위에서 고르면 다른 `@` 문서와 똑같이 붙는다.
 // 붙일 것도 권할 것도 없으면 칩줄 자체를 그리지 않는다.
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { AtSign, FileText } from 'lucide-react'
+import { AtSign, FileText, Quote } from 'lucide-react'
 import { cn } from '../../lib/utils'
 import { fileTitle } from '../../lib/vault-path'
 import { matchPages, paletteEntries } from '../../lib/page-match'
@@ -13,6 +13,7 @@ import { useWorkbench } from '../../store/workbench'
 import type { ChatSession } from './use-chat-session'
 import { ContextChip as Chip } from './context-chip'
 import { useT } from '../../lib/i18n'
+import { quoteLabel, quoteTitle } from '../../lib/chat-quote'
 
 const MAX_MENTIONS = 8
 const SHOWN = 8
@@ -43,6 +44,8 @@ export const useComposerAssist = ({
   const docs = useWorkbench((s) => s.docs)
   const tree = useWorkbench((s) => s.tree)
   const recent = useWorkbench((s) => s.recent)
+  const quote = useWorkbench((s) => s.chatQuote)
+  const clearQuote = useWorkbench((s) => s.clearChatQuote)
   const openRel = useWorkbench((s) =>
     s.view === 'doc' ? (s.docMode === 'page' ? s.selectedPage : s.selectedSource) : null
   )
@@ -205,8 +208,19 @@ export const useComposerAssist = ({
   const offerOpen =
     openRel !== null && !mentions.includes(openRel) && mentions.length < MAX_MENTIONS
   const chips =
-    offerOpen || mentions.length > 0 ? (
+    offerOpen || mentions.length > 0 || quote !== null ? (
       <div data-testid="chat-context" className="mb-1.5 flex flex-wrap items-center gap-1 px-1">
+        {/* 문서에서 고른 글 — 다음 질문 앞 인용으로 실린다. 길면 줄여 보이고 전체는 설명에 */}
+        {quote !== null && (
+          <Chip
+            testId="chat-chip-selection"
+            icon={<Quote aria-hidden className="size-3 shrink-0" />}
+            label={quoteLabel(quote.text)}
+            title={quoteTitle(quote)}
+            removeLabel={t.chatView.chips.removeQuote}
+            onRemove={clearQuote}
+          />
+        )}
         {mentions.map((rel) => (
           <Chip
             key={rel}

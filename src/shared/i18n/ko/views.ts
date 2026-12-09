@@ -5,5 +5,6 @@ export const views = {
   web: '웹 페이지',
   knowledge: '지식 관리',
   guide: '사용 안내',
+  home: '홈',
   settings: '설정'
 }

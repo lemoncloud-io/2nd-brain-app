@@ -3,5 +3,5 @@
   "identifier": "default",
   "description": "app webview only (not the whole window): web tabs are child webviews of the same window, so a window label would reach them. Domain commands add their own permissions per slice; never fs or shell wholesale.",
   "webviews": ["main"],
-  "permissions": ["core:default"]
+  "permissions": ["core:default", "core:window:allow-start-dragging"]
 }

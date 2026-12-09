@@ -1,6 +1,19 @@
 import type { chatView as ko } from '../ko/chat-view'
 
 export const chatView: typeof ko = {
+  turn: {
+    steps: (count: number): string => `Ran ${count} ${count === 1 ? 'step' : 'steps'}`,
+    elapsedHint: 'Time from sending the question to the end of the answer',
+    underSecond: 'Under 1s',
+    actionHints: {
+      ingest: 'Write wiki page drafts from the sources you added',
+      review: 'Look at the pages the AI wrote and decide what goes in',
+      lint: 'Find broken links, missing pages and contradictions',
+      clip: 'Add files or web articles to your library',
+      graph: 'See how pages link together on a map',
+      open: 'Open the document named in your question'
+    }
+  },
   tabs: {
     chat: { label: 'Chat', back: 'Back to chat' },
     peek: { label: 'Pages used', back: 'Back to pages used' },
@@ -13,10 +26,44 @@ export const chatView: typeof ko = {
   collapse: 'Collapse chat pane',
   newConversation: 'New conversation',
   history: 'Past conversations',
-  modeLine: {
-    label: (ai: string, mode: string): string =>
-      `AI in use ${ai}, asking: ${mode} — change in Settings`,
-    open: 'Click to change in Settings'
+  bell: 'Reply sound',
+  bellOn: 'Reply sound — on',
+  bellOff: 'Reply sound — off',
+  partRetry: 'Load again',
+  sound: {
+    title: 'Reply sound',
+    detail: 'Choose the sound played when an answer finishes. Saved on this computer only.',
+    group: 'Choose a sound',
+    chirp: 'Chirp',
+    twoTone: 'Two-tone',
+    play: (name: string): string => `Preview ${name}`,
+    mute: 'Mute',
+    later: 'Later',
+    save: 'Save'
+  },
+  bottom: {
+    model: (ai: string): string => `AI and model — now ${ai}`,
+    modelMenu: 'Choose a model',
+    defaultModel: 'Default model',
+    modelsLoading: 'Reading the model list…',
+    modelsFailed: "Couldn't read the model list",
+    modelSaveFailed: "Couldn't change the model",
+    changeAi: 'Change the AI in Settings',
+    mode: (mode: string): string => `How it asks — now ${mode}`,
+    modeMenu: 'How it asks',
+    modeSaveFailed: "Couldn't change how it asks",
+    ring: (percent: number): string => `This conversation is ${percent}% full`,
+    ringOnly: 'Show conversation usage',
+    card: 'Conversation and account usage',
+    contextTitle: 'Conversation fullness',
+    contextUnknown: "We don't know yet how full the conversation is",
+    accountTitle: 'Account usage',
+    limit5h: '5-hour limit',
+    limit7d: 'Weekly limit',
+    limitScoped: (name: string): string => `${name} weekly limit`,
+    refills: (when: string): string => `refills in ${when}`,
+    moreInSettings: 'More in Settings',
+    modelNow: (model: string): string => `Model in use ${model}`
   },
   memoryHint:
     'How much of what the AI can remember at once this conversation uses. Shorten the chat when it fills up',
@@ -72,7 +119,11 @@ export const chatView: typeof ko = {
     remove: (title: string): string => `Detach ${title}`,
     commands: 'Quick commands',
     mentions: 'Documents to attach',
-    skillsLoading: 'Loading quick commands…'
+    skillsLoading: 'Loading quick commands…',
+    removeQuote: 'Remove the selected text',
+    quoted: 'Selected text',
+    askSelection: 'Ask in chat',
+    askSelectionHint: 'Put the selected text into your next question'
   },
   thread: {
     slashWait: (command: string): string =>
@@ -135,9 +186,16 @@ export const chatView: typeof ko = {
     placeholderWaiting: 'Choose Allow or Deny on the card above',
     placeholder: 'Sources or questions · @ attach a page · / quick commands',
     input: 'Question input',
-    attach: 'Add sources',
+    pick: 'Pick a page',
+    pickHint: 'Puts @ in the box so you can pick a vault page to attach',
+    attach: 'Add',
     attachHint:
       'Adds writing, documents and notes to your sources — you can also drag files into the input box',
+    attachMenu: 'Add menu',
+    attachFiles: 'Add as sources',
+    attachImages: 'Attach an image',
+    quickCommands: 'Quick commands',
+    quickCommandsBusy: 'Quick commands need an empty box — the command becomes the whole question',
     stop: 'Stop',
     stopHint: 'Stop the answer',
     send: 'Ask',

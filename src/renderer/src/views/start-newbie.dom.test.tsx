@@ -84,8 +84,9 @@ const render = async (
   return container
 }
 
+// 첫 실행 덮개는 body 아래 포털에 그린다 — 화면 전체에서 찾는다
 const byTestId = (container: HTMLElement, id: string): HTMLElement | null =>
-  container.querySelector(`[data-testid="${id}"]`)
+  (container.ownerDocument ?? document).querySelector(`[data-testid="${id}"]`)
 
 const click = async (el: HTMLElement): Promise<void> => {
   await act(async () => {
@@ -100,8 +101,10 @@ const filled = (root: HTMLElement): HTMLElement[] =>
   )
 
 describe('s02 시작하기 구조', () => {
+  // 첫 실행 덮개(2026-12-08)에는 소개 문단이 없다 — 질문 하나만. 문단은 끝낸 사람이 다시 여는 시작하기에 있다
   it('N#21 첫 문단은 한 문장이고 구독 사용량 설명은 단계 안에 있다', async () => {
     installApi()
+    localStorage.setItem('second-brain.start.done', '1')
     const container = await render(<StartView />, { vault: 'none' })
     expect(container.textContent).toContain(ko.start.intro)
     expect(ko.start.intro.split(/[.。]\s*/).filter(Boolean)).toHaveLength(1)
@@ -144,10 +147,12 @@ describe('s02 시작하기 구조', () => {
       github: { loggedIn: false }
     })
     expect(byTestId(container, 'purpose-ask')).toBeNull()
+    // 첫 실행 덮개의 단계 막대 — 끝낸 단계를 누르면 그 단계가 덮개의 지금 화면이 된다
     const reopen = byTestId(container, 'start-step-reopen-purpose')!
-    expect(reopen.getAttribute('aria-expanded')).toBe('false')
+    expect(byTestId(container, 'start-step-purpose')!.getAttribute('aria-current')).toBeNull()
     await click(reopen)
-    expect(reopen.getAttribute('aria-expanded')).toBe('true')
+    expect(byTestId(container, 'start-step-purpose')!.getAttribute('aria-current')).toBe('step')
+    expect(byTestId(container, 'onboarding-step')!.dataset.step).toBe('purpose')
     const input = byTestId(container, 'purpose-ask')!.querySelector('textarea, input') as
       HTMLTextAreaElement | HTMLInputElement
     expect(input.value).toBe('팀 지식')

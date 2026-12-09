@@ -31,9 +31,48 @@ export const shell = {
   vaultSettings: '자료 보관함 설정 열기',
   vaultAt: (dir: string): string => `보관함 위치: ${dir}`,
   change: '바꾸기',
-  backToDoc: '문서로 돌아가기',
+  // 사이드바 패널 아래 알약 — 레일 "사용 안내" 와 이름이 겹치지 않게
+  tourPill: '둘러보기',
   knowledgeHint: '자료·검색·그래프·점검·승인 — 매일 쓰지 않는 것',
   appVersion: (version: string): string => `앱 버전: ${version}`,
+  /** 창 머리줄 오른쪽 보관함 상태 알약(components/layout/vault-state-pill.tsx) */
+  vaultPill: {
+    solo: '내 PC 에만',
+    synced: '팀과 맞음',
+    receive: (n: number): string => `받을 것 ${n}`,
+    send: (n: number): string => `보낼 것 ${n}`,
+    soloHint: '이 보관함은 팀 저장소에 연결돼 있지 않아요 — 이 PC 에만 있어요',
+    hint: (repo: string, ahead: number, behind: number, at: string | null): string =>
+      `${repo} · 보낼 것 ${ahead} · 받을 것 ${behind} · ${at === null ? '아직 확인 전' : `${at} 확인`}`
+  },
+  /** 레일 맨 위 로고 메뉴(components/layout/logo-menu.tsx) — 항목 이름은 명령 표(lib/commands.ts)에서 온다 */
+  logoMenu: {
+    open: 'Doki 메뉴',
+    update: '업데이트 확인',
+    updateOff: '이 설치본은 업데이트를 받지 않아요',
+    updateChecking: '업데이트 확인하는 중…',
+    updateLatest: '최신 버전이에요',
+    updateFailed: '확인하지 못했어요 · 다시 확인',
+    updateInstallFailed: '설치하지 못했어요 · 다시 확인',
+    updateDownloading: (percent: number): string => `새 버전 받는 중 ${percent}%`,
+    updateRestart: (version: string): string => `다시 시작해 새 버전 ${version} 쓰기`,
+    dot: (version: string): string => `새 버전 ${version}을 받아 뒀어요`,
+    file: '파일',
+    view: '보기'
+  },
+  /** 레일 맨 아래 도움말 메뉴(components/layout/help-menu.tsx) */
+  helpMenu: {
+    open: '도움말',
+    report: '문제 알리기',
+    shortcuts: '단축키',
+    shortcutsTitle: '단축키',
+    shortcutsDetail: '앱 어디서나 쓰는 키예요. 글을 고치는 중에는 일부가 양보해요.',
+    reportTitle: '문제 알리기',
+    reportNext: '다시 시도해 보세요. 계속 안 되면 설정의 문제 해결에서도 내보낼 수 있어요.',
+    reportRetry: '다시 시도',
+    reportDone: (name: string): string => `${name} 파일로 저장했어요. 이 파일을 팀에 보내 주세요`,
+    close: '닫기'
+  },
   syncPick: '승인에서 고르기',
   syncSignIn: '설정에서 로그인',
   syncConnect: '팀 저장소 연결하기',

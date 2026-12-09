@@ -135,7 +135,10 @@ describe('SyncLine', () => {
     const container = mount(<SyncLine />, { skipped: 'no-remote' })
     const action = byTestId(container, 'sidebar-sync')!
     click(action)
-    expect(useWorkbench.getState().view).toBe('settings')
+    expect(useWorkbench.getState()).toMatchObject({
+      settingsOpen: true,
+      settingsSection: 'settings-github'
+    })
   })
 
   it('로그아웃 상태면 동작 버튼이 설정 GitHub로 간다', () => {
@@ -144,6 +147,9 @@ describe('SyncLine', () => {
     const action = byTestId(container, 'sidebar-sync')!
     expect(action.textContent).toContain('로그인')
     click(action)
-    expect(useWorkbench.getState().view).toBe('settings')
+    expect(useWorkbench.getState()).toMatchObject({
+      settingsOpen: true,
+      settingsSection: 'settings-github'
+    })
   })
 })

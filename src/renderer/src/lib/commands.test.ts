@@ -29,6 +29,31 @@ describe('commands — test: commands.ts', () => {
     expect(ids).not.toContain('tab-last')
   })
 
+  it('묻기는 동작을 풀어 쓴 이름이다 — 팔레트 행도 같은 이름', () => {
+    expect(COMMANDS.find((c) => c.id === 'ask')?.label).toBe('채팅 입력칸으로 가기')
+  })
+
+  it('⌘, 는 설정이다 — 표에서만 정해지고, 탭 닫기(⌥⌘W)와 키가 겹치지 않는다', () => {
+    expect(commandForKey('Comma', false)?.id).toBe('settings')
+    expect(commandForKey('Comma', true)).toBeUndefined()
+    expect(commandForKey('KeyW', true)?.id).toBe('tab-close')
+    expect(commandForKey('KeyW', false)).toBeUndefined()
+    useWorkbench.setState({ view: 'doc', selectedPage: null, paletteOpen: false, editing: null })
+    COMMANDS.find((c) => c.id === 'settings')!.run(useWorkbench.getState())
+    expect(useWorkbench.getState().settingsOpen).toBe(true)
+  })
+
+  it('설정은 글을 고치는 중이면 양보한다 — 팔레트 목록에서도 빠진다', () => {
+    const settings = COMMANDS.find((c) => c.id === 'settings')!
+    const state = useWorkbench.getState()
+    expect(settings.when?.(state, { editing: true, textarea: false })).toBe(false)
+    expect(settings.when?.(state, { editing: false, textarea: false })).toBe(true)
+    useWorkbench.setState({ view: 'doc', paletteOpen: false, editing: 'wiki/a.md' })
+    expect(availableCommands(useWorkbench.getState()).map((c) => c.id)).not.toContain('settings')
+    useWorkbench.setState({ editing: null })
+    expect(availableCommands(useWorkbench.getState()).map((c) => c.id)).toContain('settings')
+  })
+
   it('팔레트 목록은 지금 부를 수 있는 것만, 팔레트 자신은 뺀다', () => {
     useWorkbench.setState({ view: 'doc', selectedPage: null, paletteOpen: false, editing: null })
     const ids = availableCommands(useWorkbench.getState()).map((c) => c.id)

@@ -80,10 +80,11 @@ describe('사용 안내', () => {
     expect(host.querySelector('[data-testid="guide-setup"]')).toBeNull()
   })
 
-  it('처음 그려지면 본 것으로 적어 다음 실행부터 자동으로 열지 않는다', () => {
-    localStorage.removeItem('second-brain.guide.seen')
-    mount()
-    expect(localStorage.getItem('second-brain.guide.seen')).toBe('1')
+  // 첫 실행 자동 열기는 이 장이 아니라 소개 투어가 맡는다(components/start-landing.tsx) — 여기선 투어를 다시 여는 단추만
+  it('화면 둘러보기의 소개 투어 보기는 투어를 연다', () => {
+    const host = mount()
+    act(() => at(host, 'guide-tour-open').click())
+    expect(useWorkbench.getState().tourOpen).toBe(true)
   })
 
   it('영어로 바꾸면 영어 안내를 보인다', () => {

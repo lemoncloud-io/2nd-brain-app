@@ -8,7 +8,6 @@ export const vaultSetup = {
   recreate: '다시 만들기',
   createMine: '내 보관함 만들기',
   elapsed: (time: string): string => ` · ${time} 지남`,
-  moreWays: '팀 보관함에 들어가기 · 이미 쓰던 폴더 열기 · 다른 위치에 만들기',
   createElsewhere: '다른 위치에 만들기',
   startWith: '무엇으로 시작할까요?',
   startWithNote: '시작용으로 들어가는 파일 몇 개일 뿐이고, 나중에 바꾸거나 지울 수 있어요.',

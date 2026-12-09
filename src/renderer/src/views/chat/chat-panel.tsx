@@ -1,12 +1,13 @@
 // 채팅 칸의 대화 — 문서를 중앙에 둔 채 묻는다.
 // 대화 목록은 이 칸의 머리글이 들고 있다.
+// (새 대화 "+" 는 채팅 칸 머리 chat-pane-header 로 옮겼다 — 여기는 대화 제목과 목록 단추)
 import { SetupGate } from '../../components/setup-gate'
 import { useWorkbench } from '../../store/workbench'
 import { ChatThread } from './chat-thread'
 import { useChat } from './chat-context'
 import { ConversationList } from './conversation-list'
 import { Button } from '../../components/ui/button'
-import { MessageSquarePlus, ListTree } from 'lucide-react'
+import { ListTree } from 'lucide-react'
 import { useState } from 'react'
 import { useT } from '../../lib/i18n'
 import { useHasRunnableLauncher } from '../launch/use-launchers'
@@ -35,19 +36,6 @@ export const ChatPanel = (): React.JSX.Element => {
             onClick={() => setListOpen((was) => !was)}
           >
             <ListTree aria-hidden />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-7"
-            aria-label={t.chatView.newConversation}
-            data-testid="chat-new"
-            onClick={() => {
-              chat.newConversation()
-              askChat()
-            }}
-          >
-            <MessageSquarePlus aria-hidden />
           </Button>
         </div>
         {listOpen && (

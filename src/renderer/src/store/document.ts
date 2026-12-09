@@ -21,7 +21,6 @@ import {
 import type { WebState } from '../../../shared/ipc-contract'
 import type { ViewId } from './views'
 import { startDone } from '../lib/start-done'
-import { guideSeen } from '../lib/guide-seen'
 import { errorLine } from '../lib/user-error'
 import { closedInspector } from './inspector'
 import type { WorkbenchState } from './workbench'
@@ -90,6 +89,10 @@ export interface DocumentSlice {
   tabAt: number
   /** 빈 탭을 끝에 열고 켠다 */
   newTab: () => void
+  /** 홈 탭을 연다 — 이미 있으면 그 탭으로, 없으면 끝에 새 탭으로. 문서 탭은 그대로 남아 눌러서 돌아온다 */
+  openHome: () => void
+  /** 홈에서 보관함으로 돌아간다 — 홈 앞에 보던 탭(없으면 이 탭을 문서 자리)으로 */
+  leaveHome: () => void
   /** 그 탭으로 옮긴다 — 지금 탭의 자리·기록·스크롤을 접어 두고 저쪽 것을 편다 */
   openTab: (id: string) => void
   /** 그 탭을 닫는다 — 마지막 한 장이면 닫는 대신 빈 탭으로 되돌린다(Obsidian 과 같다) */
@@ -224,16 +227,38 @@ export const createDocumentSlice: StateCreator<WorkbenchState, [], [], DocumentS
     })
 
   // 첫 탭이 무엇을 여는지는 한 곳에서 정한다 — live 필드와 탭 칸이 갈라지면 첫 화면이 두 개가 된다.
-  // 시작하기를 끝낸 적 없는 사람은 처음 한 번 사용 안내로 연다 — 이미 쓰던 사람은 가로막지 않는다
+  // 시작하기를 끝낸 적 없는 사람은 첫 실행 덮개(시작하기)로 연다 — 이미 쓰던 사람은 가로막지 않는다.
+  // 사용 안내를 먼저 열면 덮개가 그 뒤에 숨는다. 처음 한 번의 안내는 준비 뒤 소개 투어가 맡는다
   const firstPlace: TabPlace = {
     ...EMPTY_PLACE,
-    view: startDone() ? 'doc' : guideSeen() ? 'start' : 'guide'
+    view: startDone() ? 'doc' : 'start'
   }
 
   return {
     tabs: [emptyTab(firstPlace)],
     tabAt: 0,
     newTab: () => guarded(blankTab),
+    openHome: () => {
+      const { tabs, tabAt, view } = get()
+      if (view === 'home') return
+      const home = tabs.find((tab, at) => at !== tabAt && tab.view === 'home')
+      if (home) {
+        get().openTab(home.id)
+        return
+      }
+      guarded(() => {
+        blankTab()
+        get().setView('home')
+        // 홈으로 바로 연 탭은 홈에서 시작한다 — 거쳐 온 빈 자리를 남기면 ← 가 빈 화면으로 간다
+        set({ history: { entries: get().history.entries.slice(-1), cursor: 0 } })
+      })
+    },
+    leaveHome: () => {
+      const { tabs, tabAt } = get()
+      const other = tabs[tabAt - 1] ?? tabs[tabAt + 1]
+      if (other) get().openTab(other.id)
+      else get().setView('doc')
+    },
     openTab: (id) =>
       guarded(() => {
         const { tabs, tabAt } = get()

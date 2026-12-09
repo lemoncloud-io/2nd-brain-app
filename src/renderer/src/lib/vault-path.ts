@@ -4,6 +4,9 @@
 // 보관함 최상위 폴더는 저장 위치가 아니라 안에 든 것으로 부른다(t.library.root)
 import { getT } from './i18n'
 
+/** 디스크 폴더 경로(`/Users/a/Notes`·`C:\\Notes`)의 마지막 이름 — 보관함·최근 보관함 카드가 이 이름으로 불린다 */
+export const dirName = (dir: string): string => dir.split(/[\\/]/).filter(Boolean).at(-1) ?? dir
+
 /** 확장자를 떼어 낸 파일 이름 */
 export const fileTitle = (rel: string): string =>
   (rel.split('/').at(-1) ?? rel).replace(/\.[^./]+$/, '')

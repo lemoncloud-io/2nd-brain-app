@@ -17,7 +17,14 @@ export const wikiDoc: typeof ko = {
   emptyHint: 'Add sources, make a wiki draft and approve it — pages appear here',
   back: (keys: string): string => `Back (${keys})`,
   more: 'More',
-  moreHint: 'More — open on the right, history, file manager',
+  moreHint: 'More — rename, open on the right, new note, history, trash',
+  mode: {
+    label: 'View mode',
+    read: 'Default',
+    preview: 'Focus',
+    hint: 'Hide the side panels and show only the document'
+  },
+  needsRoom: 'The window is too narrow for this',
   openSplit: 'Open on the right',
   history: "This document's history",
   edit: 'Edit',

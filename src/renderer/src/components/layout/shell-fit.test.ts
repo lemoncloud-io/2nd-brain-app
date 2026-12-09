@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest'
 import {
   CHAT_MIN_WIDTH,
   MAIN_MIN_WIDTH,
+  RAIL_WIDTH,
+  SIDEBAR_MAX_WIDTH,
   SIDEBAR_MIN_WIDTH,
   chatFloats,
   chatMaxFor,
@@ -31,7 +33,7 @@ describe('가장 좁은 창', () => {
 
   it('채팅을 닫으면 사이드바가 그 자리를 쓴다 — 단 제 상한까지만', () => {
     expect(sidebarMaxFor(MIN_WINDOW, false)).toBeGreaterThan(sidebarMaxFor(MIN_WINDOW, true))
-    expect(sidebarMaxFor(4000, false)).toBe(320)
+    expect(sidebarMaxFor(4000, false)).toBe(SIDEBAR_MAX_WIDTH)
   })
 })
 
@@ -67,15 +69,16 @@ describe('채팅 칸 상한', () => {
 })
 
 describe('아주 좁은 창(화면 확대)', () => {
-  it('문서 최소와 채팅 최소가 나란히 안 들어가면 채팅 칸은 문서 위에 뜬다', () => {
-    const width = MAIN_MIN_WIDTH + CHAT_MIN_WIDTH
+  it('레일·문서 최소·채팅 최소가 나란히 안 들어가면 채팅 칸은 문서 위에 뜬다', () => {
+    const width = RAIL_WIDTH + MAIN_MIN_WIDTH + CHAT_MIN_WIDTH
     expect(chatFloats(width)).toBe(false)
     expect(chatFloats(width - 1)).toBe(true)
   })
 
-  it('문서 최소 폭은 창보다 넓지 않다 — 가로 스크롤이 생기지 않는다', () => {
+  // 레일은 패널을 접어도 남는다 — 문서 최소는 레일을 뺀 자리까지다
+  it('문서 최소 폭은 레일을 뺀 창보다 넓지 않다 — 가로 스크롤이 생기지 않는다', () => {
     expect(mainMinFor(1040)).toBe(MAIN_MIN_WIDTH)
-    expect(mainMinFor(320)).toBe(320)
+    expect(mainMinFor(320)).toBe(320 - RAIL_WIDTH)
   })
 
   it('뜬 채팅 칸은 창보다 넓지 않다', () => {
