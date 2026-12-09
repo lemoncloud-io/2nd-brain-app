@@ -87,7 +87,7 @@ const ModelMenu = ({
   effort,
   onError
 }: {
-  /** 생각 깊이 단계(화면 말) — 모델 이름 옆 자리. 값 연결은 엔진 설정을 읽는 다음 변경이 한다. 없으면 자리를 그리지 않는다 */
+  /** 생각 깊이 단계(화면에 보일 말) — 모델 이름 옆에 붙는다. 아직 값을 넘기는 곳이 없고, 엔진 설정에서 읽어 오는 변경이 따로 잇는다. 값이 없으면 아무것도 그리지 않는다 */
   effort?: string
   onError: (text: string | null) => void
 }): React.JSX.Element | null => {
@@ -112,7 +112,7 @@ const ModelMenu = ({
   if (settings === null) return null
   const current = settings.model ?? null
   const ai = `${ENGINE_NAME[settings.engine]} · ${settings.model ?? t.chatView.bottom.defaultModel}`
-  // 단추 이름은 보이는 글과 같게 — 생각 깊이가 있으면 같이 읽힌다
+  // 화면 읽기 프로그램이 읽는 이름도 보이는 글과 같게 — 생각 깊이가 있으면 함께 읽힌다
   const shown = effort === undefined ? ai : `${ai} ${effort}`
   // 저장된 이름이 목록에 없으면(고급에서 직접 넣은 것) 그 이름 하나를 목록에 더해 고른 채로 둔다
   const names =

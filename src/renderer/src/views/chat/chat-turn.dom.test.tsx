@@ -40,8 +40,8 @@ describe('TurnSteps — 답 턴의 실행 단계 접힘 줄', () => {
     expect(c.querySelector('[data-testid="chat-steps"]')).toBeNull()
   })
 })
-describe('LiveElapsed — 도는 턴의 걸린 시간 줄', () => {
-  it('턴 시작 시각부터 1초마다 다시 센다', () => {
+describe('LiveElapsed — 답하는 중인 턴의 걸린 시간 줄', () => {
+  it('턴이 시작된 시각부터 1초마다 다시 센다', () => {
     vi.useFakeTimers()
     vi.setSystemTime(10_000)
     const c = render(<LiveElapsed since={() => 10_000} />)
@@ -52,7 +52,7 @@ describe('LiveElapsed — 도는 턴의 걸린 시간 줄', () => {
     expect(line()).toBe(ko.common.elapsed(3))
   })
 
-  it('시작 시각을 모르면 줄을 세우지 않는다', () => {
+  it('시작 시각을 모르면 줄을 그리지 않는다', () => {
     const c = render(<LiveElapsed since={() => null} />)
     expect(c.querySelector('[data-testid="chat-live-elapsed"]')).toBeNull()
   })

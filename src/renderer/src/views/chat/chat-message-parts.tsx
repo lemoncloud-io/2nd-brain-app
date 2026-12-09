@@ -1,4 +1,4 @@
-// 대화 메시지 줄의 작은 조각 — 답 턴의 흐린 글 줄(단계·살펴본 문서·기다림·진행·걸린 시간)·답 아래 실행 카드.
+// 대화 메시지의 작은 조각들 — 답 턴의 흐린 글 줄(단계·참고한 페이지·기다림·진행·걸린 시간)과 답 아래 실행 카드.
 import { useEffect, useState } from 'react'
 import { ArrowUpRight, ChevronRight, FileText } from 'lucide-react'
 import { folderLabel, shortLabel } from '../../lib/vault-path'
@@ -8,10 +8,10 @@ import { useWorkbench } from '../../store/workbench'
 import { useT } from '../../lib/i18n'
 import { formatElapsed } from '../../lib/elapsed'
 
-/** 답 턴의 줄은 한 모양이다 — 아이콘·테두리 없는 흐린 글. 무엇이 일어났는지는 글이 말한다 */
+/** 답 턴의 줄은 모두 같은 모양이다 — 아이콘도 테두리도 없는 흐린 글. 무슨 일인지는 글이 말한다 */
 const ROW = 'text-callout text-muted-foreground'
 
-/** 답 턴의 흐린 글 한 줄. 도는 중인 줄은 글자 위로 빛이 지나간다 */
+/** 답 턴의 흐린 글 한 줄. 진행 중인 줄은 글자 위로 빛이 흐른다 */
 export const TurnRow = ({
   children,
   active = false,
@@ -30,7 +30,7 @@ export const TurnRow = ({
   </p>
 )
 
-/** 답이 살펴본 문서 — "살펴본 문서" 흐린 글 뒤에 칩. 누르면 옆 칸에서 읽는다 */
+/** 답이 참고한 페이지 — 흐린 글 "참고한 페이지" 뒤에 칩이 붙는다. 칩을 누르면 옆 칸에서 읽는다 */
 export const RefChips = ({ rels }: { rels: string[] }): React.JSX.Element | null => {
   const t = useT()
   const openPeek = useWorkbench((s) => s.openPeek)
@@ -116,7 +116,7 @@ export const ActionCards = ({ question }: { question: string }): React.JSX.Eleme
   )
 }
 
-/** 답 첫 글자를 기다리는 동안 — "생각하는 중" 흐린 줄. 기록(log)이 바쁨으로 묶여 있어 읽어 주지 않는다 */
+/** 답의 첫 글자를 기다리는 동안 보이는 "생각하는 중" 줄. 대화 기록(log)이 aria-busy 라 화면 읽기 프로그램은 읽지 않는다 */
 export const ThinkingRow = (): React.JSX.Element => {
   const t = useT()
   return (
@@ -126,7 +126,7 @@ export const ThinkingRow = (): React.JSX.Element => {
   )
 }
 
-/** 도는 턴의 걸린 시간 — 1초마다 다시 센다. 시작 시각을 모르면 줄을 세우지 않는다 */
+/** 답하는 중인 턴의 걸린 시간 — 1초마다 다시 센다. 시작 시각을 모르면 줄을 그리지 않는다 */
 export const LiveElapsed = ({
   since
 }: {
@@ -146,7 +146,7 @@ export const LiveElapsed = ({
   )
 }
 /**
- * 답 턴의 실행 단계 — 도구를 쓴 만큼 "N단계 실행" 접힌 흐린 줄. 펴면 단계마다 한 줄. 화살표는 손이 가거나 펼 때만.
+ * 답 턴의 실행 단계 — 도구를 쓴 횟수를 "N단계 실행" 접힌 흐린 줄로 보인다. 펴면 단계마다 한 줄이고, 화살표는 마우스를 올리거나 펼쳤을 때만 보인다.
  * 단계가 없으면 줄을 세우지 않는다 — "0단계 실행" 은 뜻 없는 줄이다
  */
 export const TurnSteps = ({ steps }: { steps: string[] }): React.JSX.Element | null => {

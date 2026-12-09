@@ -3,7 +3,7 @@ import type { chatView as ko } from '../ko/chat-view'
 export const chatView: typeof ko = {
   turn: {
     steps: (count: number): string => `Ran ${count} ${count === 1 ? 'step' : 'steps'}`,
-    looked: 'Looked at',
+    looked: 'Pages used',
     elapsedHint: 'Time from sending the question to the end of the answer',
     underSecond: 'Under 1s',
     actionHints: {

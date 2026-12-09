@@ -128,7 +128,7 @@ export const ChatComposer = ({
     placeCaret(1)
   }
   return (
-    // 입력 자리는 상자 없이 칸 위 가는 선 하나로 대화와 나뉜다 — 쓰는 자리가 넓어 보이게
+    // 입력칸은 상자 없이 위쪽 가는 선 하나로만 대화와 나뉜다 — 쓰는 자리가 넓어 보이게
     <div className="shrink-0 border-t border-hairline px-3 pt-3 pb-3">
       <div>
         {chat.notice && (
@@ -275,9 +275,9 @@ export const ChatComposer = ({
           data-testid="chat-composer"
           className={cn(
             'relative flex cursor-text flex-col gap-1 rounded-lg transition-colors',
-            // 상자가 없으니 키보드로 들어온 것은 흐린 윤곽 하나로 알린다(DESIGN.md 포커스 링 — 3:1 색)
+            // 테두리가 없으니 초점이 들어오면 흐린 윤곽 하나로 알린다(DESIGN.md 포커스 링 — 대비 3:1 색)
             'has-[textarea:focus-visible]:outline-1 has-[textarea:focus-visible]:outline-offset-4 has-[textarea:focus-visible]:outline-focus-border',
-            // 테두리가 없으니 놓을 자리는 점선 윤곽으로 알린다
+            // 파일을 끌어 오는 동안은 놓을 자리를 점선 윤곽으로 보인다
             dragOver && 'bg-accent outline-1 outline-focus-border outline-dashed'
           )}
         >
@@ -399,7 +399,7 @@ export const ChatComposer = ({
             )}
           </div>
         </div>
-        {/* 입력칸 밖 맨 아래 — 엔진·모델 · 묻는 방식 · 사용량 고리(카드에 계정 사용량·대화 줄이기)와 AI 연결 줄 */}
+        {/* 입력칸 아래 맨 끝 줄 — 엔진·모델 · 묻는 방식 · 사용량 고리(카드에 계정 사용량·대화 줄이기), 그리고 AI 연결 줄 */}
         <ChatBottomLine chat={chat} onCompactAsk={onCompactAsk} />
         <AlertDialog open={compactAsk} onOpenChange={(open) => !open && onCompactAsk(false)}>
           <AlertDialogContent data-testid="chat-compact-dialog">

@@ -60,7 +60,7 @@ export const ChatMessageList = ({
   const t = useT()
   const { messages, running } = chat
   const last = messages.at(-1)
-  // 답 풍선은 첫 글자·생각이 와야 열린다 — 그 전에도 답을 기다리는 중임을 "생각하는 중" 줄로 보인다
+  // 답 풍선은 첫 글자나 생각이 와야 열린다 — 그 전에도 "생각하는 중" 줄로 기다리고 있음을 보인다
   const awaiting = running && !(last?.role === 'assistant' && last.streaming === true)
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
@@ -305,7 +305,7 @@ export const ChatMessageList = ({
               <ThinkingRow />
             </div>
           )}
-          {/* 도는 턴의 진행 — 지금 쓰는 도구 한 줄과 오르는 걸린 시간. 둘 다 답 턴과 같은 흐린 줄이다 */}
+          {/* 답하는 중인 턴의 진행 — 지금 쓰는 도구 한 줄과 올라가는 걸린 시간. 둘 다 답 턴의 다른 줄과 같은 흐린 글이다 */}
           {chat.running && (
             <div className="-mt-3 flex flex-col gap-3">
               {chat.activity && (

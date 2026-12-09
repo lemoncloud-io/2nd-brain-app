@@ -5,7 +5,7 @@ export const chatView = {
   // 답 턴 — 실행 단계 접힘 줄 · 다음 행동 카드의 한 줄 설명
   turn: {
     steps: (count: number): string => `${count}단계 실행`,
-    looked: '살펴본 문서',
+    looked: '참고한 페이지',
     elapsedHint: '질문을 보낸 뒤 답이 끝날 때까지 걸린 시간',
     underSecond: '1초 안에 끝남',
     actionHints: {

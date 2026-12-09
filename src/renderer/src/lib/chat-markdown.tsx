@@ -110,7 +110,7 @@ const Thinking = ({
         <span className={cn(active && 'shimmer')}>
           {active ? t.chat.thinkingActive : t.chat.thinking}
         </span>
-        {/* 답 턴의 다른 줄처럼 흐린 글 — 화살표는 손이 가거나 펼 때만 */}
+        {/* 답 턴의 다른 줄과 같은 흐린 글. 화살표는 마우스를 올리거나 펼쳤을 때만 보인다 */}
         <ChevronDown
           aria-hidden
           className="size-3.5 opacity-0 transition group-focus-within/thinking:opacity-100 group-hover/thinking:opacity-100 group-open/thinking:rotate-180 group-open/thinking:opacity-100"
