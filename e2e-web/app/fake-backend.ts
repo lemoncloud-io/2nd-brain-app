@@ -72,9 +72,10 @@ declare global {
 }
 
 export const VAULT_DIR = '/Users/e2e/Documents/Doki'
+export const TEAM_VAULT_DIR = '/Users/e2e/Documents/Team'
 const EMAIL = 'e2e@example.com'
 const START_DONE_KEY = 'second-brain.start.done'
-const GUIDE_SEEN_KEY = 'second-brain.guide.seen'
+const TOUR_SEEN_KEY = 'second-brain.tour.seen'
 /** 위키화를 기다리는 자료가 놓이는 곳(renderer lib/clippings.ts INBOX) */
 const INBOX = 'Clippings/'
 
@@ -146,6 +147,8 @@ export const installFakeBackend = (params: URLSearchParams): void => {
   const w = worldName === 'ready' ? readyWorld() : freshWorld()
   // ?engine=missing — 보관함은 있고 AI 프로그램만 없는 세계(도구 열기는 AI 없이 된다)
   if (params.get('engine') === 'missing') w.engine = 'missing'
+  // GitHub 로그인 상태 — 아래 githubAuthState·githubSignOut 가 읽고 바꾼다
+  let signedIn = worldName === 'ready' && params.get('github') !== 'out'
   const launchers = params.has('launch') ? LAUNCHERS : []
   const kind = params.get('engineKind')
   if (kind === 'codex' || kind === 'pi' || kind === 'opencode') w.engineKind = kind
@@ -153,8 +156,8 @@ export const installFakeBackend = (params: URLSearchParams): void => {
   if (params.get('engineAuth') === 'out') w.engine = 'logged-out'
   // 준비가 끝난 사람은 시작하기가 아니라 문서 자리로 연다 — 앱이 그 힌트를 localStorage 에서 읽는다(lib/start-done.ts)
   if (worldName === 'ready') localStorage.setItem(START_DONE_KEY, '1')
-  // 처음 실행의 사용 안내 자동 열기는 guide.spec 만 본다(?firstRun) — 다른 spec 은 시작하기·문서 자리에서 시작한다(lib/guide-seen.ts)
-  if (!params.has('firstRun')) localStorage.setItem(GUIDE_SEEN_KEY, '1')
+  // ?firstRun — 소개 투어를 본 기록 없이 연다(lib/tour-seen.ts). 기록이 없으면 첫 준비를 마칠 때 투어가 저절로 뜬다
+  if (!params.has('firstRun')) localStorage.setItem(TOUR_SEEN_KEY, '1')
 
   const control: FakeControl = {
     world: worldName,
@@ -191,7 +194,13 @@ export const installFakeBackend = (params: URLSearchParams): void => {
     valid: w.vaultDir !== null,
     missing: [],
     kind: w.vaultDir === null ? null : 'full',
-    recentVaults: w.vaultDir === null ? [] : [w.vaultDir],
+    // ?recent=more — 최근 보관함이 둘이다(홈 카드에서 다른 보관함으로 바꾸는 spec)
+    recentVaults:
+      w.vaultDir === null
+        ? []
+        : params.get('recent') === 'more'
+          ? [w.vaultDir, TEAM_VAULT_DIR]
+          : [w.vaultDir],
     error: null,
     adopted: null,
     starter: starter ? { via: 'local' } : null
@@ -271,6 +280,8 @@ export const installFakeBackend = (params: URLSearchParams): void => {
       return
     }
     const text = 'keep-page 를 보면 웹 e2e 가 여는 위키 페이지예요.'
+    // 진짜 세션처럼 답 전에 도구 하나를 쓴다 — 답 턴의 "N단계 실행" 줄이 선다
+    await chatEvent(chat.id, { type: 'tool', name: 'Read', target: 'wiki/keep-page.md' })
     await chatEvent(chat.id, { type: 'refs', rels: ['wiki/keep-page.md'] })
     await chatEvent(chat.id, { type: 'text', text })
     chat.messages.push(
@@ -370,8 +381,12 @@ export const installFakeBackend = (params: URLSearchParams): void => {
     webStop: () => null,
     webClip: () => ({ status: 'refused' as const, reason: { kind: 'page-unreadable' as const } }),
     webCapture: () => null,
-    // 웹 e2e 는 업데이트를 받지 않는 빌드다 — 화면이 업데이트 칸을 감춘다
-    updateGetState: () => ({ kind: 'off' as const }),
+    // 웹 e2e 는 업데이트를 받지 않는 빌드다 — 화면이 업데이트 칸을 감춘다.
+    // ?update=ready 만 새 버전을 받아 둔 상태로 연다(로고 점·"다시 시작" 항목을 보는 spec)
+    updateGetState: () =>
+      params.get('update') === 'ready'
+        ? { kind: 'ready' as const, version: '9.9.9' }
+        : { kind: 'off' as const },
     updateCheck: () => undefined,
     updateInstall: () => false,
     diagnosticsGetState: () => ({ developerMode: false, traceStartedAt: null }),
@@ -424,6 +439,10 @@ export const installFakeBackend = (params: URLSearchParams): void => {
     },
 
     vaultGetStatus: () => vaultStatus(false),
+    // 최근 보관함으로 바꾸기 — 가짜는 파일을 바꾸지 않고 불렀다는 것만 남긴다(calls)
+    vaultOpenRecent: () => vaultStatus(false),
+    // 새 보관함 — 폴더 고르기는 가짜에 없다. 불렀다는 것만 남긴다
+    vaultCreate: () => vaultStatus(false),
     vaultCreateStarter: async () => {
       await sleep(50)
       w.vaultDir = VAULT_DIR
@@ -627,7 +646,13 @@ export const installFakeBackend = (params: URLSearchParams): void => {
     },
 
     getRemote: () => null,
-    githubAuthState: () => ({ loggedIn: false, login: null }),
+    // 준비가 끝난 세계는 GitHub 에 로그인한 사람이다(홈의 계정 메뉴·로그아웃) — ?github=out 이면 로그인 전.
+    // 첫 실행 세계는 로그인 전이다(시작하기가 로그인을 이끈다). 로그아웃하면 이 창 동안 로그인 전이다
+    githubAuthState: () =>
+      signedIn ? { loggedIn: true, login: 'e2e-user' } : { loggedIn: false, login: null },
+    githubSignOut: () => {
+      signedIn = false
+    },
     // 팀 저장소 — 로그인하지 않은 세계: GitHub 로 가는 명령은 로그인부터 하라고 답한다(Rust 도 요청 없이 그렇게 답한다)
     githubOrgs: () => ({ status: 'failed', failure: { why: { kind: 'login' } } }),
     githubTeamVaults: () => ({ status: 'failed', failure: { why: { kind: 'login' } } }),
@@ -652,6 +677,30 @@ export const installFakeBackend = (params: URLSearchParams): void => {
       skipped: null,
       held: null,
       via: null
+    }),
+    // 받기 — 로그아웃하면 앱이 받기를 다시 돌린다. 가짜는 팀 저장소가 없어 로그인 전 건너뜀으로 답한다
+    syncVault: () => ({
+      received: 0,
+      conflicts: [],
+      at: null,
+      error: null,
+      running: false,
+      ahead: 0,
+      aheadFiles: [],
+      newDocs: [],
+      behind: 0,
+      shared: null,
+      skipped: 'signed-out',
+      held: null,
+      via: null
+    }),
+    // 계정 사용량 — 채팅 맨 아래 고리 카드가 읽는다(claude 엔진일 때)
+    usageGetAccount: () => ({
+      fiveHour: 12,
+      sevenDay: 34,
+      fiveHourResetsAt: null,
+      sevenDayResetsAt: null,
+      scoped: []
     }),
     miniappList: () => [],
 

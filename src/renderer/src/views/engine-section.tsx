@@ -8,6 +8,8 @@ import {
   type EngineSettings
 } from '../../../shared/engine-settings'
 import { SettingsSection } from '../components/layout/settings-section'
+import { SettingsRow } from '../components/layout/settings-row'
+import { Select } from '../components/ui/select'
 import { useSetup } from '../hooks/use-setup'
 import { Button } from '../components/ui/button'
 import {
@@ -19,6 +21,7 @@ import { toUserError, type UserError } from '../lib/user-error'
 import { ErrorNote } from '../components/error-note'
 import { getT, useT } from '../lib/i18n'
 import { ENGINE_NAME } from '../lib/install-guide'
+import { AI_SECTION } from '../lib/reveal-settings'
 
 /** 저장됨 한 줄, 또는 실패 — 문장 + 접은 원문 + (저장 실패면) 같은 값을 다시 보내는 단추 */
 type Status = { ok: true; text: string } | { ok: false; error: UserError; retry?: () => void }
@@ -142,51 +145,47 @@ const EngineSection = (): React.JSX.Element => {
   }
 
   return (
-    <SettingsSection id="ai-settings" title={t.settings.ai.title}>
-      <div className="flex flex-wrap gap-2" role="group" aria-label={t.settings.ai.pick}>
-        {ENGINE_KINDS.map((kind) => (
-          <Button
-            key={kind}
-            size="sm"
-            variant={engine === kind ? 'default' : 'outline'}
-            aria-pressed={engine === kind}
-            data-testid={`engine-kind:${kind}`}
-            disabled={locked}
-            onClick={() => {
-              if (kind === engine) return
-              persist(
-                () => {
-                  setEngine(kind)
-                  setModel('')
-                },
-                () => switchEngine(kind)
-              )
-            }}
-          >
-            {ENGINE_NAME[kind]}
-          </Button>
-        ))}
-      </div>
-      <p className="text-caption text-muted-foreground mt-2">
-        {t.settings.ai.help[engine]} {t.settings.ai.saveNote}
-      </p>
-      <div className="mt-4 flex items-center gap-3">
-        {/* Codex 쪽은 고를 칸이 없어 라벨을 걸 대상이 없다 */}
-        {engine !== 'codex' ? (
-          <label htmlFor={modelId} className="text-callout w-16 shrink-0">
-            {t.settings.ai.model}
-          </label>
-        ) : (
-          <span className="text-callout w-16 shrink-0">{t.settings.ai.model}</span>
-        )}
+    <SettingsSection id={AI_SECTION} title={t.settings.ai.title}>
+      <SettingsRow label={t.settings.ai.pick} description={t.settings.ai.help[engine]}>
+        <div className="flex flex-wrap gap-2" role="group" aria-label={t.settings.ai.pick}>
+          {ENGINE_KINDS.map((kind) => (
+            <Button
+              key={kind}
+              size="sm"
+              variant={engine === kind ? 'default' : 'outline'}
+              aria-pressed={engine === kind}
+              data-testid={`engine-kind:${kind}`}
+              disabled={locked}
+              onClick={() => {
+                if (kind === engine) return
+                persist(
+                  () => {
+                    setEngine(kind)
+                    setModel('')
+                  },
+                  () => switchEngine(kind)
+                )
+              }}
+            >
+              {ENGINE_NAME[kind]}
+            </Button>
+          ))}
+        </div>
+      </SettingsRow>
+      {/* Codex 쪽은 고를 칸이 없어 라벨을 걸 대상이 없다 */}
+      <SettingsRow
+        label={t.settings.ai.model}
+        htmlFor={engine !== 'codex' ? modelId : undefined}
+        description={t.settings.ai.saveNote}
+      >
         {engine === 'claude' ? (
-          <select
+          <Select
+            className="w-64"
             id={modelId}
             data-testid="engine-model"
             disabled={locked}
             value={model}
             onChange={(e) => saveModel(e.target.value)}
-            className="focus-ring text-callout min-w-0 flex-1 rounded border border-hairline bg-background px-2 py-1"
           >
             <option value="">{t.settings.ai.defaultModel}</option>
             {CLAUDE_MODEL_ALIASES.map((alias) => (
@@ -195,15 +194,15 @@ const EngineSection = (): React.JSX.Element => {
               </option>
             ))}
             {custom && <option value={custom}>{t.settings.ai.customModel(custom)}</option>}
-          </select>
+          </Select>
         ) : listsModels(engine) ? (
-          <select
+          <Select
+            className="w-64"
             id={modelId}
             data-testid="engine-model"
             disabled={locked || models === null}
             value={model}
             onChange={(e) => saveModel(e.target.value)}
-            className="focus-ring text-callout min-w-0 flex-1 rounded border border-hairline bg-background px-2 py-1"
           >
             <option value="">{t.settings.ai.defaultModel}</option>
             {(models ?? []).map((name) => (
@@ -219,13 +218,13 @@ const EngineSection = (): React.JSX.Element => {
             {model && models !== null && modelsError === null && !models.includes(model) && (
               <option value={model}>{t.settings.ai.unlistedModel(model)}</option>
             )}
-          </select>
+          </Select>
         ) : (
           <p className="text-callout text-muted-foreground" data-testid="engine-model-note">
             {custom ? t.settings.ai.customModel(custom) : t.settings.ai.codexDefault}
           </p>
         )}
-      </div>
+      </SettingsRow>
       {listsModels(engine) && (
         <div
           className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1"
@@ -257,7 +256,12 @@ const EngineSection = (): React.JSX.Element => {
           )}
         </div>
       )}
-      <p className="text-caption text-muted-foreground mt-2">{t.settings.ai.modelNote}</p>
+      {/* 행의 설명은 두 줄까지만 보인다 — 전체 글은 여기 접어 둔다 */}
+      <details className="mt-2 text-caption text-muted-foreground" data-testid="engine-details">
+        <summary className="focus-ring cursor-pointer rounded-sm">{t.shell.details}</summary>
+        <p className="mt-1">{t.settings.ai.help[engine]}</p>
+        <p className="mt-1">{t.settings.ai.modelNote}</p>
+      </details>
       {status?.ok === true && (
         <p
           data-testid="engine-save-status"

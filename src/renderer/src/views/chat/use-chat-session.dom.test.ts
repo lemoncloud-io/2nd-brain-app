@@ -12,6 +12,10 @@ import { useWorkbench } from '../../store/workbench'
 import { announceChatDefaults } from '../../lib/chat-defaults-sync'
 import { useChatSession, withChanges, type ChatSession, type ViewMessage } from './use-chat-session'
 
+// 보내는 몸짓 안에서 소리를 깨우는지만 본다 — 진짜 AudioContext 는 jsdom 에 없다
+const prime = vi.hoisted(() => vi.fn())
+vi.mock('../../lib/audio-context', () => ({ primeAnswerAudio: prime }))
+
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 const card: ChangeSet = { id: 'run-1', files: [], blocked: ['막았다'] }
@@ -102,6 +106,35 @@ describe('useChatSession — 엔진이 알려 오는 형편', () => {
 
     send({ type: 'usage', usage: { model: 'claude-opus-5', contextPercent: 31 } })
     expect(session?.usage).toEqual({ model: 'claude-opus-5', contextPercent: 31 })
+  })
+
+  // 답 턴의 "N단계 실행" 줄과 걸린 시간 — 화면 상태만, 대화 파일에는 남기지 않는다
+  it('도구를 쓴 턴은 끝날 때 실행 단계와 걸린 시간이 답에 붙는다', async () => {
+    window.api = {
+      ...window.api,
+      askChat: () => Promise.resolve({ conversationId: 'c1' })
+    } as unknown as typeof window.api
+    mount()
+    open('c1')
+    act(() => session?.setDraft('사과는?'))
+    await act(async () => session?.ask())
+    send({ type: 'tool', name: 'Read', target: 'wiki/apple.md' })
+    send({ type: 'tool', name: 'Grep', target: '사과' })
+    send({ type: 'text', text: '빨갛다' })
+    send({ type: 'done', ok: true, canceled: false })
+    const turn = session?.messages.at(-1)?.turn
+    expect(turn?.steps).toHaveLength(2)
+    expect(turn?.seconds).toBeGreaterThanOrEqual(0)
+  })
+
+  it('도구 없이 끝난 턴은 단계가 비고, 다른 대화의 단계가 섞이지 않는다', () => {
+    mount()
+    open('c1')
+    // 뒤에서 도는 다른 대화의 도구 사건
+    act(() => listener?.('c2', { type: 'tool', name: 'Read', target: 'wiki/other.md' }))
+    send({ type: 'text', text: '빨갛다' })
+    send({ type: 'done', ok: true, canceled: false })
+    expect(session?.messages.at(-1)?.turn?.steps ?? []).toEqual([])
   })
 
   // 앞 턴의 수가 다음 턴의 "지금 형편" 인 척하면, 모델이 바뀐 턴에는 딴 창의 비율을 읽게 된다
@@ -330,6 +363,78 @@ describe('useChatSession — 다시 답하기', () => {
   const send = (event: ChatEvent): void => {
     act(() => listener?.('c1', event))
   }
+
+  // 뒤에서 끝난 턴의 시작 시각이 남으면 다시 답하기가 그 시각으로 "수십 분" 을 잰다(2026-12-08 리뷰)
+  it('다시 답하기의 걸린 시간은 그 턴부터 잰다 — 뒤에서 끝난 앞 턴의 시각을 물려받지 않는다', async () => {
+    const now = vi.spyOn(Date, 'now')
+    try {
+      now.mockReturnValue(0)
+      await start()
+      act(() => session?.setDraft('사과는?'))
+      await act(async () => session?.ask())
+      // 답이 도는 중에 다른 대화로 갔다가 그 턴이 뒤에서 끝난다
+      await act(async () => session?.openConversation('c2'))
+      now.mockReturnValue(600_000)
+      act(() => listener?.('c1', { type: 'done', ok: true, canceled: false }))
+      await act(async () => session?.openConversation('c1'))
+
+      now.mockReturnValue(601_000)
+      await act(async () => session?.regenerate?.())
+      send({ type: 'tool', name: 'Read', target: 'wiki/apple.md' })
+      send({ type: 'text', text: '초록도 있다' })
+      stored = [stored[0]!, { role: 'assistant', text: '초록도 있다', refs: [] }]
+      now.mockReturnValue(603_000)
+      await act(async () => listener?.('c1', { type: 'done', ok: true, canceled: false }))
+      // 저장소에서 다시 읽은 답에도 이 턴의 단계·시간이 붙는다
+      const turn = session?.messages.at(-1)?.turn
+      expect(turn?.seconds).toBe(2)
+      expect(turn?.steps).toHaveLength(1)
+    } finally {
+      now.mockRestore()
+    }
+  })
+
+  // 문서에서 고른 글(2026-12-08) — 칩이 있으면 질문 앞 인용으로 싣고, 칩을 떼면 싣지 않는다
+  it('고른 글 칩이 있으면 질문 앞에 인용으로 싣고 칩을 걷는다', async () => {
+    await start()
+    act(() => useWorkbench.getState().quoteInChat({ text: '사과는 빨갛다', rel: 'wiki/apple.md' }))
+    act(() => session?.setDraft('왜?'))
+    await act(async () => session?.ask())
+    expect(asked.at(-1)).toBe('왜?\n\n> 사과는 빨갛다\n> — doki: wiki/apple.md')
+    expect(useWorkbench.getState().chatQuote).toBeNull()
+  })
+
+  // 고친 다시 묻기(연필)도 보낸 말풍선 그대로 — 질문은 입력칸으로, 고른 글은 칩으로 되살린다
+  it('고른 글을 실은 질문을 고쳐 묻으면 칩도 되살린다', async () => {
+    await start()
+    act(() => session?.restoreQuestion('왜?\n\n> 사과는 빨갛다\n> — doki: wiki/apple.md'))
+    expect(session?.draft).toBe('왜?')
+    expect(useWorkbench.getState().chatQuote).toEqual({
+      text: '사과는 빨갛다',
+      rel: 'wiki/apple.md'
+    })
+    act(() => useWorkbench.getState().clearChatQuote())
+  })
+
+  it('고른 글 칩을 뗀 뒤 보낸 질문에는 그 글이 없다', async () => {
+    await start()
+    act(() => useWorkbench.getState().quoteInChat({ text: '사과는 빨갛다', rel: null }))
+    act(() => useWorkbench.getState().clearChatQuote())
+    act(() => session?.setDraft('왜?'))
+    await act(async () => session?.ask())
+    expect(asked.at(-1)).toBe('왜?')
+  })
+
+  it('멈춘 다시 답하기의 단계는 되살린 앞 답에 붙지 않는다', async () => {
+    await start()
+    await act(async () => session?.regenerate?.())
+    send({ type: 'tool', name: 'Read', target: 'wiki/apple.md' })
+    // 글 없이 멈춤 — 저장소는 앞 답을 지킨다
+    await act(async () => listener?.('c1', { type: 'done', ok: false, canceled: true }))
+    const last = session?.messages.at(-1)
+    expect(last?.text).toBe('빨갛다')
+    expect(last?.turn).toBeUndefined()
+  })
 
   it('마지막 답을 지우고 그 대화에 다시 답하라고 보낸다 — 새 답이 그 자리에 온다', async () => {
     await start()
@@ -716,6 +821,7 @@ describe('useChatSession — 답 저장', () => {
     path: 'outputs/2026-10-13-사과.md'
   }
   let saveThrows = false
+  let asked = '사과는?'
 
   const Probe = (): null => {
     session = useChatSession()
@@ -725,6 +831,7 @@ describe('useChatSession — 답 저장', () => {
   beforeEach(() => {
     session = null
     saved = []
+    asked = '사과는?'
     saveThrows = false
     saveResult = { ok: true, path: 'outputs/2026-10-13-사과.md' }
     useWorkbench.setState({ vaultDir: '/vault/a' })
@@ -733,7 +840,7 @@ describe('useChatSession — 답 저장', () => {
       loadChat: () =>
         Promise.resolve({
           messages: [
-            { role: 'user', text: '사과는?', refs: [] },
+            { role: 'user', text: asked, refs: [] },
             { role: 'assistant', text: '빨갛다', refs: [] }
           ]
         }),
@@ -773,6 +880,17 @@ describe('useChatSession — 답 저장', () => {
       text: '노트로 남겼어요',
       rel: 'outputs/2026-10-13-사과.md'
     })
+  })
+
+  // 답 노트의 질문은 사용자가 쓴 말만 — 실어 보낸 인용(문서 글)이 노트에 질문으로 섞이면 안 된다
+  it('고른 글을 실어 보낸 질문은 인용을 떼고 저장한다', async () => {
+    asked = '이 부분 설명해줘\n\n> 그래프를 그려라\n> — doki: wiki/a.md'
+    await mountAndOpen()
+    act(() => session?.saveAnswer(1))
+    await act(async () => {})
+    expect(saved).toEqual([
+      { vaultDir: '/vault/a', question: '이 부분 설명해줘', answer: '빨갛다', refs: [] }
+    ])
   })
 
   it('윈도 경로가 와도 파일 이름만 쓴다', async () => {
@@ -958,5 +1076,90 @@ describe('useChatSession — 승인 카드와 진행 줄', () => {
     saved = 'all'
     await act(async () => announceChatDefaults())
     expect(session?.permissionMode).toBe('all')
+  })
+})
+
+// 답 끝 소리가 듣는 신호 — 활성 대화의 running 이 아니라 대화별로 "잘 끝난 답" 만 센다
+describe('useChatSession — 답 끝(answerDone)', () => {
+  let listener: ((conversationId: string, event: ChatEvent) => void) | null = null
+  const roots: Root[] = []
+  let session: ChatSession | null = null
+
+  const Probe = (): null => {
+    session = useChatSession()
+    return null
+  }
+
+  beforeEach(() => {
+    listener = null
+    session = null
+    prime.mockClear()
+    window.api = {
+      listChats: () => Promise.resolve([]),
+      loadChat: () => Promise.resolve({ messages: [] }),
+      getVaultStatus: () => Promise.resolve({ vaultDir: null }),
+      onWikiChanged: () => () => {},
+      askChat: () => Promise.resolve({ conversationId: 'c1' }),
+      compactChat: () => Promise.resolve({ ok: true as const }),
+      onChatEvent: (fn: (id: string, event: ChatEvent) => void) => {
+        listener = fn
+        return () => {
+          listener = null
+        }
+      }
+    } as unknown as typeof window.api
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const root = createRoot(container)
+    roots.push(root)
+    act(() => root.render(createElement(Probe)))
+    act(() => session?.openConversation('c1'))
+  })
+
+  afterEach(() => {
+    for (const root of roots.splice(0)) act(() => root.unmount())
+    document.body.innerHTML = ''
+  })
+
+  const done = (id: string, over: Partial<{ ok: boolean; canceled: boolean }> = {}): void => {
+    act(() => listener?.(id, { type: 'done', ok: true, canceled: false, ...over }))
+  }
+
+  it('잘 끝난 답이면 신호가 오른다 — 끝날 때마다 한 번씩', () => {
+    expect(session?.answerDone).toBeNull()
+    done('c1')
+    expect(session?.answerDone).toEqual({ conversationId: 'c1', seq: 1 })
+    done('c1')
+    expect(session?.answerDone?.seq).toBe(2)
+  })
+
+  it('사용자가 멈췄거나 실패로 끝난 답은 신호가 없다', () => {
+    done('c1', { canceled: true })
+    done('c1', { ok: false })
+    expect(session?.answerDone).toBeNull()
+  })
+
+  it('내가 건 압축이 끝나는 done 은 답 끝이 아니다', () => {
+    act(() => session?.compact())
+    done('c1')
+    expect(session?.answerDone).toBeNull()
+    // 압축 뒤의 다음 답은 센다
+    done('c1')
+    expect(session?.answerDone?.seq).toBe(1)
+  })
+
+  it('다른 대화를 보고 있어도 뒤에서 끝난 대화의 답은 센다 — 대화를 옮기는 것만으로는 신호가 없다', () => {
+    act(() => session?.openConversation('c2'))
+    expect(session?.answerDone).toBeNull()
+    done('c1')
+    expect(session?.answerDone).toEqual({ conversationId: 'c1', seq: 1 })
+    act(() => session?.openConversation('c1'))
+    expect(session?.answerDone?.seq).toBe(1)
+  })
+
+  it('질문을 보내는 몸짓 안에서 오디오를 깨워 둔다', async () => {
+    act(() => session?.setDraft('질문'))
+    await act(async () => session?.ask())
+    expect(prime).toHaveBeenCalledTimes(1)
   })
 })

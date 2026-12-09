@@ -2,6 +2,7 @@
 // 손잡이 문구는 비개발자 기준 — 토큰 수·모드 영문명을 내지 않는다.
 import { useEffect, useState } from 'react'
 import { SettingsSection } from '../components/layout/settings-section'
+import { SettingsRow } from '../components/layout/settings-row'
 import { Button } from '../components/ui/button'
 import { toUserError, type UserError } from '../lib/user-error'
 import { ErrorNote } from '../components/error-note'
@@ -63,31 +64,34 @@ const ChatDefaultsSection = (): React.JSX.Element => {
 
   return (
     <SettingsSection id={CHAT_SECTION} title={t.settings.chat.title}>
-      <div
-        role="radiogroup"
-        aria-label={t.settings.chat.modeGroup}
-        className="flex flex-wrap gap-2"
-        data-testid="chat-default-mode"
+      <SettingsRow
+        label={t.settings.chat.modeGroup}
+        description={current === null ? t.shell.reading : modeHint}
+        descriptionTestId="chat-default-mode-hint"
       >
-        {CHAT_PERMISSION_MODES.map((mode) => (
-          <Button
-            key={mode}
-            size="sm"
-            variant={current?.permissionMode === mode ? 'default' : 'outline'}
-            role="radio"
-            aria-checked={current?.permissionMode === mode}
-            data-testid={`chat-default-mode-${mode}`}
-            title={t.tools.mode[mode].hint}
-            disabled={locked}
-            onClick={() => current && choose({ ...current, permissionMode: mode })}
-          >
-            {t.tools.mode[mode].label}
-          </Button>
-        ))}
-      </div>
-      <p className="text-caption text-muted-foreground mt-2" data-testid="chat-default-mode-hint">
-        {current === null ? t.shell.reading : modeHint}
-      </p>
+        <div
+          role="radiogroup"
+          aria-label={t.settings.chat.modeGroup}
+          className="flex flex-wrap gap-2"
+          data-testid="chat-default-mode"
+        >
+          {CHAT_PERMISSION_MODES.map((mode) => (
+            <Button
+              key={mode}
+              size="sm"
+              variant={current?.permissionMode === mode ? 'default' : 'outline'}
+              role="radio"
+              aria-checked={current?.permissionMode === mode}
+              data-testid={`chat-default-mode-${mode}`}
+              title={t.tools.mode[mode].hint}
+              disabled={locked}
+              onClick={() => current && choose({ ...current, permissionMode: mode })}
+            >
+              {t.tools.mode[mode].label}
+            </Button>
+          ))}
+        </div>
+      </SettingsRow>
       {error !== null && (
         <ErrorNote
           error={error.error}

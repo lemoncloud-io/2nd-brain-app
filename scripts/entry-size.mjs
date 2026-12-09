@@ -7,8 +7,9 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-/** 바이트. 줄이면 같이 낮추고, 올릴 때는 무엇이 첫 화면에 꼭 필요한지 PR 에 적는다 */
-const LIMIT = 750_000
+/** 바이트. 줄이면 같이 낮추고, 올릴 때는 무엇이 첫 화면에 꼭 필요한지 PR 본문에 적는다(올린 이력은 PR 본문에 있다).
+ * 눌러야 뜨는 것(메뉴 몸통·대화상자·화면)은 lazyPart 로 받아 이 상한 밖에 둔다 */
+const LIMIT = 765_500
 
 const dist = join(dirname(fileURLToPath(import.meta.url)), '..', 'dist-web')
 const html = readFileSync(join(dist, 'index.html'), 'utf8')

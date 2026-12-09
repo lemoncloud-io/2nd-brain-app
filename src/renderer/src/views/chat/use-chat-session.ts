@@ -15,14 +15,23 @@ import { keepsFiles, keepsNewAnswer, lastTurn, STOPPED_MARK } from '../../../../
 import { toUserError, type UserError } from '../../lib/user-error'
 import { toolActivity } from '../../lib/tool-text'
 import { onChatDefaultsChanged } from '../../lib/chat-defaults-sync'
+import { primeAnswerAudio } from '../../lib/audio-context'
 import { useWorkbench } from '../../store/workbench'
+import { composeQuoted, splitQuoted, titleOfQuestion, type ChatQuote } from '../../lib/chat-quote'
 import { useVaultSwitch } from '../../hooks/use-vault-switch'
 import { imageCountError, readImage, type PendingImage } from '../../lib/chat-images'
 import { MAX_CHAT_IMAGES } from '../../../../shared/chat-image'
 import { getT } from '../../lib/i18n'
 
-/** imageUrls — 이번 화면에서 보낸 질문의 그림 미리보기. 저장하지 않으므로 다시 열면 그림 수(`images`)만 남는다 */
-export type ViewMessage = ChatMessage & { streaming?: boolean; imageUrls?: string[] }
+/** 답 턴의 실행 단계(도구 사건마다 한 줄)와 걸린 초 — 화면 상태만이다. 대화 파일에 남기지 않으므로 다시 열면 없다 */
+export type TurnInfo = { steps: string[]; seconds?: number }
+
+export type ViewMessage = ChatMessage & {
+  streaming?: boolean
+  /** 이번 화면에서 보낸 질문의 그림 미리보기. 저장하지 않으므로 다시 열면 그림 수(`images`)만 남는다 */
+  imageUrls?: string[]
+  turn?: TurnInfo
+}
 
 /** 답이 아니라 앱이 알리는 줄 — 답 본문에 섞지 않는다 */
 export type Notice = { text: string; at: number }
@@ -53,6 +62,11 @@ export type ChatSession = {
    * 대화를 바꾸면 비운다: 앞 대화의 숫자를 다음 대화의 형편으로 읽으면 안 된다
    */
   usage: EngineUsage | null
+  /**
+   * 마지막으로 끝난 답 — 어느 대화든, 잘 끝난 답만(멈춤·실패·압축은 아니다). seq 가 오를 때마다 새 답이 끝난 것이다.
+   * 답 끝 소리가 듣는다(use-agent-sound.ts) — 활성 대화의 running 으로 들으면 대화를 옮길 때도 울리고 뒤에서 끝난 답은 놓친다
+   */
+  answerDone: { conversationId: string; seq: number } | null
   /**
    * 대화 압축 — 앞부분을 요약으로 바꾼다. 확인은 화면이 먼저 받는다.
    * 이어갈 세션이 없거나 이미 도는 중이면 main 이 거절한다
@@ -97,6 +111,8 @@ export type ChatSession = {
   openConversation: (id: string) => void
   newConversation: () => void
   ask: () => void
+  /** 보낸 질문을 입력칸으로 되돌린다(고쳐 다시 묻기) — 실었던 고른 글은 칩으로 */
+  restoreQuestion: (text: string) => void
   stop: () => void
   saveAnswer: (index: number) => void
   /** 변경 카드의 되돌리기 — 진행 중인 카드 id 와 실패 사유를 함께 들고 있다 */
@@ -109,8 +125,36 @@ export type ChatSession = {
   removeConversation: (id: string) => void
 }
 
+/** 입력칸에서 비운 질문을 되돌릴 때 실었던 고른 글을 칩으로 되살린다 — 그 사이 새로 고른 칩이 있으면 덮지 않는다 */
+const restoreQuote = (quote: ChatQuote | null): void => {
+  if (quote !== null && useWorkbench.getState().chatQuote === null) {
+    useWorkbench.setState({ chatQuote: quote })
+  }
+}
+
 /** 말풍선이 열리기 전에 끝난 답 — 글도 카드도 없다 */
 const EMPTY_ANSWER: ChatMessage = { role: 'assistant', text: '', refs: [] }
+
+/** 그 대화의 도는 턴을 꺼내 지운다 — 걸린 초는 시작 시각을 안 때만 */
+const takeTurn = (
+  turns: Map<string, { steps: string[]; startedAt?: number }>,
+  id: string
+): TurnInfo => {
+  const state = turns.get(id)
+  turns.delete(id)
+  return {
+    steps: state?.steps ?? [],
+    ...(state?.startedAt !== undefined
+      ? { seconds: Math.max(0, Math.round((Date.now() - state.startedAt) / 1000)) }
+      : {})
+  }
+}
+
+/** 마지막 답에 턴 정보를 붙인다(저장소에서 다시 읽은 대화에) */
+export const withTurn = (messages: ViewMessage[], turn: TurnInfo): ViewMessage[] => {
+  const last = messages.at(-1)
+  return last?.role === 'assistant' ? [...messages.slice(0, -1), { ...last, turn }] : messages
+}
 
 /** 아직 안 끝난 답 하나 — thinking·text·refs 중 무엇이 먼저 오든 같은 모양으로 연다 */
 const openAssistant = (partial: Partial<ViewMessage>): ViewMessage => ({
@@ -160,10 +204,14 @@ export const useChatSession = (): ChatSession => {
   const compactFrom = useRef<number | null>(null)
   /** 이번 압축을 사용자가 걸었나 — CLI 가 스스로 줄인 것과 문구가 다르다 */
   const myCompact = useRef(false)
+  /** 압축을 건 대화 — 압축이 끝날 때 오는 done 은 "답 끝" 이 아니다(소리를 내지 않는다) */
+  const compactId = useRef<string | null>(null)
+  const [answerDone, setAnswerDone] = useState<{ conversationId: string; seq: number } | null>(null)
   /** 압축 뒤처리 — 표식이 남으면 다음 압축이 내가 건 것으로 읽혀 낡은 수로 보고된다 */
   const clearCompact = useCallback((): void => {
     setCompacting(false)
     myCompact.current = false
+    compactId.current = null
     compactFrom.current = null
   }, [])
   const [draft, setDraft] = useState('')
@@ -205,6 +253,8 @@ export const useChatSession = (): ChatSession => {
    * 저장소는 새 답이 남을 때까지 앞 답을 들고 있으므로, 도는 중에 다시 열면 이것으로 앞 답을 뗀다
    */
   const replacing = useRef(new Map<string, ViewMessage>())
+  // 대화마다 도는 턴의 단계·시작 시각 — 끝날 때 그 대화의 답에 붙인다(다른 대화의 단계가 섞이지 않게 대화별로)
+  const turns = useRef(new Map<string, { steps: string[]; startedAt?: number }>())
   const [vaultDir, setVaultDir] = useState<string | null>(null)
   const [saveNote, setSaveNote] = useState<{
     index: number
@@ -256,7 +306,10 @@ export const useChatSession = (): ChatSession => {
   const refreshList = useCallback((): void => {
     window.api
       .listChats()
-      .then(setConversations)
+      // 고른 글을 실은 첫 질문으로 지은 제목은 인용 꼬리를 뗀다 — main 은 질문 글 앞 40자로 짓는다
+      .then((list) =>
+        setConversations(list.map((c) => ({ ...c, title: titleOfQuestion(c.title) })))
+      )
       .catch((e: unknown) => setError(toUserError(e, getT().chatView.session.listFailed)))
   }, [])
 
@@ -280,6 +333,7 @@ export const useChatSession = (): ChatSession => {
     setPendingByConv({})
     setActivity(null)
     replacing.current.clear()
+    turns.current.clear()
     streamPending.current = null
     if (streamFrame.current !== 0) cancelAnimationFrame(streamFrame.current)
     streamFrame.current = 0
@@ -311,6 +365,25 @@ export const useChatSession = (): ChatSession => {
 
   useEffect(() => {
     const off = window.api.onChatEvent((conversationId, event: ChatEvent) => {
+      // 턴의 실행 단계는 대화마다 센다 — 뒤에서 도는 대화도(돌아왔을 때 수가 모자라지 않게)
+      if (event.type === 'tool') {
+        const turn = turns.current.get(conversationId) ?? { steps: [] }
+        turns.current.set(conversationId, {
+          ...turn,
+          steps: [...turn.steps, toolActivity(event.name, event.target)]
+        })
+      }
+      // 끝난 턴은 그 대화의 기록을 꺼내 지운다 — 뒤에서 끝난 턴도 지워야 다음 다시 답하기가 옛 시작 시각을 물려받지 않는다
+      const finished = event.type === 'done' ? takeTurn(turns.current, conversationId) : null
+      // 잘 끝난 답만 — 멈춤(■)·실패·내가 건 압축은 "답 끝" 이 아니다. 뒤에서 끝난 대화도 센다
+      if (
+        event.type === 'done' &&
+        event.ok &&
+        !event.canceled &&
+        !(myCompact.current && compactId.current === conversationId)
+      ) {
+        setAnswerDone((prev) => ({ conversationId, seq: (prev?.seq ?? 0) + 1 }))
+      }
       if (conversationId !== activeIdRef.current) {
         // 뒷 대화의 진행 — done 만 진행 점을 끈다. 텍스트는 전환 때 저장소에서 읽는다.
         // 승인 요청은 버리지 않고 대화별로 들고 있는다 — 버리면 그 실행이 답 없이 영영 기다린다
@@ -404,6 +477,7 @@ export const useChatSession = (): ChatSession => {
       } else if (event.type === 'error') {
         setError(toUserError(event.message, getT().chatView.session.answerFailed))
       } else if (event.type === 'done') {
+        const turn = finished ?? { steps: [] }
         const replaced = replacing.current.get(conversationId) ?? null
         replacing.current.delete(conversationId)
         // 다시 답하기는 끝나면 저장소를 다시 읽는다 — main 은 저장한 뒤에 끝을 알리므로 저장소가 최종 모양이다.
@@ -415,7 +489,12 @@ export const useChatSession = (): ChatSession => {
               // 그 사이 같은 대화에 다시 답하기가 또 걸렸으면 낡은 모양이다 — 덮지 않는다
               const stale =
                 activeIdRef.current !== conversationId || replacing.current.has(conversationId)
-              if (!stale) setMessages(loaded?.messages ?? [])
+              // 다시 읽은 답에도 이 턴의 단계·시간을 붙인다 — 저장소에는 없는 화면 상태다
+              // 새 답이 남았을 때만 — 실패·멈춤이면 저장소가 앞 답을 지킨다. 그 앞 답에 이번 시도의 단계를 붙이지 않는다.
+              // 글로 가른다: 새 답이 앞 답과 글자까지 같으면 단계 줄이 빠진다(틀린 값을 보이지는 않는다)
+              const reread = loaded?.messages ?? []
+              const keptNew = reread.at(-1)?.text !== replaced.text
+              if (!stale) setMessages(keptNew ? withTurn(reread, turn) : reread)
             })
             .catch((e: unknown) => setError(toUserError(e, getT().chatView.session.rereadFailed)))
         }
@@ -442,7 +521,8 @@ export const useChatSession = (): ChatSession => {
             const final: ViewMessage = {
               ...last,
               text: last.text === '' && event.canceled ? STOPPED_MARK : last.text,
-              streaming: undefined
+              streaming: undefined,
+              turn
             }
             return [...prev.slice(0, -1), final]
           }
@@ -542,6 +622,7 @@ export const useChatSession = (): ChatSession => {
     setError(null)
     setCompacting(true)
     myCompact.current = true
+    compactId.current = id
     compactFrom.current = usageRef.current?.contextPercent ?? null
     setRunningIds((prev) => new Set(prev).add(id))
     const give = (reason: unknown): void => {
@@ -566,6 +647,8 @@ export const useChatSession = (): ChatSession => {
   const send = useCallback(
     (question: string, context: ChatAskContext, sent: PendingImage[] = []): void => {
       if (question === '') return
+      // 보내는 몸짓 안에서 소리를 깨워 둔다 — 답이 끝날 때는 몸짓이 아니라 웹뷰가 막는다
+      primeAnswerAudio()
       lastContext.current = context
       const imageCount = context.images?.length ?? 0
       setMessages((prev) => [
@@ -588,13 +671,17 @@ export const useChatSession = (): ChatSession => {
         setMessages((prev) => (prev.at(-1)?.role === 'user' ? prev.slice(0, -1) : prev))
         // 보낸 질문은 입력칸에서 지운 뒤다 — 실패하면 되돌려 놓는다.
         // 그 사이 새로 쓴 글이 있으면(드물다) 그걸 지우지 않는다
-        setDraft((prev) => (prev === '' ? question : prev))
+        // 고른 글을 실은 질문이면 칩도 되돌린다 — 입력칸에는 질문만
+        const { quote, question: asked } = splitQuoted(question)
+        restoreQuote(quote)
+        setDraft((prev) => (prev === '' ? asked : prev))
         const lostMentions = context.mentions ?? []
         if (lostMentions.length > 0) {
           setMentions((prev) => (prev.length === 0 ? lostMentions : prev))
         }
         if (sent.length > 0) setImages((prev) => (prev.length === 0 ? sent : prev))
       }
+      const startedAt = Date.now()
       window.api
         .askChat(question, activeIdRef.current ?? undefined, context)
         .then((result) => {
@@ -603,6 +690,8 @@ export const useChatSession = (): ChatSession => {
             return
           }
           const id = result.conversationId
+          // 이미 열린 대화면 답 사건이 대화 id 보다 먼저 왔을 수 있다 — 그새 모인 단계는 지키고 시작 시각만 단다
+          turns.current.set(id, { steps: turns.current.get(id)?.steps ?? [], startedAt })
           questionSaved.current = true
           setActiveId(id)
           activeIdRef.current = id
@@ -614,14 +703,24 @@ export const useChatSession = (): ChatSession => {
     [refreshList]
   )
 
+  /** 보낸 질문을 입력칸으로 되돌린다(고쳐 다시 묻기) — 실었던 고른 글은 칩으로 되살린다 */
+  const restoreQuestion = useCallback((text: string): void => {
+    const { quote, question } = splitQuoted(text)
+    restoreQuote(quote)
+    setDraft(question)
+  }, [])
+
   const ask = useCallback((): void => {
     const question = draft.trim()
     if (question === '' || running) return
     setDraft('')
     setMentions([])
     setImages([])
+    // 문서에서 고른 글(입력칸 위 칩) — 질문 앞 인용으로 싣고 칩은 걷는다. 칩을 뗐으면 싣지 않는다
+    const { chatQuote, clearChatQuote } = useWorkbench.getState()
+    if (chatQuote !== null) clearChatQuote()
     send(
-      question,
+      chatQuote === null ? question : composeQuoted(chatQuote, question),
       {
         mentions,
         permissionMode,
@@ -658,6 +757,7 @@ export const useChatSession = (): ChatSession => {
     (context: ChatAskContext): void => {
       const turn = lastTurn(messages)
       if (activeId === null || turn === null || running) return
+      primeAnswerAudio()
       const id = activeId
       const dropped = turn.answer
       if (dropped !== null)
@@ -666,6 +766,7 @@ export const useChatSession = (): ChatSession => {
       setLastQuestion(turn.question)
       questionSaved.current = true
       if (dropped !== null) replacing.current.set(id, dropped)
+      turns.current.set(id, { steps: [], startedAt: Date.now() })
       setError(null)
       setNotice(null)
       setSaveNote(null)
@@ -733,7 +834,8 @@ export const useChatSession = (): ChatSession => {
       window.api
         .saveChatAnswer({
           vaultDir,
-          question: messages[index - 1]?.text ?? '',
+          // 답 노트의 질문은 사용자가 쓴 말만 — 실어 보낸 인용(문서 글)은 뗀다
+          question: splitQuoted(messages[index - 1]?.text ?? '').question,
           answer: messages[index]?.text ?? '',
           refs: messages[index]?.refs ?? []
         })
@@ -878,6 +980,7 @@ export const useChatSession = (): ChatSession => {
     notify: (text: string) => setNotice({ text, at: Date.now() }),
     tooLong: messages.length >= LONG_CONVERSATION_TURNS,
     usage,
+    answerDone,
     compact,
     compacting,
     retry: lastQuestion !== null && !running ? retry : null,
@@ -898,6 +1001,7 @@ export const useChatSession = (): ChatSession => {
     openConversation,
     newConversation,
     ask,
+    restoreQuestion,
     stop,
     saveAnswer,
     undoChange,

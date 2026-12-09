@@ -70,7 +70,9 @@ test('pi에 쓸 모델이 없으면 터미널에서 로그인할 한 줄과 로�
 test('시작하기에서 pi를 고르면 설치 단추 대신 붙여 넣을 한 줄을 보인다', async ({ page }) => {
   const watched = await openApp(page, 'fresh')
   await answerPurpose(page, null)
-  const step = page.getByTestId('start-step-engine')
+  // 첫 실행 덮개는 지금 단계 몸통 하나만 그린다(start.spec 과 같이)
+  const step = page.getByTestId('onboarding-step')
+  await expect(step).toHaveAttribute('data-step', 'engine')
   await expect(step.getByTestId('engine-connect')).toHaveAttribute('data-state', 'missing')
   // 네 엔진 중 지금 것(Claude)을 뺀 셋을 고를 수 있다
   await expect(step.getByTestId('engine-switch:codex')).toBeVisible()

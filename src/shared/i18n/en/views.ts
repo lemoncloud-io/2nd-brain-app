@@ -6,5 +6,6 @@ export const views: typeof ko = {
   web: 'Web page',
   knowledge: 'Knowledge',
   guide: 'Guide',
+  home: 'Home',
   settings: 'Settings'
 }

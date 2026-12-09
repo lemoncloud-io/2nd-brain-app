@@ -6,6 +6,7 @@ export const settings: typeof ko = {
     'Change app settings, from AI connection to your library, team repository, display and updates',
   reopenStart: 'Show the first-run guide (Get started) again',
   toc: 'Jump to a settings section',
+  close: 'Close settings',
   aiConnect: 'AI connection',
   aiConnectLead: 'Sign in and disconnect here; choose which AI and model to use',
   aiConnectLink: 'in AI settings below',
@@ -98,8 +99,8 @@ export const settings: typeof ko = {
       hint: 'The tree shows "notes.md" instead of "notes". You can change the type when renaming.'
     },
     showChatMeters: {
-      label: 'Show chat model, AI memory and usage',
-      hint: 'Below the chat box you see the model in use, how much of this conversation the AI remembers, and your account usage.'
+      label: 'Show chat usage as numbers',
+      hint: 'Next to the ring below the chat box you see how full the conversation is as a number, and the card shows the model name too.'
     }
   },
   panelReset: {

@@ -32,6 +32,7 @@ export const guide = {
   },
   tour: {
     title: '화면 둘러보기',
+    open: '소개 투어 보기',
     areas: [
       {
         name: '왼쪽 칸',

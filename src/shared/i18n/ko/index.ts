@@ -23,6 +23,7 @@ import { github } from './github'
 import { githubMain } from './github-main'
 import { graph } from './graph'
 import { guide } from './guide'
+import { home } from './home'
 import { ingestMain } from './ingest-main'
 import { install } from './install'
 import { knowledge } from './knowledge'
@@ -48,6 +49,7 @@ import { sync } from './sync'
 import { syncMain } from './sync-main'
 import { teamRepo } from './team-repo'
 import { tools } from './tools'
+import { tour } from './tour'
 import { update } from './update'
 import { vaultMain } from './vault-main'
 import { vaultSettings } from './vault-settings'
@@ -85,6 +87,7 @@ export const ko = {
   githubMain,
   graph,
   guide,
+  home,
   ingestMain,
   install,
   knowledge,
@@ -110,6 +113,7 @@ export const ko = {
   syncMain,
   teamRepo,
   tools,
+  tour,
   update,
   vaultMain,
   vaultSettings,

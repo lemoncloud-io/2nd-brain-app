@@ -3,7 +3,7 @@ export const commands = {
   palette: '문서 찾아 열기',
   paletteCommands: '명령 팔레트',
   randomPage: '아무 위키 페이지나 열기',
-  ask: '묻기',
+  ask: '채팅 입력칸으로 가기',
   chatToggle: '채팅 칸 여닫기',
   find: '본문에서 찾기',
   back: '뒤로',
@@ -14,5 +14,6 @@ export const commands = {
   tabPrev: '왼쪽 탭',
   tabNext: '오른쪽 탭',
   tabN: (n: number): string => `${n}번째 탭으로`,
-  tabLast: '마지막 탭으로'
+  tabLast: '마지막 탭으로',
+  settings: '설정 열기'
 }

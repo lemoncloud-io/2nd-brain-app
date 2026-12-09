@@ -22,9 +22,9 @@ import { cn } from '../lib/utils'
 import { useWorkbench } from '../store/workbench'
 import { useT } from '../lib/i18n'
 import { LanguagePicker } from '../components/language-picker'
+import { OnboardingShell } from './onboarding-shell'
 import { toUserError } from '../lib/user-error'
-
-const basename = (path: string): string => path.split(/[\\/]/).filter(Boolean).at(-1) ?? path
+import { dirName } from '../lib/vault-path'
 
 const StepMarker = ({
   index,
@@ -196,6 +196,8 @@ export const StartView = (): React.JSX.Element => {
   const setView = useWorkbench((s) => s.setView)
   const startFrom = useWorkbench((s) => s.startFrom)
   const setStartFrom = useWorkbench((s) => s.setStartFrom)
+  const openSettings = useWorkbench((s) => s.openSettings)
+  const startReturn = useWorkbench((s) => s.startReturn)
   const [vaultDir, setVaultDir] = useState<string | null>(null)
   // 첫 실행인지는 마운트할 때 한 번 정한다 — 준비가 끝나 기록이 생겨도 보던 단계가 사라지지 않게
   const [firstRun] = useState(() => !startDone())
@@ -221,6 +223,8 @@ export const StartView = (): React.JSX.Element => {
     deferredGithub,
     startDone: !firstRun
   })
+  // 첫 실행이고 준비(AI 연결·보관함)가 안 끝났으면 창 전체 덮개로 한 화면에 질문 하나씩 묻는다
+  const onboarding = firstRun && !progress.complete
   // 이번에 펼친 올리기 칸은 올린 뒤에도 접지 않는다 — 연결 성공 줄과 팀원 초대를 같은 칸에서 이어 본다.
   // 보관함마다 따로 — 다른 보관함으로 바꾸면 그 보관함의 상태로 다시 정한다
   const [publishOpenFor, setPublishOpenFor] = useState<string | null>(null)
@@ -265,6 +269,7 @@ export const StartView = (): React.JSX.Element => {
       body: (
         <PurposeAsk
           initial={purposeAnswer ?? undefined}
+          hideLabel={onboarding}
           onDone={(answer) => {
             // 다시 연 단계의 "나중에 적기" 는 적어 둔 답을 지우지 않고 닫기만 한다
             if (reopened === 'purpose') {
@@ -311,7 +316,7 @@ export const StartView = (): React.JSX.Element => {
       summary: starter
         ? starterSummary(publishFailed ? starter : { ...starter, publishError: undefined })
         : vaultDir
-          ? basename(vaultDir)
+          ? dirName(vaultDir)
           : t.start.vault.ready,
       body: (
         <VaultCreate
@@ -355,6 +360,15 @@ export const StartView = (): React.JSX.Element => {
   )
   const laterIds = progress.steps.filter((id) => !setupIds.includes(id))
 
+  const stateOf = (id: StartStepId): 'done' | 'skipped' | 'current' | 'later' =>
+    progress.done[id]
+      ? skipped(id)
+        ? 'skipped'
+        : 'done'
+      : progress.current === id
+        ? 'current'
+        : 'later'
+
   const renderStep = (
     id: StartStepId,
     index: number,
@@ -362,13 +376,7 @@ export const StartView = (): React.JSX.Element => {
     numbered: boolean
   ): React.JSX.Element => {
     const step = steps[id]
-    const state = progress.done[id]
-      ? skipped(id)
-        ? 'skipped'
-        : 'done'
-      : progress.current === id
-        ? 'current'
-        : 'later'
+    const state = stateOf(id)
     const finished = state === 'done' || state === 'skipped'
     const canReopen = finished && reopenable(id)
     const open =
@@ -444,6 +452,115 @@ export const StartView = (): React.JSX.Element => {
 
   if (!visible) return <></>
 
+  if (onboarding) {
+    // 덮개에서 보이는 단계 — 뒤로로 다시 연 끝난 단계, 아니면 지금 단계
+    const shown = reopened ?? progress.current
+    const at = shown === null ? -1 : progress.steps.indexOf(shown)
+    const before = at > 0 ? progress.steps[at - 1] : undefined
+    const after = at >= 0 ? progress.steps[at + 1] : undefined
+    const canOpen = (id: StartStepId | undefined): id is StartStepId =>
+      id !== undefined && progress.done[id] && reopenable(id)
+    const languageNote = languageError !== null && (
+      <ErrorNote
+        error={toUserError(languageError, t.common.saveSettingFailed)}
+        testId="start-language-error"
+      />
+    )
+    return (
+      <OnboardingShell
+        header={
+          <LanguagePicker
+            testIdPrefix="start-language"
+            onSaved={() => setLanguageError(null)}
+            onSaveFailed={(cause) => setLanguageError(cause)}
+          />
+        }
+        position={at >= 0 ? stepPositionText(at + 1, progress.steps.length) : t.start.checking}
+        question={
+          shown === null
+            ? t.start.checking
+            : shown === 'purpose'
+              ? t.onboarding.purposeQuestion
+              : steps[shown].title
+        }
+        steps={
+          <ol aria-label={t.start.stepsLabel} className="flex items-center gap-1.5">
+            {progress.steps.map((id, index) => {
+              const state = stateOf(id)
+              const finished = state === 'done' || state === 'skipped'
+              const summary = finished ? steps[id].summary : ''
+              const label = (
+                <>
+                  <span
+                    aria-hidden
+                    className={cn(
+                      'block h-1 rounded-full transition-[width]',
+                      // 지금 보는 단계는 길게 — 끝낸 단계를 다시 열면 그 막대가 길어진다
+                      id === shown ? 'w-10' : 'w-6',
+                      state === 'done' && 'bg-foreground',
+                      state === 'current' && 'bg-foreground/50',
+                      // 어두운 화면에서도 남은 단계가 보이게 hairline 보다 한 단 진하게
+                      state === 'later' && 'bg-muted-foreground/30',
+                      state === 'skipped' && 'border border-dashed border-muted-foreground'
+                    )}
+                  />
+                  <span className="sr-only">
+                    {stepPositionText(index + 1, progress.steps.length)} · {steps[id].title}
+                    {summary && ` · ${summary}`}
+                  </span>
+                  {state === 'skipped' && (
+                    <span data-testid={`start-step-skipped-${id}`} className="sr-only">
+                      {t.start.skipped}
+                    </span>
+                  )}
+                </>
+              )
+              return (
+                <li
+                  key={id}
+                  data-testid={`start-step-${id}`}
+                  // 목록 꼴과 같은 판정 — 건너뜀도 끝난 단계(done), 모양만 data-skipped
+                  data-state={progress.checking ? 'checking' : finished ? 'done' : state}
+                  data-skipped={state === 'skipped' ? 'true' : undefined}
+                  title={summary ? `${steps[id].title} · ${summary}` : steps[id].title}
+                  aria-current={id === shown ? 'step' : undefined}
+                >
+                  {finished && reopenable(id) ? (
+                    <button
+                      type="button"
+                      data-testid={`start-step-reopen-${id}`}
+                      onClick={() => setReopened(id)}
+                      className="focus-ring flex py-2"
+                    >
+                      {label}
+                    </button>
+                  ) : (
+                    <span className="flex py-2">{label}</span>
+                  )}
+                </li>
+              )
+            })}
+          </ol>
+        }
+        onBack={canOpen(before) ? () => setReopened(before) : undefined}
+        onNext={
+          reopened === null
+            ? undefined
+            : () => setReopened(canOpen(after) && after !== progress.current ? after : null)
+        }
+      >
+        <div
+          data-testid="onboarding-step"
+          data-step={shown ?? undefined}
+          className="flex flex-col gap-4"
+        >
+          {languageNote}
+          {shown !== null && steps[shown].body}
+        </div>
+      </OnboardingShell>
+    )
+  }
+
   return (
     <>
       <ViewHeader title={t.start.title} description={description}>
@@ -455,7 +572,9 @@ export const StartView = (): React.JSX.Element => {
             data-testid="back-to-settings"
             onClick={() => {
               setStartFrom(null)
-              setView('settings')
+              // 설정은 대화상자다 — 시작하기를 열기 전에 보던 화면으로 돌아오고 그 위에 연다
+              setView(startReturn)
+              openSettings()
             }}
           >
             {t.start.backToSettings}

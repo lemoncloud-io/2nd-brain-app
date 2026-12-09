@@ -1,7 +1,7 @@
 // 대화 목록 — 질문·답·맨 아래로 단추. 빈 대화는 예시 질문만 둔다(누르면 입력칸에 넣기만 — 입력칸이 시작점이다).
 // 상태는 컨테이너가 들고 props 로만 받는다.
 import { type RefObject } from 'react'
-import { ArrowDown, BookmarkPlus, Pencil, RotateCcw } from 'lucide-react'
+import { ArrowDown, BookmarkPlus, Pencil, RotateCcw, Quote } from 'lucide-react'
 import { Button } from '../../components/ui/button'
 import { CopyButton } from '../../components/copy-button'
 import type { VaultFileIndex } from '../../lib/chat-paths'
@@ -11,7 +11,9 @@ import { cn } from '../../lib/utils'
 import type { ChatSession } from './use-chat-session'
 import { ChangeCard } from './change-card'
 import { ChatMarkdown } from './chat-markdown-part'
-import { ActionCards, RefChips, TypingDots } from './chat-message-parts'
+import { ActionCards, RefChips, TurnSteps, TypingDots } from './chat-message-parts'
+import { formatElapsed } from '../../lib/elapsed'
+import { quoteLabel, quoteTitle, splitQuoted } from '../../lib/chat-quote'
 import { PermissionCard } from './permission-card'
 import { ImageZoom } from './image-zoom'
 import { useT } from '../../lib/i18n'
@@ -91,6 +93,8 @@ export const ChatMessageList = ({
           )}
           {messages.map((message, i) => {
             if (message.role === 'user') {
+              // 문서에서 고른 글을 실은 질문 — 맨 앞 인용은 말풍선 위 칩으로, 말풍선에는 질문만
+              const { quote, question } = splitQuoted(message.text)
               return (
                 <div
                   key={i}
@@ -145,8 +149,21 @@ export const ChatMessageList = ({
                         </span>
                       )
                     )}
+                    {quote !== null && (
+                      <span
+                        data-testid="chat-message-chip-selection"
+                        title={quoteTitle(quote)}
+                        className="inline-flex max-w-full min-w-0 items-center gap-1 rounded-md border border-hairline bg-muted/40 px-1.5 py-0.5 text-micro text-muted-foreground"
+                      >
+                        <Quote aria-hidden className="size-3 shrink-0" />
+                        <span className="sr-only">{t.chatView.chips.quoted}: </span>
+                        <span className="min-w-0 truncate text-foreground">
+                          {quoteLabel(quote.text)}
+                        </span>
+                      </span>
+                    )}
                     <div className="min-w-0 rounded-2xl bg-accent px-4 py-2.5 text-body break-words whitespace-pre-wrap select-text">
-                      {message.text}
+                      {question}
                     </div>
                   </div>
                 </div>
@@ -164,6 +181,8 @@ export const ChatMessageList = ({
                 className="group/message flex min-w-0 animate-in flex-col gap-3 fade-in slide-in-from-bottom-1 duration-150"
                 data-testid={streaming ? 'chat-streaming' : 'chat-message-assistant'}
               >
+                {/* 도구를 쓴 턴은 답 위에 "N단계 실행" 접힌 한 줄 — 끝난 턴에만 붙는다 */}
+                {message.turn && <TurnSteps steps={message.turn.steps} />}
                 {/* 답은 markdown·수식·다이어그램으로 — 글자가 오기 전에도 생각 블록은 보인다 */}
                 {streaming && message.text === '' && !message.thinking ? (
                   <TypingDots />
@@ -185,7 +204,23 @@ export const ChatMessageList = ({
                 )}
                 <RefChips rels={message.refs} />
                 {message.changes && <ChangeCard changes={message.changes} />}
-                {!streaming && <ActionCards question={messages[i - 1]?.text ?? ''} />}
+                {/* 다음 행동은 마지막 답에만 — 지난 답마다 카드가 남으면 대화가 지난 행동 더미가 된다 */}
+                {!streaming && i === lastAssistant && (
+                  // 사용자가 쓴 말로만 고른다 — 실어 보낸 인용(문서 글)에 "그래프" 따위가 있어도 카드가 서지 않게 인용은 뗀다
+                  <ActionCards question={splitQuoted(messages[i - 1]?.text ?? '').question} />
+                )}
+                {/* 걸린 시간은 정보라 늘 보인다 — 손이 갈 때만 뜨는 단추 줄 밖에 둔다 */}
+                {!streaming && message.turn?.seconds !== undefined && (
+                  <span
+                    data-testid="chat-turn-elapsed"
+                    title={t.chatView.turn.elapsedHint}
+                    className="-mt-2 text-micro text-muted-foreground tabular-nums"
+                  >
+                    {message.turn.seconds === 0
+                      ? t.chatView.turn.underSecond
+                      : formatElapsed(message.turn.seconds)}
+                  </span>
+                )}
                 {!streaming && (
                   <div
                     className={cn(

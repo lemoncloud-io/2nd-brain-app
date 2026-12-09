@@ -4,6 +4,7 @@ import { useWorkbench } from '../store/workbench'
 import { fileTitle, folderLabel } from '../lib/vault-path'
 import { WikiView } from './wiki/wiki-view'
 import { lazyPart } from '../components/lazy-part'
+import { DocModeToggle } from '../components/doc-mode-toggle'
 import { useT } from '../lib/i18n'
 
 // PDF·코드 보기는 무겁다 — 글이 아닌 파일을 열 때, 좌우로 나눌 때 받는다
@@ -43,12 +44,21 @@ export const DocView = (): React.JSX.Element => {
       {center}
     </div>
   )
-  if (split === null) return panel
   // 좌우 분할 — 좁으면 쌓는다. 두 칸 다 min-w-72 라 자리(540px+)가 없으면 다음 줄로 내려간다
+  const body =
+    split === null ? (
+      panel
+    ) : (
+      <div className="scrollbar-thin flex min-h-0 flex-1 flex-wrap overflow-y-auto">
+        {panel}
+        <SplitPane rel={split} />
+      </div>
+    )
+  // 기본 / 문서만 전환은 문서 자리 맨 위 가운데 — 이 화면(문서)에서만 보이고, 문서만 보기 중에도 남아 나가는 길이 된다
   return (
-    <div className="scrollbar-thin flex min-h-0 flex-1 flex-wrap overflow-y-auto">
-      {panel}
-      <SplitPane rel={split} />
-    </div>
+    <>
+      <DocModeToggle />
+      {body}
+    </>
   )
 }

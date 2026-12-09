@@ -173,9 +173,15 @@ export const useSetupStateSource = (): SetupState => {
   useEffect(() => {
     const previous = previousView.current
     previousView.current = view
-    const setupViews = ['settings', 'start']
-    if (previous !== view && (setupViews.includes(previous) || setupViews.includes(view))) refresh()
+    if (previous !== view && (previous === 'start' || view === 'start')) refresh()
   }, [view, refresh])
+  // 설정 대화상자를 여닫을 때도 — 로그인·보관함을 바꾸고 나오면 준비 상태를 다시 읽는다
+  const settingsOpen = useWorkbench((s) => s.settingsOpen)
+  const previousSettings = useRef(settingsOpen)
+  useEffect(() => {
+    if (previousSettings.current !== settingsOpen) refresh()
+    previousSettings.current = settingsOpen
+  }, [settingsOpen, refresh])
 
   // 위키가 바뀌면 미동기 수부터 다시 센다 — 같은 채널을 두 번 구독하지 않는다(푸시마다 둘 다 돈다)
   useEffect(

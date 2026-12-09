@@ -14,15 +14,11 @@ import {
 } from '../ui/alert-dialog'
 import { fileTitle } from '../../lib/vault-path'
 import { useT } from '../../lib/i18n'
+import { COLLISION_PADDING, DANGER, ICON, ITEM, Keys, MENU, SEPARATOR } from '../layout/menu-style'
 
 const isMac = navigator.userAgent.includes('Mac')
 
-const ITEM =
-  'flex h-8 cursor-default items-center gap-2 rounded-sm px-2 text-callout text-foreground outline-none select-none data-[highlighted]:bg-accent [&_svg]:size-4 [&_svg]:text-muted-foreground'
-
-const Shortcut = ({ children }: { children: string }): React.JSX.Element => (
-  <span className="ml-auto pl-4 text-caption text-muted-foreground">{children}</span>
-)
+const ROW = `${ITEM} ${ICON}`
 
 export const TreeEntryMenu = ({
   dir,
@@ -58,10 +54,11 @@ export const TreeEntryMenu = ({
           onCloseAutoFocus={(e) => {
             if (willEdit.current) e.preventDefault()
           }}
-          className="z-50 min-w-44 rounded-md border border-hairline bg-elevated p-1 shadow-overlay"
+          collisionPadding={COLLISION_PADDING}
+          className={MENU}
         >
           <ContextMenu.Item
-            className={ITEM}
+            className={ROW}
             data-testid="tree-menu-rename"
             onSelect={() => {
               willEdit.current = true
@@ -69,16 +66,16 @@ export const TreeEntryMenu = ({
             }}
           >
             <Pencil aria-hidden /> {t.files.rename}
-            <Shortcut>F2</Shortcut>
+            <Keys keys="F2" />
           </ContextMenu.Item>
           {onOpenSplit && (
-            <ContextMenu.Item className={ITEM} data-testid="tree-menu-split" onSelect={onOpenSplit}>
+            <ContextMenu.Item className={ROW} data-testid="tree-menu-split" onSelect={onOpenSplit}>
               <Columns2 aria-hidden /> {t.files.openRight}
             </ContextMenu.Item>
           )}
           {dir && (
             <ContextMenu.Item
-              className={ITEM}
+              className={ROW}
               data-testid="tree-menu-new-note"
               onSelect={() => {
                 willEdit.current = true
@@ -88,14 +85,14 @@ export const TreeEntryMenu = ({
               <FilePlus aria-hidden /> {t.files.newNoteHere}
             </ContextMenu.Item>
           )}
-          <ContextMenu.Separator className="my-1 h-px bg-hairline" />
+          <ContextMenu.Separator className={SEPARATOR} />
           <ContextMenu.Item
-            className={`${ITEM} text-destructive [&_svg]:text-destructive`}
+            className={`${ROW} ${DANGER}`}
             data-testid="tree-menu-trash"
             onSelect={onTrash}
           >
             <Trash2 aria-hidden /> {t.files.trash}
-            <Shortcut>{isMac ? '⌘⌫' : 'Delete'}</Shortcut>
+            <Keys keys={isMac ? '⌘⌫' : 'Delete'} />
           </ContextMenu.Item>
         </ContextMenu.Content>
       </ContextMenu.Portal>

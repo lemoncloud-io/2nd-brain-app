@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { GITHUB_SECTION, revealSettingsSection } from './reveal-settings'
+import { useWorkbench } from '../store/workbench'
+import { GITHUB_SECTION, revealSettingsSection, scrollToSettingsSection } from './reveal-settings'
 
 // requestAnimationFrame 스텁 — 콜백을 모아 두었다가 flush 로 동기 실행한다.
 // jsdom 에는 rAF 가 없고 offsetParent 는 항상 null 이라 보이는 경우는 직접 깔아 준다.
@@ -34,7 +35,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-describe('revealSettingsSection', () => {
+describe('scrollToSettingsSection', () => {
   it('보이는 묶음이면 그 자리로 스크롤하고 제목에 초점을 둔다', () => {
     installRaf()
     const scrollIntoView = vi.fn()
@@ -44,7 +45,7 @@ describe('revealSettingsSection', () => {
         '<section id="settings-github"><h2 id="settings-github-title" tabindex="-1">묶음</h2></section>'
       const section = document.getElementById(GITHUB_SECTION)!
       show(section)
-      revealSettingsSection(GITHUB_SECTION)
+      scrollToSettingsSection(GITHUB_SECTION)
       flush()
       expect(scrollIntoView).toHaveBeenCalledWith({ block: 'start' })
       expect(document.activeElement?.id).toBe('settings-github-title')
@@ -56,7 +57,7 @@ describe('revealSettingsSection', () => {
 
   it('없는 id 면 61프레임 뒤에 조용히 그만둔다', () => {
     installRaf()
-    revealSettingsSection('settings-없음')
+    scrollToSettingsSection('settings-없음')
     flush()
     expect(rafCount).toBe(61)
     expect(queued).toHaveLength(0)
@@ -65,7 +66,7 @@ describe('revealSettingsSection', () => {
   it('계속 안 보이면 61프레임 뒤에 조용히 그만둔다', () => {
     installRaf()
     document.body.innerHTML = '<section id="settings-github"></section>'
-    revealSettingsSection(GITHUB_SECTION)
+    scrollToSettingsSection(GITHUB_SECTION)
     flush()
     expect(rafCount).toBe(61)
     expect(queued).toHaveLength(0)
@@ -78,12 +79,24 @@ describe('revealSettingsSection', () => {
     try {
       document.body.innerHTML = '<section id="settings-github"></section>'
       show(document.getElementById(GITHUB_SECTION)!)
-      revealSettingsSection(GITHUB_SECTION)
+      scrollToSettingsSection(GITHUB_SECTION)
       flush()
       expect(scrollIntoView).toHaveBeenCalledTimes(1)
     } finally {
       // @ts-expect-error jsdom 에는 원래 없다 — 빌려 쓴 자리만 지운다
       delete window.HTMLElement.prototype.scrollIntoView
     }
+  })
+})
+
+describe('revealSettingsSection', () => {
+  it('설정 대화상자를 열고 그 묶음을 대화상자에 넘긴다', () => {
+    useWorkbench.setState({ settingsOpen: false, settingsSection: null })
+    revealSettingsSection(GITHUB_SECTION)
+    expect(useWorkbench.getState()).toMatchObject({
+      settingsOpen: true,
+      settingsSection: GITHUB_SECTION
+    })
+    useWorkbench.getState().closeSettings()
   })
 })

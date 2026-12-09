@@ -2,6 +2,20 @@ import { josa } from '../../josa'
 
 // 채팅 칸 — 탭 띠·머리글·지표 줄·승인 카드·변경 카드·고친 곳 검토·대화 목록·입력칸 칩(renderer views/chat)
 export const chatView = {
+  // 답 턴 — 실행 단계 접힘 줄 · 다음 행동 카드의 한 줄 설명
+  turn: {
+    steps: (count: number): string => `${count}단계 실행`,
+    elapsedHint: '질문을 보낸 뒤 답이 끝날 때까지 걸린 시간',
+    underSecond: '1초 안에 끝남',
+    actionHints: {
+      ingest: '넣어 둔 자료로 위키 페이지 초안을 써요',
+      review: 'AI가 쓴 페이지를 보고 위키에 넣을지 정해요',
+      lint: '끊긴 링크·빠진 페이지·모순을 찾아요',
+      clip: '파일이나 웹 글을 보관함에 넣어요',
+      graph: '페이지가 어떻게 이어졌는지 지도로 봐요',
+      open: '질문에 적은 문서를 가운데에 열어요'
+    }
+  },
   /** `back` = 그 탭으로 돌아가는 단추 글자(참고한 페이지 머리의 "← 채팅으로") */
   tabs: {
     chat: { label: '채팅', back: '채팅으로' },
@@ -16,11 +30,48 @@ export const chatView = {
   collapse: '채팅 칸 접기',
   newConversation: '새 대화',
   history: '지난 대화',
-  /** 입력칸 아래 지금 AI·묻는 방식 줄(views/chat/chat-mode-line.tsx) */
-  modeLine: {
-    label: (ai: string, mode: string): string =>
-      `지금 쓰는 AI ${ai}, 묻는 방식 ${mode} — 설정에서 바꾸기`,
-    open: '누르면 설정에서 바꿔요'
+  /** 머리 종 — 답 끝 소리 대화상자를 연다(알림 목록이 아니다) */
+  bell: '답 끝 소리',
+  bellOn: '답 끝 소리 — 켜짐',
+  bellOff: '답 끝 소리 — 꺼짐',
+  /** 쓸 때 받는 작은 조각을 못 받았을 때 그 자리의 단추 */
+  partRetry: '다시 불러오기',
+  /** 답 끝 소리 대화상자(components/agent-sound.tsx) */
+  sound: {
+    title: '답 끝 소리',
+    detail: '답이 끝났을 때 날 소리를 골라요. 이 컴퓨터에만 저장돼요.',
+    group: '소리 고르기',
+    chirp: '짧은 소리',
+    twoTone: '두 음 소리',
+    play: (name: string): string => `${name} 들어 보기`,
+    mute: '끄기',
+    later: '나중에',
+    save: '저장'
+  },
+  /** 입력칸 아래 맨 아래 줄 — 모델·묻는 방식·대화 사용량 고리(views/chat/chat-bottom-menus.tsx) */
+  bottom: {
+    model: (ai: string): string => `AI와 모델 — 지금 ${ai}`,
+    modelMenu: '모델 고르기',
+    defaultModel: '기본 모델',
+    modelsLoading: '모델 목록을 읽는 중…',
+    modelsFailed: '모델 목록을 읽지 못했어요',
+    modelSaveFailed: '모델을 바꾸지 못했어요',
+    changeAi: '설정에서 AI 바꾸기',
+    mode: (mode: string): string => `묻는 방식 — 지금 ${mode}`,
+    modeMenu: '묻는 방식',
+    modeSaveFailed: '묻는 방식을 바꾸지 못했어요',
+    ring: (percent: number): string => `대화가 ${percent}% 찼어요`,
+    ringOnly: '대화 사용량 보기',
+    card: '대화·계정 사용량',
+    contextTitle: '대화 찬 정도',
+    contextUnknown: '대화가 찬 정도는 아직 몰라요',
+    accountTitle: '계정 사용량',
+    limit5h: '5시간 한도',
+    limit7d: '이번 주 한도',
+    limitScoped: (name: string): string => `${name} 주간 한도`,
+    refills: (when: string): string => `${when} 뒤 다시 채워짐`,
+    moreInSettings: '설정에서 더 보기',
+    modelNow: (model: string): string => `쓰는 모델 ${model}`
   },
   memoryHint: 'AI가 한 번에 기억할 수 있는 양 중 이 대화가 쓴 비율이에요. 차면 대화를 줄여 주세요',
   memory: (percent: number): string => `기억 ${percent}%`,
@@ -74,7 +125,12 @@ export const chatView = {
     remove: (title: string): string => `${title} 떼기`,
     commands: '빠른 명령',
     mentions: '붙일 문서',
-    skillsLoading: '빠른 명령을 불러오는 중…'
+    skillsLoading: '빠른 명령을 불러오는 중…',
+    // 문서에서 고른 글 칩(2026-12-08)
+    removeQuote: '고른 글 떼기',
+    quoted: '고른 글',
+    askSelection: '채팅에 묻기',
+    askSelectionHint: '고른 글을 다음 질문에 실어요'
   },
   thread: {
     slashWait: (command: string): string =>
@@ -137,8 +193,15 @@ export const chatView = {
     // 한 줄(28자) 안 — @·/ 가 무엇을 하는지 풀어 쓴다(2026-12-07 처음 쓰는 사람)
     placeholder: '질문이나 자료 · @ 문서 붙이기 · / 빠른 명령',
     input: '질문 입력',
-    attach: '자료 넣기',
+    pick: '문서 고르기',
+    pickHint: '입력칸에 @ 를 넣어 보관함 문서를 골라 붙여요',
+    attach: '더하기',
     attachHint: '글·문서·메모를 자료로 넣어요 — 파일을 입력칸에 끌어다 놓아도 돼요',
+    attachMenu: '더하기 메뉴',
+    attachFiles: '자료로 넣기',
+    attachImages: '그림 붙이기',
+    quickCommands: '빠른 명령',
+    quickCommandsBusy: '빠른 명령은 입력칸을 비운 뒤에 쓸 수 있어요 — 명령이 질문 전체가 돼요',
     stop: '중지',
     stopHint: '답 멈추기',
     send: '질문',

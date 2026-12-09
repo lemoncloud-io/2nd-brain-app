@@ -4,7 +4,11 @@
 use std::path::PathBuf;
 
 /// 앱 창에 허용한 권한 전부 — 도메인 슬라이스가 권한을 더할 때 여기에 이유와 함께 적는다
-const ALLOWED: &[&str] = &["core:default"];
+const ALLOWED: &[&str] = &[
+    "core:default",
+    // macOS 는 제목 줄을 Overlay 로 숨겨 창 맨 위 줄(`data-tauri-drag-region`)을 잡아 창을 끈다 — 끌기 하나만
+    "core:window:allow-start-dragging",
+];
 
 fn capabilities() -> Vec<(String, serde_json::Value)> {
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("capabilities");

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // 떠 있는 채팅 머리글 — 좁은 창에서 토글 단추가 pane에 덮여도 머리글 단추로 닫는다.
 // 좁은 창으로 열거나 좁아지면 접힌다(문서 가림 방지). 좁은 채로 다시 열면 존중한다.
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, StrictMode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { useWorkbench } from '../../store/workbench'
@@ -12,6 +12,7 @@ import type { ChatSession } from './use-chat-session'
 import { useChatNarrowInit } from './use-chat-narrow-init'
 import { chatFloats } from '../../components/layout/shell-fit'
 import { applyLanguage } from '../../lib/i18n'
+import { readAgentSound, writeAgentSound } from '../../lib/agent-sound-pref'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -55,9 +56,12 @@ describe('옆 칸 탭 이름', () => {
     })
     useWorkbench.setState({ chatTab: 'peek', peek: { rel: 'wiki/draft.md', line: null } })
     const container = mount(<ChatPaneHeader floating={false} ingestRunning={false} />)
-    expect(container.querySelector('#chat-tab-peek')?.textContent).toBe('초안 읽기')
+    // 탭은 아이콘 단추라 이름은 aria-label 에 산다
+    expect(container.querySelector('#chat-tab-peek')?.getAttribute('aria-label')).toBe('초안 읽기')
     act(() => useWorkbench.setState({ peek: { rel: 'wiki/a.md', line: null, cited: true } }))
-    expect(container.querySelector('#chat-tab-peek')?.textContent).toBe('참고한 페이지')
+    expect(container.querySelector('#chat-tab-peek')?.getAttribute('aria-label')).toBe(
+      '참고한 페이지'
+    )
     useReviewDecisions.setState(useReviewDecisions.getInitialState())
   })
 })
@@ -176,14 +180,18 @@ describe('채팅 탭의 답 점', () => {
     document.body.appendChild(container)
     const root = createRoot(container)
     roots.push(root)
+    // 점의 풀이는 sr-only 글자로 — 탭 이름(aria-label)은 그대로고 풀이는 설명(aria-describedby)으로 읽힌다
     const chatTab = (): string => container.querySelector('#chat-tab-chat')?.textContent ?? ''
+    const name = (): string | null =>
+      container.querySelector('#chat-tab-chat')?.getAttribute('aria-label') ?? null
 
     act(() => root.render(header(true)))
     expect(chatTab()).toContain('답 오는 중')
     act(() => root.render(header(false)))
     expect(chatTab()).toContain('새 답')
     act(() => useWorkbench.setState({ chatTab: 'chat' }))
-    expect(chatTab()).toBe('채팅')
+    expect(chatTab()).toBe('')
+    expect(name()).toBe('채팅')
   })
 
   it('영어에서도 새 답 점은 멈춰 있고 진행 점만 깜빡인다 — 점의 종류를 글자로 가르지 않는다', () => {
@@ -194,19 +202,21 @@ describe('채팅 탭의 답 점', () => {
     const root = createRoot(container)
     roots.push(root)
     const chatTab = (): HTMLElement => container.querySelector<HTMLElement>('#chat-tab-chat')!
-    const dot = (): Element | null => chatTab().querySelector('[aria-hidden]')
+    const dot = (): Element | null => chatTab().querySelector('span[aria-hidden]')
 
     act(() => root.render(header(true)))
-    expect(chatTab().textContent).toBe('ChatAnswer coming in')
+    expect(chatTab().getAttribute('aria-label')).toBe('Chat')
+    expect(chatTab().textContent).toBe('Answer coming in')
     expect(dot()?.className).toContain('animate-pulse')
     act(() => root.render(header(false)))
-    expect(chatTab().textContent).toBe('ChatNew answer')
+    expect(chatTab().textContent).toBe('New answer')
     expect(dot()?.className).not.toContain('animate-pulse')
   })
 
   it('채팅 탭을 보고 있으면 점을 달지 않는다', () => {
     mount(header(true))
-    expect(document.querySelector('#chat-tab-chat')?.textContent).toBe('채팅')
+    expect(document.querySelector('#chat-tab-chat')?.textContent).toBe('')
+    expect(document.querySelector('#chat-tab-chat')?.hasAttribute('aria-describedby')).toBe(false)
   })
 })
 
@@ -272,5 +282,105 @@ describe('좁은 창 채팅 초기 상태', () => {
     } finally {
       setInnerWidth(1024)
     }
+  })
+})
+
+describe('머리 아이콘 — 종·새 대화·탭', () => {
+  it('탭은 글자 없는 아이콘 단추다 — role=tab · aria-selected · aria-label 이 그대로 있다', () => {
+    const container = mount(<ChatPaneHeader floating={false} ingestRunning={false} />)
+    const chatTab = container.querySelector('#chat-tab-chat')!
+    expect(chatTab.getAttribute('role')).toBe('tab')
+    expect(chatTab.getAttribute('data-testid')).toBe('chat-tab-chat')
+    expect(chatTab.getAttribute('aria-selected')).toBe('true')
+    expect(chatTab.getAttribute('aria-label')).toBe('채팅')
+    expect(chatTab.textContent).toBe('')
+    expect(chatTab.querySelector('svg')).not.toBeNull()
+    expect(container.querySelector('#chat-tab-ingest')?.getAttribute('aria-selected')).toBe('false')
+  })
+
+  // 탭 띠를 없앤 뒤에도 위키 초안·기록으로 가는 길이 남아야 한다
+  it('위키 초안은 늘, 기록은 열면 아이콘으로 남아 눌러 갈 수 있다', () => {
+    const container = mount(<ChatPaneHeader floating={false} ingestRunning={false} />)
+    act(() => (container.querySelector('[data-testid="chat-tab-ingest"]') as HTMLElement).click())
+    expect(useWorkbench.getState().chatTab).toBe('ingest')
+    expect(container.querySelector('#chat-tab-ingest')?.getAttribute('aria-selected')).toBe('true')
+    act(() => useWorkbench.getState().toggleHistory())
+    const history = container.querySelector('[data-testid="chat-tab-history"]') as HTMLElement
+    expect(history.getAttribute('aria-label')).toBe('기록')
+    act(() => (container.querySelector('[data-testid="chat-tab-chat"]') as HTMLElement).click())
+    expect(useWorkbench.getState().chatTab).toBe('chat')
+  })
+
+  it('위키화가 돌면 위키 초안 아이콘에 진행 점이 붙는다', () => {
+    const container = mount(<ChatPaneHeader floating={false} ingestRunning />)
+    expect(container.querySelector('#chat-tab-ingest span[aria-hidden]')?.className).toContain(
+      'animate-pulse'
+    )
+    expect(container.querySelector('#chat-tab-ingest')?.textContent).toBe('진행 중')
+  })
+
+  it('머리 왼쪽 종은 답 끝 소리 대화상자를, 오른쪽 "+" 는 새 대화를 연다', () => {
+    const newConversation = vi.fn()
+    const session = { running: false, newConversation } as unknown as ChatSession
+    const container = mount(
+      <ChatContext.Provider value={session}>
+        <ChatPaneHeader floating={false} ingestRunning={false} />
+      </ChatContext.Provider>
+    )
+    const bell = container.querySelector('[data-testid="chat-bell"]') as HTMLElement
+    // 소리를 켜지 않았으면 꺼짐 — 종 모양이 상태를 말한다
+    expect(bell.getAttribute('aria-label')).toBe('답 끝 소리 — 꺼짐')
+    const plus = container.querySelector('[data-testid="chat-new"]') as HTMLElement
+    expect(plus.getAttribute('aria-label')).toBe('새 대화')
+    useWorkbench.setState({ chatTab: 'ingest' })
+    act(() => plus.click())
+    expect(newConversation).toHaveBeenCalledTimes(1)
+    // 새 대화는 채팅 탭으로 돌아온다
+    expect(useWorkbench.getState().chatTab).toBe('chat')
+  })
+
+  it('세션이 없는 자리에서는 새 대화가 잠긴다', () => {
+    const container = mount(<ChatPaneHeader floating={false} ingestRunning={false} />)
+    expect(
+      (container.querySelector('[data-testid="chat-new"]') as HTMLButtonElement).disabled
+    ).toBe(true)
+  })
+})
+
+describe('머리 종 — 소리 켜짐/꺼짐이 보인다', () => {
+  afterEach(() => window.localStorage.clear())
+
+  it('꺼져 있으면 꺼진 종, 켜 두었으면 켜진 종이다 — 이름·툴팁에도 상태가 든다', () => {
+    const off = mount(<ChatPaneHeader floating={false} ingestRunning={false} />)
+    const bell = off.querySelector('[data-testid="chat-bell"]') as HTMLElement
+    expect(bell.getAttribute('data-sound')).toBe('off')
+    expect(bell.title).toBe('답 끝 소리 — 꺼짐')
+    expect(bell.querySelector('svg')?.getAttribute('class')).toContain('lucide-bell-off')
+
+    writeAgentSound('chirp')
+    const on = mount(<ChatPaneHeader floating={false} ingestRunning={false} />)
+    const bellOn = on.querySelector('[data-testid="chat-bell"]') as HTMLElement
+    expect(bellOn.getAttribute('data-sound')).toBe('on')
+    expect(bellOn.getAttribute('aria-label')).toBe('답 끝 소리 — 켜짐')
+    expect(bellOn.querySelector('svg')?.getAttribute('class')).not.toContain('bell-off')
+  })
+
+  it('대화상자에서 소리를 골라 저장하면 종이 바로 켜진 모양이 된다', async () => {
+    const container = mount(<ChatPaneHeader floating={false} ingestRunning={false} />)
+    const bell = container.querySelector('[data-testid="chat-bell"]') as HTMLElement
+    act(() => bell.click())
+    // 대화상자는 처음 열 때 받는다 — 뜰 때까지 기다린다
+    const byId = (id: string): HTMLElement | null =>
+      document.querySelector<HTMLElement>(`[data-testid="${id}"]`)
+    for (let i = 0; i < 100 && byId('agent-sound') === null; i += 1) {
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 20))
+      })
+    }
+    expect(byId('agent-sound')).not.toBeNull()
+    await act(async () => byId('agent-sound-pick:chirp')?.click())
+    await act(async () => byId('agent-sound-save')?.click())
+    expect(bell.getAttribute('data-sound')).toBe('on')
+    expect(readAgentSound()).toBe('chirp')
   })
 })

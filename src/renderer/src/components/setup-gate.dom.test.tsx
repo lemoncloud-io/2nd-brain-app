@@ -7,6 +7,7 @@ import { SetupContext } from '../hooks/use-setup'
 import type { SetupState } from '../hooks/use-setup-state'
 import { SetupGate } from './setup-gate'
 import { applyLanguage } from '../lib/i18n'
+import { useWorkbench } from '../store/workbench'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -55,5 +56,15 @@ describe('SetupGate', () => {
     expect(container.textContent).toContain("Can't open the library")
     expect(container.textContent).toContain('Go to Settings')
     expect(container.textContent).not.toMatch(/[가-힣]/)
+  })
+
+  it('보관함이 깨졌으면 설정으로 가는 단추가 설정 대화상자를 연다 — 보던 화면은 그대로', () => {
+    useWorkbench.setState({ view: 'doc', settingsOpen: false })
+    const container = mount()
+    act(() => container.querySelector<HTMLElement>('[data-testid="setup-cta:doc"]')!.click())
+    expect(useWorkbench.getState()).toMatchObject({ view: 'doc', settingsOpen: true })
+    // 이미 열려 있으면 가는 단추를 두지 않는다
+    expect(container.querySelector('[data-testid="setup-cta:doc"]')).toBeNull()
+    useWorkbench.setState({ settingsOpen: false })
   })
 })

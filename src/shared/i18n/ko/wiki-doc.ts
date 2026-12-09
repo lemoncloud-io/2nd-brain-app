@@ -16,7 +16,14 @@ export const wikiDoc = {
   emptyHint: '자료를 넣고 위키 초안을 만든 뒤 승인하면 페이지가 여기에 생겨요',
   back: (keys: string): string => `뒤로 (${keys})`,
   more: '더 보기',
-  moreHint: '더 보기 — 오른쪽에 열기·기록·파일 탐색기',
+  moreHint: '더 보기 — 이름 바꾸기·오른쪽에 열기·새 노트·기록·휴지통',
+  mode: {
+    label: '보기 방식',
+    read: '기본',
+    preview: '문서만',
+    hint: '양옆 칸을 숨기고 문서만 봐요'
+  },
+  needsRoom: '창이 좁아 쓸 수 없어요',
   openSplit: '오른쪽에 열기',
   history: '이 문서의 기록',
   edit: '편집',

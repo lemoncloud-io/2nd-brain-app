@@ -23,5 +23,17 @@ export const onboarding = {
     `${origin}내 GitHub 비공개 저장소에 올렸어요${repo ? ` · ${repo}` : ''}`,
   starterPublishFailed:
     '보관함은 만들었지만 GitHub에 올리지 못했어요. 위 GitHub에 올리기에서 다시 올려 주세요.',
-  publishLater: 'GitHub에 올리기는 나중에 해도 돼요'
+  publishLater: 'GitHub에 올리기는 나중에 해도 돼요',
+  // 첫 실행 덮개(왼쪽 질문 하나, 오른쪽 앱 모습)
+  shellLabel: 'Doki 처음 준비',
+  back: '뒤로',
+  next: '계속',
+  mockupAlt: 'Doki 화면 — 왼쪽 파일, 가운데 문서, 오른쪽 AI 채팅',
+  // 목적 질문의 고르기 칩 — 고르면 답 칸이 채워지고 고칠 수 있다
+  purposeChips: [
+    '회의록·업무 노트 정리',
+    '공부한 내용 정리',
+    '팀 운영 지식 모으기',
+    '읽은 글·자료 모으기'
+  ]
 }

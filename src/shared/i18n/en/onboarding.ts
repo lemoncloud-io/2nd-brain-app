@@ -25,5 +25,16 @@ export const onboarding: typeof ko = {
     `${origin === '' ? 'Uploaded' : `${origin}uploaded`} to a private repository on your GitHub${repo ? ` · ${repo}` : ''}`,
   starterPublishFailed:
     "The library was created, but couldn't be uploaded to GitHub. Upload it again from Upload to GitHub above.",
-  publishLater: 'You can upload to GitHub later'
+  publishLater: 'You can upload to GitHub later',
+  shellLabel: 'Getting Doki ready',
+  back: 'Back',
+  next: 'Continue',
+  mockupAlt:
+    'The Doki window — files on the left, the document in the middle, AI chat on the right',
+  purposeChips: [
+    'Meeting and work notes',
+    'What I study',
+    "My team's operations know-how",
+    'Articles and sources I read'
+  ]
 }

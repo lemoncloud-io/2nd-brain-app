@@ -52,20 +52,25 @@ test.describe('좁은 폭에서 잘리는 것이 없다', () => {
   })
 
   // UI 리뷰 #9 — 320 에서 설정 부제가 말줄임으로 잘렸다
-  test('설정 부제 — 320px 에서 말줄임 없이 다 보인다', async ({ page }) => {
-    await openApp(page, 'ready')
-    await goTo(page, 'settings')
-    await page.setViewportSize({ width: 320, height: 860 })
-    const description = page.getByTestId('view-description').filter({ visible: true })
-    await expect(description).toHaveCount(1)
-    await expect(async () => {
-      const { scroll, client } = await description.evaluate((el) => ({
-        scroll: el.scrollWidth,
-        client: el.clientWidth
-      }))
-      expect(scroll).toBeLessThanOrEqual(client)
-    }).toPass()
-  })
+  // 설정 대화상자 머리는 한 줄이다 — 좁거나 낮은 창에서 설명 문장은 눈에서 빠지고 본문이 자리를 얻는다
+  for (const size of [
+    { width: 320, height: 860 },
+    { width: 840, height: 640 },
+    { width: 640, height: 400 }
+  ]) {
+    test(`설정 머리 — ${size.width}x${size.height} 에서 한 줄이다`, async ({ page }) => {
+      await page.setViewportSize(size)
+      await openApp(page, 'ready')
+      await goTo(page, 'settings')
+      const dialog = page.getByTestId('settings-dialog')
+      const header = dialog.locator('header')
+      const { height } = (await header.boundingBox())!
+      expect(height).toBeLessThanOrEqual(56)
+      // 본문이 대화상자 높이의 절반 가까이는 남는다
+      const body = (await dialog.locator('#settings-ai-connect').boundingBox())!
+      expect(body.y).toBeLessThan((await dialog.boundingBox())!.y + size.height * 0.6)
+    })
+  }
 })
 
 test.describe('설정 바로가기', () => {
@@ -73,7 +78,7 @@ test.describe('설정 바로가기', () => {
   test('바로가기에서 화면을 누르면 그 절로 간다', async ({ page }) => {
     await openApp(page, 'ready')
     await goTo(page, 'settings')
-    const toc = page.getByTestId('settings-toc')
+    const toc = page.getByTestId('settings-nav')
     await expect(toc.getByRole('link')).not.toHaveCount(0)
     await toc.getByRole('link', { name: '화면', exact: true }).click()
     await expect(page.locator('#settings-appearance-title')).toBeInViewport()

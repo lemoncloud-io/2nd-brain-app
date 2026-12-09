@@ -9,7 +9,6 @@ export const vaultSetup: typeof ko = {
   recreate: 'Create again',
   createMine: 'Create my library',
   elapsed: (time: string): string => ` · ${time} so far`,
-  moreWays: 'Join a team library · open an existing folder · create somewhere else',
   createElsewhere: 'Create somewhere else',
   startWith: 'What do you want to start with?',
   startWithNote: "It's just a few starter files, and you can change or delete them later.",
