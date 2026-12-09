@@ -1,10 +1,10 @@
 // 보관함 선언 도구 열기 — 입력칸 "열기" 단추(엔진 없음 포함)와 채팅 AI 요청(가짜 백엔드가 launch:event 를 민다)이
-// 같은 확인 대화상자를 지나 웹 탭으로 열리는지. 선언 없는 보관함은 단추가 뜨지 않는다
+// 같은 확인 대화상자를 지나 도구 창으로 열리는지. 선언 없는 보관함은 단추가 뜨지 않는다
 import { expect, test, type Page } from '@playwright/test'
 import { expectClean, openApp } from './helpers'
 
 interface LaunchFake {
-  webOpened: string[]
+  toolWindows: string[]
   launchAnswers: { requestId: number; allow: boolean }[]
   agentLaunch: (id: string) => Promise<void>
 }
@@ -12,9 +12,9 @@ interface LaunchFake {
 const answers = (page: Page): Promise<{ requestId: number; allow: boolean }[]> =>
   page.evaluate(() => (window as unknown as { __fake: LaunchFake }).__fake.launchAnswers)
 
-/** 웹 탭이 연 주소 — 가짜 백엔드가 적는다 */
+/** 도구 창으로 연 주소 — 가짜 백엔드가 적는다 */
 const opened = (page: Page): Promise<string[]> =>
-  page.evaluate(() => (window as unknown as { __fake: LaunchFake }).__fake.webOpened)
+  page.evaluate(() => (window as unknown as { __fake: LaunchFake }).__fake.toolWindows)
 
 const VIEWER_URL = 'http://127.0.0.1:8778/'
 

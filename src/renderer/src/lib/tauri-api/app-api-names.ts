@@ -158,6 +158,7 @@ export const APP_API_NAMES: Record<keyof AppApi, true> = {
   openDevTools: true,
   listLaunchers: true,
   openLauncher: true,
+  openToolWindow: true,
   answerLaunch: true,
   onLaunchEvent: true,
   listPullRequests: true,

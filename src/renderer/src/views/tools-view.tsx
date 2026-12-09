@@ -1,8 +1,8 @@
-// "도구" 화면(사이드바 지식 관리 아래, 도구가 있는 보관함에만) — 보관함이 선언한 로컬 도구(볼트 뷰어 등)와 그 안의 앱 목록.
+// "미니앱" 화면(사이드바 지식 관리 아래, 미니앱이 있는 보관함에만) — 보관함이 선언한 로컬 도구(볼트 뷰어 등)와 그 안의 앱 목록.
 // 열기는 채팅 입력칸 "열기" 와 같은 길(openLauncher → 확인 → 실행 → 웹 탭)이고 확인·진행·실패 화면은 launch-host 가 맡는다.
 // Doki 가 켤 수 없는 도구는 여는 말을 채팅에 넣는다. 목록은 useLaunchEvents 가 보관함·파일이 바뀔 때 다시 읽는다
 import { useState } from 'react'
-import { Wrench } from 'lucide-react'
+import { Shapes } from 'lucide-react'
 import type { LaunchItem } from '../../../shared/ipc-contract'
 import { Button } from '../components/ui/button'
 import { EmptyState, ViewBody, ViewHeader } from '../components/layout/view'
@@ -104,7 +104,7 @@ export const ToolsView = (): React.JSX.Element => {
           {items.length === 0 ? (
             <div data-testid="tools-empty">
               <EmptyState
-                icon={Wrench}
+                icon={Shapes}
                 title={t.launch.view.empty}
                 description={t.launch.view.emptyHint}
               />

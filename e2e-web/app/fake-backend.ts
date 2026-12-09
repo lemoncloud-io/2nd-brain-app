@@ -63,6 +63,8 @@ export interface FakeControl {
   releaseIngest: () => void
   /** 웹 탭이 연 주소 — 보관함 도구가 열렸는지 본다 */
   webOpened: string[]
+  /** 도구 창으로 연 주소(launch_window) */
+  toolWindows: string[]
   /** 렌더러가 보낸 확인 답 — 한 요청에 한 번만 와야 한다 */
   launchAnswers: { requestId: number; allow: boolean }[]
   /** 채팅 AI 의 launch 도구가 Doki 에 요청한 것처럼(소켓 길) 확인을 띄운다 */
@@ -185,6 +187,7 @@ export const installFakeBackend = (params: URLSearchParams): void => {
     emit: (event, payload) => emit(event, payload),
     releaseIngest: () => undefined,
     webOpened: [],
+    toolWindows: [],
     launchAnswers: [],
     agentLaunch: (id) => askLaunch(id, 'agent')
   }
@@ -761,6 +764,11 @@ export const installFakeBackend = (params: URLSearchParams): void => {
 
     // 보관함 선언 도구 — 진짜 판(src-tauri launcher.rs)처럼 확인 → 실행 → ready 를 launch:event 로 민다
     launchList: () => launchers,
+    launchWindow: (a) => {
+      control.toolWindows.push(String(arg(a, 'url')))
+      void arg(a, 'title')
+      return null
+    },
     launchOpen: (a) => {
       const path = arg(a, 'path')
       void askLaunch(String(arg(a, 'id')), 'button', typeof path === 'string' ? path : null)

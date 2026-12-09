@@ -1,5 +1,5 @@
 // 보관함 선언 도구 — 목록(입력칸 매칭·채팅 칸 문)과 열기 단계 상태. 단계 이벤트는 앱이 켜질 때부터 여기서 받고
-// (첫 묶음), 확인 대화상자·진행 카드(launch-host)는 처음 쓸 때 받는다. 준비되면 여기서 웹 탭을 연다
+// (첫 묶음), 확인 대화상자·진행 카드(launch-host)는 처음 쓸 때 받는다. 준비되면 여기서 도구 창을 연다
 import { useEffect } from 'react'
 import { create } from 'zustand'
 import type { LaunchEvent, LaunchItem } from '../../../../shared/ipc-contract'
@@ -51,7 +51,16 @@ export const useLaunchers = create<LaunchState>((set) => ({
       failed: event.phase === 'failed' ? event : event.phase === 'ready' ? null : s.failed
     }))
     if (event.phase === 'ready' && event.url !== null)
-      useWorkbench.getState().openToolWeb(event.url)
+      // 창을 못 띄웠으면 실패 카드로 — 도구는 떠 있으니 다시 열면 창만 연다
+      window.api.openToolWindow(event.url, event.title).catch((err: unknown) =>
+        set({
+          failed: {
+            ...event,
+            phase: 'failed',
+            problemText: err instanceof Error ? err.message : String(err)
+          }
+        })
+      )
   },
   answered: (requestId) => set((s) => ({ asks: s.asks.filter((e) => e.requestId !== requestId) })),
   dismiss: () => set({ failed: null })

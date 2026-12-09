@@ -1,5 +1,5 @@
 // 왼쪽 사이드바 = 레일 + 패널 2단.
-// 레일: 로고(누르면 메뉴) · 일하는 칸 (시작하기) · 파일 · 태그 · 지식 관리 · (도구 — 보관함이 선언했을 때만) — 아래로 밀어 설정 · 도움말(메뉴). 칸마다 아이콘 아래 글자가 붙는다.
+// 레일: 로고(누르면 메뉴) · 일하는 칸 (시작하기) · 파일 · 태그 · 지식 관리 · (미니앱 — 보관함이 선언했을 때만) — 아래로 밀어 설정 · 도움말(메뉴). 칸마다 아이콘 아래 글자가 붙는다.
 // 위는 보관함 안을 오가는 칸, 아래는 앱을 다루는 칸이다(2026-12-09) — 사용 안내는 따로 칸을 두지 않고 도움말 메뉴 맨 위에 있다
 // (예전 "아이콘 레일이 아니라 글자다" 결정은 글자를 늘 보이는 레일로 바꿨다 — DESIGN.md § 셸).
 // 패널: 보관함 이름(바꾸기) · 동기화·공유 줄 · 레일이 고른 칸(파일 트리·태그) · 아래 둘러보기 알약.
@@ -13,7 +13,7 @@ import {
   Lightbulb,
   ListChecks,
   Settings,
-  Wrench
+  Shapes
 } from 'lucide-react'
 import type { VaultStatus } from '../../../../shared/ipc-contract'
 import { cn } from '../../lib/utils'
@@ -178,7 +178,7 @@ export const Sidebar = ({
             id="tools"
             label={t.views.tools}
             title={t.shell.toolsHint}
-            icon={Wrench}
+            icon={Shapes}
             active={view === 'tools'}
             onClick={() => setView('tools')}
           />

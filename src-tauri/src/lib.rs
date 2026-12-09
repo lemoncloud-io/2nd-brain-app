@@ -25,6 +25,7 @@ pub mod nav;
 pub mod opener;
 pub mod state;
 pub mod team;
+pub mod tool_window;
 pub mod update;
 pub mod web;
 pub mod window;
@@ -239,6 +240,7 @@ pub fn specta_builder<R: Runtime>() -> Builder<R> {
             commands::launch::launch_list,
             commands::launch::launch_open,
             commands::launch::launch_answer,
+            commands::launch::launch_window,
             commands::pr_review::pr_review_list,
             commands::pr_review::pr_review_files,
             commands::web::web_ensure,
@@ -261,14 +263,14 @@ pub fn specta_builder<R: Runtime>() -> Builder<R> {
         .typ::<doki_chat::ChatEvent>()
 }
 
-/// 앱 명령 처리기 — 앱과 ipc 테스트가 같은 처리기를 쓴다
+/// 앱 명령 처리기 — 도구 창·웹 탭에서 온 호출은 거절한다. 앱과 ipc 테스트가 같은 처리기를 쓴다
 pub fn app_invoke_handler<R: Runtime>()
 -> impl Fn(tauri::ipc::Invoke<R>) -> bool + Send + Sync + 'static {
     let builder = specta_builder::<R>();
     // 처리기 타입이 builder 를 빌린 꼴로 잡혀 있다 — 'static 상자로 옮겨 builder 를 놓는다
     let inner: Box<dyn Fn(tauri::ipc::Invoke<R>) -> bool + Send + Sync> =
         Box::new(builder.invoke_handler());
-    inner
+    tool_window::guard(inner)
 }
 
 /// 커밋된 바인딩 파일 자리
@@ -447,6 +449,62 @@ fn open_devtools<R: Runtime>(app: &tauri::AppHandle<R>) -> Result<(), String> {
     }
 }
 
+/// 도구 창 — 이미 있으면 앞으로(지난번과 다른 주소를 달라고 했을 때만 그리로 옮긴다 — 같은 주소면 도구 안에서 옮겨 간 자리를 둔다).
+/// 창 안 이동은 처음 연 출처만, 그 밖 http(s)·새 창은 기본 브라우저로
+fn open_tool_window<R: Runtime>(
+    app: &tauri::AppHandle<R>,
+    asked: &std::sync::Mutex<std::collections::HashMap<String, String>>,
+    url: &str,
+    title: &str,
+) -> Result<(), String> {
+    let target: tauri::Url = url.parse().map_err(|err| format!("{err}"))?;
+    let label =
+        tool_window::window_label(&target).ok_or_else(|| format!("not a local tool url: {url}"))?;
+    // 지난번 주소를 바꿔 넣고 곧바로 놓는다 — 창 호출 동안 잠그지 않는다
+    let previous = asked
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .insert(label.clone(), url.to_string());
+    if let Some(open) = app.get_webview_window(&label) {
+        if previous.as_deref() != Some(url) {
+            open.navigate(target).map_err(|err| err.to_string())?;
+        }
+        for step in [open.unminimize(), open.show(), open.set_focus()] {
+            step.map_err(|err| err.to_string())?;
+        }
+        return Ok(());
+    }
+    let home = target.clone();
+    tauri::WebviewWindowBuilder::new(app, &label, tauri::WebviewUrl::External(target))
+        .title(title)
+        .inner_size(1280.0, 860.0)
+        .on_navigation(move |to| {
+            let inside = tool_window::stays_inside(to, &home);
+            if !inside {
+                leave_for_browser(to);
+            }
+            inside
+        })
+        .on_new_window(|to, _| {
+            leave_for_browser(&to);
+            tauri::webview::NewWindowResponse::Deny
+        })
+        .build()
+        .map(|_| ())
+        .map_err(|err| err.to_string())
+}
+
+/// 도구 창 밖 주소 — http(s)·mailto 면 기본 브라우저로, 그 밖은 버린다
+fn leave_for_browser(to: &tauri::Url) {
+    let Some(url) = opener::openable_url(to.as_str()) else {
+        crate::doki_warn!("tool window refused to leave for {to}");
+        return;
+    };
+    if let Err(err) = opener::open_in_os(&opener::OpenRequest::Url(url)) {
+        crate::doki_warn!("tool window could not hand {to} to the browser: {err}");
+    }
+}
+
 /// 진단 기록을 앱 전체에 건다 — 크레이트의 경고·패닉도 같은 파일로 간다
 fn install_logger(state: &AppState) {
     let logger = doki_diagnostics::install(std::sync::Arc::clone(state.diag().logger()));
@@ -578,6 +636,8 @@ pub fn app_builder() -> tauri::Builder<tauri::Wry> {
             );
             let git = bundled_git(app);
             let closer = app.handle().clone();
+            let tool_windows = app.handle().clone();
+            let asked = std::sync::Mutex::default();
             let state = AppState::new(
                 doki_settings::SettingsStore::new(dir),
                 AppInfo::current(&app.package_info().version.to_string()),
@@ -595,6 +655,7 @@ pub fn app_builder() -> tauri::Builder<tauri::Wry> {
             .with_confirm(move |text| confirm_on_main(&asker, text))
             .with_devtools(move || open_devtools(&tools))
             .with_window_closer(move |action| close_app_window(&closer, action))
+            .with_tool_window(move |url, title| open_tool_window(&tool_windows, &asked, url, title))
             .with_badge(move |count| {
                 if let Some(window) = window::app_window(&badge)
                     && let Err(err) = window.set_badge_count(count.map(i64::from))

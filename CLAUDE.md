@@ -111,7 +111,7 @@ import 하는 순수 TS 다(Node·DOM API 를 쓰지 않는다).
 Claude 는 stream-json 세션, Codex 는 `codex app-server` JSON-RPC thread 하나, pi 는 `--mode rpc`(승인은 Doki 확장의 confirm), opencode 는 `opencode serve`(127.0.0.1·대화마다 비밀번호, HTTP+SSE).
 pi·opencode 는 사용자 설정 파일을 쓰지 않는다 — MCP·로컬 모델(ollama)은 실행마다 덧씌운다(`docs/decisions/2026-12-08-pi-opencode-engines.md`). 승인은 `permission` 이벤트 → `respond`, 읽기 전용 턴은 쓰기 도구를 거절한다.
 MCP 서버(`doki-mcp`)와 웹 도구는 채팅 세션과 선택 영역 고치기(MCP 만)에만 넘긴다.
-보관함이 `viewers.yml` 에 실행 방법(`run`)을 선언한 도구는 Doki 만 켠다 — 입력칸 "열기" 단추, 사이드바 "도구" 화면(`views/tools-view.tsx`, 도구가 있는 보관함에만 — 도구 안 앱 `apps` 는 `/apps/<id>` 로 연다), `doki-mcp` `launch` 도구(로컬 소켓)가 같은 확인 → 실행 → 웹 탭을 지난다(`src-tauri/src/launcher.rs`, 결정 = `docs/decisions/2026-12-08-chat-launches-vault-tools.md`).
+보관함이 `viewers.yml` 에 실행 방법(`run`)을 선언한 도구는 Doki 만 켠다 — 입력칸 "열기" 단추, 사이드바 "미니앱" 화면(`views/tools-view.tsx`, 선언한 보관함에만 — 도구 안 앱 `apps` 는 `/apps/<id>` 로 연다), `doki-mcp` `launch` 도구(로컬 소켓)가 같은 확인 → 실행 → 도구 창(`src-tauri/src/tool_window.rs`, 도구마다 창 하나)을 지난다(`src-tauri/src/launcher.rs`, 결정 = `docs/decisions/2026-12-08-chat-launches-vault-tools.md`).
 
 **볼트 = git 저장소** — 볼트의 모든 변경은 커밋이다.
 

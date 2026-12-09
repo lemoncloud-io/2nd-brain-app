@@ -34,7 +34,7 @@ export const shell = {
   // 사이드바 패널 아래 알약 — 레일 "사용 안내" 와 이름이 겹치지 않게
   tourPill: '둘러보기',
   knowledgeHint: '자료·검색·그래프·점검·승인 — 매일 쓰지 않는 것',
-  toolsHint: '보관함에 들어 있는 도구 — 뷰어·작업 앱',
+  toolsHint: '보관함에 들어 있는 미니앱 — 뷰어·작업 앱',
   appVersion: (version: string): string => `앱 버전: ${version}`,
   /** 창 머리줄 오른쪽 보관함 상태 알약(components/layout/vault-state-pill.tsx) */
   vaultPill: {

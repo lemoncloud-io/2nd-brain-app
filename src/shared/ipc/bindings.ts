@@ -288,6 +288,8 @@ export const commands = {
 	launchOpen: (id: string, path: string | null, options?: InvokeOptions) => __TAURI_INVOKE<null>("launch_open", { id, path }, options),
 	/**  확인 대화상자의 답 — 기다리는 요청이 없으면 false */
 	launchAnswer: (requestId: number, allow: boolean, options?: InvokeOptions) => __TAURI_INVOKE<boolean>("launch_answer", { requestId, allow }, options),
+	/**  준비된 도구를 창으로 연다 — 도구마다 창 하나(이미 있으면 앞으로, 다른 주소면 그리로). 이 기기 http 주소만 */
+	launchWindow: (url: string, title: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("launch_window", { url, title }, options),
 	prReviewList: (options?: InvokeOptions) => __TAURI_INVOKE<PrListReply_Serialize>("pr_review_list", undefined, options),
 	prReviewFiles: (number: number, options?: InvokeOptions) => __TAURI_INVOKE<PrFilesReply_Serialize>("pr_review_files", { number }, options),
 	/**  그 탭의 웹 view 가 없으면 만들어 주소를 연다 — 이미 있으면 그대로 둔다 */
@@ -1096,6 +1098,8 @@ export type ErrorCode =
 "developer-mode-off" | 
 /**  개발자 도구를 열지 못했다(배포본에 없음) — detail 에 원문 */
 "devtools-failed" | 
+/**  보관함 도구 창을 띄우지 못했다(이 기기 주소가 아님·창 실패) — detail 에 원문 */
+"tool-window-failed" | 
 /**  승인 카드의 답을 전달하지 못했다(다른 보관함의 대화·세션 없음) — 화면은 카드를 되살린다 */
 "permission-undelivered";
 

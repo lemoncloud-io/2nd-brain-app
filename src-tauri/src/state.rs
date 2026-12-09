@@ -51,6 +51,8 @@ type SpawnWindow = Box<dyn Fn(&Path) -> Result<(), String> + Send + Sync>;
 type WindowCloser = Box<dyn Fn(crate::commands::open::CloseAction) + Send + Sync>;
 type DevTools = Box<dyn Fn() -> Result<(), String> + Send + Sync>;
 type Badge = Arc<dyn Fn(Option<u32>) + Send + Sync>;
+/// 도구 창 띄우기(주소, 제목)
+type ToolWindowOpener = Box<dyn Fn(&str, &str) -> Result<(), String> + Send + Sync>;
 
 /// Node 의 `process.platform` 값 — 렌더러 `AppInfo.platform` 과 같은 이름
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
@@ -322,6 +324,8 @@ pub struct AppState {
     pending_quit: AtomicBool,
     /// 앱 업데이트 — 확인·받기·설치와 상태(꺼진 앱은 `Off`)
     update: crate::update::UpdateDesk,
+    /// 보관함 도구 창 띄우기 — 앱은 도구마다 창 하나(이미 있으면 앞으로), 테스트는 기록
+    tool_window: ToolWindowOpener,
     /// MCP 서버 연결 시험의 시간 제한 — 앱은 옛 판과 같은 10초, 테스트는 짧게
     mcp_probe_timeout: Duration,
     /// 웹 탭 — 탭 id 별 자식 webview 의 상태와 규칙(실물은 `web::TauriWebPort`, 테스트는 가짜)
@@ -446,6 +450,7 @@ impl AppState {
             editor_dirty: AtomicBool::new(false),
             pending_quit: AtomicBool::new(false),
             update: crate::update::UpdateDesk::new(None, Arc::new(|_| {}), Arc::new(|_| {})),
+            tool_window: Box::new(|_, _| Err("no window".into())),
             mcp_probe_timeout: doki_engine::mcp_probe::DEFAULT_TIMEOUT,
             web: Arc::new(doki_web::tabs::Tabs::new(
                 Arc::new(doki_web::tabs::NoPort),
@@ -595,6 +600,18 @@ impl AppState {
 
     pub fn close_app_window(&self, action: crate::commands::open::CloseAction) {
         (self.window_closer)(action);
+    }
+
+    pub fn with_tool_window(
+        mut self,
+        open: impl Fn(&str, &str) -> Result<(), String> + Send + Sync + 'static,
+    ) -> Self {
+        self.tool_window = Box::new(open);
+        self
+    }
+
+    pub fn open_tool_window(&self, url: &str, title: &str) -> Result<(), String> {
+        (self.tool_window)(url, title)
     }
 
     pub fn with_devtools(

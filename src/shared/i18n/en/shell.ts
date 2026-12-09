@@ -31,7 +31,7 @@ export const shell: typeof ko = {
   change: 'Change',
   tourPill: 'Tour',
   knowledgeHint: "Sources, search, graph, checks, approvals — the things you don't use every day",
-  toolsHint: 'Tools that come with this library — viewers and work apps',
+  toolsHint: 'Mini apps that come with this library — viewers and work apps',
   appVersion: (version: string): string => `App version: ${version}`,
   vaultPill: {
     solo: 'This PC only',

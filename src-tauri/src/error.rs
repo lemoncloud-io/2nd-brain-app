@@ -61,6 +61,8 @@ pub enum ErrorCode {
     DeveloperModeOff,
     /// 개발자 도구를 열지 못했다(배포본에 없음) — detail 에 원문
     DevtoolsFailed,
+    /// 보관함 도구 창을 띄우지 못했다(이 기기 주소가 아님·창 실패) — detail 에 원문
+    ToolWindowFailed,
     /// 승인 카드의 답을 전달하지 못했다(다른 보관함의 대화·세션 없음) — 화면은 카드를 되살린다
     PermissionUndelivered,
 }

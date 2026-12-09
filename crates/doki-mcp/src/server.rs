@@ -124,7 +124,7 @@ fn launch_description(tools: &[doki_launch::Launcher]) -> String {
         list.push_str(&format!("; and {more} more"));
     }
     format!(
-        "Open a local tool this vault declares (a viewer or workbench web app) in a Doki web tab. Doki asks the user before it runs vault code, starts the tool, waits for it and opens the tab; if it is already running it only opens the tab. Tools: {list}."
+        "Open a local tool this vault declares (a viewer or workbench web app) in its own Doki window. Doki asks the user before it runs vault code, starts the tool, waits for it and opens the window; if it is already running it only opens the window. Tools: {list}."
     )
 }
 
@@ -132,7 +132,7 @@ fn launch_description(tools: &[doki_launch::Launcher]) -> String {
 fn launch_answer(reply: &Reply) -> String {
     if reply.ok {
         return format!(
-            "Opened {} in a Doki web tab.",
+            "Opened {} in a Doki window.",
             reply.url.as_deref().unwrap_or_default()
         );
     }
@@ -308,7 +308,7 @@ impl VaultServer {
             destructive_hint = false,
             open_world_hint = false
         ),
-        description = "Open a local tool this vault declares in a Doki web tab."
+        description = "Open a local tool this vault declares in its own Doki window."
     )]
     async fn launch(&self, Parameters(args): Parameters<LaunchArgs>) -> Result<String, ErrorData> {
         let Some(socket) = self.socket.as_ref() else {
