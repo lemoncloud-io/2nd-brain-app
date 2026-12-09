@@ -9,7 +9,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use base64::Engine as _;
-use doki_chat::codex::{CodexSessionOptions, open_codex_session};
+use doki_chat::codex::{CodexSessionOptions, codex_session_args, open_codex_session};
 use doki_chat::service::session_expired;
 use doki_chat::{ChatImage, ChatSession, SessionSpec, SessionTurn};
 use doki_engine::{EngineEvent, FailReason};
@@ -74,6 +74,7 @@ impl Run {
             mcp: Vec::new(),
             user_settings: true,
             model: None,
+            effort: None,
             resume: resume.map(str::to_string),
             env,
         }
@@ -518,4 +519,23 @@ async fn codex_ending_is_noticed_even_when_a_grandchild_keeps_its_output_open() 
     assert_eq!(fails(&events)[0].0, FailReason::SessionDied);
     assert!(!s.alive());
     s.close();
+}
+
+#[test]
+fn effort_reaches_codex_as_a_config_override() {
+    let run = Run::new();
+    let plain = run.spec(None, &[]);
+    assert!(
+        !codex_session_args(&plain)
+            .iter()
+            .any(|a| a.contains("model_reasoning_effort"))
+    );
+    let mut high = plain.clone();
+    high.effort = Some("xhigh".into());
+    let args = codex_session_args(&high);
+    let at = args
+        .iter()
+        .position(|a| a == "model_reasoning_effort=\"xhigh\"")
+        .expect("effort override");
+    assert_eq!(args[at - 1], "-c");
 }

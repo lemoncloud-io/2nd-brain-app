@@ -63,6 +63,7 @@ impl Run {
             mcp: Vec::new(),
             user_settings: true,
             model: Some("opencode/big-pickle".into()),
+            effort: None,
             resume: None,
             env,
         }
@@ -500,5 +501,29 @@ async fn a_real_opencode_server_answers_one_turn() {
             .any(|e| matches!(e, EngineEvent::Tool { name, .. } if name == "Read"))
     );
     assert!(texts(&events).concat().to_lowercase().contains("red"));
+    session.close();
+}
+
+#[tokio::test]
+async fn effort_goes_as_the_variant_only_when_chosen() {
+    let run = Run::new();
+    let session = run.open();
+    all(session.turn(ask("안녕", ChatPermissionMode::Ask))).await;
+    let high = SessionTurn {
+        effort: Some("high".into()),
+        ..ask("안녕", ChatPermissionMode::Ask)
+    };
+    assert_eq!(texts(&all(session.turn(high)).await), ["안녕"]);
+    let bodies: Vec<Value> = run
+        .log("request.log")
+        .lines()
+        .filter(|l| l.contains("prompt_async"))
+        .map(|l| {
+            serde_json::from_str(l.split_once(' ').unwrap().1.split_once(' ').unwrap().1).unwrap()
+        })
+        .collect();
+    assert_eq!(bodies.len(), 2);
+    assert_eq!(bodies[0].get("variant"), None);
+    assert_eq!(bodies[1]["variant"], "high");
     session.close();
 }

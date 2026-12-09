@@ -53,6 +53,7 @@ impl Run {
             mcp: Vec::new(),
             user_settings: true,
             model: model.map(str::to_string),
+            effort: None,
             resume: None,
             env,
         }
@@ -482,5 +483,37 @@ async fn detected_local_models_reach_pi_only_through_the_extension() {
         serde_json::from_str(run.log("env.log").lines().next().unwrap()).unwrap();
     assert_eq!(config["ollama"]["baseUrl"], "http://127.0.0.1:11434/v1");
     assert_eq!(config["ollama"]["models"][0]["id"], "qwen3:4b");
+    session.close();
+}
+
+#[tokio::test]
+async fn effort_is_set_in_the_open_process_and_default_restores_the_opened_level() {
+    let run = Run::new();
+    let session = run.open(None);
+    let turn = |effort: Option<&str>| SessionTurn {
+        effort: effort.map(str::to_string),
+        ..ask("안녕", ChatPermissionMode::Ask)
+    };
+    all(session.turn(turn(None))).await;
+    assert!(!run.log("request.log").contains("thinking"));
+    assert_eq!(
+        texts(&all(session.turn(turn(Some("high")))).await),
+        ["안녕"]
+    );
+    all(session.turn(turn(Some("high")))).await;
+    all(session.turn(turn(None))).await;
+    let sent: Vec<serde_json::Value> = run
+        .log("request.log")
+        .lines()
+        .filter_map(|l| serde_json::from_str(l).ok())
+        .collect();
+    let levels: Vec<&str> = sent
+        .iter()
+        .filter(|m| m["type"] == "set_thinking_level")
+        .filter_map(|m| m["level"].as_str())
+        .collect();
+    // 같은 단계는 다시 보내지 않고, 기본으로 되돌리면 pi 가 처음 연 단계로
+    assert_eq!(levels, ["high", "medium"]);
+    assert_eq!(sent.iter().filter(|m| m["type"] == "get_state").count(), 1);
     session.close();
 }
