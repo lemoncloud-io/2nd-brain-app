@@ -29,7 +29,7 @@ import { useAccountParts } from './use-account-parts'
 const MENU =
   'z-50 max-h-80 min-w-52 overflow-y-auto rounded-md border border-hairline bg-elevated p-1 shadow-overlay'
 const TRIGGER =
-  'focus-ring flex h-6 min-w-0 items-center gap-1 rounded-sm px-1.5 text-micro transition-colors'
+  'focus-ring flex h-7 min-w-0 items-center gap-1 rounded-sm px-1.5 text-caption transition-colors'
 
 /** 고르는 한 줄 — 오른쪽 끝에 고른 표시(체크) */
 const RadioRow = ({
@@ -84,8 +84,11 @@ const useModelChoices = (
 }
 
 const ModelMenu = ({
+  effort,
   onError
 }: {
+  /** 생각 깊이 단계(화면 말) — 모델 이름 옆 자리. 값 연결은 엔진 설정을 읽는 다음 변경이 한다. 없으면 자리를 그리지 않는다 */
+  effort?: string
   onError: (text: string | null) => void
 }): React.JSX.Element | null => {
   const t = useT()
@@ -109,6 +112,8 @@ const ModelMenu = ({
   if (settings === null) return null
   const current = settings.model ?? null
   const ai = `${ENGINE_NAME[settings.engine]} · ${settings.model ?? t.chatView.bottom.defaultModel}`
+  // 단추 이름은 보이는 글과 같게 — 생각 깊이가 있으면 같이 읽힌다
+  const shown = effort === undefined ? ai : `${ai} ${effort}`
   // 저장된 이름이 목록에 없으면(고급에서 직접 넣은 것) 그 이름 하나를 목록에 더해 고른 채로 둔다
   const names =
     current !== null && !choices.names.includes(current)
@@ -133,11 +138,16 @@ const ModelMenu = ({
         <button
           type="button"
           data-testid="chat-model"
-          aria-label={t.chatView.bottom.model(ai)}
-          title={t.chatView.bottom.model(ai)}
+          aria-label={t.chatView.bottom.model(shown)}
+          title={t.chatView.bottom.model(shown)}
           className={cn(TRIGGER, 'text-muted-foreground hover:text-foreground')}
         >
           <span className="truncate">{ai}</span>
+          {effort !== undefined && (
+            <span data-testid="chat-effort" className="shrink-0 text-label">
+              {effort}
+            </span>
+          )}
         </button>
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>

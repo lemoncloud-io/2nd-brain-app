@@ -397,7 +397,7 @@ export const ChatComposer = ({
             )}
           </div>
         </div>
-        {/* 입력 상자 밖 맨 아래 — 엔진·모델 · 묻는 방식 · 사용량 고리(카드에 계정 사용량·대화 줄이기)와 AI 연결 줄 */}
+        {/* 입력칸 밖 맨 아래 — 엔진·모델 · 묻는 방식 · 사용량 고리(카드에 계정 사용량·대화 줄이기)와 AI 연결 줄 */}
         <ChatBottomLine chat={chat} onCompactAsk={onCompactAsk} />
         <AlertDialog open={compactAsk} onOpenChange={(open) => !open && onCompactAsk(false)}>
           <AlertDialogContent data-testid="chat-compact-dialog">
