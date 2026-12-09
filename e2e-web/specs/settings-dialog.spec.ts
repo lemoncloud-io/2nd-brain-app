@@ -40,6 +40,30 @@ test('채팅 맨 아래 "설정에서 더 보기" 는 대화상자를 열고 채
   await expectClean(page, watched)
 })
 
+test('본문을 스크롤하면 왼쪽 목록 표시가 보고 있는 절을 따라온다', async ({ page }) => {
+  const watched = await openApp(page, 'ready')
+  await goTo(page, 'settings')
+  const dialog = page.getByTestId('settings-dialog')
+  const nav = dialog.getByTestId('settings-nav')
+  const link = (name: string): ReturnType<typeof nav.getByRole> =>
+    nav.getByRole('link', { name, exact: true })
+  await expect(link('AI 연결')).toHaveAttribute('aria-current', 'location')
+  // 목록을 누르지 않고 본문만 굴려 팀 저장소 머리를 위로 올린다
+  await dialog.locator('#settings-github').evaluate((el) => el.scrollIntoView({ block: 'start' }))
+  await expect(link('팀 저장소')).toHaveAttribute('aria-current', 'location')
+  await expect(link('AI 연결')).not.toHaveAttribute('aria-current', 'location')
+  // 맨 아래까지 내리면 짧은 마지막 절
+  await dialog.getByTestId('settings-body').evaluate((el) => el.scrollTo({ top: el.scrollHeight }))
+  await expect(link('고급')).toHaveAttribute('aria-current', 'location')
+  // 목록으로 고른 맨 아래 앞 절은 옆 절로 바뀌지 않는다
+  await link('앱 업데이트').click()
+  await expect(link('앱 업데이트')).toHaveAttribute('aria-current', 'location')
+  // 그 뒤 사람이 굴리면 다시 따라간다
+  await dialog.getByTestId('settings-body').evaluate((el) => el.scrollTo({ top: 0 }))
+  await expect(link('AI 연결')).toHaveAttribute('aria-current', 'location')
+  await expectClean(page, watched)
+})
+
 test('닫으면 보던 화면이 그대로다 — 지식 관리에서 열고 닫아도 지식 관리다', async ({ page }) => {
   const watched = await openApp(page, 'ready')
   await goTo(page, 'review')

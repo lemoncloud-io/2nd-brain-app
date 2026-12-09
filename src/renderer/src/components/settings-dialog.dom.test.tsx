@@ -108,7 +108,7 @@ describe('설정 대화상자', () => {
   it('깊은 링크로 열면 그 절로 내려가고 요청을 비운다 — 목록도 그 절을 가리킨다', async () => {
     useWorkbench.setState({ settingsSection: 'settings-github' })
     await mount()
-    expect(scroll).toHaveBeenCalledWith('settings-github')
+    expect(scroll).toHaveBeenCalledWith('settings-github', expect.any(Function))
     expect(useWorkbench.getState().settingsSection).toBeNull()
     const current = byId('settings-nav')!.querySelector('[aria-current="location"]')
     expect(current?.textContent).toBe('팀 저장소')
@@ -117,7 +117,7 @@ describe('설정 대화상자', () => {
   it('열려 있는 채로 다른 절을 요청해도 내려간다', async () => {
     await mount()
     await act(async () => useWorkbench.getState().openSettings('ai-settings'))
-    expect(scroll).toHaveBeenCalledWith('ai-settings')
+    expect(scroll).toHaveBeenCalledWith('ai-settings', expect.any(Function))
   })
 
   it('목록 항목을 누르면 그 절로 내려가고 주소(해시)는 바뀌지 않는다', async () => {
@@ -126,7 +126,7 @@ describe('설정 대화상자', () => {
     const event = new MouseEvent('click', { bubbles: true, cancelable: true })
     await act(async () => void link.dispatchEvent(event))
     expect(event.defaultPrevented).toBe(true)
-    expect(scroll).toHaveBeenCalledWith('settings-github')
+    expect(scroll).toHaveBeenCalledWith('settings-github', expect.any(Function))
   })
 
   it('닫기 단추·Esc 는 대화상자를 닫고 보던 화면은 그대로다', async () => {

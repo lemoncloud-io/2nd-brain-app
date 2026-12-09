@@ -5,7 +5,7 @@
 // 말없이 사라지지 않게) 초점은 대화상자 안에 갇힌다.
 // 절 몸통은 한 번 열린 뒤 닫아도 언마운트하지 않는다 — 대화상자 프레임만 열 때마다 새로 서고, 몸통은 따로 둔 DOM 상자에
 // 포털로 그려 프레임 안으로 옮겨 붙인다. 그래서 쓰던 입력·펼침이 다시 열어도 남는다
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Dialog } from 'radix-ui'
 import { ListChecks, X } from 'lucide-react'
@@ -25,6 +25,73 @@ const makeBodyHost = (): HTMLDivElement => {
   return host
 }
 
+/** 스크롤 칸 높이 중 이 비율 위로 머리가 올라온 마지막 절이 지금 보는 절이다 */
+const SPY_LINE = 1 / 3
+
+/**
+ * 지금 보는 절 — 맨 위면 첫 절, 맨 아래까지 내렸으면 마지막 절(첫·끝 절은 짧아 기준선과 어긋난다),
+ * 아니면 머리가 기준선을 넘은 마지막 절
+ */
+const sectionInView = (pane: HTMLElement, ids: string[]): string | null => {
+  if (pane.scrollTop <= 2) return ids[0] ?? null
+  if (pane.scrollTop + pane.clientHeight >= pane.scrollHeight - 2) return ids.at(-1) ?? null
+  const line = pane.getBoundingClientRect().top + pane.clientHeight * SPY_LINE
+  let found: string | null = null
+  for (const id of ids) {
+    const el = document.getElementById(id)
+    if (el === null) continue
+    if (el.getBoundingClientRect().top > line) break
+    found = id
+  }
+  return found ?? ids[0] ?? null
+}
+
+/**
+ * 본문 스크롤을 따라 목록의 현재 절을 바꾼다. 목록·깊은 링크로 옮긴 절은 그 스크롤이 남긴 자리에서 사람이 다시 움직일
+ * 때까지 붙든다 — 맨 아래 짧은 절(업데이트·고급)은 머리까지 못 내려가 계산하면 옆 절이 잡힌다.
+ * 반환값 pin() 은 그 절로 스크롤하기 직전에 부르고, 돌려받은 함수를 스크롤이 끝난 뒤 부른다(그 자리를 기억한다)
+ */
+const useScrollSpy = (
+  pane: HTMLElement | null,
+  ids: string[],
+  setCurrent: (id: string) => void
+): (() => () => void) => {
+  // top: 옮겨 스크롤한 자리 — 아직 스크롤하기 전이면 null
+  const pinned = useRef<{ top: number | null } | null>(null)
+  const key = ids.join(' ')
+  useEffect(() => {
+    if (pane === null) return
+    const list = key.split(' ')
+    const update = (): void => {
+      if (pinned.current !== null) return
+      const id = sectionInView(pane, list)
+      if (id !== null) setCurrent(id)
+    }
+    const onScroll = (): void => {
+      const pin = pinned.current
+      if (pin !== null) {
+        if (pin.top === null || Math.abs(pane.scrollTop - pin.top) < 2) return
+        pinned.current = null
+      }
+      update()
+    }
+    // 열 때 첫 표시 — 깊은 링크로 열었으면 pin 이 먼저 서 있어 건너뛴다
+    const frame = requestAnimationFrame(update)
+    pane.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      cancelAnimationFrame(frame)
+      pane.removeEventListener('scroll', onScroll)
+    }
+  }, [pane, key, setCurrent])
+  return useCallback((): (() => void) => {
+    const pin = { top: null as number | null }
+    pinned.current = pin
+    return () => {
+      pin.top = pane?.scrollTop ?? 0
+    }
+  }, [pane])
+}
+
 /** 대화상자 틀 — 열려 있는 동안만 선다. 몸통은 호스트가 따로 들고 있다 */
 const SettingsFrame = ({ bodyHost }: { bodyHost: HTMLDivElement }): React.JSX.Element => {
   const t = useT()
@@ -34,24 +101,31 @@ const SettingsFrame = ({ bodyHost }: { bodyHost: HTMLDivElement }): React.JSX.El
   const clearSection = useWorkbench((s) => s.clearSettingsSection)
   const sections = useSettingsSections()
   const [current, setCurrent] = useState<string | null>(null)
+  const [pane, setPane] = useState<HTMLDivElement | null>(null)
+  const pin = useScrollSpy(
+    pane,
+    sections.map((s) => s.id),
+    setCurrent
+  )
 
   // 열면서(또는 열려 있는 채로) 넘어온 묶음으로 내려간다 — 한 번 내려가면 요청을 비운다
   // (목록의 현재 표시는 렌더 중에 맞춘다 — 효과에서 상태를 바꾸지 않는다)
   if (section !== null && current !== section) setCurrent(section)
   useEffect(() => {
     if (section === null) return
-    scrollToSettingsSection(section)
+    scrollToSettingsSection(section, pin())
     clearSection()
-  }, [section, clearSection])
+  }, [section, clearSection, pin])
 
   const go = (id: string): void => {
     setCurrent(id)
-    scrollToSettingsSection(id)
+    scrollToSettingsSection(id, pin())
   }
-  // 몸통 상자를 오른쪽 칸에 붙인다 — 프레임이 서는 순간 한 번
+  // 몸통 상자를 오른쪽 칸에 붙인다 — 프레임이 서는 순간 한 번. 스크롤 칸은 목록 표시가 따라가도록 쥔다
   const attach = useCallback(
-    (pane: HTMLDivElement | null): void => {
-      if (pane !== null) pane.appendChild(bodyHost)
+    (el: HTMLDivElement | null): void => {
+      if (el !== null) el.appendChild(bodyHost)
+      setPane(el)
     },
     [bodyHost]
   )
@@ -129,7 +203,11 @@ const SettingsFrame = ({ bodyHost }: { bodyHost: HTMLDivElement }): React.JSX.El
                 </Button>
               </Dialog.Close>
             </header>
-            <div ref={attach} className="scrollbar-thin min-h-0 flex-1 overflow-y-auto px-6 py-6" />
+            <div
+              ref={attach}
+              data-testid="settings-body"
+              className="scrollbar-thin min-h-0 flex-1 overflow-y-auto px-6 py-6"
+            />
           </div>
         </Dialog.Content>
       </Dialog.Portal>
