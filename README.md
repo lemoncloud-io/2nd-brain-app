@@ -31,8 +31,8 @@
 folder of linked Markdown pages written by the AI you already pay for (Claude Code or Codex). You read each page before it
 goes in. Later, when you ask the chat a question, it answers from your own wiki and cites the pages it used.
 
-Most of what we save never gets read again. Doki is for people who want a personal knowledge base without learning
-Obsidian, a terminal or git.
+Most of what we save never gets read again. Doki is for people who want to turn that pile into knowledge without
+learning Obsidian, a terminal or git.
 
 ## How it works
 
@@ -141,32 +141,32 @@ You can sign in to GitHub later. For install details, see [Install and uninstall
 
 ### What is Doki?
 
-Doki is a free, open-source second brain app for macOS and Windows. You collect sources, an AI (Claude Code or
-Codex) drafts linked wiki pages from them, you approve the pages you want to keep, and the chat answers your questions
-from that wiki.
+Doki is a free, open-source second brain app for macOS and Windows. You add sources, and Claude Code or Codex drafts
+linked wiki pages from them. Only the pages you approve stay, and the chat answers your questions from that wiki.
 
-### What is a second brain, and how does Doki build one?
+### What is a second brain?
 
-A second brain is a personal knowledge base outside your head: what you read and learn, kept so you can find and
-reuse it. In most second brain and PKM (personal knowledge management) tools you write and link every note yourself.
-In Doki the AI writes and links the pages, and you decide which ones stay.
+A second brain is a personal knowledge base: what you read and learn, kept outside your head so you can find it and use
+it again. Most second brain and PKM (personal knowledge management) tools leave the writing and linking to you. In Doki
+the AI writes and links the pages, and you decide which ones stay.
 
 ### How is Doki different from Obsidian?
 
-Obsidian is a Markdown editor where you write and link pages yourself, and AI comes from plugins you set up. Doki is
-built around the AI: it installs Claude Code or Codex for you, drafts the pages and asks you to approve them. You read,
+Obsidian is a Markdown editor where you write and link pages yourself, and AI comes through plugins you set up. Doki
+starts from the AI: it installs Claude Code or Codex for you, drafts the pages and asks you to approve each one. You read,
 write and search in Doki, and you can view Bases files as tables and cards. Your vault is still a plain Markdown folder,
 so any other Markdown editor can open it.
 
 ### How is Doki different from NotebookLM or uploading files to ChatGPT?
 
-Those tools answer from files you upload to their service. Doki writes what the AI learns into wiki pages on your own
-computer, kept in git. You can read, edit, search and undo every page, and the pages still work without Doki.
+Those tools answer from files you upload to their service. Doki writes what the AI finds in your sources into wiki
+pages on your own computer and keeps them in git. You can read, edit, search and undo every page, and the files stay
+readable without Doki.
 
 ### Which AI does Doki use?
 
-Your own. Doki runs the Claude Code CLI (with your Claude account) or the Codex CLI (with your ChatGPT account), and
-installs either one for you on the first run. You pick the model and reasoning effort in the chat.
+The one you already have. Doki runs the Claude Code CLI (with your Claude account) or the Codex CLI (with your ChatGPT
+account), and installs either one for you on the first run. You pick the model and reasoning effort in the chat.
 
 ### Is it free?
 
