@@ -2,9 +2,25 @@ name: rust
 
 # Tauri 판(Cargo workspace: crates/* + src-tauri) 검사 — macOS·Windows 두 OS 에서 슬라이스마다 경로·인코딩 차이를 잡는다.
 # 렌더러(TS) 검사·웹 e2e 는 ci.yml 이 본다.
+# PR 은 Rust 테스트가 읽는 자리가 바뀔 때만 돈다(렌더러만 고친 PR 은 건너뛴다 — 필수 체크가 아니다). main push 는 늘 돈다 —
+# brand.rs 처럼 렌더러 글을 훑는 테스트는 그때 잡힌다.
 on:
   pull_request:
     branches: [main]
+    paths:
+      - 'crates/**'
+      - 'src-tauri/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'rust-toolchain.toml'
+      - 'resources/**'
+      - 'test/**'
+      - 'scripts/fetch-git.mjs'
+      - 'scripts/stage-mcp.mjs'
+      - 'src/shared/ipc/bindings.ts'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - '.github/**'
   push:
     branches: [main]
   workflow_dispatch:

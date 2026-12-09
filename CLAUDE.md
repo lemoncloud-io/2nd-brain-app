@@ -31,8 +31,9 @@ cargo clippy --workspace --all-targets -- -D warnings && cargo fmt --all --check
 pnpm exec tauri build        # 설치본 — 릴리스 절차는 docs/RELEASE.md
 ```
 
-PR 검사는 `.github/workflows/ci.yml`(macOS: lint·typecheck·test·build:web·웹 e2e)과 `rust.yml`(macOS·Windows: fmt·clippy·cargo test).
-같은 순서로 로컬에서 돌리면 CI 와 같다. **머지 조건** — `ci` 체크가 초록이어야 main 에 머지된다(브랜치 보호).
+PR 검사는 `.github/workflows/ci.yml`(macOS 두 러너가 나란히: lint·typecheck·test·build:web·check:entry / 웹 e2e)과 `rust.yml`(macOS·Windows: fmt·clippy·cargo test —
+PR 은 Rust 쪽 경로가 바뀔 때만, main push 는 늘). 같은 명령을 로컬에서 돌리면 CI 와 같다. **머지 조건** — `ci` 의 `macos` 관문 잡이 초록이어야
+main 에 머지된다(브랜치 보호 — 검사·e2e 둘 다 성공해야 초록). Rust 를 고친 PR 은 `rust` 도 초록인지 보고 머지한다.
 
 단일 테스트:
 
