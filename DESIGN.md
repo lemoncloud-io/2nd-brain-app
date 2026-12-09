@@ -294,7 +294,7 @@ macOS 는 제목 줄을 Overlay 로 숨기고(`tauri.conf.json` `titleBarStyle`�
 Saffron(`--highlight`)이다. 선택된 행·탭은 `bg-accent` 무채색이다. 주 색 글자는 `text-primary-ink`. 상태 점의 "됨" 은 주 색이 아니라 `bg-success`(Teal).
 로고는 주 색을 쓰지 않는다 — 랜딩 로고 그대로 둥근 사각 세 장(Coral·Saffron·Teal)이 대각선으로 겹친 그림이고, 색은 테마 토큰이 아니라
 그림이다(`lib/logo.ts` — `components/brand-mark.tsx` 와 그래프 가운데 3D 로고 `lib/graph-growth-scene.ts` 가 같이 쓴다). 앱 안에서는 뒤 두 장을
-.92 불투명으로 겹쳐(랜딩 헤더 `#i-mark`) 밝은·어두운 바탕에서 같은 그림이다. 로고는 사이드바 맨 위·시작하기 머리(첫 실행 덮개 왼쪽 위)·설정 → 앱 업데이트 세 곳에만 둔다.
+.92 불투명으로 겹쳐(랜딩 헤더 `#i-mark`) 밝은·어두운 바탕에서 같은 그림이다. 로고는 사이드바 맨 위·시작하기 머리(첫 실행 덮개 왼쪽 위)·설정 → 앱 업데이트 세 곳에만 둔다. 앱 밖에서 쓰는 락업·워드마크·단색 심볼은 `docs/brand/`(`scripts/brand-kit.mjs` 가 만든다, 쓰는 법 `docs/brand/GUIDE.md`).
 설치본 아이콘의 원본은 `src-tauri/icons/app-icon.svg`(랜딩 favicon 을 mac 아이콘 격자에, 종이 바탕에 multiply 로 겹침) — 바꾸면 크롬으로
 1024 PNG 를 뽑아 `pnpm exec tauri icon <png> -o <임시 폴더>` 로 만들고 `tauri.conf.json` `bundle.icon` 이 가리키는 여섯 파일만 옮긴다.
 
