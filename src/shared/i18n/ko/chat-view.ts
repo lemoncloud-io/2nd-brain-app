@@ -2,11 +2,12 @@ import { josa } from '../../josa'
 
 // 채팅 칸 — 탭 띠·머리글·지표 줄·승인 카드·변경 카드·고친 곳 검토·대화 목록·입력칸 칩(renderer views/chat)
 export const chatView = {
-  // 답 턴 — 실행 단계 접힘 줄 · 다음 행동 카드의 한 줄 설명
+  // 답 턴 — 실행 단계 접힘 줄 · 참고한 페이지 칩 앞 글 · 다음 행동 카드의 한 줄 설명
   turn: {
     steps: (count: number): string => `${count}단계 실행`,
     elapsedHint: '질문을 보낸 뒤 답이 끝날 때까지 걸린 시간',
     underSecond: '1초 안에 끝남',
+    looked: '참고한 페이지',
     actionHints: {
       ingest: '넣어 둔 자료로 위키 페이지 초안을 써요',
       review: 'AI가 쓴 페이지를 보고 위키에 넣을지 정해요',

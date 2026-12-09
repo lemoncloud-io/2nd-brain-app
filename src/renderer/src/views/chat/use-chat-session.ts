@@ -99,6 +99,8 @@ export type ChatSession = {
   answerPermission: (answer: ChatPermissionAnswer) => void
   /** 도구 진행 한 줄 — 답이 오는 동안 쓰는 도구. 답이 끝나면 비운다 */
   activity: string | null
+  /** 지금 보는 대화에서 답하는 중인 턴이 시작된 시각(ms) — 걸린 시간 줄이 이 값으로 센다. 모르면 null */
+  runningSince: () => number | null
   /** 어느 답을 저장했는지까지 기억한다 — 답마다 그리므로 index 가 없으면 전부에 뜬다 */
   /** 답 남기기 결과 — 남긴 노트의 보관함 경로(`rel`)가 있으면 열 수 있다 */
   saveNote: {
@@ -266,6 +268,11 @@ export const useChatSession = (): ChatSession => {
   const [undoing, setUndoing] = useState<string | null>(null)
   const [undoError, setUndoError] = useState<(UserError & { id: string }) | null>(null)
   const activeIdRef = useRef<string | null>(null)
+  // 턴 시작 시각은 화면 상태가 아니라 턴 기록(ref)에 있다 — 걸린 시간 줄이 1초마다 다시 그리면서 읽어 간다
+  const runningSince = useCallback((): number | null => {
+    const id = activeIdRef.current
+    return id === null ? null : (turns.current.get(id)?.startedAt ?? null)
+  }, [])
   /** 아직 화면에 안 올린 토큰 — 프레임당 한 번만 올린다. 대화가 바뀌면 버린다(전환 때 저장소에서 읽는다) */
   const streamPending = useRef<{ id: string; thinking: string; text: string } | null>(null)
   const streamFrame = useRef(0)
@@ -997,6 +1004,7 @@ export const useChatSession = (): ChatSession => {
     pendingPermission,
     answerPermission,
     activity,
+    runningSince,
     saveNote,
     openConversation,
     newConversation,

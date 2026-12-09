@@ -26,6 +26,7 @@ const session = (over: Partial<ChatSession> = {}): ChatSession =>
     messages: [],
     runningIds: new Set<string>(),
     running: false,
+    runningSince: () => null,
     error: null,
     notice: null,
     dismissNotice: vi.fn(),

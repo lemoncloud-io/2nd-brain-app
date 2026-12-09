@@ -443,20 +443,6 @@
   }
 }
 
-/* 답의 첫 글자를 기다리는 점 셋 — 점마다 늦게 튄다 */
-@keyframes typing-dot {
-  0%,
-  60%,
-  100% {
-    opacity: 0.25;
-    transform: translateY(0);
-  }
-  30% {
-    opacity: 1;
-    transform: translateY(-2px);
-  }
-}
-
 /*
  * 키보드 포커스 — 배경 2px 틈 + 4px 링, :focus-visible 에서만.
  * 링 색은 primary 를 60% 로 흐린 것이 아니라 `--primary-ink` 다: 흰 바탕에서 primary/0.6 은
