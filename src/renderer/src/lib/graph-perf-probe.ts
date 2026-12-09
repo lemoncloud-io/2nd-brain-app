@@ -194,11 +194,13 @@ const waitFor = async (test: () => boolean, ms: number, what: string): Promise<v
 /** 잴 때 캔버스 칸 크기 — 창 크기·옆 칸과 무관하게 전후가 같은 크기를 잰다 */
 const PIN = { width: 960, height: 600 }
 
-let handle: GraphProbeHandle | null = null
-window.addEventListener(PROBE_EVENT, (event) => {
-  handle = (event as CustomEvent<GraphProbeHandle>).detail
-  meterScene(handle)
-  Object.assign(handle.container.style, {
+// 칸이 생기는 순간 크기를 고정한다 — 캔버스가 크기를 재기 전에. 뜬 뒤에 크기가 바뀌면 그래프가 처음부터
+// 다시 맞추고(엔진 멎음 표시가 풀려) 재생이 안 켜진다
+new MutationObserver(() => {
+  const container = document.querySelector<HTMLElement>('[data-testid="graph-canvas"]')
+  if (!container || container.dataset['pinned']) return
+  container.dataset['pinned'] = '1'
+  Object.assign(container.style, {
     position: 'fixed',
     left: '0px',
     top: '0px',
@@ -207,6 +209,12 @@ window.addEventListener(PROBE_EVENT, (event) => {
     flex: 'none',
     zIndex: '50'
   })
+}).observe(document.documentElement, { childList: true, subtree: true })
+
+let handle: GraphProbeHandle | null = null
+window.addEventListener(PROBE_EVENT, (event) => {
+  handle = (event as CustomEvent<GraphProbeHandle>).detail
+  meterScene(handle)
 })
 
 const openGraph = async (): Promise<{
