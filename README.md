@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>Doki turns what you read into a wiki. The AI writes the pages, and you decide which ones stay.</b><br>
-  A desktop app for macOS and Windows. You don't need a terminal or git, and there's no server to sign up for.
+  An open-source second brain app for macOS and Windows. You don't need a terminal or git, and there's no server to sign up for.
 </p>
 
 <p align="center">
@@ -23,13 +23,16 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/media/en-doc-dark.png">
-    <img src="docs/media/en-doc-light.png" alt="Doki with the file tree on the left, a wiki page in the middle and a chat answer that cites the pages it used on the right" width="900">
+    <img src="docs/media/en-doc-light.png" alt="Doki second brain app with the file tree on the left, a wiki page in the middle and a chat answer that cites the pages it used on the right" width="900">
   </picture>
 </p>
 
-Most of the articles, PDFs and notes we save never get read again. Doki hands that pile to the AI you already pay for
-(Claude or Codex), which writes linked wiki pages from it. You read each page before it goes in. Later, when you ask the
-chat a question, it answers from your own wiki and cites the pages it used.
+**Doki is an open-source AI second brain app.** It turns the articles, PDFs and notes you save into a personal wiki: a
+folder of linked Markdown pages written by the AI you already pay for (Claude Code or Codex). You read each page before it
+goes in. Later, when you ask the chat a question, it answers from your own wiki and cites the pages it used.
+
+Most of what we save never gets read again. Doki is for people who want a personal knowledge base without learning
+Obsidian, a terminal or git.
 
 ## How it works
 
@@ -136,46 +139,64 @@ You can sign in to GitHub later. For install details, see [Install and uninstall
 
 ## FAQ
 
-<details>
-<summary><b>Is it free?</b></summary>
+### What is Doki?
+
+Doki is a free, open-source second brain app for macOS and Windows. You collect sources, an AI (Claude Code or
+Codex) drafts linked wiki pages from them, you approve the pages you want to keep, and the chat answers your questions
+from that wiki.
+
+### What is a second brain, and how does Doki build one?
+
+A second brain is a personal knowledge base outside your head: what you read and learn, kept so you can find and
+reuse it. In most second brain and PKM (personal knowledge management) tools you write and link every note yourself.
+In Doki the AI writes and links the pages, and you decide which ones stay.
+
+### How is Doki different from Obsidian?
+
+Obsidian is a Markdown editor where you write and link pages yourself, and AI comes from plugins you set up. Doki is
+built around the AI: it installs Claude Code or Codex for you, drafts the pages and asks you to approve them. You read,
+write and search in Doki, and you can view Bases files as tables and cards. Your vault is still a plain Markdown folder,
+so any other Markdown editor can open it.
+
+### How is Doki different from NotebookLM or uploading files to ChatGPT?
+
+Those tools answer from files you upload to their service. Doki writes what the AI learns into wiki pages on your own
+computer, kept in git. You can read, edit, search and undo every page, and the pages still work without Doki.
+
+### Which AI does Doki use?
+
+Your own. Doki runs the Claude Code CLI (with your Claude account) or the Codex CLI (with your ChatGPT account), and
+installs either one for you on the first run. You pick the model and reasoning effort in the chat.
+
+### Is it free?
 
 Yes. Doki is open source under the Apache 2.0 license. The AI runs on your own Claude or Codex account, and this project
 charges nothing.
 
-</details>
-
-<details>
-<summary><b>Where does my data live?</b></summary>
+### Where does my data live?
 
 On your computer. Your vault is a folder (a git repository), and this project has no server. Only two things leave your
 computer: what you send to your AI program, and your vault, if you choose to put it on GitHub. Doki never pushes to a
 public repository.
 
-</details>
-
-<details>
-<summary><b>What if the AI gets a page wrong?</b></summary>
+### What if the AI gets a page wrong?
 
 Leave it out. Drafts are written on a separate branch, and only the pages you include enter the wiki. Right after you add
 pages, you can undo the whole merge. Because every change is a commit, a document's history can also take you back to any
 earlier version.
 
-</details>
+### Can I use my existing notes?
 
-<details>
-<summary><b>Do I need another notes app?</b></summary>
+Yes. Open a Markdown folder you already have, or turn it into a vault. Doki doesn't change your existing files.
 
-No. You read, write and search in Doki, and you can view Bases files as tables and cards. Your vault is a plain Markdown
-folder, so you can still open it in any other Markdown editor.
+### Can a team share one wiki?
 
-</details>
+Yes. With one GitHub sign-in you can share a vault, pull your team's changes and send your own as pull requests.
 
-<details>
-<summary><b>Which computers does it run on?</b></summary>
+### Which computers does it run on?
 
 Apple Silicon Macs (arm64) and Windows x64. There are no installers for Intel Macs or Linux.
 
-</details>
 
 ## Install and uninstall
 
