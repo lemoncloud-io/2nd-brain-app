@@ -17,14 +17,17 @@ const tokenOf = (body: string, name: string): string => {
   return m[1]!.trim()
 }
 
-/** 바탕·글자·선 — 색은 주 색(Teal)·형광펜(Saffron)·선택 면·상태에만 든다 */
+/** 바탕·글자·선·선택 면 — 무채색. 색은 주 색(Coral)·형광펜(Saffron)·상태에만 든다 */
 const NEUTRAL = [
   'background',
   'foreground',
   'primary-foreground',
   'secondary',
+  'secondary-foreground',
   'muted',
   'muted-foreground',
+  'accent',
+  'accent-foreground',
   'sidebar',
   'label',
   'border',
@@ -37,9 +40,9 @@ const NEUTRAL = [
 /** 로고 세 장의 색상(hue) — Coral 11~12 · Saffron 42 · Teal 177~178 */
 const hueOf = (hsl: string): number => parseFloat(hsl.split(/\s+/)[0]!)
 
-describe('로고 팔레트', () => {
+describe('무채색 바탕', () => {
   for (const selector of [':root', '.dark']) {
-    it(selector + ' 의 바탕·글자·선 토큰은 채도 0 이다', () => {
+    it(selector + ' 의 바탕·글자·선·선택 면 토큰은 채도 0 이다', () => {
       const body = block(selector)
       for (const name of NEUTRAL) {
         const [, s] = tokenOf(body, name).split(/\s+/)
@@ -82,13 +85,17 @@ const contrast = (a: string, b: string): number => {
 
 describe('로고 색', () => {
   for (const selector of [':root', '.dark']) {
-    it(selector + ' 주 색·초점·선택 면은 Teal, 형광펜은 Saffron, 오류는 Coral 이다', () => {
+    it(selector + ' 주 색·초점은 Coral, 형광펜은 Saffron, 오류는 Coral 과 갈리는 빨강이다', () => {
       const body = block(selector)
-      for (const name of ['primary', 'primary-ink', 'focus-border', 'accent']) {
-        expect(Math.abs(hueOf(tokenOf(body, name)) - 177), name).toBeLessThanOrEqual(3)
+      for (const name of ['primary', 'primary-ink', 'focus-border']) {
+        expect(Math.abs(hueOf(tokenOf(body, name)) - 11.5), name).toBeLessThanOrEqual(1.5)
       }
       expect(hueOf(tokenOf(body, 'highlight'))).toBe(42)
-      expect(Math.abs(hueOf(tokenOf(body, 'destructive')) - 11.5)).toBeLessThanOrEqual(1)
+      // 오류가 주 색과 같은 Coral 이면 단추와 경고를 못 가른다 — 색상환에서 10 이상 떨어진 빨강
+      const destructive = hueOf(tokenOf(body, 'destructive'))
+      const gap = Math.min(Math.abs(destructive - 11.5), 360 - Math.abs(destructive - 11.5))
+      expect(gap).toBeGreaterThanOrEqual(10)
+      expect(destructive >= 350 || destructive <= 5, String(destructive)).toBe(true)
     })
 
     it(selector + ' 주 색 글자·단추가 AA 를 지킨다', () => {

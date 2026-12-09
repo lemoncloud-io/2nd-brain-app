@@ -69,7 +69,7 @@ const contrast = (a: number[], b: number[]): number => {
   return (hi! + 0.05) / (lo! + 0.05)
 }
 
-describe('강조 면 위 Teal 글자(primary-ink)', () => {
+describe('강조 면 위 Coral 글자(primary-ink)', () => {
   // 2026-12-07 UI 리뷰 #4 — 강조 면 위 주 색 글자가 4.3–4.4:1 이었다(그때 Saffron 판의 #E8DABC 면은 2026-12-08 에 사라졌다)
   it.each([
     ['바탕(background)', hslToRgb(lightVar('background'))],

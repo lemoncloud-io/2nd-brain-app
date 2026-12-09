@@ -8,18 +8,19 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * 구조(토큰 이름·타입·그림자)는 dou-app apps/desktop-web/src/styles.css 에서 옮겼다. 색은 로고 세 장(2026-12-09 개정) — 바탕·글자·선은
- * 무채색, 주 색(단추·링크·초점·선택 면)은 Teal, 형광펜(활성 메뉴·찾기 일치)은 Saffron, 오류는 Coral. 로고 그림 자체는
- * 토큰이 아니라 lib/logo.ts. 규칙·대비 = DESIGN.md § 토큰, 계약 = tokens.test.ts.
+ * 구조(토큰 이름·타입·그림자)는 dou-app apps/desktop-web/src/styles.css 에서 옮겼다. 색(2026-12-09 개정) — 바탕·글자·선·선택 면은
+ * 무채색(채도 0), 포인트는 로고 맨 앞 장 Coral(단추·링크·초점·레일 활성 아이콘), 형광펜(활성 메뉴·찾기 일치)은 Saffron,
+ * 완료·바뀜은 Teal, 오류는 Coral 과 갈리는 빨강. 로고 그림 자체는 토큰이 아니라 lib/logo.ts. 규칙·대비 = DESIGN.md § 토큰,
+ * 계약 = tokens.test.ts.
  * 변수는 HSL 성분만 담고, @theme inline 이 hsl() 로 감싸 Tailwind 색으로 노출한다.
  */
 :root {
   --background: 0 0% 100%; /* 흰 바탕 */
   --foreground: 0 0% 4%; /* #0A0A0A — 바탕 19.8:1 */
 
-  --primary: 177 66% 26%; /* #176E6A Teal 주 동작 면 — 흰 글자 6.0:1 (랜딩 tealText) */
+  --primary: 11 65% 47%; /* #C6472A Coral 주 동작 면 — 흰 글자 4.8:1 */
   --primary-foreground: 0 0% 100%;
-  --primary-ink: 177 66% 26%; /* 밝은 면 위 주 글자 — 바탕 6.0:1 · 선택 면 5.4:1 */
+  --primary-ink: 12 72% 38%; /* #A7371B 밝은 면 위 주 글자 — 바탕 6.6:1 · hover 면 5.8:1 · 칸 6.3:1 */
   --highlight: 42 100% 62%; /* #FFC43D Saffron 형광펜 */
   --highlight-alpha: 0.45; /* 흰 위 #FFE5A8, 글자 16:1 · 검색 일치(0.6배) #FFEFCB */
 
@@ -27,10 +28,10 @@
   --secondary-foreground: 0 0% 4%;
   --muted: 0 0% 96%;
   --muted-foreground: 0 0% 40%; /* #666 — 바탕 5.7:1 · hover 면 5.0:1 */
-  --accent: 174 32% 94%; /* #EBF5F4 hover·선택 행 — Teal 이 살짝 든 면, 보조 글자 5.2:1 */
+  --accent: 0 0% 94%; /* hover·선택 행 */
   --accent-foreground: 0 0% 4%;
 
-  --destructive: 12 75% 42%; /* #B93A1B Coral 글자색 — 흰 글자 5.6:1 · 바탕 위 글자 5.0:1 (랜딩 coralText) */
+  --destructive: 356 72% 40%; /* #AF1D26 오류 빨강 — Coral 주 색과 갈린다. 흰 글자 6.9:1 · 바탕 위 글자 6.9:1 */
   --destructive-foreground: 0 0% 100%;
   --warning: 26 77% 44%; /* #C8661A 주황 — 바탕 3.4:1 (점·아이콘) */
   --warning-foreground: 28 87% 33%; /* #9C4E0B 바탕 5.2:1 */
@@ -45,7 +46,7 @@
 
   --border: 0 0% 90%;
   --input-border: 0 0% 85%;
-  --focus-border: 177 66% 26%; /* Teal — 바탕 6.0:1 */
+  --focus-border: 12 72% 38%; /* Coral — 바탕 6.6:1 */
 
   --elevated: 0 0% 100%; /* 떠 있는 면(메뉴·대화상자) — 그림자로 갈린다 */
   --hairline: 0 0% 92%;
@@ -59,26 +60,26 @@
   --background: 0 0% 4%; /* #0A0A0A — 칸 바탕 */
   --foreground: 0 0% 90%; /* #E5E5E5 — 바탕 15.9:1 */
 
-  --primary: 178 59% 41%; /* #2BA6A2 Teal 주 동작 면 — 밤 글자 6.7:1 */
+  --primary: 11 100% 68%; /* #FF7A5C Coral 주 동작 면 — 밤 글자 7.7:1 */
   --primary-foreground: 0 0% 4%;
-  --primary-ink: 178 59% 41%; /* 어두운 면 위 주 글자 — 바탕 6.7:1 · 선택 면 4.9:1 · 떠 있는 면 5.9:1 */
+  --primary-ink: 12 100% 72%; /* #FF8D70 어두운 면 위 주 글자 — 면(primary)보다 한 단 밝다. 바탕 8.8:1 · hover 면 6.7:1 · 떠 있는 면 7.7:1 */
   --highlight: 42 100% 62%; /* #FFC43D Saffron 형광펜 */
-  --highlight-alpha: 0.3; /* 밤 위 #544219, 글자 7.8:1 */
+  --highlight-alpha: 0.3; /* 밤 위 #544219, 글자 7.8:1 · 검색 일치(0.6배) #362C13 */
 
   --secondary: 0 0% 9%;
   --secondary-foreground: 0 0% 90%;
   --muted: 0 0% 9%;
   --muted-foreground: 0 0% 60%; /* #999 — 바탕 7.0:1 · hover 면 5.3:1 */
-  --accent: 176 22% 14%; /* #1C2C2B hover·선택 행 — Teal 이 든 밤, 보조 글자 5.1:1 */
+  --accent: 0 0% 15%; /* hover·선택 행 #262626 */
   --accent-foreground: 0 0% 90%;
 
-  --destructive: 11 100% 65%; /* #FF6B4A Coral — 바탕 6.9:1 · 떠 있는 면 6.3:1 */
-  --destructive-foreground: 120 2% 9%; /* Coral 위 Ink 6.4:1 */
+  --destructive: 358 85% 68%; /* #F3686D 오류 빨강 — 바탕 6.6:1 · 떠 있는 면 5.8:1 */
+  --destructive-foreground: 0 0% 4%; /* 빨강 위 밤 글자 6.6:1 */
   --warning: 29 90% 61%;
   --warning-foreground: 28 91% 66%; /* 바탕 9.6:1 */
   --success: 178 59% 41%; /* #2BA5A0 Teal — 바탕 6.5:1 */
 
-  --changed: 178 59% 41%;
+  --changed: 178 59% 41%; /* Teal — 상태색(완료·바뀜)은 주 색과 따로 둔다 */
   --added: 212 83% 65%;
 
   --sidebar: 0 0% 4%; /* 레일·패널·채팅 칸 — 바탕과 같은 밤, hairline 으로 갈린다 */
@@ -86,7 +87,7 @@
 
   --border: 0 0% 15%;
   --input-border: 0 0% 20%;
-  --focus-border: 178 59% 41%;
+  --focus-border: 12 100% 72%;
 
   --elevated: 0 0% 10%; /* #1A1A1A 떠 있는 면(메뉴·대화상자) */
   --hairline: 0 0% 12%; /* #1F1F1F 칸 구분선 */
