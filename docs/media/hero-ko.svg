@@ -166,5 +166,5 @@
 <g style="animation:s2 16s infinite"><text x="78" y="298" font-size="12" font-weight="700" fill="#FF8A3D" letter-spacing="1">나</text><text x="108" y="298" font-size="16" font-weight="600" fill="#F6EFE2">읽어 본 6개 / 전체 6개 · 위키에 넣었어요</text></g>
 <g style="animation:s3 16s infinite"><text x="78" y="298" font-size="12" font-weight="700" fill="#FF8A3D" letter-spacing="1">앱</text><text x="108" y="298" font-size="16" font-weight="600" fill="#F6EFE2">위키 38쪽 · 링크 45개</text></g>
 <g style="animation:s4 16s infinite"><text x="78" y="298" font-size="12" font-weight="700" fill="#FF8A3D" letter-spacing="1">AI</text><text x="108" y="298" font-size="16" font-weight="600" fill="#F6EFE2">“이번 주 결정만 모아줘” → 근거 4쪽과 함께 답</text></g>
-<text x="56" y="380" font-size="12" fill="#8A8F99" letter-spacing="1">Claude Code · Codex  ·  보관함 = git 저장소  ·  MIT</text>
+<text x="56" y="380" font-size="12" fill="#8A8F99" letter-spacing="1">Claude Code · Codex  ·  보관함 = git 저장소  ·  Apache-2.0</text>
 </g></svg>

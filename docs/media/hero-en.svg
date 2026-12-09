@@ -166,5 +166,5 @@
 <g style="animation:s2 16s infinite"><text x="78" y="298" font-size="12" font-weight="700" fill="#FF8A3D" letter-spacing="1">you</text><text x="114" y="298" font-size="16" font-weight="600" fill="#F6EFE2">Read 6 of 6 · merged into the wiki</text></g>
 <g style="animation:s3 16s infinite"><text x="78" y="298" font-size="12" font-weight="700" fill="#FF8A3D" letter-spacing="1">app</text><text x="114" y="298" font-size="16" font-weight="600" fill="#F6EFE2">38 pages · 45 links</text></g>
 <g style="animation:s4 16s infinite"><text x="78" y="298" font-size="12" font-weight="700" fill="#FF8A3D" letter-spacing="1">AI</text><text x="114" y="298" font-size="16" font-weight="600" fill="#F6EFE2">“Gather this week’s decisions” → answer with 4 sources</text></g>
-<text x="56" y="380" font-size="12" fill="#8A8F99" letter-spacing="1">Claude Code · Codex  ·  vault = git repository  ·  MIT</text>
+<text x="56" y="380" font-size="12" fill="#8A8F99" letter-spacing="1">Claude Code · Codex  ·  vault = git repository  ·  Apache-2.0</text>
 </g></svg>

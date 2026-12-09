@@ -11,7 +11,7 @@
   "bugs": {
     "url": "https://github.com/lemoncloud-io/doki-app/issues"
   },
-  "license": "MIT",
+  "license": "Apache-2.0",
   "scripts": {
     "format": "prettier --write .",
     "lint": "eslint --cache . && node scripts/ui-hangul.mjs src crates src-tauri/src",

@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-FF8A3D?labelColor=20242C"></a>
+  <a href="LICENSE"><img alt="Apache 2.0 License" src="https://img.shields.io/badge/license-Apache--2.0-FF8A3D?labelColor=20242C"></a>
   <img alt="macOS arm64 · Windows x64" src="https://img.shields.io/badge/macOS_arm64_·_Windows_x64-20242C?labelColor=20242C&color=20242C">
   <img alt="Claude Code · Codex" src="https://img.shields.io/badge/engine-Claude_Code_·_Codex-FF8A3D?labelColor=20242C">
   <a href="README.en.md"><img alt="English" src="https://img.shields.io/badge/README-English-20242C?labelColor=20242C&color=20242C"></a>
@@ -129,7 +129,7 @@ pnpm dev   # tauri dev
 <details>
 <summary><b>무료인가요?</b></summary>
 
-앱은 MIT 라이선스 오픈소스라 무료입니다. AI 는 내가 쓰는 Claude·Codex 계정이나 pi·OpenCode 로 연결한 AI 제공자, 이 컴퓨터의 ollama 로 돌고, 이 프로젝트는 따로 구독·결제를 받지 않습니다.
+앱은 Apache 2.0 라이선스 오픈소스라 무료입니다. AI 는 내가 쓰는 Claude·Codex 계정이나 pi·OpenCode 로 연결한 AI 제공자, 이 컴퓨터의 ollama 로 돌고, 이 프로젝트는 따로 구독·결제를 받지 않습니다.
 
 </details>
 
