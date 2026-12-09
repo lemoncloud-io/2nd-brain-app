@@ -562,19 +562,6 @@ impl Inner {
 
     /// 모델·생각 깊이를 바꾸고 질문을 보낸다
     async fn start(self: Arc<Self>, turn_id: u64, turn: SessionTurn) {
-        if let Err(detail) = self.set_effort(turn.effort.clone()).await {
-            let mut st = lock(&self.state);
-            if st.current.as_ref().is_some_and(|t| t.id == turn_id) {
-                self.fail(
-                    &mut st,
-                    EngineEvent::Fail {
-                        reason: FailReason::Engine,
-                        detail,
-                    },
-                );
-            }
-            return;
-        }
         let change = {
             let st = lock(&self.state);
             turn.model.clone().filter(|m| st.model.as_ref() != Some(m))
@@ -586,7 +573,12 @@ impl Inner {
                 .await;
             let mut st = lock(&self.state);
             match reply {
-                Ok(_) => st.model = Some(model.clone()),
+                Ok(_) => {
+                    st.model = Some(model.clone());
+                    // pi 는 모델을 바꾸며 생각 깊이를 그 모델 기본으로 다시 잡는다 — 맞춘 단계·처음 단계를 잊고 아래에서 다시 맞춘다
+                    st.effort = None;
+                    st.opened_effort = None;
+                }
                 Err(detail) => {
                     if st.current.as_ref().is_some_and(|t| t.id == turn_id) {
                         self.fail(
@@ -600,6 +592,20 @@ impl Inner {
                     return;
                 }
             }
+        }
+        // 모델 다음에 — set_model 이 생각 깊이를 덮으므로
+        if let Err(detail) = self.set_effort(turn.effort.clone()).await {
+            let mut st = lock(&self.state);
+            if st.current.as_ref().is_some_and(|t| t.id == turn_id) {
+                self.fail(
+                    &mut st,
+                    EngineEvent::Fail {
+                        reason: FailReason::Engine,
+                        detail,
+                    },
+                );
+            }
+            return;
         }
         {
             let mut st = lock(&self.state);

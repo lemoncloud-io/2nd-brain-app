@@ -517,3 +517,28 @@ async fn effort_is_set_in_the_open_process_and_default_restores_the_opened_level
     assert_eq!(sent.iter().filter(|m| m["type"] == "get_state").count(), 1);
     session.close();
 }
+#[tokio::test]
+async fn effort_is_set_again_after_a_model_switch_because_pi_resets_it() {
+    let run = Run::new();
+    let session = run.open(Some("zai/glm-5.3"));
+    let turn = |model: &str| SessionTurn {
+        model: Some(model.into()),
+        effort: Some("high".into()),
+        ..ask("안녕", ChatPermissionMode::Ask)
+    };
+    all(session.turn(turn("zai/glm-5.3"))).await;
+    all(session.turn(turn("cursor/claude-4.5-sonnet"))).await;
+    let order: Vec<String> = run
+        .log("request.log")
+        .lines()
+        .filter_map(|l| serde_json::from_str::<serde_json::Value>(l).ok())
+        .filter_map(|m| m["type"].as_str().map(str::to_string))
+        .filter(|t| t == "set_model" || t == "set_thinking_level")
+        .collect();
+    // 모델이 바뀐 턴은 set_model 먼저, 그 뒤 같은 단계를 다시 보낸다
+    assert_eq!(
+        order,
+        ["set_thinking_level", "set_model", "set_thinking_level"]
+    );
+    session.close();
+}
