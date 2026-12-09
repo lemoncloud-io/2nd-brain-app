@@ -219,7 +219,7 @@ macOS 는 제목 줄을 Overlay 로 숨기고(`tauri.conf.json` `titleBarStyle`�
 | frontmatter 키       | 우리말 이름(사전 `wikiPanes.props.labels`), 모르는 키는 접은 칸                                    |
 | `wiki/topics/x.md`   | 위키 · topics · x (`lib/vault-path.ts` `folderLabel`)                                              |
 | Finder               | OS 에 맞는 이름(`hooks/use-platform.ts` `fileManagerName`)                                         |
-| 파일 확장자 · `.md`  | 형식 (설정 `고급 표시` 를 켠 사람에게만 트리에 보인다 — 기본은 숨김)                               |
+| 파일 확장자 · `.md`  | 형식 (트리에 기본으로 보인다 — 설정 `고급 표시` 에서 끌 수 있다, 2026-12-09)                      |
 | git `M`·`??`         | 바뀐 파일 · 새 파일 (트리의 6px 점 — 색과 함께 `aria-label` 로도 말한다)                           |
 | provider (pi·opencode) | AI 제공자 — 로그인은 터미널에서(붙여 넣을 한 줄을 화면이 준다)                                     |
 | ollama 모델          | `ollama/<이름> · 이 컴퓨터` (모델 목록 — 사전 `settings.ai.localModel`)                          |

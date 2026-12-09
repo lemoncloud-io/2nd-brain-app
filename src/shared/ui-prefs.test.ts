@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { DEFAULT_UI_PREFS, normalizeUiPrefs } from './ui-prefs'
 
 describe('normalizeUiPrefs', () => {
-  it('기본은 둘 다 꺼짐 — 고급 표시는 켠 사람에게만 보인다', () => {
-    expect(DEFAULT_UI_PREFS).toEqual({ showFileExtensions: false, showChatMeters: false })
+  it('기본은 파일 형식만 보이고 채팅 사용량 숫자는 꺼짐', () => {
+    expect(DEFAULT_UI_PREFS).toEqual({ showFileExtensions: true, showChatMeters: false })
   })
 
   it('없는 설정·잘못된 타입은 기본값으로', () => {
@@ -27,7 +27,7 @@ describe('normalizeUiPrefs', () => {
 
   it('모르는 키는 떨군다 — 옛 설정이 남아도 계약 밖의 값은 밖으로 안 나간다', () => {
     expect(normalizeUiPrefs({ showChatMeters: true, showTokens: true })).toEqual({
-      showFileExtensions: false,
+      showFileExtensions: true,
       showChatMeters: true
     })
   })

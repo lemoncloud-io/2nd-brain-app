@@ -1,5 +1,6 @@
-// 고급 표시 — 평소에는 숨겨 두는 표기 둘. settings.json 에 저장되고 main·renderer 가 같은 정규화를 쓴다.
-// 기본은 둘 다 꺼짐이다: 확장자도 컨텍스트 사용률도 이 앱의 기본 독자에게는 군더더기다
+// 고급 표시 — 표기 둘. settings.json 에 저장되고 main·renderer 가 같은 정규화를 쓴다.
+// 파일 형식은 기본으로 보인다(2026-12-09 — 사람 요청: 트리의 "메모.md" 가 이름 바꿀 때 덜 헷갈린다).
+// 채팅 사용량 숫자는 기본 꺼짐 — 컨텍스트 사용률은 이 앱의 기본 독자에게 군더더기다
 // (DESIGN.md § AI 한계 — "토큰·컨텍스트·세션은 개발자의 어휘다").
 
 export interface UiPrefs {
@@ -10,7 +11,7 @@ export interface UiPrefs {
 }
 
 export const DEFAULT_UI_PREFS: UiPrefs = {
-  showFileExtensions: false,
+  showFileExtensions: true,
   showChatMeters: false
 }
 

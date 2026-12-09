@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import { Download, ExternalLink, LoaderCircle, LogIn, LogOut, RefreshCw } from 'lucide-react'
 import type { InstallResult } from '../../../../shared/ipc-contract'
-import { ENGINE_KINDS, listsModels, type EngineKind } from '../../../../shared/engine-settings'
+import { listsModels, type EngineKind } from '../../../../shared/engine-settings'
+import { pickableEngines } from '../../lib/release-engines'
 import { cliAppInstalls } from '../../../../shared/cli-install'
 import { ENGINE_META, ENGINE_NAME, installGuide, terminalLogin } from '../../lib/install-guide'
 import { usePoll } from '../../hooks/use-poll'
@@ -167,23 +168,25 @@ export const EngineConnect = ({ compact = false }: { compact?: boolean }): React
   )
 
   // 설정에서도 AI 를 바꿀 수 있어야 한다 — 숨기면 아래 "엔진" 칸까지 내려가 따로 저장해야 한다.
-  // 네 엔진 중 지금 것을 뺀 셋 — 시작하기에서도 pi·OpenCode 를 고를 수 있게
+  // 고를 수 있는 엔진 중 지금 것을 뺀 나머지 — 설치본은 Claude·Codex, 개발 빌드는 pi·OpenCode 까지(lib/release-engines)
   const switcher = (
     <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-muted-foreground">
       {t.engineConnect.switchPrefix}
-      {ENGINE_KINDS.filter((kind) => kind !== engineKind).map((kind) => (
-        <Button
-          key={kind}
-          variant="link"
-          size="sm"
-          className="h-auto px-0"
-          data-testid={`engine-switch:${kind}`}
-          disabled={switching}
-          onClick={() => switchEngine(kind)}
-        >
-          {ENGINE_NAME[kind]}
-        </Button>
-      ))}
+      {pickableEngines(engineKind)
+        .filter((kind) => kind !== engineKind)
+        .map((kind) => (
+          <Button
+            key={kind}
+            variant="link"
+            size="sm"
+            className="h-auto px-0"
+            data-testid={`engine-switch:${kind}`}
+            disabled={switching}
+            onClick={() => switchEngine(kind)}
+          >
+            {ENGINE_NAME[kind]}
+          </Button>
+        ))}
     </p>
   )
   // 구독 가입 링크 — 없음·로그인 대기 두 자리에서 같은 말로 쓴다
