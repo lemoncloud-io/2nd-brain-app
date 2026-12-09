@@ -115,7 +115,9 @@ const EngineSection = (): React.JSX.Element => {
           .setEngineSettings({
             engine,
             model: next || undefined,
-            draftModel: settings?.draftModel
+            draftModel: settings?.draftModel,
+            // 채팅 메뉴에서 고른 생각 깊이는 모델을 바꿔도 남는다(엔진을 바꾸면 switchEngine 이 비운다)
+            effort: settings?.effort
           })
           .then(announceEngineSettings)
     )

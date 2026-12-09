@@ -317,7 +317,9 @@ describe('엔진·모델 메뉴', () => {
     })
     await mount(session())
     await openByKey('chat-model')
-    const items = [...document.querySelectorAll('[role="menuitemradio"]')]
+    const items = [
+      ...document.querySelectorAll('[role="menuitemradio"]:not([data-testid^="chat-effort-"])')
+    ]
     expect(items.map((i) => i.textContent)).toEqual(['기본 모델', 'fable', 'opus', 'sonnet'])
     await act(async () => (items[3] as HTMLElement).click())
     expect(api.setEngineSettings).toHaveBeenCalledWith({
@@ -335,12 +337,74 @@ describe('엔진·모델 메뉴', () => {
     })
     await mount(session())
     await openByKey('chat-model')
-    const item = document.querySelectorAll('[role="menuitemradio"]')[2] as HTMLElement
+    const item = document.querySelectorAll(
+      '[role="menuitemradio"]:not([data-testid^="chat-effort-"])'
+    )[2] as HTMLElement
     await act(async () => item.click())
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 0))
     })
     expect(byId('chat-bottom-error')?.textContent).toBe('모델을 바꾸지 못했어요')
+  })
+
+  it('effort — 생각 깊이를 고르면 설정의 effort 만 바꿔 저장한다', async () => {
+    const api = useApi({
+      getEngineSettings: vi.fn(async () => ({
+        engine: 'claude',
+        model: 'opus',
+        draftModel: 'sonnet'
+      }))
+    })
+    await mount(session())
+    await openByKey('chat-model')
+    const levels = [...document.querySelectorAll('[data-testid^="chat-effort-"]')]
+    expect(levels.map((i) => i.textContent)).toEqual([
+      '기본 깊이',
+      '얕게',
+      '보통',
+      '깊게',
+      '더 깊게',
+      '가장 깊게'
+    ])
+    await act(async () => byId('chat-effort-high')?.click())
+    expect(api.setEngineSettings).toHaveBeenCalledWith({
+      engine: 'claude',
+      model: 'opus',
+      draftModel: 'sonnet',
+      effort: 'high'
+    })
+  })
+
+  it('effort — 고른 깊이는 단추 글 끝에 붙고, 기본으로 되돌리면 effort 를 비운다', async () => {
+    const api = useApi({
+      getEngineSettings: vi.fn(async () => ({ engine: 'codex', model: 'gpt-5', effort: 'xhigh' }))
+    })
+    await mount(session())
+    expect(byId('chat-model')?.textContent).toBe('Codex · gpt-5 · 더 깊게')
+    await openByKey('chat-model')
+    // codex 에는 가장 깊게(max)가 없다
+    expect(byId('chat-effort-max')).toBeNull()
+    await act(async () => byId('chat-effort-default')?.click())
+    expect(api.setEngineSettings).toHaveBeenCalledWith({
+      engine: 'codex',
+      model: 'gpt-5',
+      effort: undefined
+    })
+  })
+
+  it('effort — 저장을 못 하면 한 줄로 알린다', async () => {
+    useApi({
+      setEngineSettings: vi.fn(async () => {
+        throw new Error('disk')
+      })
+    })
+    await mount(session())
+    await openByKey('chat-model')
+    await act(async () => byId('chat-effort-low')?.click())
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+    expect(byId('chat-bottom-error')?.textContent).toBe('생각 깊이를 바꾸지 못했어요')
   })
 
   it('pi·opencode 는 AI 프로그램에게 목록을 물어 메뉴에 보인다', async () => {
@@ -354,7 +418,9 @@ describe('엔진·모델 메뉴', () => {
       await new Promise((resolve) => setTimeout(resolve, 0))
     })
     expect(api.listEngineModels).toHaveBeenCalled()
-    const names = [...document.querySelectorAll('[role="menuitemradio"]')].map((i) => i.textContent)
+    const names = [
+      ...document.querySelectorAll('[role="menuitemradio"]:not([data-testid^="chat-effort-"])')
+    ].map((i) => i.textContent)
     // 저장된 이름이 목록에 없으면 그 이름 하나를 더해 고른 채로 둔다
     expect(names).toEqual(['기본 모델', 'zai/glm-5.3', 'ollama/qwen3:4b'])
   })

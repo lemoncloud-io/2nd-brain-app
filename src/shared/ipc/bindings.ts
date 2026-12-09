@@ -978,7 +978,10 @@ export type EngineKind = "claude" | "codex" |
 /**  OpenCode — provider 는 opencode 가 정한다 */
 "opencode";
 
-/**  엔진 설정 — 어떤 CLI 로 돌고 어떤 모델 하나를 쓸지. 모델이 없으면 CLI 기본, 초안 모델이 없으면 위 모델과 같다 */
+/**
+ *  엔진 설정 — 어떤 CLI 로 돌고 어떤 모델 하나를 쓸지. 모델이 없으면 CLI 기본, 초안 모델이 없으면 위 모델과 같다.
+ *  effort 는 채팅의 생각 깊이 — 없으면 CLI 기본
+ */
 export type EngineSettings = EngineSettings_Serialize | EngineSettings_Deserialize;
 
 /**  렌더러가 보낸 엔진 설정 — 믿지 않고 [`normalize_engine_settings`] 로 정리한다 */
@@ -989,6 +992,7 @@ export type EngineSettingsInput_Deserialize = {
 	engine?: string | null,
 	model?: string | null,
 	draftModel?: string | null,
+	effort?: string | null,
 };
 
 /**  렌더러가 보낸 엔진 설정 — 믿지 않고 [`normalize_engine_settings`] 로 정리한다 */
@@ -996,20 +1000,29 @@ export type EngineSettingsInput_Serialize = {
 	engine: string | null,
 	model: string | null,
 	draftModel: string | null,
+	effort: string | null,
 };
 
-/**  엔진 설정 — 어떤 CLI 로 돌고 어떤 모델 하나를 쓸지. 모델이 없으면 CLI 기본, 초안 모델이 없으면 위 모델과 같다 */
+/**
+ *  엔진 설정 — 어떤 CLI 로 돌고 어떤 모델 하나를 쓸지. 모델이 없으면 CLI 기본, 초안 모델이 없으면 위 모델과 같다.
+ *  effort 는 채팅의 생각 깊이 — 없으면 CLI 기본
+ */
 export type EngineSettings_Deserialize = {
 	engine: EngineKind,
 	model?: string | null,
 	draftModel?: string | null,
+	effort?: string | null,
 };
 
-/**  엔진 설정 — 어떤 CLI 로 돌고 어떤 모델 하나를 쓸지. 모델이 없으면 CLI 기본, 초안 모델이 없으면 위 모델과 같다 */
+/**
+ *  엔진 설정 — 어떤 CLI 로 돌고 어떤 모델 하나를 쓸지. 모델이 없으면 CLI 기본, 초안 모델이 없으면 위 모델과 같다.
+ *  effort 는 채팅의 생각 깊이 — 없으면 CLI 기본
+ */
 export type EngineSettings_Serialize = {
 	engine: EngineKind,
 	model: string | null,
 	draftModel: string | null,
+	effort: string | null,
 };
 
 /**  설정에서 고른 엔진 CLI 의 설치·로그인 상태 */

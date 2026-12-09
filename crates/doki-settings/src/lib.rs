@@ -96,15 +96,29 @@ impl EngineKind {
     pub fn lists_models(self) -> bool {
         matches!(self, Self::Pi | Self::Opencode)
     }
+
+    /// 채팅에서 고를 수 있는 생각 깊이(effort) — CLI 가 받는 값 그대로라 이 목록 밖은 저장하지 않는다.
+    /// 렌더러 `EFFORT_LEVELS`(src/shared/engine-settings.ts)와 같다.
+    /// claude `--effort` · codex `model_reasoning_effort` · pi `set_thinking_level` · opencode 기본 provider 의 `variant`
+    pub fn effort_levels(self) -> &'static [&'static str] {
+        match self {
+            Self::Claude => &["low", "medium", "high", "xhigh", "max"],
+            Self::Codex => &["low", "medium", "high", "xhigh"],
+            Self::Pi => &["off", "minimal", "low", "medium", "high", "xhigh", "max"],
+            Self::Opencode => &["minimal", "low", "medium", "high", "xhigh", "max"],
+        }
+    }
 }
 
-/// 엔진 설정 — 어떤 CLI 로 돌고 어떤 모델 하나를 쓸지. 모델이 없으면 CLI 기본, 초안 모델이 없으면 위 모델과 같다
+/// 엔진 설정 — 어떤 CLI 로 돌고 어떤 모델 하나를 쓸지. 모델이 없으면 CLI 기본, 초안 모델이 없으면 위 모델과 같다.
+/// effort 는 채팅의 생각 깊이 — 없으면 CLI 기본
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct EngineSettings {
     pub engine: EngineKind,
     pub model: Option<String>,
     pub draft_model: Option<String>,
+    pub effort: Option<String>,
 }
 
 /// 렌더러가 보낸 엔진 설정 — 믿지 않고 [`normalize_engine_settings`] 로 정리한다
@@ -114,6 +128,7 @@ pub struct EngineSettingsInput {
     pub engine: Option<String>,
     pub model: Option<String>,
     pub draft_model: Option<String>,
+    pub effort: Option<String>,
 }
 
 /// 모델 이름은 CLI 인자로 간다 — `-` 로 시작하면 플래그로 읽힐 수 있어 받지 않는다. 공백도 받지 않는다.
@@ -148,10 +163,18 @@ pub fn normalize_engine_settings(raw: &Value) -> EngineSettings {
         .and_then(|m| m.get("chat"));
     let model = model_of(raw.get("model")).or_else(|| model_of(legacy));
     let draft_model = model_of(raw.get("draftModel")).filter(|d| Some(d) != model.as_ref());
+    // 그 엔진의 단계만 — 엔진을 바꾼 뒤 남은 옛 단계(codex 에 max)도 여기서 떨어진다
+    let effort = raw
+        .get("effort")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|e| engine.effort_levels().contains(e))
+        .map(str::to_string);
     EngineSettings {
         engine,
         model,
         draft_model,
+        effort,
     }
 }
 
@@ -235,7 +258,11 @@ impl Settings {
             "engine".into(),
             Value::String(next.engine.name().to_string()),
         );
-        for (key, value) in [("model", &next.model), ("draftModel", &next.draft_model)] {
+        for (key, value) in [
+            ("model", &next.model),
+            ("draftModel", &next.draft_model),
+            ("effort", &next.effort),
+        ] {
             match value {
                 Some(v) => {
                     self.0.insert(key.into(), Value::String(v.clone()));
@@ -667,7 +694,8 @@ mod engine_settings_tests {
             EngineSettings {
                 engine: EngineKind::Claude,
                 model: None,
-                draft_model: None
+                draft_model: None,
+                effort: None
             }
         );
         let s = normalize_engine_settings(
@@ -698,6 +726,7 @@ mod engine_settings_tests {
             engine: Some("codex".into()),
             model: Some("gpt-5".into()),
             draft_model: None,
+            effort: None,
         });
         assert_eq!(saved.engine, EngineKind::Codex);
         assert_eq!(
@@ -705,5 +734,45 @@ mod engine_settings_tests {
             json!({"engine": "codex", "model": "gpt-5", "other": 1})
         );
         assert_eq!(settings.engine_settings(), saved);
+    }
+
+    #[test]
+    fn effort_is_kept_only_when_the_engine_has_that_level() {
+        let s = normalize_engine_settings(&json!({"engine": "claude", "effort": " max "}));
+        assert_eq!(s.effort.as_deref(), Some("max"));
+        // codex 에는 max 가 없다 — 엔진을 바꾼 뒤 남은 값도 같은 판정으로 떨어진다
+        let s = normalize_engine_settings(&json!({"engine": "codex", "effort": "max"}));
+        assert_eq!(s.effort, None);
+        let s = normalize_engine_settings(&json!({"engine": "pi", "effort": "off"}));
+        assert_eq!(s.effort.as_deref(), Some("off"));
+        for bad in [json!("--model=x"), json!("High"), json!(""), json!(3)] {
+            let s = normalize_engine_settings(&json!({"engine": "claude", "effort": bad}));
+            assert_eq!(s.effort, None, "{bad}");
+        }
+    }
+
+    #[test]
+    fn effort_is_saved_and_cleared_and_old_files_without_it_still_read() {
+        let s = normalize_engine_settings(&json!({"engine": "claude", "model": "opus"}));
+        assert_eq!(s.effort, None);
+        let mut settings = Settings(Map::new());
+        let input = |effort: Option<&str>| EngineSettingsInput {
+            engine: Some("opencode".into()),
+            effort: effort.map(str::to_string),
+            ..EngineSettingsInput::default()
+        };
+        settings.set_engine_settings(&input(Some("high")));
+        assert_eq!(settings.as_map().get("effort"), Some(&json!("high")));
+        settings.set_engine_settings(&input(None));
+        assert_eq!(settings.as_map().get("effort"), None);
+    }
+
+    #[test]
+    fn every_engine_has_an_effort_level_list() {
+        for kind in EngineKind::ALL {
+            let levels = kind.effort_levels();
+            assert!(levels.contains(&"high"), "{kind:?}");
+            assert!(levels.iter().all(|l| !l.starts_with('-')));
+        }
     }
 }

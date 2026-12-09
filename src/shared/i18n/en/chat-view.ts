@@ -48,6 +48,19 @@ export const chatView: typeof ko = {
     modelsLoading: 'Reading the model list…',
     modelsFailed: "Couldn't read the model list",
     modelSaveFailed: "Couldn't change the model",
+    effortMenu: 'Thinking effort',
+    defaultEffort: 'Default effort',
+    effortSaveFailed: "Couldn't change the thinking effort",
+    effortName: (level: string): string =>
+      ({
+        off: 'Off',
+        minimal: 'Minimal',
+        low: 'Low',
+        medium: 'Medium',
+        high: 'High',
+        xhigh: 'Extra high',
+        max: 'Max'
+      })[level] ?? level,
     changeAi: 'Change the AI in Settings',
     mode: (mode: string): string => `How it asks — now ${mode}`,
     modeMenu: 'How it asks',

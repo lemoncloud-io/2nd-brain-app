@@ -56,6 +56,20 @@ export const chatView = {
     modelsLoading: '모델 목록을 읽는 중…',
     modelsFailed: '모델 목록을 읽지 못했어요',
     modelSaveFailed: '모델을 바꾸지 못했어요',
+    effortMenu: '생각 깊이',
+    defaultEffort: '기본 깊이',
+    effortSaveFailed: '생각 깊이를 바꾸지 못했어요',
+    /** CLI 단계 이름(low…max)을 화면 말로 — 모르는 단계는 그대로 */
+    effortName: (level: string): string =>
+      ({
+        off: '생각 안 함',
+        minimal: '아주 얕게',
+        low: '얕게',
+        medium: '보통',
+        high: '깊게',
+        xhigh: '더 깊게',
+        max: '가장 깊게'
+      })[level] ?? level,
     changeAi: '설정에서 AI 바꾸기',
     mode: (mode: string): string => `묻는 방식 — 지금 ${mode}`,
     modeMenu: '묻는 방식',

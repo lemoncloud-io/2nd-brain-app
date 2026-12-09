@@ -58,13 +58,16 @@ pub struct SessionSpec {
     pub user_settings: bool,
     /// 처음 모델 — 열린 뒤에는 턴의 model 로 바꾼다
     pub model: Option<String>,
+    /// 열 때 정하는 생각 깊이(claude `--effort` · codex `model_reasoning_effort`) — 바뀌면 다시 열고 앞 대화는 resume 으로 잇는다.
+    /// pi·opencode 는 None 이고 턴의 effort 로 바꾼다
+    pub effort: Option<String>,
     /// 열 때 한 번 이어 붙일 앞 세션
     pub resume: Option<String>,
     /// CLI 환경(키에 넣지 않는다)
     pub env: Vec<(String, String)>,
 }
 
-/// 같은 값이면 열린 프로세스를 그대로 쓴다 — 모델·권한 모드는 넣지 않는다(턴마다 바꾼다)
+/// 같은 값이면 열린 프로세스를 그대로 쓴다 — 모델·권한 모드는 넣지 않는다(턴마다 바꾼다). 열 때 정하는 effort 는 넣는다
 pub fn session_key(spec: &SessionSpec) -> String {
     serde_json::json!([
         spec.engine,
@@ -72,7 +75,8 @@ pub fn session_key(spec: &SessionSpec) -> String {
         spec.vault_dir,
         spec.system,
         spec.mcp,
-        spec.user_settings
+        spec.user_settings,
+        spec.effort
     ])
     .to_string()
 }
@@ -88,6 +92,8 @@ pub struct SessionTurn {
     /// 웹 도구도 막는다 — 곁일(대화 압축)은 보관함 안에서만 돈다
     pub offline: bool,
     pub model: Option<String>,
+    /// 생각 깊이 — pi(`set_thinking_level`)·opencode(`variant`)가 턴마다 쓴다. claude·codex 는 [`SessionSpec::effort`]
+    pub effort: Option<String>,
 }
 
 pub trait ChatSession: Send + Sync {

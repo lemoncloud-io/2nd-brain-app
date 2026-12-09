@@ -1,5 +1,5 @@
 // 대화 메시지 줄의 작은 조각 — 참조 칩·답 아래 실행 카드·입력 대기 점.
-import { ArrowUpRight, ChevronRight, FileText, ListChecks } from 'lucide-react'
+import { ArrowUpRight, ChevronRight, FileText } from 'lucide-react'
 import { folderLabel, shortLabel } from '../../lib/vault-path'
 import { suggestActions, type ChatAction } from '../../lib/chat-actions'
 import { cn } from '../../lib/utils'
@@ -102,23 +102,23 @@ export const TypingDots = (): React.JSX.Element => (
   </div>
 )
 /**
- * 답 턴의 실행 단계 — 도구를 쓴 만큼 "N단계 실행" 접힌 한 줄. 펴면 단계마다 한 줄.
+ * 답 턴의 실행 단계 — 도구를 쓴 만큼 "N단계 실행" 접힌 맨글 한 줄(아이콘 없이 답 글 사이에 눕는다). 펴면 단계마다 한 줄.
+ * 펼침 화살표는 올리거나 폈을 때만 보인다.
  * 단계가 없으면 줄을 세우지 않는다 — "0단계 실행" 은 뜻 없는 줄이다
  */
 export const TurnSteps = ({ steps }: { steps: string[] }): React.JSX.Element | null => {
   const t = useT()
   if (steps.length === 0) return null
   return (
-    <details data-testid="chat-steps" className="group/steps text-caption text-muted-foreground">
-      <summary className="focus-ring inline-flex cursor-pointer list-none items-center gap-1.5 rounded-sm hover:text-foreground [&::-webkit-details-marker]:hidden">
-        <ListChecks aria-hidden className="size-3.5" />
+    <details data-testid="chat-steps" className="group/steps text-callout text-muted-foreground">
+      <summary className="focus-ring inline-flex cursor-pointer list-none items-center gap-1 rounded-sm hover:text-foreground [&::-webkit-details-marker]:hidden">
         {t.chatView.turn.steps(steps.length)}
         <ChevronRight
           aria-hidden
-          className="size-3 transition-transform group-open/steps:rotate-90"
+          className="size-3 opacity-0 transition group-hover/steps:opacity-100 group-has-[:focus-visible]/steps:opacity-100 group-open/steps:rotate-90 group-open/steps:opacity-100"
         />
       </summary>
-      <ol className="mt-1.5 flex flex-col gap-0.5 border-l border-hairline pl-3">
+      <ol className="mt-1.5 flex flex-col gap-0.5 border-l border-hairline pl-3 text-caption">
         {steps.map((step, i) => (
           <li key={i} className="truncate" title={step}>
             {step}
