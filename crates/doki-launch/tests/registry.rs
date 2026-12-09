@@ -24,6 +24,14 @@ viewers:
     run:
       cwd: tools/viewer
       command: [node, start.js, --port, "8778"]
+    apps:
+      - id: desk
+        title: Issue desk
+      - id: lens
+      - id: desk
+        title: duplicate app id is dropped
+      - id: ../escape
+        title: a path is not an app id
   - id: ask-only
     title: Ask only
     open:
@@ -72,6 +80,19 @@ fn only_server_entries_with_a_valid_unique_id_are_launchers() {
     assert_eq!(run.command, ["node", "start.js", "--port", "8778"]);
     assert_eq!(viewer.target_port(), Some(8778));
     assert!(list[1].run.is_none());
+}
+
+/// 도구 안 앱은 id 문법이 맞고 겹치지 않는 줄만 — 제목이 없으면 id 를 제목으로
+#[test]
+fn tool_apps_keep_valid_unique_ids() {
+    let list = parse(REGISTRY).unwrap();
+    let apps: Vec<(&str, &str)> = list[0]
+        .apps
+        .iter()
+        .map(|a| (a.id.as_str(), a.title.as_str()))
+        .collect();
+    assert_eq!(apps, [("desk", "Issue desk"), ("lens", "lens")]);
+    assert!(list[1].apps.is_empty());
 }
 
 /// 등록부가 장치(/dev/zero)를 가리키면 크기 0 으로 보여도 읽지 않는다 — 열기만 해도 메모리를 다 쓰지 않게

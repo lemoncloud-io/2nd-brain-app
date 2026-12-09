@@ -15,11 +15,6 @@ export const knowledge: typeof ko = {
       describe: 'Where you check things before they go into the wiki',
       countWord: 'awaiting approval'
     },
-    apps: {
-      label: 'Mini apps',
-      describe: 'Where you open small apps kept in your library',
-      countWord: ''
-    },
     requests: {
       label: 'Review requests',
       describe: 'Where you see the edits your team sent, line by line',

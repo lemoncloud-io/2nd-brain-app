@@ -47,6 +47,27 @@ test('without an AI program the composer still opens declared tools', async ({ p
   await expectClean(page, watched)
 })
 
+test('the tools rail opens a declared tool and an app inside it', async ({ page }) => {
+  const watched = await openApp(page, 'ready', { query: 'launch' })
+  await page.getByTestId('nav-tools').click()
+  await expect(page.getByTestId('tool-knowledge-viewer')).toBeVisible()
+  // Doki 가 켤 수 없는 도구는 여는 말을 채팅에 넣는다
+  await page.getByTestId('tool-chat-hybrid-app').click()
+  await expect(page.getByTestId('chat-input')).toHaveValue('〈앱〉 시작')
+  await page.getByTestId('tool-app-knowledge-viewer-issue-desk').click()
+  await expect(page.getByTestId('launch-confirm')).toBeVisible()
+  await page.getByTestId('launch-run').click()
+  await expect.poll(() => opened(page)).toContain(VIEWER_URL + 'apps/issue-desk')
+  await expectClean(page, watched)
+})
+
+test('a library without declared tools has no tools rail button', async ({ page }) => {
+  const watched = await openApp(page, 'ready')
+  await expect(page.getByTestId('nav-knowledge')).toBeVisible()
+  await expect(page.getByTestId('nav-tools')).toHaveCount(0)
+  await expectClean(page, watched)
+})
+
 test('a request from the chat AI goes through the same confirmation', async ({ page }) => {
   const watched = await openApp(page, 'ready', { query: 'launch' })
   await page.evaluate(() =>

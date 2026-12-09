@@ -51,8 +51,6 @@ type SpawnWindow = Box<dyn Fn(&Path) -> Result<(), String> + Send + Sync>;
 type WindowCloser = Box<dyn Fn(crate::commands::open::CloseAction) + Send + Sync>;
 type DevTools = Box<dyn Fn() -> Result<(), String> + Send + Sync>;
 type Badge = Arc<dyn Fn(Option<u32>) + Send + Sync>;
-type MiniAppOpener =
-    Box<dyn Fn(&crate::miniapp::MiniAppWindow) -> Result<(), String> + Send + Sync>;
 
 /// Node 의 `process.platform` 값 — 렌더러 `AppInfo.platform` 과 같은 이름
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
@@ -324,8 +322,6 @@ pub struct AppState {
     pending_quit: AtomicBool,
     /// 앱 업데이트 — 확인·받기·설치와 상태(꺼진 앱은 `Off`)
     update: crate::update::UpdateDesk,
-    /// 미니앱 창 띄우기 — 앱은 새 창(이미 있으면 앞으로), 테스트는 기록
-    miniapp_opener: MiniAppOpener,
     /// MCP 서버 연결 시험의 시간 제한 — 앱은 옛 판과 같은 10초, 테스트는 짧게
     mcp_probe_timeout: Duration,
     /// 웹 탭 — 탭 id 별 자식 webview 의 상태와 규칙(실물은 `web::TauriWebPort`, 테스트는 가짜)
@@ -450,7 +446,6 @@ impl AppState {
             editor_dirty: AtomicBool::new(false),
             pending_quit: AtomicBool::new(false),
             update: crate::update::UpdateDesk::new(None, Arc::new(|_| {}), Arc::new(|_| {})),
-            miniapp_opener: Box::new(|_| Err("no window".into())),
             mcp_probe_timeout: doki_engine::mcp_probe::DEFAULT_TIMEOUT,
             web: Arc::new(doki_web::tabs::Tabs::new(
                 Arc::new(doki_web::tabs::NoPort),
@@ -612,21 +607,6 @@ impl AppState {
 
     pub fn open_devtools(&self) -> Result<(), String> {
         (self.devtools)()
-    }
-
-    pub fn with_miniapp_opener(
-        mut self,
-        open: impl Fn(&crate::miniapp::MiniAppWindow) -> Result<(), String> + Send + Sync + 'static,
-    ) -> Self {
-        self.miniapp_opener = Box::new(open);
-        self
-    }
-
-    pub fn open_miniapp_window(
-        &self,
-        window: &crate::miniapp::MiniAppWindow,
-    ) -> Result<(), String> {
-        (self.miniapp_opener)(window)
     }
 
     /// Dock 배지를 그리는 손잡이 — 앱은 main 창, 테스트는 기록

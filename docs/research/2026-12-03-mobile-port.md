@@ -67,7 +67,7 @@ A = 그대로 모바일 빌드 가능(순수 로직), B = `cfg` 로 일부를 �
 |---|---|---|
 | doki-settings | A | 의존이 serde·specta 뿐 |
 | doki-wiki | A | 순수 파싱·검색. `specta-typescript` 는 빌드 도구라 정식 의존에서 빼면 깔끔하다 |
-| doki-miniapp | A | serde·percent-encoding 뿐 |
+| doki-miniapp(2026-12-09 지움) | A | serde·percent-encoding 뿐 |
 | doki-verify | B | 로직은 순수, doki-git 의존 |
 | doki-review | B | 로직은 순수, doki-git 의존 |
 | doki-ingest | B | doki-git·doki-engine 의존. 위키화 실행은 엔진이 필요하다 |

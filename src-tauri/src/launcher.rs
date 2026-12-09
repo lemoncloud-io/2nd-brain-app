@@ -85,6 +85,8 @@ pub struct LaunchItem {
     pub ask: Option<String>,
     /// Doki 가 켤 수 있다(`run` 선언) — 없으면 입력칸 단추를 내지 않고 AI 에 넘긴다
     pub runnable: bool,
+    /// 도구 안의 앱 — `open(id, "/apps/<앱 id>")` 로 연다
+    pub apps: Vec<doki_launch::ToolApp>,
 }
 
 /// 보관함 도구 목록(렌더러 매칭용)
@@ -98,6 +100,7 @@ pub fn list(vault: &Path) -> Vec<LaunchItem> {
             title: l.title,
             description: l.description,
             ask: l.ask,
+            apps: l.apps,
         })
         .collect()
 }

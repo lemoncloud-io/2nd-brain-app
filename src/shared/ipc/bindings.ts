@@ -288,10 +288,6 @@ export const commands = {
 	launchOpen: (id: string, path: string | null, options?: InvokeOptions) => __TAURI_INVOKE<null>("launch_open", { id, path }, options),
 	/**  확인 대화상자의 답 — 기다리는 요청이 없으면 false */
 	launchAnswer: (requestId: number, allow: boolean, options?: InvokeOptions) => __TAURI_INVOKE<boolean>("launch_answer", { requestId, allow }, options),
-	/**  열린 보관함의 미니앱 — 보관함이 없으면 빈 목록. 고장 난 앱도 까닭과 함께 싣는다 */
-	miniappList: (options?: InvokeOptions) => __TAURI_INVOKE<MiniAppEntry[]>("miniapp_list", undefined, options),
-	/**  미니앱 창을 연다 — 이미 열려 있으면 앞으로 */
-	miniappOpen: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("miniapp_open", { id }, options),
 	prReviewList: (options?: InvokeOptions) => __TAURI_INVOKE<PrListReply_Serialize>("pr_review_list", undefined, options),
 	prReviewFiles: (number: number, options?: InvokeOptions) => __TAURI_INVOKE<PrFilesReply_Serialize>("pr_review_files", { number }, options),
 	/**  그 탭의 웹 view 가 없으면 만들어 주소를 연다 — 이미 있으면 그대로 둔다 */
@@ -1100,10 +1096,6 @@ export type ErrorCode =
 "developer-mode-off" | 
 /**  개발자 도구를 열지 못했다(배포본에 없음) — detail 에 원문 */
 "devtools-failed" | 
-/**  그 미니앱이 보관함에 없거나 manifest 가 틀렸다 — detail 은 앱 id 와 까닭 */
-"mini-app-missing" | 
-/**  미니앱 창을 띄우지 못했다 — detail 에 원문 */
-"mini-app-open-failed" | 
 /**  승인 카드의 답을 전달하지 못했다(다른 보관함의 대화·세션 없음) — 화면은 카드를 되살린다 */
 "permission-undelivered";
 
@@ -1380,6 +1372,8 @@ export type LaunchItem_Deserialize = {
 	ask?: string | null,
 	/**  Doki 가 켤 수 있다(`run` 선언) — 없으면 입력칸 단추를 내지 않고 AI 에 넘긴다 */
 	runnable: boolean,
+	/**  도구 안의 앱 — `open(id, "/apps/<앱 id>")` 로 연다 */
+	apps: ToolApp[],
 };
 
 export type LaunchItem_Serialize = {
@@ -1389,6 +1383,8 @@ export type LaunchItem_Serialize = {
 	ask: string | null,
 	/**  Doki 가 켤 수 있다(`run` 선언) — 없으면 입력칸 단추를 내지 않고 AI 에 넘긴다 */
 	runnable: boolean,
+	/**  도구 안의 앱 — `open(id, "/apps/<앱 id>")` 로 연다 */
+	apps: ToolApp[],
 };
 
 export type LineKind = "add" | "del" | "context" | 
@@ -1445,21 +1441,6 @@ export type LoadedChat_Serialize = {
 	messages: ChatMessage_Serialize[],
 	permission: ChatPermissionRequest | null,
 };
-
-/**  manifest 가 틀린 까닭 — 문장은 렌더러 사전(miniApp.problem.*) */
-export type ManifestProblem = 
-/**  폴더나 manifest.json 이 없다 */
-{ kind: "missing" } | { kind: "too-large" } | { kind: "not-json"; detail: string } | 
-/**  manifestVersion 이 1 이 아니다 */
-{ kind: "version" } | 
-/**  폴더 이름이 id 규칙(소문자·숫자·-, 40자)에 맞지 않는다 */
-{ kind: "bad-id" } | 
-/**  manifest 의 id 가 폴더 이름과 다르다 */
-{ kind: "id-mismatch"; id: string } | { kind: "bad-title" } | 
-/**  entry 가 dist 밖·절대경로·html 이 아님 */
-{ kind: "bad-entry" } | { kind: "entry-missing" } | { kind: "no-dist" } | { kind: "unsupported-permission"; name: string } | 
-/**  앱 폴더나 dist 가 심링크로 보관함 밖을 가리킨다 */
-{ kind: "not-inside" };
 
 export type McpConnectOutcome = 
 /**  `changed` = 설정이 바뀌었다(이미 같은 등록이면 false) */
@@ -1579,9 +1560,6 @@ export type MergeSide = {
 };
 
 export type MergeUndoOutcome = { status: "undone" } | { status: "failed"; reason: MergeFailure };
-
-/**  목록의 한 줄 — 열 수 있는 앱, 또는 고장 난 앱과 그 까닭 */
-export type MiniAppEntry = { kind: "ready"; id: string; title: string; entry: string } | { kind: "broken"; folder: string; problem: ManifestProblem };
 
 /**  왜 CLI 를 못 쓰나 — 문구는 렌더러 사전(`engineMain.cli.notInstalled`·`spawnFailed`) */
 export type MissingKind = "not-installed" | 
@@ -2316,6 +2294,12 @@ export type TemplateEntry = {
 };
 
 export type Theme = "light" | "dark";
+
+/**  도구 안의 앱 한 줄 */
+export type ToolApp = {
+	id: string,
+	title: string,
+};
 
 /**  트리 편집이 안 된 이유 — 문구는 화면이 사전(`vaultMain`)으로 만든다 */
 export type TreeEditError = 

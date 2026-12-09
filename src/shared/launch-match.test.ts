@@ -8,6 +8,7 @@ const item = (over: Partial<LaunchItem>): LaunchItem => ({
   description: '',
   ask: '볼트 뷰어 열어줘',
   runnable: true,
+  apps: [],
   ...over
 })
 

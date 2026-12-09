@@ -19,6 +19,17 @@ export const launch = {
   firstRun: '처음 켤 때는 필요한 파일을 받느라 몇 분 걸릴 수 있어요',
   close: '닫기',
   failed: (title: string): string => `${josa(title, '을/를')} 열지 못했어요`,
+  /** 사이드바 "도구" 화면(views/tools-view) */
+  view: {
+    title: '도구',
+    description: '보관함에 들어 있는 도구를 열어요 — 처음 켤 때는 실행할지 먼저 물어봐요',
+    reload: '새로 불러오기',
+    empty: '이 보관함에는 열 수 있는 도구가 없어요',
+    emptyHint: '보관함을 만든 사람이 도구를 넣어 두면 여기에 보여요',
+    viaChat: '채팅으로 열기',
+    viaChatHint: 'Doki가 바로 켤 수 없는 도구예요 — 여는 말을 채팅에 넣어 AI에게 맡겨요',
+    appsIn: (title: string): string => `${title} 안의 앱`
+  },
   problem: {
     unknown: '이 보관함에 그런 도구가 없어요 — 보관함을 새로 받은 뒤 다시 열어 주세요',
     noRun: '이 도구는 Doki가 켤 수 없어요 — AI에게 여는 방법을 물어봐 주세요',

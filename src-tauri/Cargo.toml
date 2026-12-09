@@ -30,7 +30,6 @@ doki-lint = { path = "../crates/doki-lint" }
 doki-ingest = { path = "../crates/doki-ingest" }
 doki-launch = { path = "../crates/doki-launch" }
 doki-mcp = { path = "../crates/doki-mcp" }
-doki-miniapp = { path = "../crates/doki-miniapp" }
 doki-note = { path = "../crates/doki-note" }
 doki-review = { path = "../crates/doki-review" }
 doki-settings = { path = "../crates/doki-settings" }

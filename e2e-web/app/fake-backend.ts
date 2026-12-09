@@ -136,14 +136,16 @@ const LAUNCHERS = [
     title: '볼트 뷰어',
     description: '볼트 문서를 렌더해 읽는 뷰어',
     ask: '볼트 뷰어 열어줘',
-    runnable: true
+    runnable: true,
+    apps: [{ id: 'issue-desk', title: 'Issue Desk' }]
   },
   {
     id: 'hybrid-app',
     title: '하이브리드 앱 셸',
     description: '',
     ask: '〈앱〉 시작',
-    runnable: false
+    runnable: false,
+    apps: []
   }
 ]
 const LAUNCH_URL = 'http://127.0.0.1:8778/'
@@ -332,6 +334,8 @@ export const installFakeBackend = (params: URLSearchParams): void => {
 
   // 도구 열기 — 확인을 기다리는 요청(요청 번호 → 도구)
   const launchAsks = new Map<number, (typeof LAUNCHERS)[number]>()
+  // 요청이 실은 도구 안 자리(`/apps/<id>`) — ready 주소에 붙는다
+  const launchPaths = new Map<number, string>()
   let launchNo = 0
   const launchEvent = (
     tool: (typeof LAUNCHERS)[number],
@@ -354,11 +358,16 @@ export const installFakeBackend = (params: URLSearchParams): void => {
       alreadyRunning: false,
       elapsedMs: 0
     })
-  const askLaunch = async (id: string, origin: 'button' | 'agent'): Promise<void> => {
+  const askLaunch = async (
+    id: string,
+    origin: 'button' | 'agent',
+    path: string | null = null
+  ): Promise<void> => {
     const tool = launchers.find((t) => t.id === id && t.runnable)
     if (tool === undefined) return
     launchNo += 1
     launchAsks.set(launchNo, tool)
+    if (path !== null) launchPaths.set(launchNo, path)
     await launchEvent(tool, launchNo, 'confirm', null, origin)
   }
 
@@ -749,12 +758,12 @@ export const installFakeBackend = (params: URLSearchParams): void => {
       sevenDayResetsAt: null,
       scoped: []
     }),
-    miniappList: () => [],
 
     // 보관함 선언 도구 — 진짜 판(src-tauri launcher.rs)처럼 확인 → 실행 → ready 를 launch:event 로 민다
     launchList: () => launchers,
     launchOpen: (a) => {
-      void askLaunch(String(arg(a, 'id')), 'button')
+      const path = arg(a, 'path')
+      void askLaunch(String(arg(a, 'id')), 'button', typeof path === 'string' ? path : null)
       return null
     },
     launchAnswer: (a) => {
@@ -767,7 +776,8 @@ export const installFakeBackend = (params: URLSearchParams): void => {
         if (arg(a, 'allow') !== true) return launchEvent(pending, requestId, 'declined')
         await launchEvent(pending, requestId, 'starting')
         await sleep(50)
-        await launchEvent(pending, requestId, 'ready', LAUNCH_URL)
+        const path = launchPaths.get(requestId) ?? '/'
+        await launchEvent(pending, requestId, 'ready', new URL(path, LAUNCH_URL).href)
       })()
       return true
     }

@@ -10,6 +10,14 @@ export interface LaunchItem {
   ask: string | null
   /** Doki 가 켤 수 있다 — 아니면 단추를 내지 않고 AI 에 넘긴다 */
   runnable: boolean
+  /** 도구 안의 앱 — openLauncher(id, `/apps/<앱 id>`) 로 연다 */
+  apps: ToolApp[]
+}
+
+/** 도구 안 앱 한 줄 — Rust doki_launch::ToolApp */
+export interface ToolApp {
+  id: string
+  title: string
 }
 
 export type LaunchPhase = 'confirm' | 'starting' | 'ready' | 'declined' | 'failed'

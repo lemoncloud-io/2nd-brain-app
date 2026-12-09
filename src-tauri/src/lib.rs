@@ -21,7 +21,6 @@ pub mod inline;
 pub mod launch;
 pub mod launcher;
 pub mod lint;
-pub mod miniapp;
 pub mod nav;
 pub mod opener;
 pub mod state;
@@ -240,8 +239,6 @@ pub fn specta_builder<R: Runtime>() -> Builder<R> {
             commands::launch::launch_list,
             commands::launch::launch_open,
             commands::launch::launch_answer,
-            commands::miniapp::miniapp_list,
-            commands::miniapp::miniapp_open,
             commands::pr_review::pr_review_list,
             commands::pr_review::pr_review_files,
             commands::web::web_ensure,
@@ -264,14 +261,14 @@ pub fn specta_builder<R: Runtime>() -> Builder<R> {
         .typ::<doki_chat::ChatEvent>()
 }
 
-/// 앱 명령 처리기 — 미니앱 창에서 온 호출은 모두 거절한다. 앱과 ipc 테스트가 같은 처리기를 쓴다
+/// 앱 명령 처리기 — 앱과 ipc 테스트가 같은 처리기를 쓴다
 pub fn app_invoke_handler<R: Runtime>()
 -> impl Fn(tauri::ipc::Invoke<R>) -> bool + Send + Sync + 'static {
     let builder = specta_builder::<R>();
     // 처리기 타입이 builder 를 빌린 꼴로 잡혀 있다 — 'static 상자로 옮겨 builder 를 놓는다
     let inner: Box<dyn Fn(tauri::ipc::Invoke<R>) -> bool + Send + Sync> =
         Box::new(builder.invoke_handler());
-    miniapp::guard(inner)
+    inner
 }
 
 /// 커밋된 바인딩 파일 자리
@@ -450,36 +447,6 @@ fn open_devtools<R: Runtime>(app: &tauri::AppHandle<R>) -> Result<(), String> {
     }
 }
 
-/// 미니앱 창 — 이미 있으면 앞으로. 이동은 자기 출처 안만, 새 창(window.open·target=_blank)은 열지 않는다
-fn open_miniapp<R: Runtime>(
-    app: &tauri::AppHandle<R>,
-    window: &miniapp::MiniAppWindow,
-) -> Result<(), String> {
-    let label = miniapp::window_label(&window.id);
-    if let Some(open) = app.get_webview_window(&label) {
-        for step in [open.unminimize(), open.show(), open.set_focus()] {
-            step.map_err(|err| err.to_string())?;
-        }
-        return Ok(());
-    }
-    let url: tauri::Url = window.url.parse().map_err(|err| format!("{err}"))?;
-    let id = window.id.clone();
-    tauri::WebviewWindowBuilder::new(app, &label, tauri::WebviewUrl::CustomProtocol(url))
-        .title(&window.title)
-        .inner_size(1024.0, 768.0)
-        .on_navigation(move |to| {
-            let ok = miniapp::allows_navigation(to, &id);
-            if !ok {
-                crate::doki_warn!("mini app {id} tried to leave for {to}");
-            }
-            ok
-        })
-        .on_new_window(|_, _| tauri::webview::NewWindowResponse::Deny)
-        .build()
-        .map(|_| ())
-        .map_err(|err| err.to_string())
-}
-
 /// 진단 기록을 앱 전체에 건다 — 크레이트의 경고·패닉도 같은 파일로 간다
 fn install_logger(state: &AppState) {
     let logger = doki_diagnostics::install(std::sync::Arc::clone(state.diag().logger()));
@@ -575,19 +542,6 @@ pub fn app_builder() -> tauri::Builder<tauri::Wry> {
         .invoke_handler(app_invoke_handler::<tauri::Wry>())
         // 업데이트는 명령으로만 쓴다 — 플러그인의 JS 명령 권한은 capabilities 에 주지 않는다
         .plugin(tauri_plugin_updater::Builder::new().build())
-        // 미니앱 dist — 묻는 창의 앱 파일만. 읽기는 다른 스레드에서
-        .register_asynchronous_uri_scheme_protocol(miniapp::SCHEME, |ctx, request, responder| {
-            let handle = ctx.app_handle().clone();
-            let webview = ctx.webview_label().to_string();
-            std::thread::spawn(move || {
-                let vault = handle.state::<AppState>().vault_dir();
-                responder.respond(miniapp::miniapp_response(
-                    vault.as_deref(),
-                    &webview,
-                    &request,
-                ));
-            });
-        })
         // 보관함 파일 — 그림·소리·영상·글자. 읽기는 다른 스레드에서(큰 파일이 main 을 세우지 않게)
         .register_asynchronous_uri_scheme_protocol("vault", |ctx, request, responder| {
             let handle = ctx.app_handle().clone();
@@ -623,7 +577,6 @@ pub fn app_builder() -> tauri::Builder<tauri::Wry> {
                 app.handle().clone(),
             );
             let git = bundled_git(app);
-            let miniapps = app.handle().clone();
             let closer = app.handle().clone();
             let state = AppState::new(
                 doki_settings::SettingsStore::new(dir),
@@ -641,7 +594,6 @@ pub fn app_builder() -> tauri::Builder<tauri::Wry> {
             .with_save_picker(move |text| save_zip_on_main(&saver, text))
             .with_confirm(move |text| confirm_on_main(&asker, text))
             .with_devtools(move || open_devtools(&tools))
-            .with_miniapp_opener(move |window| open_miniapp(&miniapps, window))
             .with_window_closer(move |action| close_app_window(&closer, action))
             .with_badge(move |count| {
                 if let Some(window) = window::app_window(&badge)

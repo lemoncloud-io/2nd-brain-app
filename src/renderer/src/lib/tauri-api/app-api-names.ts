@@ -156,8 +156,6 @@ export const APP_API_NAMES: Record<keyof AppApi, true> = {
   getDiagnosticsState: true,
   setDeveloperMode: true,
   openDevTools: true,
-  listMiniApps: true,
-  openMiniApp: true,
   listLaunchers: true,
   openLauncher: true,
   answerLaunch: true,

@@ -1,11 +1,20 @@
 // 왼쪽 사이드바 = 레일 + 패널 2단.
-// 레일: 로고(누르면 메뉴) · 일하는 칸 (시작하기) · 파일 · 태그 · 지식 관리 — 아래로 밀어 설정 · 도움말(메뉴). 칸마다 아이콘 아래 글자가 붙는다.
+// 레일: 로고(누르면 메뉴) · 일하는 칸 (시작하기) · 파일 · 태그 · 지식 관리 · (도구 — 보관함이 선언했을 때만) — 아래로 밀어 설정 · 도움말(메뉴). 칸마다 아이콘 아래 글자가 붙는다.
 // 위는 보관함 안을 오가는 칸, 아래는 앱을 다루는 칸이다(2026-12-09) — 사용 안내는 따로 칸을 두지 않고 도움말 메뉴 맨 위에 있다
 // (예전 "아이콘 레일이 아니라 글자다" 결정은 글자를 늘 보이는 레일로 바꿨다 — DESIGN.md § 셸).
 // 패널: 보관함 이름(바꾸기) · 동기화·공유 줄 · 레일이 고른 칸(파일 트리·태그) · 아래 둘러보기 알약.
 // AI 연결 줄은 채팅 입력 아래로 옮겼다(views/chat/chat-engine-line.tsx, 2026-12-08).
 import { useCallback, useEffect, useState } from 'react'
-import { Boxes, ChevronDown, Files, Hash, Lightbulb, ListChecks, Settings } from 'lucide-react'
+import {
+  Boxes,
+  ChevronDown,
+  Files,
+  Hash,
+  Lightbulb,
+  ListChecks,
+  Settings,
+  Wrench
+} from 'lucide-react'
 import type { VaultStatus } from '../../../../shared/ipc-contract'
 import { cn } from '../../lib/utils'
 import { useWorkbench, type SidebarPane } from '../../store/workbench'
@@ -23,6 +32,7 @@ import { SyncLine } from './sync-line'
 import { ShareLine } from './share-line'
 import { LogoMenu } from './logo-menu'
 import { HelpMenu } from './help-menu'
+import { useLaunchers } from '../../views/launch/use-launchers'
 import type { PanelWidth } from './use-panel-width'
 import { dirName } from '../../lib/vault-path'
 import { getT } from '../../lib/i18n'
@@ -85,6 +95,9 @@ export const Sidebar = ({
       : t.shell.vaultBroken(vault.vaultDir)
   const hasVault = setup.vault === 'ok'
   const badge = knowledgeBadge(counts)
+  // 도구 칸은 보관함이 도구를 선언했을 때만 — 지금 보고 있으면 목록이 비어도 둔다(보관함을 바꾼 직후 자리가 사라지지 않게)
+  const hasTools = useLaunchers((s) => s.items.length > 0)
+  const showTools = (hasVault && hasTools) || view === 'tools'
   // 첫 페이지가 위키에 들어갈 때까지 시작하기를 둔다. 끝난 뒤에도 설정에서 다시 열 수 있으므로,
   // 그렇게 열려 있는 동안에는 보이는 자리에 표시가 있어야 한다
   const showStart = !setupComplete(setup) || view === 'start'
@@ -160,6 +173,16 @@ export const Sidebar = ({
           detail={knowledgeBadgeLabel(counts)}
           onClick={() => setView('knowledge')}
         />
+        {showTools && (
+          <RailButton
+            id="tools"
+            label={t.views.tools}
+            title={t.shell.toolsHint}
+            icon={Wrench}
+            active={view === 'tools'}
+            onClick={() => setView('tools')}
+          />
+        )}
       </SidebarRail>
 
       <div

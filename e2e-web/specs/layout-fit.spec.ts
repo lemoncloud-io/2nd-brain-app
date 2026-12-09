@@ -35,7 +35,7 @@ test.describe('좁은 폭에서 잘리는 것이 없다', () => {
     })
   }
 
-  // UI 리뷰 #7 — 320 에서 확인 요청·미니앱 탭이 화면 밖이었다
+  // UI 리뷰 #7 — 320 에서 확인 요청·마지막 탭이 화면 밖이었다
   test('지식 관리 탭줄 — 320px 에서 모든 탭이 화면 안이다', async ({ page }) => {
     await openApp(page, 'ready')
     await goTo(page, 'sources')
@@ -46,7 +46,7 @@ test.describe('좁은 폭에서 잘리는 것이 없다', () => {
       const rights = await tabs.evaluateAll((els) =>
         els.map((el) => el.getBoundingClientRect().right)
       )
-      expect(rights.length).toBeGreaterThanOrEqual(6)
+      expect(rights.length).toBeGreaterThanOrEqual(5)
       for (const right of rights) expect(right).toBeLessThanOrEqual(320)
     }).toPass()
   })
@@ -86,7 +86,7 @@ test.describe('설정 바로가기', () => {
 })
 
 test.describe('화면 제목', () => {
-  // UI 리뷰 #2 — 문서 편집·확인 요청·미니앱에 화면 제목(h1)이 없었다
+  // UI 리뷰 #2 — 문서 편집·확인 요청·마지막 탭에 화면 제목(h1)이 없었다
   test('문서를 고치는 동안에도 화면 제목이 하나 있다', async ({ page }) => {
     await openApp(page, 'ready')
     await openDoc(page, 'wiki/keep-page.md')
@@ -95,14 +95,9 @@ test.describe('화면 제목', () => {
   })
 
   // 확인 요청 탭은 팀 저장소가 있을 때만 보인다(가짜 백엔드에는 없다) — 그 h1 은 pr-review-section.dom.test.tsx 가 본다
-  for (const tab of ['apps']) {
-    test(`지식 관리 ${tab} 탭에도 화면 제목이 하나 있다`, async ({ page }) => {
-      await openApp(page, 'ready')
-      await goTo(page, 'sources')
-      await page.getByTestId('knowledge-tab-' + tab).click()
-      await expect(
-        page.locator('#knowledge-panel-' + tab + ' h1').filter({ visible: true })
-      ).toHaveCount(1)
-    })
-  }
+  test('도구 화면에도 화면 제목이 하나 있다', async ({ page }) => {
+    await openApp(page, 'ready', { query: 'launch' })
+    await page.getByTestId('nav-tools').click()
+    await expect(page.locator('h1').filter({ visible: true })).toHaveCount(1)
+  })
 })

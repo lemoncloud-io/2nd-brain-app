@@ -17,6 +17,18 @@ export const launch: typeof ko = {
   firstRun: 'The first start can take a few minutes while it downloads what it needs',
   close: 'Close',
   failed: (title) => `Couldn't open ${title}`,
+  view: {
+    title: 'Tools',
+    description:
+      'Open the tools that come with your library — Doki asks before it runs one for the first time',
+    reload: 'Reload',
+    empty: 'This library has no tools to open',
+    emptyHint: 'When the person who made the library adds tools, they show up here',
+    viaChat: 'Open in chat',
+    viaChatHint:
+      "Doki can't start this tool by itself — this puts the request in the chat for the AI",
+    appsIn: (title) => `Apps in ${title}`
+  },
   problem: {
     unknown: 'This library has no such tool — update the library and try again',
     noRun: "Doki can't start this tool — ask the AI how to open it",

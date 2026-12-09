@@ -101,9 +101,22 @@ fn launch_description(tools: &[doki_launch::Launcher]) -> String {
     let mut list = tools
         .iter()
         .take(MAX_DESCRIBED)
-        .map(|t| match &t.ask {
-            Some(ask) => format!("`{}` — {} (\"{}\")", t.id, label(&t.title), label(ask)),
-            None => format!("`{}` — {}", t.id, label(&t.title)),
+        .map(|t| {
+            let head = match &t.ask {
+                Some(ask) => format!("`{}` — {} (\"{}\")", t.id, label(&t.title), label(ask)),
+                None => format!("`{}` — {}", t.id, label(&t.title)),
+            };
+            if t.apps.is_empty() {
+                return head;
+            }
+            let apps = t
+                .apps
+                .iter()
+                .take(MAX_DESCRIBED)
+                .map(|a| format!("`/apps/{}` {}", a.id, label(&a.title)))
+                .collect::<Vec<_>>()
+                .join(", ");
+            format!("{head}, apps inside it (pass as path): {apps}")
         })
         .collect::<Vec<_>>()
         .join("; ");
