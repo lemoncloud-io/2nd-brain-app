@@ -10,14 +10,14 @@ export const graph: typeof ko = {
   redraw: 'Redraw',
   redrawHint: 'Lay out the positions again from scratch',
   emptyTitle: 'No pages to draw yet',
-  emptyHint: "Once you have pages, you'll see how they link to each other here",
+  emptyHint: "Once you have documents, you'll see how they link to each other here",
   loading: 'Drawing the graph…',
   pickFromList: 'Pick from the page list',
   weak: (n: number): string => `${n} ${n === 1 ? 'cluster' : 'clusters'} barely linked to the rest`,
   kindGroup: 'Kinds of dots shown',
   kindHint: {
     page: 'Wiki page',
-    system: 'A page that manages the wiki, like INDEX',
+    system: 'A document that manages the wiki, like INDEX',
     ghost: "A page that is linked to but hasn't been made yet"
   },
   legendLabel: (least: string, most: string, mid: string): string =>

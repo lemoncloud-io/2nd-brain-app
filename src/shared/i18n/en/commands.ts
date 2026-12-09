@@ -1,7 +1,7 @@
 import type { commands as ko } from '../ko/commands'
 
 export const commands: typeof ko = {
-  palette: 'Find and open a page',
+  palette: 'Find and open a document',
   paletteCommands: 'Command palette',
   randomPage: 'Open a random wiki page',
   ask: 'Go to chat input',

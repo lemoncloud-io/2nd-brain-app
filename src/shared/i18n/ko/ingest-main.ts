@@ -15,7 +15,7 @@ export const ingestMain = {
   },
   stranded: ' — 승인에서 정리한 뒤 다시 만들어 주세요',
   canceled: '위키 초안 만들기를 취소했어요',
-  canceledTail: ' — 자료는 위키 초안 대기함에 그대로 있어요',
+  canceledTail: ' — 자료는 초안 대기 폴더에 그대로 있어요',
   noneWritten: (n: number): string => `AI가 위키 초안을 하나도 쓰지 못했어요 (자료 ${n}개)`,
   againTail: ' — 다시 만들어 주세요',
   allOverlap: 'AI 초안이 모두 기존 페이지와 겹쳐 새로 넣지 못했어요',

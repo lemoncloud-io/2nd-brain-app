@@ -35,7 +35,7 @@ export const teamRepo: typeof ko = {
   publicWarning:
     'Anyone can see this repository without signing in. Your uploaded wiki and original sources are public. Make the repository private on GitHub, or switch to another repository below.',
   uploads: (approveUpload: string): string =>
-    `What gets uploaded: your approved wiki and the original sources you added. Wiki drafts aren't uploaded before approval. ${approveUpload} Pages you edited without a wiki draft go through "Ask the team to review" in the sidebar.`,
+    `What gets uploaded: your approved wiki and the original sources you added. Wiki drafts aren't uploaded before approval. ${approveUpload} Documents you edited without a wiki draft go through "Ask the team to review" in the sidebar.`,
   pushWarning:
     'This button skips team review and uploads your library as is. If you share this library with a team, send from the Approvals screen instead — that way it goes in after the team reviews it.',
   pushNow: 'Upload now',

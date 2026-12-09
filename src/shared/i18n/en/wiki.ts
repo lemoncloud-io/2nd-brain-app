@@ -10,5 +10,5 @@ export const wiki: typeof ko = {
     "The properties block at the top isn't in name: value form. Fix it in the source",
   mergeAliasFailed: (reason: string): string => `Couldn't add the old name as an alias: ${reason}`,
   changedMidway:
-    "The page changed while you were viewing it, so the changes couldn't be marked. Reopen the page to see them again"
+    "The document changed while you were viewing it, so the changes couldn't be marked. Reopen the document to see them again"
 }

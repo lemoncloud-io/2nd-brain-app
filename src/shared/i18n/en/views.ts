@@ -2,7 +2,7 @@ import type { views as ko } from '../ko/views'
 
 export const views: typeof ko = {
   start: 'Get started',
-  doc: 'Page',
+  doc: 'Document',
   web: 'Web page',
   knowledge: 'Knowledge',
   guide: 'Guide',

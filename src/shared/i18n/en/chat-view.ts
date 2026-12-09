@@ -150,7 +150,7 @@ export const chatView: typeof ko = {
     stopped: '(stopped)',
     toBottom: 'Jump to bottom',
     examplesTitle: 'You can ask things like',
-    examplesHint: 'To include the page you are viewing, click its @ name above the input',
+    examplesHint: 'To include the document you are viewing, click its @ name above the input',
     examples: [
       'Give me the key points of the sources I added in three lines',
       'Sum up what changed in my wiki this week',
@@ -184,10 +184,10 @@ export const chatView: typeof ko = {
       `${n} ${n === 1 ? 'option' : 'options'} — choose with the up and down arrows`,
     placeholderRunning: 'Answering… press Enter to stop',
     placeholderWaiting: 'Choose Allow or Deny on the card above',
-    placeholder: 'Sources or questions · @ attach a page · / quick commands',
+    placeholder: 'Sources or questions · @ attach a document · / quick commands',
     input: 'Question input',
-    pick: 'Pick a page',
-    pickHint: 'Puts @ in the box so you can pick a library page to attach',
+    pick: 'Pick a document',
+    pickHint: 'Puts @ in the box so you can pick a library document to attach',
     attach: 'Add',
     attachHint:
       'Adds writing, documents and notes to your sources — you can also drag files into the input box',

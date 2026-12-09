@@ -204,7 +204,7 @@ macOS 는 제목 줄을 Overlay 로 숨기고(`tauri.conf.json` `titleBarStyle`�
 | -------------------- | -------------------------------------------------------------------------------------------------- |
 | vault                | 자료 보관함 (짧게 보관함)                                                                          |
 | `raw/`               | 원본                                                                                               |
-| `Clippings/`         | 위키화 대기 · 자료 (트리·경로의 폴더 이름은 초안 대기 — 사전 `library.root`)                       |
+| `Clippings/`         | 초안 대기 — 트리 폴더 이름과 같은 말을 안내·오류 문장에서도 쓴다("초안 대기 폴더" · 사전 `library.root`) · 그 안의 것은 자료 |
 | merge / 확정         | 위키에 넣기 · 넣기                                                                                 |
 | undo merge           | 도로 빼기                                                                                          |
 | duplicate pages      | 같은 내용 · 두 페이지 합치기 (위키화의 "넣기" 와 다른 일 — `views/merge-dialog.tsx`)               |
@@ -258,7 +258,9 @@ macOS 는 제목 줄을 Overlay 로 숨기고(`tauri.conf.json` `titleBarStyle`�
 | 자료 보관함 · 보관함           | library                                     |
 | 원본                           | Originals                                   |
 | 위키화 (하다)                  | wikify                                      |
-| 위키화 대기                    | Waiting to wikify                           |
+| 초안 대기 (폴더)               | Waiting to wikify                           |
+| 문서 (보관함의 글 하나)        | document                                    |
+| 페이지 (위키 페이지)           | page                                        |
 | 위키 초안 (만들기)             | wiki draft (make a wiki draft)              |
 | 자료                           | sources                                     |
 | 승인 · 위키에 넣기 · 도로 빼기 | Approvals · add to wiki · take out          |

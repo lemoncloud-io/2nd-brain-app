@@ -28,11 +28,11 @@ export const vaultSetup = {
   adoptTitle: '이 폴더를 그대로 두고 Doki 보관함으로 써요',
   adoptKeepNotes: (n: number): string => `있던 노트 ${n}개는 한 글자도 바꾸지 않고 옮기지도 않아요`,
   adoptAdds:
-    '보관함 규칙 파일과 위키·원본·위키 초안 대기 폴더를 더해요. 이름이 같은 파일이 있으면 그대로 둬요. 원래 파일은 건드리지 않으니, 마음에 안 들면 더해진 것만 지우면 돼요',
+    '보관함 규칙 파일과 위키·원본·초안 대기 폴더를 더해요. 이름이 같은 파일이 있으면 그대로 둬요. 원래 파일은 건드리지 않으니, 마음에 안 들면 더해진 것만 지우면 돼요',
   adoptCopies:
-    '노트 사본을 위키 초안 대기에 넣어요. 초안으로 만들면 사본으로 위키 페이지를 만들어요',
+    '노트 사본을 초안 대기 폴더에 넣어요. 초안으로 만들면 사본으로 위키 페이지를 만들어요',
   adoptPreview: (add: number, notes: number): string =>
-    `더해지는 파일 ${add}개 · 대기함에 넣을 노트 사본 ${notes}개`,
+    `더해지는 파일 ${add}개 · 초안 대기 폴더에 넣을 노트 사본 ${notes}개`,
   adoptPreviewKept: (n: number): string => ` · 그대로 두는 파일 ${n}개`,
   more: (n: number): string => `외 ${n}개`,
   adopting: '준비하는 중…',
@@ -61,7 +61,7 @@ export const vaultSetup = {
   sampleAdding: '예시 넣는 중…',
   sampleTry: '예시 글로 해 보기',
   sampleNote:
-    '짧은 예시 글 하나가 위키 초안 대기함에 들어가요. 위키에는 아직 넣지 않고, 다음 걸음에서 초안으로 만들어요.',
+    '짧은 예시 글 하나가 초안 대기 폴더에 들어가요. 위키에는 아직 넣지 않고, 다음 걸음에서 초안으로 만들어요.',
   purposeSaveFailed: '답을 저장하지 못했어요',
   purposeSave: '적어 두기',
   purposeLater: '나중에 적기',

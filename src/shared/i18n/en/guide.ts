@@ -36,7 +36,7 @@ export const guide: typeof ko = {
     areas: [
       {
         name: 'Left pane',
-        body: 'Files and tags in your library: the wiki, originals and drafts-waiting folders. Knowledge and Settings open from the bottom.'
+        body: 'Files and tags in your library: the Wiki, Originals and Waiting to wikify folders. Knowledge and Settings open from the bottom.'
       },
       {
         name: 'Middle',
