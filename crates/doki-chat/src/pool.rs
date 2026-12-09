@@ -33,6 +33,8 @@ pub struct SessionBase {
     pub mcp: Vec<McpServer>,
     pub user_settings: bool,
     pub model: Option<String>,
+    /// 채팅의 생각 깊이(엔진 설정) — 엔진마다 열 때 넣거나 턴마다 넘긴다([`effort_at_open`])
+    pub effort: Option<String>,
     pub env: Vec<(String, String)>,
 }
 
@@ -328,6 +330,12 @@ impl ChatSessions {
     }
 }
 
+/// effort 를 열 때 CLI 인자로 받는 엔진 — 바꾸면 다시 열고 앞 대화는 resume 으로 잇는다.
+/// pi 는 대화를 남기지 않고(`--no-session`) opencode 는 질문마다 받으므로 턴마다 넘긴다
+fn effort_at_open(engine: &str) -> bool {
+    matches!(engine, "claude" | "codex")
+}
+
 fn spec_of(base: &SessionBase, vault: &Path, system: &str, resume: Option<String>) -> SessionSpec {
     SessionSpec {
         engine: base.engine.clone(),
@@ -337,6 +345,7 @@ fn spec_of(base: &SessionBase, vault: &Path, system: &str, resume: Option<String
         mcp: base.mcp.clone(),
         user_settings: base.user_settings,
         model: base.model.clone(),
+        effort: base.effort.clone().filter(|_| effort_at_open(&base.engine)),
         resume,
         env: base.env.clone(),
     }
@@ -380,6 +389,7 @@ impl ChatEngine for PoolEngine {
             readonly: self.use_ != SessionUse::Note,
             offline: self.use_ == SessionUse::Aside,
             model: self.base.model.clone(),
+            effort: self.base.effort.clone(),
         });
         // 세션을 쥐기 전에 온 멈춤은 그 세션에 닿지 못했다 — 턴을 넘긴 뒤 다시 본다
         if self.canceled.load(Ordering::SeqCst) {
@@ -406,6 +416,35 @@ impl ChatEngine for PoolEngine {
     fn respond(&self, id: &str, allow: bool) {
         if let Some(session) = self.current() {
             session.respond(id, allow);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn base(engine: &str) -> SessionBase {
+        SessionBase {
+            engine: engine.into(),
+            cli: PathBuf::from("cli"),
+            mcp: Vec::new(),
+            user_settings: true,
+            model: None,
+            effort: Some("high".into()),
+            env: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn effort_opens_claude_and_codex_but_goes_per_turn_for_pi_and_opencode() {
+        for engine in ["claude", "codex"] {
+            let spec = spec_of(&base(engine), Path::new("/v"), "", None);
+            assert_eq!(spec.effort.as_deref(), Some("high"), "{engine}");
+        }
+        for engine in ["pi", "opencode"] {
+            let spec = spec_of(&base(engine), Path::new("/v"), "", None);
+            assert_eq!(spec.effort, None, "{engine}");
         }
     }
 }

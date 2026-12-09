@@ -71,16 +71,23 @@ describe('Tauri 엔진 CLI 어댑터', () => {
     const seen: unknown[] = []
     replies['engine_set_settings'] = (args) => {
       seen.push(args)
-      return { engine: 'claude', model: 'opus', draftModel: null }
+      return { engine: 'claude', model: 'opus', draftModel: null, effort: null }
     }
-    replies['engine_get_settings'] = () => ({ engine: 'codex', model: null, draftModel: null })
+    replies['engine_get_settings'] = () => ({
+      engine: 'codex',
+      model: null,
+      draftModel: null,
+      effort: 'high'
+    })
     const api = createTauriApi()
     expect(await api.setEngineSettings({ engine: 'claude', model: 'opus' })).toEqual({
       engine: 'claude',
       model: 'opus'
     })
-    expect(seen).toEqual([{ settings: { engine: 'claude', model: 'opus', draftModel: null } }])
-    expect(await api.getEngineSettings()).toEqual({ engine: 'codex' })
+    expect(seen).toEqual([
+      { settings: { engine: 'claude', model: 'opus', draftModel: null, effort: null } }
+    ])
+    expect(await api.getEngineSettings()).toEqual({ engine: 'codex', effort: 'high' })
   })
 
   it('설치 결과 — 성공은 버전, 실패는 사유·원문', async () => {

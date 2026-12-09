@@ -43,7 +43,8 @@ const DraftModelField = (): React.JSX.Element => {
       .setEngineSettings({
         engine: settings.engine,
         model: settings.model,
-        draftModel: trimmed || undefined
+        draftModel: trimmed || undefined,
+        effort: settings.effort
       })
       .then((next) => {
         setSettings(next)

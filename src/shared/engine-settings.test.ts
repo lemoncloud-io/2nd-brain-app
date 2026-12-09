@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { isListedModel, isValidModelName, normalizeEngineSettings } from './engine-settings'
+import {
+  EFFORT_LEVELS,
+  isListedModel,
+  isValidModelName,
+  normalizeEngineSettings
+} from './engine-settings'
 
 describe('normalizeEngineSettings', () => {
   it('설정이 없으면 Claude 엔진·모델 지정 없음이다', () => {
@@ -68,6 +73,28 @@ describe('normalizeEngineSettings', () => {
     expect(normalizeEngineSettings({ draftModel: 'haiku' })).toEqual({
       engine: 'claude',
       draftModel: 'haiku'
+    })
+  })
+
+  it('effort 는 그 엔진의 단계만 받는다 — 다른 엔진의 단계·모르는 값·플래그 꼴은 뺀다', () => {
+    expect(normalizeEngineSettings({ engine: 'claude', effort: ' max ' }).effort).toBe('max')
+    expect(normalizeEngineSettings({ engine: 'codex', effort: 'max' }).effort).toBeUndefined()
+    expect(normalizeEngineSettings({ engine: 'pi', effort: 'off' }).effort).toBe('off')
+    for (const bad of ['--model=x', 'High', '', 3]) {
+      expect(normalizeEngineSettings({ engine: 'claude', effort: bad }).effort).toBeUndefined()
+    }
+    expect(normalizeEngineSettings({ engine: 'claude', model: 'opus' })).toEqual({
+      engine: 'claude',
+      model: 'opus'
+    })
+  })
+
+  it('effort 단계 목록은 Rust effort_levels 와 같다', () => {
+    expect(EFFORT_LEVELS).toEqual({
+      claude: ['low', 'medium', 'high', 'xhigh', 'max'],
+      codex: ['low', 'medium', 'high', 'xhigh'],
+      pi: ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'],
+      opencode: ['minimal', 'low', 'medium', 'high', 'xhigh', 'max']
     })
   })
 

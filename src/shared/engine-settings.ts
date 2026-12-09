@@ -8,8 +8,21 @@ export type EngineKind = (typeof ENGINE_KINDS)[number]
  *  위키 초안만 고급의 draftModel 로 따로 둘 수 있다(없으면 model 과 같다) */
 export type EngineUse = 'chat' | 'ingest' | 'lint'
 
-/** model 이 없으면 CLI 기본 모델. draftModel 이 없으면 model 과 같다 */
-export type EngineSettings = { engine: EngineKind; model?: string; draftModel?: string }
+/** model 이 없으면 CLI 기본 모델. draftModel 이 없으면 model 과 같다. effort(채팅의 생각 깊이)가 없으면 CLI 기본 */
+export type EngineSettings = {
+  engine: EngineKind
+  model?: string
+  draftModel?: string
+  effort?: string
+}
+
+/** 채팅에서 고를 수 있는 생각 깊이 — CLI 가 받는 값 그대로, 약한 것부터. Rust `EngineKind::effort_levels` 와 같다 */
+export const EFFORT_LEVELS: Record<EngineKind, readonly string[]> = {
+  claude: ['low', 'medium', 'high', 'xhigh', 'max'],
+  codex: ['low', 'medium', 'high', 'xhigh'],
+  pi: ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'],
+  opencode: ['minimal', 'low', 'medium', 'high', 'xhigh', 'max']
+}
 
 // claude --help 의 --model 설명이 예로 드는 별칭 — 전체 모델 이름도 그대로 넣을 수 있다. Codex 는 목록이 없다
 export const CLAUDE_MODEL_ALIASES = ['fable', 'opus', 'sonnet']
@@ -42,6 +55,7 @@ const modelOf = (value: unknown): string | undefined => {
  * settings.json·renderer 입력을 믿지 않고 정리한다 — 모르는 엔진은 claude, 쓸 수 없는 모델은 지정 없음.
  * 옛 설정(용도별 `models`)만 있으면 채팅 모델을 이어받는다 — 사람이 가장 자주 보는 모델이 그것이다.
  * 초안 모델은 비워 두면 지운다(위 모델과 같아진다). 엔진이 바뀌면 호출 쪽이 비운다 — Claude 별칭을 Codex 가 모른다.
+ * effort 는 그 엔진의 단계만 받는다 — 엔진을 바꾼 뒤 남은 옛 단계도 여기서 떨어진다.
  */
 export const normalizeEngineSettings = (raw: unknown): EngineSettings => {
   const source = isRecord(raw) ? raw : {}
@@ -49,7 +63,9 @@ export const normalizeEngineSettings = (raw: unknown): EngineSettings => {
   const legacy = isRecord(source['models']) ? source['models']['chat'] : undefined
   const model = modelOf(source['model']) ?? modelOf(legacy)
   const draftModel = modelOf(source['draftModel'])
+  const effort = typeof source['effort'] === 'string' ? source['effort'].trim() : ''
   const out: EngineSettings = model ? { engine, model } : { engine }
   if (draftModel && draftModel !== model) out.draftModel = draftModel
+  if (EFFORT_LEVELS[engine].includes(effort)) out.effort = effort
   return out
 }
