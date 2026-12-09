@@ -36,6 +36,8 @@ push 와 PR 은 밖에 남는 일이다. 각 단계 결과를 보이고, 사용�
 
 `/doki-check` 를 돈다. FAIL 이 있으면 여기서 멈추고 보고한다(부하로 흔들린 e2e 는 단독 재실행으로 가린 뒤).
 
+변경이 크면 커밋 전에 `/doki-review` 로 새 컨텍스트 리뷰를 한 번 받는다.
+
 ## 4. 커밋
 
 - Conventional Commits, 영어 subject 72자 이내: `feat(chat): keep scroll position after reply`. scope 는 영역 이름(`chat`·`ingest`·`review`·`settings`·`ui` …, `git log --oneline` 참고).

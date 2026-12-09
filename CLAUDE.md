@@ -58,14 +58,16 @@ cargo test -p doki --test ipc_wikify        # src-tauri 통합 테스트(가짜 
 팀이 같이 쓰는 설정은 `.claude/settings.json`(자주 쓰는 검사 명령 허용, 생성물 `src/shared/ipc/bindings.ts` 편집 금지, 대조 픽스처 편집은 묻기)과
 `.claude/skills/` 다. 개인 설정은 `.claude/settings.local.json`(커밋하지 않는다).
 
-| 스킬          | 언제                                    |
-| ------------- | --------------------------------------- |
-| `/doki-setup` | 개발 PC 처음 준비·점검                  |
-| `/doki-check` | 바뀐 경로에 맞춰 CI 와 같은 검사        |
-| `/doki-ipc`   | Rust 명령(IPC) 추가·변경                |
-| `/doki-text`  | 화면 문구·사전(ko·en)                   |
-| `/doki-e2e`   | 웹 e2e spec 쓰기·실패 가리기            |
-| `/doki-pr`    | 자기 점검 → 커밋 → PR(사람이 부를 때만) |
+| 스킬                | 언제                                    |
+| ------------------- | --------------------------------------- |
+| `/doki-setup`       | 개발 PC 처음 준비·점검                  |
+| `/doki-check`       | 바뀐 경로에 맞춰 CI 와 같은 검사        |
+| `/doki-ipc`         | Rust 명령(IPC) 추가·변경                |
+| `/doki-text`        | 화면 문구·사전(ko·en)                   |
+| `/doki-e2e`         | 웹 e2e spec 쓰기·실패 가리기            |
+| `/doki-review`      | 새 컨텍스트에서 변경 리뷰(고치지 않음)  |
+| `/doki-investigate` | 빨간 신호의 근본 원인 찾기              |
+| `/doki-pr`          | 자기 점검 → 커밋 → PR(사람이 부를 때만) |
 
 스킬은 순서와 빠뜨리기 쉬운 곳만 적고 규칙은 이 파일·`DESIGN.md` 를 가리킨다 — 규칙을 바꾸면 이 파일을 고치고, 스킬은 절차가 바뀔 때만 고친다.
 같은 이름의 개인 스킬(`~/.claude/skills/`)이 있으면 그쪽이 이긴다 — 그래서 `doki-` 를 붙였다.
