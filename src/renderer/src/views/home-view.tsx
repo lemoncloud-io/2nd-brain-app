@@ -1,11 +1,10 @@
-// 홈 — 최근 보관함 카드. 왼쪽: 새 보관함 · 최근 보관함 · 설정, 아래 GitHub 계정 행과 앱 버전. 가운데: 보관함 카드.
+// 홈 — 최근 보관함 카드와 새 보관함 단추 하나.
 // 새 IPC 는 없다 — 최근 목록은 getVaultStatus 의 recentVaults, 바꾸기는 설정의 "보관함 바꾸기"와 같은 openVaultRecent,
 // 새 보관함은 시작하기·설정이 쓰는 createVault 다. 마지막으로 연 시각은 IPC 에 없어 보이지 않는다.
 // 홈은 탭 하나다(store openHome) — 문서 탭을 누르거나 지금 열린 카드를 누르면 보관함으로 돌아온다
 import { useCallback, useEffect, useState } from 'react'
-import { FolderPlus, Settings } from 'lucide-react'
+import { FolderPlus } from 'lucide-react'
 import type { VaultStatus } from '../../../shared/ipc-contract'
-import { AccountMenu } from '../components/layout/account-menu'
 import { useViewVisible } from '../components/layout/view-id'
 import { Button } from '../components/ui/button'
 import { useSetup } from '../hooks/use-setup'
@@ -13,7 +12,6 @@ import { cn } from '../lib/utils'
 import { errorLine } from '../lib/user-error'
 import { getT, useT } from '../lib/i18n'
 import { useWorkbench } from '../store/workbench'
-import { useAppInfo } from '../hooks/use-app-info'
 import { dirName } from '../lib/vault-path'
 
 const VaultCard = ({
@@ -77,9 +75,7 @@ export const HomeView = (): React.JSX.Element => {
   const setup = useSetup()
   const leaveEditor = useWorkbench((s) => s.leaveEditor)
   const leaveHome = useWorkbench((s) => s.leaveHome)
-  const openSettings = useWorkbench((s) => s.openSettings)
   const [vault, setVault] = useState<VaultStatus | null>(null)
-  const info = useAppInfo()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -119,69 +115,50 @@ export const HomeView = (): React.JSX.Element => {
       : t.home.withTeam
 
   return (
-    <div data-testid="home-view" className="flex min-h-0 flex-1 flex-col @xl:flex-row">
-      {/* 중앙 칸이 좁으면(채팅 칸을 연 작은 창) 목록은 위로 접혀 한 줄이 되고 카드가 폭을 얻는다 */}
-      <aside
-        aria-label={t.views.home}
-        className="flex shrink-0 flex-row flex-wrap items-center gap-1 border-b border-hairline p-3 @xl:w-56 @xl:flex-col @xl:flex-nowrap @xl:items-stretch @xl:border-r @xl:border-b-0 @xl:p-4"
-      >
+    <div
+      data-testid="home-view"
+      className="scrollbar-thin min-h-0 min-w-0 flex-1 overflow-y-auto px-4 py-6 @xl:px-8 @xl:py-8"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 data-testid="view-title" className="text-title">
+          {t.home.recents}
+        </h1>
         <Button
           data-testid="home-new-vault"
           disabled={busy}
           onClick={() => run(() => window.api.createVault())}
-          className="@xl:mb-3 @xl:w-full @xl:justify-start"
         >
           <FolderPlus aria-hidden /> {t.home.newVault}
         </Button>
-        <p className="rounded-md bg-accent px-2 py-1.5 text-callout">{t.home.recents}</p>
-        <button
-          type="button"
-          data-testid="home-settings"
-          onClick={() => openSettings()}
-          className="focus-ring tactile flex items-center gap-2 rounded-md px-2 py-1.5 text-left text-callout text-muted-foreground hover:bg-accent hover:text-foreground"
-        >
-          <Settings aria-hidden className="size-4" /> {t.views.settings}
-        </button>
-        <div className="ml-auto flex w-48 flex-col gap-1 @xl:mt-auto @xl:ml-0 @xl:w-auto @xl:pt-4">
-          <AccountMenu />
-          <p data-testid="home-version" className="px-2 text-caption text-muted-foreground">
-            {info ? t.shell.appVersion(info.version) : t.shell.loading}
-          </p>
-        </div>
-      </aside>
-      <div className="scrollbar-thin min-h-0 min-w-0 flex-1 overflow-y-auto px-4 py-6 @xl:px-8 @xl:py-8">
-        <h1 data-testid="view-title" className="text-title">
-          {t.home.recents}
-        </h1>
-        {error !== null && (
-          <p role="alert" data-testid="home-error" className="mt-3 text-callout text-destructive">
-            {error}
-          </p>
-        )}
-        {recents.length === 0 ? (
-          <p data-testid="home-empty" className="mt-4 text-callout text-muted-foreground">
-            {vault === null ? t.shell.loading : t.home.recentsEmpty}
-          </p>
-        ) : (
-          <ul className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(min(100%,11rem),1fr))] gap-4">
-            {recents.map((dir) => {
-              const current = dir === vault?.vaultDir
-              return (
-                <VaultCard
-                  key={dir}
-                  dir={dir}
-                  current={current}
-                  state={current ? state : null}
-                  busy={busy}
-                  onPick={
-                    current ? leaveHome : () => run(() => window.api.openVaultRecent(dir), true)
-                  }
-                />
-              )
-            })}
-          </ul>
-        )}
       </div>
+      {error !== null && (
+        <p role="alert" data-testid="home-error" className="mt-3 text-callout text-destructive">
+          {error}
+        </p>
+      )}
+      {recents.length === 0 ? (
+        <p data-testid="home-empty" className="mt-4 text-callout text-muted-foreground">
+          {vault === null ? t.shell.loading : t.home.recentsEmpty}
+        </p>
+      ) : (
+        <ul className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(min(100%,11rem),1fr))] gap-4">
+          {recents.map((dir) => {
+            const current = dir === vault?.vaultDir
+            return (
+              <VaultCard
+                key={dir}
+                dir={dir}
+                current={current}
+                state={current ? state : null}
+                busy={busy}
+                onPick={
+                  current ? leaveHome : () => run(() => window.api.openVaultRecent(dir), true)
+                }
+              />
+            )
+          })}
+        </ul>
+      )}
     </div>
   )
 }

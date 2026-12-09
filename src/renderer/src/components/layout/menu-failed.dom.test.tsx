@@ -4,19 +4,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { DocMenu } from '../doc-menu'
-import { AccountMenu } from './account-menu'
 import { HelpMenu } from './help-menu'
 import { LogoMenu } from './logo-menu'
-import { SetupContext } from '../../hooks/use-setup'
-import type { SetupState } from '../../hooks/use-setup-state'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 // 몸통 묶음을 못 받는 사정 — 둘 다 import 가 거절된다
 vi.mock('./help-menu-body', () => {
-  throw new Error('chunk gone')
-})
-vi.mock('./account-menu-body', () => {
   throw new Error('chunk gone')
 })
 vi.mock('./logo-menu-body', () => {
@@ -63,15 +57,6 @@ describe('메뉴 몸통을 못 받았을 때', () => {
 
   it('문서 머리 "…" 자리에 다시 불러오기가 선다', async () => {
     await mount(<DocMenu rel="wiki/a.md" />)
-    expect(document.querySelector('[data-testid="part-retry"]')).not.toBeNull()
-  })
-
-  it('계정 행 자리에 다시 불러오기가 선다', async () => {
-    await mount(
-      <SetupContext.Provider value={{ github: null } as unknown as SetupState}>
-        <AccountMenu />
-      </SetupContext.Provider>
-    )
     expect(document.querySelector('[data-testid="part-retry"]')).not.toBeNull()
   })
 })

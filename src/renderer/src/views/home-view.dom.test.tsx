@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// 홈 — 최근 보관함 카드(지금 열린 것은 "열려 있음", 다른 것을 누르면 보관함 바꾸기와 같은 길), 새 보관함, 설정, 보관함으로 돌아가기.
+// 홈 — 최근 보관함 카드(지금 열린 것은 "열려 있음", 다른 것을 누르면 보관함 바꾸기와 같은 길), 새 보관함, 보관함으로 돌아가기.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -64,8 +64,7 @@ beforeEach(() => {
   ;(window as unknown as { api: unknown }).api = {
     getVaultStatus,
     openVaultRecent,
-    createVault,
-    getAppInfo: async () => ({ version: '1.2.3' })
+    createVault
   }
   useWorkbench.setState({ view: 'home', editorDirty: false, pendingNavigation: null })
 })
@@ -74,7 +73,6 @@ afterEach(() => {
   for (const root of roots.splice(0)) act(() => root.unmount())
   document.body.innerHTML = ''
   delete (window as unknown as { api?: unknown }).api
-  useWorkbench.setState({ settingsOpen: false, settingsSection: null })
 })
 
 describe('홈 — 최근 보관함 카드', () => {
@@ -154,29 +152,17 @@ describe('홈 — 최근 보관함 카드', () => {
   })
 })
 
-describe('홈 — 왼쪽 목록', () => {
+describe('홈 — 새 보관함', () => {
   it('새 보관함은 보관함 만들기(createVault)를 부른다', async () => {
     await mount()
     await act(async () => byId('home-new-vault')?.click())
     expect(createVault).toHaveBeenCalledTimes(1)
   })
 
-  it('설정은 설정 대화상자를 열고, 앱 버전이 보인다', async () => {
+  it('설정·계정·앱 버전은 홈에 두지 않는다 — 레일과 설정 대화상자에 있다', async () => {
     await mount()
-    expect(byId('home-version')?.textContent).toContain('1.2.3')
-    await act(async () => byId('home-settings')?.click())
-    expect(useWorkbench.getState().settingsOpen).toBe(true)
-  })
-
-  it('아래에 계정 행이 있고, 목록에는 이름이 붙는다', async () => {
-    await mount()
-    expect(byId('account-menu')?.textContent).toContain('me')
-    expect(document.querySelector('aside')?.getAttribute('aria-label')).toBe('홈')
-  })
-
-  it('로그인 상태를 읽는 동안 계정 행은 자리 글이고 로그인 전이라고 말하지 않는다', async () => {
-    await mount({ github: null })
-    expect(byId('account-menu')?.textContent).not.toContain('GitHub 로그인')
-    expect(byId('account-menu')?.textContent).toContain('…')
+    expect(byId('home-settings')).toBeNull()
+    expect(byId('account-menu')).toBeNull()
+    expect(byId('home-version')).toBeNull()
   })
 })
