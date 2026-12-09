@@ -60,6 +60,8 @@ struct Harness {
     app: App<MockRuntime>,
     window: WebviewWindow<MockRuntime>,
     events: Seen,
+    /// 도구 창으로 연 (주소, 제목)
+    windows: Arc<Mutex<Vec<(String, String)>>>,
     vault: PathBuf,
     port: u16,
     _tmp: tempfile::TempDir,
@@ -127,6 +129,8 @@ impl Harness {
         let events: Seen = Arc::default();
         let sink = Arc::clone(&events);
         let picked = vault.clone();
+        let windows: Arc<Mutex<Vec<(String, String)>>> = Arc::default();
+        let opened = Arc::clone(&windows);
         let state = AppState::new(
             SettingsStore::new(&data),
             AppInfo::current("0"),
@@ -134,7 +138,14 @@ impl Harness {
         )
         .with_base_env(env)
         .with_mcp_server(server)
-        .with_folder_picker(move || Some(picked.clone()));
+        .with_folder_picker(move || Some(picked.clone()))
+        .with_tool_window(move |url, title| {
+            opened
+                .lock()
+                .unwrap()
+                .push((url.to_string(), title.to_string()));
+            Ok(())
+        });
         let app = mock_builder()
             .manage(state)
             .invoke_handler(specta_builder::<MockRuntime>().invoke_handler())
@@ -147,6 +158,7 @@ impl Harness {
             app,
             window,
             events,
+            windows,
             vault,
             port,
             _tmp: tmp,
@@ -170,6 +182,23 @@ impl Harness {
         )
         .map(|body| body.deserialize::<Value>().unwrap())
         .unwrap_or_else(|err| panic!("{cmd} rejected: {err:?}"))
+    }
+
+    /// 거절된 명령의 실패 값(`CommandError`)
+    fn call_err(&self, cmd: &str, args: Value) -> Value {
+        get_ipc_response(
+            &self.window,
+            InvokeRequest {
+                cmd: cmd.into(),
+                callback: CallbackFn(0),
+                error: CallbackFn(1),
+                url: doki_lib::nav::APP_ORIGIN.parse().unwrap(),
+                body: InvokeBody::Json(args),
+                headers: Default::default(),
+                invoke_key: INVOKE_KEY.to_string(),
+            },
+        )
+        .expect_err(cmd)
     }
 
     fn launches(&self) -> Vec<Value> {
@@ -597,11 +626,25 @@ fn three_paths_walk_the_same_confirm_start_ready_events() {
         assert_eq!(h.get("/"), "LAUNCH-SERVER /");
         if let Some(answer) = answer {
             assert!(
-                answer.contains(&format!("Opened {url} in a Doki web tab.")),
+                answer.contains(&format!("Opened {url} in a Doki window.")),
                 "{answer}"
             );
         }
     }
+}
+
+/// 도구 창은 이 기기 http 주소만 — 바깥 주소는 창 없이 tool-window-failed
+#[test]
+fn tool_windows_open_only_local_tool_urls() {
+    let h = Harness::new("");
+    let url = format!("http://127.0.0.1:{}/apps/workbench", h.port);
+    h.call("launch_window", json!({ "url": url, "title": "Viewer" }));
+    let err = h.call_err(
+        "launch_window",
+        json!({ "url": "https://example.com/", "title": "x" }),
+    );
+    assert_eq!(err["code"], "tool-window-failed");
+    assert_eq!(*h.windows.lock().unwrap(), [(url, "Viewer".to_string())]);
 }
 
 #[test]
@@ -618,7 +661,7 @@ fn app_path_is_joined_to_the_tool_origin() {
     );
     assert_eq!(h.get("/apps/workbench"), "LAUNCH-SERVER /apps/workbench");
     assert!(
-        answer.contains("/apps/workbench in a Doki web tab"),
+        answer.contains("/apps/workbench in a Doki window"),
         "{answer}"
     );
 }

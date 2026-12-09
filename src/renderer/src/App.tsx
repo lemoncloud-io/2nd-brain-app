@@ -51,6 +51,7 @@ const StartView = lazyPart(() => import('./views/start-view').then((m) => m.Star
 const DocView = lazyPart(() => import('./views/doc-view').then((m) => m.DocView))
 const WebView = lazyPart(() => import('./views/web-view').then((m) => m.WebView))
 const KnowledgeView = lazyPart(() => import('./views/knowledge-view').then((m) => m.KnowledgeView))
+const ToolsView = lazyPart(() => import('./views/tools-view').then((m) => m.ToolsView))
 const HomeView = lazyPart(() => import('./views/home-view').then((m) => m.HomeView))
 const GuideView = lazyPart(() => import('./views/guide-view').then((m) => m.GuideView))
 const PeekPane = lazyPart(() => import('./views/wiki/peek-pane').then((m) => m.PeekPane))
@@ -86,6 +87,8 @@ const VIEWS: { id: ViewId; needs: SetupNeed[]; Content: React.ComponentType }[] 
   // 웹 탭은 보관함 없이도 연다 — 담기만 보관함을 쓴다
   { id: 'web', needs: [], Content: WebView },
   { id: 'knowledge', needs: ['vault'], Content: KnowledgeView },
+  // 도구 — 사이드바 단추는 보관함이 도구를 선언했을 때만 뜬다
+  { id: 'tools', needs: ['vault'], Content: ToolsView },
   // 사용 안내는 준비 전에도 연다 — 준비가 안 끝났으면 안내가 시작하기로 보낸다
   { id: 'guide', needs: [], Content: GuideView },
   // 홈은 보관함 없이도 연다 — 최근 보관함에서 바꾸고 새로 만드는 곳이다

@@ -13,7 +13,6 @@ import { ingestApi } from './ingest'
 import { lintApi } from './lint'
 import { mcpSettingsApi } from './mcp'
 import { launchApi } from './launch'
-import { miniAppApi } from './miniapp'
 import { noteApi } from './note'
 import { openApi, watchDrops } from './open'
 import { prReviewApi } from './pr-review'
@@ -42,7 +41,6 @@ export const PORTED: Partial<AppApi> = {
   ...ingestApi,
   ...lintApi,
   ...mcpSettingsApi,
-  ...miniAppApi,
   ...launchApi,
   ...noteApi,
   ...openApi,

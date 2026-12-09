@@ -622,7 +622,8 @@ describe('ChatThread — 도구를 여는 말은 Enter 로도 연다(launch)', (
     title: 'Issue Desk',
     description: '',
     ask: '이슈 보여줘',
-    runnable: true
+    runnable: true,
+    apps: []
   }
   const enter = (): void => {
     const input = document.querySelector<HTMLTextAreaElement>('[data-testid="chat-input"]')!

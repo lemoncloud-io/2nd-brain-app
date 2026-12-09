@@ -20,7 +20,6 @@ vi.mock('../../views/search-view', () => ({ SearchView: () => null }))
 vi.mock('../../views/graph-view', () => ({ GraphView: () => null }))
 vi.mock('../../views/lint-view', () => ({ LintView: () => null }))
 vi.mock('../../pages/ReviewSection', () => ({ ReviewSection: () => null }))
-vi.mock('../../views/mini-app-section', () => ({ MiniAppSection: () => null }))
 vi.mock('../../views/pr-review/pr-review-section', () => ({ PrReviewSection: () => null }))
 
 const { SyncLine } = await import('./sync-line')

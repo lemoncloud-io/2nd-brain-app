@@ -9,5 +9,6 @@ pub mod socket;
 pub mod trust;
 
 pub use registry::{
-    Launcher, Prepared, Problem, REGISTRY_PATH, Run, fingerprint, is_local_url, load, prepare,
+    Launcher, Prepared, Problem, REGISTRY_PATH, Run, ToolApp, fingerprint, is_local_url, load,
+    prepare,
 };

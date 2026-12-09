@@ -7,7 +7,6 @@ export const knowledge = {
     graph: { label: '그래프', describe: '이어짐을 입체로 보는 곳', countWord: '' },
     lint: { label: '점검', describe: '이어짐을 확인하고 고치는 곳', countWord: '할 일' },
     review: { label: '승인', describe: '위키에 넣기 전에 확인하는 곳', countWord: '승인 대기' },
-    apps: { label: '미니앱', describe: '보관함에 담긴 작은 앱을 여는 곳', countWord: '' },
     requests: { label: '확인 요청', describe: '팀이 보낸 수정을 줄 단위로 보는 곳', countWord: '' }
   },
   tabCount: (label: string, word: string, n: number): string => `${label} — ${word} ${n}개`,

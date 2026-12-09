@@ -112,7 +112,7 @@ Growth replay redraws the graph from the first page to today along the links you
 - When an answer writes files, a card lets you review each change and undo it. Tools outside the allowed scope ask you first.
 - Select text in a document and send it to the chat as a quote.
 - Choose the model and its reasoning effort, and see how full the conversation is and how much of your plan you've used.
-- Open tools your vault declares, such as a vault viewer. Doki shows the command and asks once, then opens the tool in a web tab.
+- Open tools your vault declares, such as a vault viewer, from the chat or from **Mini apps** in the sidebar (shown only when the vault has some). Apps inside a tool get their own buttons. Doki shows the command and asks once, then opens the tool in its own window.
 
 **Teams**
 

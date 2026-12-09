@@ -1,10 +1,10 @@
 // 보관함 선언 도구 열기 — 입력칸 "열기" 단추(엔진 없음 포함)와 채팅 AI 요청(가짜 백엔드가 launch:event 를 민다)이
-// 같은 확인 대화상자를 지나 웹 탭으로 열리는지. 선언 없는 보관함은 단추가 뜨지 않는다
+// 같은 확인 대화상자를 지나 도구 창으로 열리는지. 선언 없는 보관함은 단추가 뜨지 않는다
 import { expect, test, type Page } from '@playwright/test'
 import { expectClean, openApp } from './helpers'
 
 interface LaunchFake {
-  webOpened: string[]
+  toolWindows: string[]
   launchAnswers: { requestId: number; allow: boolean }[]
   agentLaunch: (id: string) => Promise<void>
 }
@@ -12,9 +12,9 @@ interface LaunchFake {
 const answers = (page: Page): Promise<{ requestId: number; allow: boolean }[]> =>
   page.evaluate(() => (window as unknown as { __fake: LaunchFake }).__fake.launchAnswers)
 
-/** 웹 탭이 연 주소 — 가짜 백엔드가 적는다 */
+/** 도구 창으로 연 주소 — 가짜 백엔드가 적는다 */
 const opened = (page: Page): Promise<string[]> =>
-  page.evaluate(() => (window as unknown as { __fake: LaunchFake }).__fake.webOpened)
+  page.evaluate(() => (window as unknown as { __fake: LaunchFake }).__fake.toolWindows)
 
 const VIEWER_URL = 'http://127.0.0.1:8778/'
 
@@ -44,6 +44,27 @@ test('without an AI program the composer still opens declared tools', async ({ p
   await page.getByTestId('launch-offer-open').click()
   await page.getByTestId('launch-run').click()
   await expect.poll(() => opened(page)).toContain(VIEWER_URL)
+  await expectClean(page, watched)
+})
+
+test('the tools rail opens a declared tool and an app inside it', async ({ page }) => {
+  const watched = await openApp(page, 'ready', { query: 'launch' })
+  await page.getByTestId('nav-tools').click()
+  await expect(page.getByTestId('tool-knowledge-viewer')).toBeVisible()
+  // Doki 가 켤 수 없는 도구는 여는 말을 채팅에 넣는다
+  await page.getByTestId('tool-chat-hybrid-app').click()
+  await expect(page.getByTestId('chat-input')).toHaveValue('〈앱〉 시작')
+  await page.getByTestId('tool-app-knowledge-viewer-issue-desk').click()
+  await expect(page.getByTestId('launch-confirm')).toBeVisible()
+  await page.getByTestId('launch-run').click()
+  await expect.poll(() => opened(page)).toContain(VIEWER_URL + 'apps/issue-desk')
+  await expectClean(page, watched)
+})
+
+test('a library without declared tools has no tools rail button', async ({ page }) => {
+  const watched = await openApp(page, 'ready')
+  await expect(page.getByTestId('nav-knowledge')).toBeVisible()
+  await expect(page.getByTestId('nav-tools')).toHaveCount(0)
   await expectClean(page, watched)
 })
 

@@ -989,7 +989,6 @@ dependencies = [
  "doki-launch",
  "doki-lint",
  "doki-mcp",
- "doki-miniapp",
  "doki-note",
  "doki-review",
  "doki-settings",
@@ -1208,17 +1207,6 @@ dependencies = [
  "serde_json",
  "tempfile",
  "tokio",
-]
-
-[[package]]
-name = "doki-miniapp"
-version = "0.1.0"
-dependencies = [
- "percent-encoding",
- "serde",
- "serde_json",
- "specta",
- "tempfile",
 ]
 
 [[package]]

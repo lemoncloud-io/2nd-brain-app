@@ -45,6 +45,25 @@ pub fn launch_open(
     Ok(())
 }
 
+/// 준비된 도구를 창으로 연다 — 도구마다 창 하나(이미 있으면 앞으로, 다른 주소면 그리로). 이 기기 http 주소만
+#[tauri::command(async)]
+#[specta::specta]
+pub fn launch_window(
+    state: State<'_, AppState>,
+    url: String,
+    title: String,
+) -> Result<(), CommandError> {
+    if !doki_launch::is_local_url(&url) {
+        return Err(CommandError::new(
+            ErrorCode::ToolWindowFailed,
+            format!("not a local tool url: {url}"),
+        ));
+    }
+    state
+        .open_tool_window(&url, &title)
+        .map_err(|err| CommandError::new(ErrorCode::ToolWindowFailed, err))
+}
+
 /// 확인 대화상자의 답 — 기다리는 요청이 없으면 false
 #[tauri::command]
 #[specta::specta]

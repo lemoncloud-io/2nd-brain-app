@@ -26,15 +26,6 @@ import { closedInspector } from './inspector'
 import type { WorkbenchState } from './workbench'
 import { getT } from '../lib/i18n'
 
-/** 주소를 읽는다 — 못 읽는 글(빈 주소 등)이면 null */
-const parseUrl = (url: string): URL | null => {
-  try {
-    return new URL(url)
-  } catch {
-    return null
-  }
-}
-
 // 리더 스크롤은 스크롤마다 바뀐다 — 구독자를 깨우지 않게 store 밖에 둔다
 let readerScrollTop = 0
 export const setReaderScrollTop = (top: number): void => {
@@ -77,14 +68,6 @@ export interface DocumentSlice {
   webStates: Record<string, WebState>
   /** 웹 페이지를 연다 — url 이 null 이면 주소칸부터. `newTab` 이면 새 탭에, 아니면 지금 탭을 웹 탭으로 */
   openWeb: (url: string | null, newTab?: boolean) => void
-  /**
-   * 보관함 도구(launch)를 웹 탭으로 연다 — 주소의 출처(`http://127.0.0.1:<port>`) 하나가 도구 하나라, 같은 출처의 탭이
-   * 이미 있으면 새로 열지 않고 그 탭으로 간다. 지난번과 다른 주소(뷰어 앱 `/apps/<id>`·`?src=…`)를 열어 달랬을 때만
-   * 그 탭의 웹뷰를 그리로 옮기고, 같은 주소면 도구 안에서 옮겨 간 자리를 그대로 둔다
-   */
-  openToolWeb: (url: string) => void
-  /** 도구(주소 출처)마다 마지막으로 열어 달라고 한 주소 — 같은 주소를 다시 열면 도구 안의 자리를 둔다 */
-  toolUrls: Record<string, string>
   /** 주소칸에서 이동했다 — 켜진 웹 탭의 주소를 바꾼다(페이지 이동 자체는 main 이 한다) */
   setWebUrl: (url: string) => void
   /** main 이 알린 상태 — 그 탭의 제목·주소를 따라 바꾼다 */
@@ -392,7 +375,6 @@ export const createDocumentSlice: StateCreator<WorkbenchState, [], [], DocumentS
       })
     },
     web: null,
-    toolUrls: {},
     webStates: {},
     openWeb: (url, inNewTab = true) =>
       guarded(() => {
@@ -402,37 +384,6 @@ export const createDocumentSlice: StateCreator<WorkbenchState, [], [], DocumentS
         // 웹으로 바로 연 탭은 그 페이지에서 시작한다 — 거쳐 온 빈 자리를 남기면 ← 가 빈 화면으로 간다
         if (inNewTab) set({ history: { entries: get().history.entries.slice(-1), cursor: 0 } })
       }),
-    openToolWeb: (url) => {
-      const target = parseUrl(url)
-      if (!target) {
-        get().openWeb(url)
-        return
-      }
-      // 한 덩어리로 — 고치던 글을 버릴지 묻는 동안 미뤄졌다가, 확인하면 탭 고르기·이동이 같이 돈다(따로 미루면 뒤의 것만 남는다)
-      guarded(() => {
-        const { tabs, tabAt, view, web, toolUrls } = get()
-        const urlAt = (at: number): string | null | undefined =>
-          at === tabAt
-            ? view === 'web'
-              ? web?.url
-              : null
-            : tabs[at].view === 'web'
-              ? tabs[at].web?.url
-              : null
-        const at = tabs.findIndex((_, i) => parseUrl(urlAt(i) ?? '')?.origin === target.origin)
-        set({ toolUrls: { ...toolUrls, [target.origin]: url } })
-        if (at < 0) {
-          get().openWeb(url)
-          return
-        }
-        get().openTab(tabs[at].id)
-        // 지난번과 같은 주소면 도구 안에서 옮겨 간 자리를 둔다. 다른 자리(/apps/… · ?src=…)면 웹뷰를 실제로 옮긴다 —
-        // store 의 주소만 바꾸면 이미 떠 있는 웹뷰는 그대로다(web_ensure 는 있는 view 를 건드리지 않는다)
-        if (toolUrls[target.origin] === url) return
-        set({ web: { url, title: get().web?.title ?? '' } })
-        void window.api.webNavigate(get().tabs[get().tabAt].id, url)
-      })
-    },
     setWebUrl: (url) => set({ web: { url, title: get().web?.title ?? '' } }),
     webStateChanged: (state) => {
       const { tabs, tabAt, webStates } = get()

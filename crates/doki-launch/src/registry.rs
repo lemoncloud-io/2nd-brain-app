@@ -42,7 +42,20 @@ pub struct Launcher {
     pub url: Option<String>,
     pub port: Option<u16>,
     pub run: Option<Run>,
+    /// 이 도구 안의 앱(`apps: [{id, title}]`) — 도구를 띄운 뒤 `/apps/<id>` 로 연다. 볼트 뷰어만 싣는다
+    pub apps: Vec<ToolApp>,
 }
+
+/// 도구 안의 앱 한 줄
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ToolApp {
+    pub id: String,
+    pub title: String,
+}
+
+/// 도구 하나에 싣는 앱 수 상한 — 등록부가 커도 목록이 멈추지 않게
+const MAX_APPS: usize = 100;
 
 impl Launcher {
     /// 열 주소 — `run.url` 이 있으면 그것, 없으면 `open.url`
@@ -117,6 +130,23 @@ fn parse_run(y: &Yaml) -> Option<Run> {
     })
 }
 
+/// 앱 목록 — id 가 이상하거나 겹친 줄은 건너뛴다(주소 `/apps/<id>` 조각이 되므로 id 문법이 곧 경로 검사다)
+fn parse_apps(y: &Yaml) -> Vec<ToolApp> {
+    let mut seen = BTreeSet::new();
+    y.as_vec()
+        .into_iter()
+        .flatten()
+        .filter_map(|item| {
+            let id = text(item, "id").filter(|id| valid_id(id))?;
+            seen.insert(id.clone()).then(|| ToolApp {
+                title: text(item, "title").unwrap_or_else(|| id.clone()),
+                id,
+            })
+        })
+        .take(MAX_APPS)
+        .collect()
+}
+
 /// 별칭(`*x`)을 센다 — 생성물에는 없고, 있으면 펼친 크기가 글 크기를 넘을 수 있어(billion laughs) 읽지 않는다
 #[derive(Default)]
 struct Aliases(usize);
@@ -163,6 +193,7 @@ pub fn parse(source: &str) -> Result<Vec<Launcher>, RegistryError> {
             url: text(open, "url"),
             port: port(&open["port"]),
             run: parse_run(&item["run"]),
+            apps: parse_apps(&item["apps"]),
             id,
         });
     }

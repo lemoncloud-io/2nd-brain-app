@@ -6,7 +6,6 @@ import type { AppApiEngine } from './ipc/engine'
 import type { AppApiGithub } from './ipc/github'
 import type { AppApiLaunch } from './ipc/launch'
 import type { AppApiLint } from './ipc/lint'
-import type { AppApiMiniApp } from './ipc/mini-app'
 import type { AppApiPrReview } from './ipc/pr-review'
 import type { AppApiReview } from './ipc/review'
 import type { AppApiSettings } from './ipc/settings'
@@ -23,7 +22,6 @@ export * from './ipc/engine'
 export * from './ipc/github'
 export * from './ipc/launch'
 export * from './ipc/lint'
-export * from './ipc/mini-app'
 export * from './ipc/pr-review'
 export * from './ipc/review'
 export * from './ipc/settings'
@@ -51,6 +49,5 @@ export type AppApi = AppApiApp &
   AppApiSettings &
   AppApiWeb &
   AppApiDiagnostics &
-  AppApiMiniApp &
   AppApiLaunch &
   AppApiPrReview

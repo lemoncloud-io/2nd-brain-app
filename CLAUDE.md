@@ -103,7 +103,7 @@ import 하는 순수 TS 다(Node·DOM API 를 쓰지 않는다).
 `doki-engine`(CLI 자식 프로세스 + `EngineEvent` 스트림) · `doki-cli`(네 엔진 찾기·로그인·설치·사용량·모델 목록·ollama 감지) · `doki-chat`(채팅 세션 풀·대화 저장) ·
 `doki-ingest`(위키화) · `doki-review`(승인·병합·되돌리기) · `doki-verify`(병합 전 검증) · `doki-lint`(AI 점검·페이지 합치기) ·
 `doki-clip`(문서→글 변환) · `doki-note`(채팅 노트 쓰기·되돌리기) · `doki-github`(로그인·PR·팀 동기화·팀 저장소) · `doki-settings`(settings.json) ·
-`doki-diagnostics`(기록·진단 묶음) · `doki-web`(웹 탭 자식 webview 정책) · `doki-miniapp`(보관함 미니앱) · `doki-launch`(보관함 선언 도구 — 등록부·확인 해시·실행·요청 소켓) · `doki-mcp`(보관함 MCP 서버 바이너리).
+`doki-diagnostics`(기록·진단 묶음) · `doki-web`(웹 탭 자식 webview 정책) · `doki-launch`(보관함 선언 도구 — 등록부·확인 해시·실행·요청 소켓) · `doki-mcp`(보관함 MCP 서버 바이너리).
 `src-tauri/src` 의 `state.rs`(앱 상태)·`window.rs`·`update.rs`·`nav.rs`·`launch.rs`·`team.rs` 등은 셸 쪽 일이다.
 
 **엔진** — `doki-engine` 의 한 번 돌고 끝나는 실행(위키화·AI 점검·위키 초안·선택 영역 고치기)은 웹 도구 없이 보관함 안에서만 돈다.
@@ -111,7 +111,7 @@ import 하는 순수 TS 다(Node·DOM API 를 쓰지 않는다).
 Claude 는 stream-json 세션, Codex 는 `codex app-server` JSON-RPC thread 하나, pi 는 `--mode rpc`(승인은 Doki 확장의 confirm), opencode 는 `opencode serve`(127.0.0.1·대화마다 비밀번호, HTTP+SSE).
 pi·opencode 는 사용자 설정 파일을 쓰지 않는다 — MCP·로컬 모델(ollama)은 실행마다 덧씌운다(`docs/decisions/2026-12-08-pi-opencode-engines.md`). 승인은 `permission` 이벤트 → `respond`, 읽기 전용 턴은 쓰기 도구를 거절한다.
 MCP 서버(`doki-mcp`)와 웹 도구는 채팅 세션과 선택 영역 고치기(MCP 만)에만 넘긴다.
-보관함이 `viewers.yml` 에 실행 방법(`run`)을 선언한 도구는 Doki 만 켠다 — 입력칸 "열기" 단추와 `doki-mcp` `launch` 도구(로컬 소켓)가 같은 확인 → 실행 → 웹 탭을 지난다(`src-tauri/src/launcher.rs`, 결정 = `docs/decisions/2026-12-08-chat-launches-vault-tools.md`).
+보관함이 `viewers.yml` 에 실행 방법(`run`)을 선언한 도구는 Doki 만 켠다 — 입력칸 "열기" 단추, 사이드바 "미니앱" 화면(`views/tools-view.tsx`, 선언한 보관함에만 — 도구 안 앱 `apps` 는 `/apps/<id>` 로 연다), `doki-mcp` `launch` 도구(로컬 소켓)가 같은 확인 → 실행 → 도구 창(`src-tauri/src/tool_window.rs`, 도구마다 창 하나)을 지난다(`src-tauri/src/launcher.rs`, 결정 = `docs/decisions/2026-12-08-chat-launches-vault-tools.md`).
 
 **볼트 = git 저장소** — 볼트의 모든 변경은 커밋이다.
 

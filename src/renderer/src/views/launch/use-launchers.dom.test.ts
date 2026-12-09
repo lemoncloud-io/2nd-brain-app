@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LaunchEvent } from '../../../../shared/ipc-contract'
-import { useWorkbench } from '../../store/workbench'
 import { launchProblemText } from '../../lib/tauri-api/launch'
 import { useLaunchers } from './use-launchers'
 
@@ -23,14 +22,15 @@ const event = (over: Partial<LaunchEvent>): LaunchEvent => ({
 })
 
 describe('launch steps', () => {
-  const openToolWeb = vi.fn()
+  const openToolWindow = vi.fn<(url: string, title: string) => Promise<void>>()
   beforeEach(() => {
     useLaunchers.setState({ asks: [], starting: [], failed: null, items: [] })
-    useWorkbench.setState({ openToolWeb })
+    openToolWindow.mockResolvedValue(undefined)
+    window.api = { openToolWindow } as unknown as typeof window.api
   })
-  afterEach(() => openToolWeb.mockReset())
+  afterEach(() => openToolWindow.mockReset())
 
-  it('asks, shows the start, then opens the tab and clears an old failure', () => {
+  it('asks, shows the start, then opens the tool window and clears an old failure', () => {
     const take = useLaunchers.getState().take
     take(event({ requestId: 7, phase: 'failed', problem: 'exited', problemText: 'x' }))
     take(event({ phase: 'confirm' }))
@@ -42,7 +42,7 @@ describe('launch steps', () => {
     take(event({ phase: 'ready', url: 'http://127.0.0.1:8778/' }))
     expect(useLaunchers.getState().starting).toEqual([])
     expect(useLaunchers.getState().failed).toBeNull()
-    expect(openToolWeb).toHaveBeenCalledWith('http://127.0.0.1:8778/')
+    expect(openToolWindow).toHaveBeenCalledWith('http://127.0.0.1:8778/', 'Vault viewer')
   })
 
   it('a failure replaces the start and a withdrawn question leaves the queue', () => {
@@ -54,7 +54,7 @@ describe('launch steps', () => {
     take(event({ requestId: 3, phase: 'failed', problem: 'timeout' }))
     expect(useLaunchers.getState().starting).toEqual([])
     expect(useLaunchers.getState().failed?.problem).toBe('timeout')
-    expect(openToolWeb).not.toHaveBeenCalled()
+    expect(openToolWindow).not.toHaveBeenCalled()
   })
 
   it('turns failure kinds into dictionary sentences and unknown kinds into the fallback', () => {

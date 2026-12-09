@@ -1,6 +1,6 @@
 //! 보관함이 선언한 도구 열기 — 입력칸 "열기" 단추(`launch_open` 명령)와 채팅 AI 의 doki-mcp `launch` 도구(보관함별 소켓)
 //! 두 입구가 같은 `LaunchDesk::open` 을 지난다: 이미 떠 있으면 탭만 → 검사 → 확인(지문이 기록과 다를 때만) → 프로그램 찾기 →
-//! 띄우기 → 포트 대기 → 웹 탭. 단계는 `launch:event` 로 렌더러에 알리고, 확인 답은 `launch_answer` 로 돌아온다.
+//! 띄우기 → 포트 대기 → 도구 창(`tool_window`). 단계는 `launch:event` 로 렌더러에 알리고, 확인 답은 `launch_answer` 로 돌아온다.
 //! 확인은 엔진 승인 설정과 무관하다 — Codex 가 MCP 도구를 미리 허용해도 보관함 코드는 여기서 멈춘다.
 //! Rust 는 화면 문장을 만들지 않는다 — 실패는 종류(kind)만. ui-hangul-ignore: 개발자 주석
 
@@ -39,7 +39,7 @@ pub enum LaunchPhase {
     /// 사용자 확인을 기다린다 — 렌더러가 대화상자를 띄우고 `launch_answer` 로 답한다
     Confirm,
     Starting,
-    /// 주소가 응답한다 — 렌더러가 웹 탭을 연다
+    /// 주소가 응답한다 — 렌더러가 도구 창을 연다(`launch_window`)
     Ready,
     Declined,
     Failed,
@@ -85,6 +85,8 @@ pub struct LaunchItem {
     pub ask: Option<String>,
     /// Doki 가 켤 수 있다(`run` 선언) — 없으면 입력칸 단추를 내지 않고 AI 에 넘긴다
     pub runnable: bool,
+    /// 도구 안의 앱 — `open(id, "/apps/<앱 id>")` 로 연다
+    pub apps: Vec<doki_launch::ToolApp>,
 }
 
 /// 보관함 도구 목록(렌더러 매칭용)
@@ -98,6 +100,7 @@ pub fn list(vault: &Path) -> Vec<LaunchItem> {
             title: l.title,
             description: l.description,
             ask: l.ask,
+            apps: l.apps,
         })
         .collect()
 }

@@ -24,7 +24,7 @@ Claude CLI 승인 프로토콜(C), 웹 탭(D). 판정은 `docs/decisions/2026-11
 | 레포 | 이 레포를 이어서 쓴다(이름은 doki-app 으로 바꾼다) | 이력·Releases·서명 CI 를 그대로 쓴다 |
 | Rust 범위 | 셸과 main 로직 전부 Rust, 렌더러(React)는 재사용 | 가벼움. 순수 TS 로직(검색·린트·그래프·검증)도 Rust 로 옮긴다 |
 | 문서 변환 | Rust, 포맷별 코퍼스 게이트(유사도 0.95 이상) | 스파이크 B |
-| v1 범위 | 기존 기능 전부 + 미니앱 + PR 리뷰, Claude·Codex 둘 다, 보관함 MCP 서버(읽기 전용) | 화면 기반은 이 레포 렌더러 |
+| v1 범위 | 기존 기능 전부 + 미니앱(2026-12-09 지움 — `2026-12-08-chat-launches-vault-tools.md`) + PR 리뷰, Claude·Codex 둘 다, 보관함 MCP 서버(읽기 전용) | 화면 기반은 이 레포 렌더러 |
 | 플랫폼 | macOS arm64 · Windows x64 | 기존 배포 대상과 같다 |
 | 이행 방식 | 같은 레포에서 병행하다 기능이 같아지면 Electron 을 지운다. 중간 빌드는 내지 않는다 | 전달은 한 번에 |
 | git | 번들 git CLI(dugite-native) 하나로 전부 | gix 는 push 가 없다. 사용자 PC git 에 기대지 않는다 |
