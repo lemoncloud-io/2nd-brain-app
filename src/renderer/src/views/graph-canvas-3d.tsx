@@ -70,8 +70,21 @@ import {
   type Vec3
 } from '../lib/graph-growth'
 import { makeGrowthStage, type GrowthFrame } from '../lib/graph-growth-scene'
-import { makeNodeInstances, pickInstance, type NodeInstances } from '../lib/graph-instances'
-import { linkLook, makeLinkLayer, type LinkLayer } from '../lib/graph-lines'
+import {
+  makeNodeInstances,
+  pickInstance,
+  type NodeInstances,
+  type Spread
+} from '../lib/graph-instances'
+import { linkLook, makeLinkLayer, spreadLines, type LinkLayer } from '../lib/graph-lines'
+import {
+  FIRST_SECONDS,
+  growthStep,
+  linkCues,
+  startCursor,
+  type GrowthCursor,
+  type LinkCue
+} from '../lib/graph-growth-frame'
 import type { GraphNode, WikiGraph } from '../../../shared/wiki/graph'
 import { GraphLoading } from './graph-loading'
 import { getT, useT } from '../lib/i18n'
@@ -95,6 +108,11 @@ type GraphLayer = {
   index: Map<string, number>
   /** 칸마다 원래 색 — 흐림은 여기서 바탕색 쪽으로 물린다 */
   base: Color[]
+  /**
+   * 칸마다 자리 — 재생 중에는 퍼짐(Spread)을 뺀 자리다. 그리는 쪽이 퍼짐을 곱하므로 다 선 점은 제 구면 자리
+   * 그대로 두고, 태어나 자리를 잡는 점만 매 프레임 다시 적는다
+   */
+  at: Float32Array
   /** 지금 그린 배율 — 고른 점 1.5, 이웃 1.15, 재생 중에는 나타나는 크기 */
   scale: Float32Array
   /** 보이나 — 필터와 재생(태어났나) */
@@ -126,14 +144,25 @@ type Playback = {
   /** 연출 중 카메라 거리 — 구가 다 들어오는 거리 */
   distance: number
   camera: { position: Vec3; target: Vec3; autoRotate: boolean }
-  /** 계획에 든 점 객체 — 그래프가 바뀌면 재생을 버리므로 재생 동안 그대로다 */
-  nodes: Map<string, SimNode>
+  /** 재생 중 그려지는 선과 나타나는 시각(lib/graph-growth-frame) */
+  cues: LinkCue[]
+  /** 프레임 사이에 들고 가는 자리 — 태어남·자리 잡기·선 신호 */
+  cursor: GrowthCursor
+  /** 지금까지 태어난 점의 묶음 — 자막의 묶음 수 */
+  groups: Set<number>
+  /**
+   * 안개를 맞출 덩어리 — 매 프레임 전 점을 훑지 않고 더해 둔다. 다 선 점은 구면 자리 × 퍼짐이라 그 합(settled)과
+   * 가장 먼 거리(far)만 들고, 계획 밖 점은 제자리라 처음에 한 번 잰다(still)
+   */
+  mass: { settled: Vec3; far: number; still: Vec3; stillFar: number; count: number }
   /** 재생 중 사용자가 시점을 만졌나 — 만졌으면 카메라를 더 끌고 다니지 않고, 끝나도 되돌리지 않는다 */
   manual: boolean
   started: number
   t: number
   frame: number
   lastReveal: number
+  /** 자막 카드를 마지막으로 고친 때 */
+  lastPaint: number
   /** 끝 처리 중 — 엔진이 구면 자리를 물체에 한 번 더 옮기고 멎기를 기다린다 */
   ending: boolean
   /** 움직임 줄이기 설정이 아니면 — 꺼져 있으면 카메라·점이 움직이지 않고 점이 제자리에 나타나기만 한다 */
@@ -141,8 +170,8 @@ type Playback = {
 }
 
 /**
- * 엔진 수명(three-forcegraph cooldownTicks·cooldownTime). 자리는 늘 구면에 고정이라 평소엔 0 — 첫 틱이 힘 계산 없이
- * 멎으며 고정 자리만 물체에 옮긴다(layoutTick). 재생 중에만 무한히 돌려 매 틱 움직인 자리를 옮긴다
+ * 엔진 수명(three-forcegraph cooldownTicks·cooldownTime). 자리는 늘 구면에 고정이라 0 — 첫 틱이 힘 계산 없이
+ * 멎는다(그 멎음이 data-settled). 점·선은 직접 그리므로 재생 중에도 엔진을 다시 돌리지 않는다
  */
 const ENGINE_IDLE = { ticks: 0, time: 15000 }
 
@@ -215,9 +244,15 @@ const paint = (out: Color, base: Color, dim: boolean, paper: Color): Color => {
  * 이름표를 점 위에 세운다 — 점 중심에서 (반지름 + 4) × 배율만큼 위, 크기도 배율만큼. 전에는 점 물체의 자식이라
  * 점을 키우면 같이 컸다. 점이 숨으면 이름표도 숨는다
  */
-const placeLabel = (sprite: Sprite, node: SimNode, scale: number, visible: boolean): void => {
+const placeLabel = (
+  sprite: Sprite,
+  at: Vec3,
+  radius: number,
+  scale: number,
+  visible: boolean
+): void => {
   const size = sprite.userData as LabelSize
-  sprite.position.set(node.x ?? 0, (node.y ?? 0) + (node.radius + 4) * scale, node.z ?? 0)
+  sprite.position.set(at.x, at.y + (radius + 4) * scale, at.z)
   sprite.scale.set(size.width * scale, size.height * scale, 1)
   sprite.visible = visible
 }
@@ -348,6 +383,8 @@ export const GraphCanvas3D = ({
   )
   useEffect(() => () => backdrop?.dispose(), [backdrop])
   const containerRef = useRef<HTMLDivElement>(null)
+  // 성장 재생에서 전체가 퍼진 정도 — 점·선 셰이더가 같이 읽는다(평소 1). 프레임마다 바뀌어 ref 에 둔다
+  const spreadRef = useRef<Spread>({ value: 1 })
   const graphRef = useRef<ForceGraphMethods<Node3D, { direct: boolean }> | undefined>(undefined)
   // ForceGraph3D 는 크기를 숫자로 받는다 — 탭은 숨긴 채(0×0) 마운트되므로 실제로 재서 넘긴다
   const [size, setSize] = useState({ width: 0, height: 0 })
@@ -390,8 +427,6 @@ export const GraphCanvas3D = ({
     window.clearTimeout(demoExit.current)
     setDemoLeaving(false)
   }, [])
-  // 평소엔 첫 틱에 멎고, 연출 중에는 끝까지 돈다 — 기본 수명(15초)이면 성장이 중간에 굳는다
-  const [engine, setEngine] = useState(ENGINE_IDLE)
 
   const data = useMemo(() => {
     const degrees = degreeByKey(graph)
@@ -475,10 +510,13 @@ export const GraphCanvas3D = ({
     const node = drawnData.current.nodes[i] as SimNode
     const on = layer.on[i] === 1
     const scale = layer.scale[i]!
-    layer.instances.place(i, node.x ?? 0, node.y ?? 0, node.z ?? 0, on ? node.radius * scale : 0)
-    layer.lines.move(i, node.x ?? 0, node.y ?? 0, node.z ?? 0)
+    const [x, y, z] = [layer.at[i * 3]!, layer.at[i * 3 + 1]!, layer.at[i * 3 + 2]!]
+    layer.instances.place(i, x, y, z, on ? node.radius * scale : 0)
+    layer.lines.move(i, x, y, z)
     const label = layer.labels.get(i) ?? extraLabels.current.get(node.id)
-    if (label) placeLabel(label, node, scale, on)
+    // 이름표는 스프라이트라 퍼짐 uniform 을 안 받는다 — 그린 자리(칸 자리 × 퍼짐)에 직접 세운다
+    const k = spreadRef.current.value
+    if (label) placeLabel(label, { x: x * k, y: y * k, z: z * k }, node.radius, scale, on)
   }, [])
 
   const relight = useCallback((): void => {
@@ -579,6 +617,7 @@ export const GraphCanvas3D = ({
     framing.current = true
     lastFit.current = 0
     stopped.current = false
+    const spreadOf = spreadRef.current
     // 고른 점은 옛 그래프의 것이다 — 옆 칸 페이지가 있으면 새 그래프에서 다시 고른다
     selected.current = null
     // 그래프가 바뀌거나 화면을 떠나면 재생을 버린다 — 계획은 옛 그래프의 것이다
@@ -588,7 +627,7 @@ export const GraphCanvas3D = ({
       if (!p) return
       cancelAnimationFrame(p.frame)
       playback.current = null
-      setEngine(ENGINE_IDLE)
+      spreadOf.value = 1
       setPlaying(false)
       cancelDemoExit()
       setDemo(null)
@@ -871,7 +910,10 @@ export const GraphCanvas3D = ({
     if (!live || !instance) return
     const nodes = data.nodes as SimNode[]
     const extra = extraLabels.current
-    const instances = makeNodeInstances(nodes.length, detail)
+    const instances = makeNodeInstances(nodes.length, detail, spreadRef.current)
+    // 선 재질도 점과 같은 퍼짐을 곱한다 — 첫 그리기 전에 건다
+    for (const material of [materials.direct, materials.inferred, materials.focus])
+      spreadLines(material, spreadRef.current)
     const lines = makeLinkLayer(nodes.length, data.links.length, materials)
     const group = new Object3D()
     const layer: GraphLayer = {
@@ -879,6 +921,7 @@ export const GraphCanvas3D = ({
       instances,
       index: new Map(),
       base: [],
+      at: new Float32Array(nodes.length * 3),
       scale: new Float32Array(nodes.length).fill(1),
       on: new Uint8Array(nodes.length),
       labels: new Map(),
@@ -886,8 +929,14 @@ export const GraphCanvas3D = ({
       lines,
       ends: new Uint32Array(data.links.length * 2)
     }
+    // 재생 중에 다시 그리면(무대 전환) 다 선 점은 제 구면 자리다 — 자리를 잡는 중인 점은 다음 프레임이 적는다
+    const replaying = playback.current !== null
     nodes.forEach((node, i) => {
       layer.index.set(node.id, i)
+      const home = replaying ? data.globe.get(node.id) : undefined
+      layer.at[i * 3] = home ? home.x : (node.x ?? 0)
+      layer.at[i * 3 + 1] = home ? home.y : (node.y ?? 0)
+      layer.at[i * 3 + 2] = home ? home.z : (node.z ?? 0)
       // 색은 무대가 정한다 — 자료에 굳혀 두면 테마를 바꿀 때 그래프를 처음부터 다시 그린다
       const color = new Color(stellarColor(node.degree, stage))
       // 밤에는 문턱 위로 태운다(번짐이 그 위만 먹는다)
@@ -1017,11 +1066,12 @@ export const GraphCanvas3D = ({
       sum += (node.x ?? 0) + 3 * (node.y ?? 0) + 7 * (node.z ?? 0)
     container.dataset['layout'] = sum.toFixed(3)
   }, [])
-  const onStop = useCallback((): void => {
-    setDrawing((was) => (was ? false : was))
-    // 성장 연출의 끝 — 엔진이 구면 자리를 물체에 다 옮기고 멎었다
-    const p = playback.current
-    if (p?.ending) {
+  /**
+   * 성장 연출의 마무리 — 점이 다 구면 제자리에 선 뒤. 자막 카드를 물리고 탐침을 적고, 선을 평소 규칙으로 다시 고른다.
+   * 전에는 엔진을 다시 돌려 멎을 때(onEngineStop) 했다 — 이제 재생은 엔진을 쓰지 않아 finish 가 바로 부른다
+   */
+  const endPlayback = useCallback(
+    (p: Playback): void => {
       playback.current = null
       setPlaying(false)
       setDemoLeaving(true)
@@ -1031,12 +1081,17 @@ export const GraphCanvas3D = ({
         setDemoLeaving(false)
       }, DEMO_EXIT_MS)
       if (containerRef.current) containerRef.current.dataset['growthBorn'] = '0'
+      measureSphere()
       markLayout()
       reveal()
       // 카메라는 600ms 에 걸쳐 돌아온다(움직임 줄이기면 바로) — 다 온 뒤의 자리를 탐침에 적는다
+      window.clearTimeout(settleProbe.current)
       settleProbe.current = window.setTimeout(() => onView(), p.motion ? 700 : 0)
-      return
-    }
+    },
+    [measureSphere, markLayout, reveal, onView]
+  )
+  const onStop = useCallback((): void => {
+    setDrawing((was) => (was ? false : was))
     // 평소 엔진은 첫 틱에 멎는다 — 멎은 뒤 또 멎었으면 누군가 엔진을 다시 돌렸다는 뜻이다
     if (stopped.current) setLayout((was) => ({ ...was, reheats: was.reheats + 1 }))
     if (!revealed.current) {
@@ -1048,7 +1103,7 @@ export const GraphCanvas3D = ({
     markLayout()
     keepInFrame(0)
     stopFraming()
-    // 엔진은 멎은 "뒤에" 자리를 물체에 옮긴다(layoutTick) — 탐침은 옮긴 자리로 적어야 하니 한 프레임 뒤에
+    // 시점 맞춤은 다음 프레임부터 움직인다 — 탐침은 한 프레임 뒤에 적는다
     requestAnimationFrame(() => {
       onView()
       // 전체 보기는 400ms 에 걸쳐 다가간다 — 다 온 뒤의 자리를 탐침에 다시 적는다
@@ -1057,10 +1112,7 @@ export const GraphCanvas3D = ({
     })
     setLayout((was) => ({ ...was, settled: true }))
   }, [keepInFrame, stopFraming, reveal, onView, markLayout, measureSphere])
-  /**
-   * 성장 연출을 끝낸다(끝까지 갔거나 멈췄다). 계획에 든 점을 구면 제자리에 고정한 채 엔진 수명을 0 으로 —
-   * 다음 프레임에 엔진이 힘을 쓰지 않고 멎으며(three-forcegraph layoutTick) 자리를 물체에 옮긴다
-   */
+  /** 성장 연출을 끝낸다(끝까지 갔거나 멈췄다). 계획에 든 점을 구면 제자리에 세우고 마무리한다 */
   const finish = useCallback((): void => {
     const p = playback.current
     if (!p || p.ending) return
@@ -1068,25 +1120,32 @@ export const GraphCanvas3D = ({
     playVisible.current?.()
     playVisible.current = null
     p.ending = true
+    spreadRef.current.value = 1
     const { globe } = drawnData.current
     const layer = points.current
     layer?.scale.fill(1)
     ;(drawnData.current.nodes as SimNode[]).forEach((node, i) => {
       const at = globe.get(node.id)
-      if (at) Object.assign(node, at, { fx: at.x, fy: at.y, fz: at.z, vx: 0, vy: 0, vz: 0 })
-      if (layer) placePoint(layer, i)
+      if (!at) return
+      Object.assign(node, at, { fx: at.x, fy: at.y, fz: at.z, vx: 0, vy: 0, vz: 0 })
+      if (!layer) return
+      layer.at[i * 3] = at.x
+      layer.at[i * 3 + 1] = at.y
+      layer.at[i * 3 + 2] = at.z
+      placePoint(layer, i)
     })
-    layer?.instances.flush()
-    setEngine(ENGINE_IDLE)
+    if (layer) flushLayer(layer)
     const instance = graphRef.current
-    if (!instance) return
-    const controls = instance.controls() as { autoRotate: boolean; autoRotateSpeed: number }
-    controls.autoRotate = p.camera.autoRotate
-    // 연출 중에는 천천히 돌렸다 — 평소 속도로 되돌린다(원본 stopDemo)
-    controls.autoRotateSpeed = CONTROLS.autoRotateSpeed
-    // 재생 중 시점을 만졌으면 그 시점을 존중한다 — 안 만졌으면 재생 전 시점으로
-    if (!p.manual) instance.cameraPosition(p.camera.position, p.camera.target, p.motion ? 600 : 0)
-  }, [placePoint])
+    if (instance) {
+      const controls = instance.controls() as { autoRotate: boolean; autoRotateSpeed: number }
+      controls.autoRotate = p.camera.autoRotate
+      // 연출 중에는 천천히 돌렸다 — 평소 속도로 되돌린다(원본 stopDemo)
+      controls.autoRotateSpeed = CONTROLS.autoRotateSpeed
+      // 재생 중 시점을 만졌으면 그 시점을 존중한다 — 안 만졌으면 재생 전 시점으로
+      if (!p.manual) instance.cameraPosition(p.camera.position, p.camera.target, p.motion ? 600 : 0)
+    }
+    endPlayback(p)
+  }, [placePoint, endPlayback])
 
   /**
    * 성장 연출을 처음부터 — 지금 보이는 점만 실제 선을 따라 하나에서 전체로 자라 제 구면 자리에 선다.
@@ -1094,21 +1153,36 @@ export const GraphCanvas3D = ({
    */
   const start = useCallback((): void => {
     const instance = graphRef.current
-    if (!instance || playback.current || !stopped.current) return
-    const { nodes: all, links, globe, radius } = drawnData.current
+    const layer = points.current
+    if (!instance || !layer || playback.current || !stopped.current) return
+    const { nodes: all, links, globe, radius, quiet } = drawnData.current
     const nodes = all as SimNode[]
     const planned = nodes.filter(shown)
     if (planned.length === 0) return
     // 연출이 강조를 쥔다 — 고른 점을 풀고 키운 점을 제 크기로
     select(null, false)
-    points.current?.scale.fill(1)
+    layer.scale.fill(1)
+    const ends = links.map((l): [string, string] => [endId(l.source), endId(l.target)])
     const plan = planGrowth(
       planned.map((n) => ({ id: n.id, community: n.community })),
-      links.map((l) => ({ source: endId(l.source), target: endId(l.target) }))
+      ends.map(([source, target]) => ({ source, target }))
     )
-    // 계획에 든 점은 원점에서 태어난다. 계획 밖(필터로 숨은) 점은 숨긴 채 제 구면 자리에 남는다
-    for (const node of planned)
+    // 계획 밖(필터로 숨은) 점은 숨긴 채 제 구면 자리에 남는다 — 안개를 맞출 덩어리에 처음부터 든다
+    const still = { x: 0, y: 0, z: 0 }
+    let stillFar = 0
+    for (const node of nodes) {
+      if (plan.byId.has(node.id)) continue
+      still.x += node.x ?? 0
+      still.y += node.y ?? 0
+      still.z += node.z ?? 0
+      stillFar = Math.max(stillFar, Math.hypot(node.x ?? 0, node.y ?? 0, node.z ?? 0))
+    }
+    // 계획에 든 점은 원점에서 태어난다
+    for (const node of planned) {
       Object.assign(node, { x: 0, y: 0, z: 0, fx: 0, fy: 0, fz: 0, vx: 0, vy: 0, vz: 0 })
+      const i = layer.index.get(node.id)!
+      layer.at.fill(0, i * 3, i * 3 + 3)
+    }
     const controls = instance.controls() as {
       target: Vec3
       autoRotate: boolean
@@ -1120,7 +1194,10 @@ export const GraphCanvas3D = ({
     const p: Playback = {
       plan,
       origins: new Map(),
-      nodes: new Map(planned.map((n) => [n.id, n])),
+      cues: linkCues(plan, ends, quiet),
+      cursor: startCursor(),
+      groups: new Set(),
+      mass: { settled: { x: 0, y: 0, z: 0 }, far: 0, still, stillFar, count: nodes.length },
       distance,
       camera: {
         position: { x: eye.x, y: eye.y, z: eye.z },
@@ -1132,10 +1209,12 @@ export const GraphCanvas3D = ({
       t: 0,
       frame: 0,
       lastReveal: 0,
+      lastPaint: 0,
       ending: false,
       motion: !reducedMotion()
     }
     playback.current = p
+    spreadRef.current.value = p.motion ? 0.17 + 0.83 * growthSpread(0) : 1
 
     // 구는 원점 둘레에 선다 — 지금 보는 방향 그대로 원점을 본다
     const dir = {
@@ -1154,13 +1233,39 @@ export const GraphCanvas3D = ({
     controls.autoRotate = p.motion
     // 연출 중에는 평소보다 천천히 돈다 — 자막을 읽는 속도(원본 toggleDemo 의 .18)
     controls.autoRotateSpeed = 0.18
-    // 고정한 점을 엔진이 매 틱 물체에 옮겨야 화면이 따라온다 — 연출 동안 엔진을 멈추지 않는다
-    setEngine({ ticks: Infinity, time: Infinity })
-    instance.d3ReheatSimulation()
     setPlaying(true)
     cancelDemoExit()
     setDemo({ born: 0, total: plan.records.length, t: 0, groups: 0 })
+    // 처음 한 번은 전부 — 아무도 안 태어났으니 점·선이 다 숨는다. 그 뒤로는 프레임마다 바뀐 것만
     reveal()
+
+    const records = plan.records
+    /** 칸 i 의 자리를 시각 t 의 그린 자리(퍼짐 k 를 뺀 값)로 적는다 */
+    const settleAt = (r: number, t: number, k: number): void => {
+      const record = records[r]!
+      const i = layer.index.get(record.id)
+      const home = globe.get(record.id)
+      if (i === undefined || !home) return
+      let origin = p.origins.get(record.id)
+      if (!origin) {
+        // 부모가 지금 그려진 자리에서 뻗는다(부모는 먼저 태어나 이번 프레임에 이미 적혔다)
+        const j = record.parent ? layer.index.get(record.parent) : undefined
+        origin =
+          j === undefined
+            ? { x: 0, y: 0, z: 0 }
+            : { x: layer.at[j * 3]! * k, y: layer.at[j * 3 + 1]! * k, z: layer.at[j * 3 + 2]! * k }
+        p.origins.set(record.id, origin)
+      }
+      const at = p.motion ? growthPosition(record, t, origin, home) : home
+      const unspread = p.motion ? 1 / k : 1
+      layer.at[i * 3] = at.x * unspread
+      layer.at[i * 3 + 1] = at.y * unspread
+      layer.at[i * 3 + 2] = at.z * unspread
+      // 커지는 것도 빠르게 나가 느리게 선다 — 일정한 속도로 커지다 멎으면 점마다 뚝 끊겨 보인다
+      const appear = p.motion ? Math.max(0.05, settle((t - record.born) / 0.6, 3)) : 1
+      layer.scale[i] = 0.3 + 0.7 * appear
+      placePoint(layer, i)
+    }
 
     // 시계는 벽시계다 — 드래그·휠·클릭이 프레임을 늦춰도 성장은 제 시각에 있다
     // 세워 둔 채로 안 보이면 멈춘다 — 벽시계라 따라잡을 일이 없어 60Hz 빈손 장난을 치지 않는다.
@@ -1175,52 +1280,87 @@ export const GraphCanvas3D = ({
         return
       }
       parked = false
+      const live = points.current
+      if (live !== layer) {
+        // 무대가 바뀌어 다시 그렸다 — 새 벌에 이어 그리도록 처음 한 번 전부 다시 고른다
+        finish()
+        return
+      }
       const t = Math.min(GROWTH.duration, (now - p.started) / 1000)
       p.t = t
-      let born = 0
-      // 기록은 태어난 차례라 시각도 오름차순이다 — 아직 안 태어난 첫 점에서 멈춘다
-      for (const record of plan.records) {
-        if (record.born > t) break
-        born += 1
-        const node = p.nodes.get(record.id)
-        const home = globe.get(record.id)
-        if (!node || !home) continue
-        let origin = p.origins.get(record.id)
-        if (!origin) {
-          const parent = record.parent ? p.nodes.get(record.parent) : undefined
-          origin = { x: parent?.fx ?? 0, y: parent?.fy ?? 0, z: parent?.fz ?? 0 }
-          p.origins.set(record.id, origin)
-        }
-        const at = p.motion ? growthPosition(record, t, origin, home) : home
-        node.x = node.fx = at.x
-        node.y = node.fy = at.y
-        node.z = node.fz = at.z
-        // 커지는 것도 빠르게 나가 느리게 선다 — 일정한 속도로 커지다 멎으면 점마다 뚝 끊겨 보인다
-        const appear = p.motion ? Math.max(0.05, settle((t - record.born) / 0.6, 3)) : 1
-        const layer = points.current
-        const i = layer?.index.get(record.id)
-        if (layer && i !== undefined) {
-          layer.scale[i] = 0.3 + 0.7 * appear
-          placePoint(layer, i)
-        }
+      const k = p.motion ? 0.17 + 0.83 * growthSpread(t) : 1
+      spreadRef.current.value = k
+      const step = growthStep(plan, p.cues, p.cursor, t)
+      // 이번에 태어난 점 — 보이게 하고 묶음을 센다
+      for (let r = step.born.from; r < step.born.to; r += 1) {
+        const record = records[r]!
+        const i = layer.index.get(record.id)
+        const node = i === undefined ? undefined : nodes[i]
+        if (i === undefined || !node) continue
+        layer.on[i] = shown(node) ? 1 : 0
+        p.groups.add(node.community)
       }
-      points.current?.instances.flush()
+      // 첫 점은 FIRST_SECONDS 까지 밀려난다 — 그 뒤로는 다 선 점이다
+      if (step.first && t < FIRST_SECONDS + 1 / 60) settleAt(0, t, k)
+      // 자리를 잡는 중인 점(이번에 태어난 점 포함)
+      for (let r = step.settling.from; r < step.settling.to; r += 1) settleAt(r, t, k)
+      // 이번에 다 선 점 — 마지막으로 제 구면 자리에 적고, 안개 덩어리에 더한다
+      for (let r = step.settledNow.from; r < step.settledNow.to; r += 1) {
+        settleAt(r, t, k)
+        const home = globe.get(records[r]!.id)
+        if (!home) continue
+        p.mass.settled.x += home.x
+        p.mass.settled.y += home.y
+        p.mass.settled.z += home.z
+        p.mass.far = Math.max(p.mass.far, Math.hypot(home.x, home.y, home.z))
+      }
+      // 이번에 자란 선 — 호버가 없으면 그 선만 묶음 끝에 붙인다. 호버 중에는 규칙이 달라 0.12초마다 전부 다시 고른다
+      const focus = focusOf()
+      if (focus === null) {
+        const has = (id: string): boolean => layer.on[layer.index.get(id) ?? -1] === 1
+        for (let c = step.links.from; c < step.links.to; c += 1) {
+          const cue = p.cues[c]!
+          const [a, b] = ends[cue.k]!
+          const kind = linkLook(a, b, links[cue.k]!.direct, has, null, quiet, { plan, t })
+          if (kind) layer.lines.add(kind, layer.ends[cue.k * 2]!, layer.ends[cue.k * 2 + 1]!)
+        }
+        layer.lines.end()
+      } else if (
+        (step.born.to > step.born.from || step.links.to > step.links.from) &&
+        now - p.lastReveal > 120
+      ) {
+        p.lastReveal = now
+        reveal()
+      }
+      flushLayer(layer)
       // 구가 퍼지는 곡선 그대로 물러난다 — 구가 화면에 찬 정도가 내내 같고, 끝에서 같이 느려져 멎는다
       if (!p.manual && p.motion)
         instance.camera().position.setLength(distance * (0.56 + 0.44 * growthSpread(t)))
-      // 보일지 말지는 매 프레임 다시 묻지 않는다 — 점·선 전부를 훑는 일이라 0.12초에 한 번.
-      // 자막 카드도 같은 박자로 갱신한다(원본 updateDemo 의 growthLastPaint)
-      if (now - p.lastReveal > 120 || t >= GROWTH.duration) {
-        p.lastReveal = now
-        reveal()
+      // 안개 덩어리 — 다 선 점은 합 × 퍼짐, 자리를 잡는 점은 원점 가까이, 계획 밖 점은 제자리
+      const m = p.mass
+      const center = {
+        x: (m.settled.x * k + m.still.x) / m.count,
+        y: (m.settled.y * k + m.still.y) / m.count,
+        z: (m.settled.z * k + m.still.z) / m.count
+      }
+      const off = Math.hypot(center.x, center.y, center.z)
+      let far = Math.max(m.far * k, m.stillFar)
+      for (let r = step.settling.from; r < step.settling.to; r += 1) {
+        const i = layer.index.get(records[r]!.id)!
+        far = Math.max(
+          far,
+          Math.hypot(layer.at[i * 3]! * k, layer.at[i * 3 + 1]! * k, layer.at[i * 3 + 2]! * k)
+        )
+      }
+      sphere.current = { ...center, r: far + off }
+      keepInFrame(400)
+      onView()
+      // 자막 카드는 0.12초에 한 번(원본 updateDemo 의 growthLastPaint)
+      if (now - p.lastPaint > 120 || t >= GROWTH.duration) {
+        p.lastPaint = now
+        const born = p.cursor.born
         if (containerRef.current) containerRef.current.dataset['growthBorn'] = String(born)
-        const groups = new Set<number>()
-        for (const record of plan.records) {
-          if (record.born > t) break
-          const group = p.nodes.get(record.id)?.community
-          if (group !== undefined) groups.add(group)
-        }
-        setDemo({ born, total: plan.records.length, t, groups: groups.size })
+        setDemo({ born, total: records.length, t, groups: p.groups.size })
       }
       if (t >= GROWTH.duration) finish()
       else p.frame = requestAnimationFrame(frame)
@@ -1236,7 +1376,7 @@ export const GraphCanvas3D = ({
     }
     document.addEventListener('visibilitychange', onVisible)
     playVisible.current = () => document.removeEventListener('visibilitychange', onVisible)
-  }, [shown, reveal, finish, select, cancelDemoExit, placePoint])
+  }, [shown, reveal, finish, select, cancelDemoExit, placePoint, focusOf, keepInFrame, onView])
 
   // 가운데 오브·궤도 링 — 늘 장면에 있다. 무대(밤낮)나 그래프(구 크기)가 바뀌면 새로 세운다.
   // 매 프레임 돌리고, 재생 중이면 링을 그 시각만큼 펼친다. 움직임 줄이기면 돌지 않는다
@@ -1374,7 +1514,8 @@ export const GraphCanvas3D = ({
           at.x,
           at.y,
           container.clientWidth,
-          container.clientHeight
+          container.clientHeight,
+          spreadRef.current.value
         )
         id = i === null ? null : (drawnData.current.nodes[i]?.id ?? null)
       }
@@ -1529,8 +1670,8 @@ export const GraphCanvas3D = ({
             enableNodeDrag={false}
             // 라이브러리 기본 안내문은 영어다 — 조작법은 우리 화면 말로 따로 적는다
             showNavInfo={false}
-            cooldownTicks={engine.ticks}
-            cooldownTime={engine.time}
+            cooldownTicks={ENGINE_IDLE.ticks}
+            cooldownTime={ENGINE_IDLE.time}
             onEngineTick={onTick}
             onEngineStop={onStop}
           />

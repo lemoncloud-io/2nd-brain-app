@@ -58,6 +58,20 @@ describe('graph-instances', () => {
     points.dispose()
   })
 
+  it('during growth picks the point where it is drawn (slot position x spread)', () => {
+    const points = makeNodeInstances(2, [16, 12])
+    // 칸 자리 (0,0,40) 을 퍼짐 0.5 로 그리면 (0,0,20) 에 있다 — 가운데 광선이 거기서 닿는다
+    points.place(0, 0, 0, 40, 5)
+    points.place(1, 30, 0, 0, 5)
+    points.flush()
+    points.mesh.updateMatrixWorld()
+    expect(pickInstance(points.mesh, eye(), 50, 50, 100, 100, 0.5)).toBe(0)
+    points.place(0, 0, 0, 40, 0)
+    points.flush()
+    expect(pickInstance(points.mesh, eye(), 50, 50, 100, 100, 0.5)).toBeNull()
+    points.dispose()
+  })
+
   it('writes the color of each point into its own slot', () => {
     const points = makeNodeInstances(2, [8, 6])
     points.paint(1, new Color(0.2, 0.4, 1.6))

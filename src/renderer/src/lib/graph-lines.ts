@@ -12,6 +12,19 @@ import { isLinkKept } from './graph-focus'
 import { isLinkGrown, pairKey, type GrowthPlan } from './graph-growth'
 
 export type LinkKind = 'direct' | 'inferred' | 'focus'
+
+/**
+ * 선 재질이 자리에 퍼짐(lib/graph-instances Spread)을 곱하게 한다 — 점과 같은 값이라 선 끝이 점에 붙어 있다
+ */
+export const spreadLines = (material: LineBasicMaterial, spread: { value: number }): void => {
+  material.onBeforeCompile = (shader): void => {
+    shader.uniforms['uSpread'] = spread
+    shader.vertexShader = shader.vertexShader
+      .replace('void main() {', 'uniform float uSpread;\nvoid main() {')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n\ttransformed *= uSpread;')
+  }
+  material.customProgramCacheKey = (): string => 'doki-spread-lines'
+}
 export const LINK_KINDS: readonly LinkKind[] = ['direct', 'inferred', 'focus']
 
 /**
