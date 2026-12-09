@@ -35,12 +35,21 @@ pub enum Language {
     En,
 }
 
-/// 고급 표시 — 기본은 둘 다 꺼짐(`src/shared/ui-prefs.ts`)
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, Type)]
+/// 고급 표시 — 파일 형식은 기본으로 보이고 채팅 사용량 숫자는 꺼짐(`src/shared/ui-prefs.ts` 와 같은 기본값)
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase", default)]
 pub struct UiPrefs {
     pub show_file_extensions: bool,
     pub show_chat_meters: bool,
+}
+
+impl Default for UiPrefs {
+    fn default() -> Self {
+        Self {
+            show_file_extensions: true,
+            show_chat_meters: false,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Type)]
@@ -647,6 +656,8 @@ mod tests {
             }
         );
         assert_eq!(normalize_ui_prefs(None), UiPrefs::default());
+        assert!(UiPrefs::default().show_file_extensions);
+        assert!(!UiPrefs::default().show_chat_meters);
     }
 }
 #[cfg(test)]

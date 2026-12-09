@@ -2362,16 +2362,16 @@ export type TreeEntry = {
 
 export type TreeEntryKind = "dir" | "file";
 
-/**  고급 표시 — 기본은 둘 다 꺼짐(`src/shared/ui-prefs.ts`) */
+/**  고급 표시 — 파일 형식은 기본으로 보이고 채팅 사용량 숫자는 꺼짐(`src/shared/ui-prefs.ts` 와 같은 기본값) */
 export type UiPrefs = UiPrefs_Serialize | UiPrefs_Deserialize;
 
-/**  고급 표시 — 기본은 둘 다 꺼짐(`src/shared/ui-prefs.ts`) */
+/**  고급 표시 — 파일 형식은 기본으로 보이고 채팅 사용량 숫자는 꺼짐(`src/shared/ui-prefs.ts` 와 같은 기본값) */
 export type UiPrefs_Deserialize = {
 	showFileExtensions?: boolean,
 	showChatMeters?: boolean,
 };
 
-/**  고급 표시 — 기본은 둘 다 꺼짐(`src/shared/ui-prefs.ts`) */
+/**  고급 표시 — 파일 형식은 기본으로 보이고 채팅 사용량 숫자는 꺼짐(`src/shared/ui-prefs.ts` 와 같은 기본값) */
 export type UiPrefs_Serialize = {
 	showFileExtensions: boolean,
 	showChatMeters: boolean,
