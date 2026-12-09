@@ -357,8 +357,12 @@
     padding: 0;
     font-size: inherit;
   }
+  /* 칸마다 줄바꿈 허용(anywhere)을 끄지 않으면 최소 너비가 한 글자라 짧은 칸이 세로로 꺾인다.
+     넘치는 표는 본문을 밀지 않고 가로로 스크롤한다 */
   .prose-wiki table {
-    width: 100%;
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
     border-collapse: collapse;
     font-size: 0.9375em;
   }
@@ -366,6 +370,7 @@
     border-bottom: 1px solid var(--color-hairline);
     padding: 0.5em 0.75em;
     text-align: left;
+    overflow-wrap: normal;
   }
   .prose-wiki th {
     font-weight: 600;
