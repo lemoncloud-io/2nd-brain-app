@@ -11,7 +11,7 @@ import { cn } from '../../lib/utils'
 import type { ChatSession } from './use-chat-session'
 import { ChangeCard } from './change-card'
 import { ChatMarkdown } from './chat-markdown-part'
-import { ActionCards, RefChips, TurnSteps, TypingDots } from './chat-message-parts'
+import { ActionCards, LiveElapsed, RefChips, ThinkingRow, TurnSteps } from './chat-message-parts'
 import { formatElapsed } from '../../lib/elapsed'
 import { quoteLabel, quoteTitle, splitQuoted } from '../../lib/chat-quote'
 import { PermissionCard } from './permission-card'
@@ -185,7 +185,7 @@ export const ChatMessageList = ({
                 {message.turn && <TurnSteps steps={message.turn.steps} />}
                 {/* 답은 markdown·수식·다이어그램으로 — 글자가 오기 전에도 생각 블록은 보인다 */}
                 {streaming && message.text === '' && !message.thinking ? (
-                  <TypingDots />
+                  <ThinkingRow />
                 ) : (
                   <ChatMarkdown
                     text={answer}
@@ -295,14 +295,16 @@ export const ChatMessageList = ({
           })}
           {awaiting && (
             <div data-testid="chat-pending">
-              <TypingDots />
+              <ThinkingRow />
             </div>
           )}
+          {/* 답하는 중인 턴의 진행 — 지금 쓰는 도구 한 줄과 올라가는 걸린 시간 */}
           {chat.running && chat.activity && (
             <p data-testid="chat-activity" className="px-1 text-caption text-muted-foreground">
               {chat.activity}
             </p>
           )}
+          {chat.running && <LiveElapsed since={chat.runningSince} />}
           {chat.pendingPermission && (
             <PermissionCard
               tool={chat.pendingPermission.tool}

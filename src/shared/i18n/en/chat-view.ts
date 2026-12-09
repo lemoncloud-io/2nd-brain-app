@@ -5,6 +5,7 @@ export const chatView: typeof ko = {
     steps: (count: number): string => `Ran ${count} ${count === 1 ? 'step' : 'steps'}`,
     elapsedHint: 'Time from sending the question to the end of the answer',
     underSecond: 'Under 1s',
+    looked: 'Pages used',
     actionHints: {
       ingest: 'Write wiki page drafts from the sources you added',
       review: 'Look at the pages the AI wrote and decide what goes in',
