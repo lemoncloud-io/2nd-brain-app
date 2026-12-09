@@ -179,15 +179,18 @@ Apple Silicon Macs (arm64) and Windows x64. There are no installers for Intel Ma
 
 ## Install and uninstall
 
-**Mac.** Open the `.dmg` and drag Doki into `Applications`. To uninstall, move the app to the Trash.
+**Mac.** Open the `.dmg` and drag Doki into `Applications`. To uninstall, run
+`bash "/Applications/Doki.app/Contents/Resources/Uninstall Doki.command"` in Terminal. It removes the app, its data and the
+CLIs Doki installed. Moving the app to the Trash removes only the app.
 
 **Windows.** Run `setup.exe`. You don't need admin rights. The installer isn't code-signed yet, so if SmartScreen warns
-you, click **More info**, then **Run anyway**. To uninstall, use **Add or remove programs**.
+you, click **More info**, then **Run anyway**. To uninstall, use **Settings → Apps → Installed apps**.
+If Doki installed a CLI, the uninstaller asks once whether to remove it too. Check **Delete app data** to remove Doki's
+settings as well.
 
 The Claude and Codex CLIs aren't bundled. Doki downloads them when you click **Install** on the first screen. Uninstalling
-Doki leaves your vault folders alone, and also any CLI you installed yourself. An uninstaller that also removes the CLIs
-Doki installed is still being moved to the Tauri version. See [`docs/RELEASE.md`](docs/RELEASE.md) § 언인스톨, and
-[`docs/INSTALL-TEST.md`](docs/INSTALL-TEST.md) for the old steps.
+Doki never touches your vault folders or any CLI you installed yourself. Details are in [`docs/RELEASE.md`](docs/RELEASE.md)
+§ 언인스톨 and [`docs/INSTALL-TEST.md`](docs/INSTALL-TEST.md).
 
 ## Development
 
