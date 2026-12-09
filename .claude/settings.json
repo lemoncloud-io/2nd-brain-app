@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(pnpm install --frozen-lockfile)",
+      "Bash(pnpm lint)",
+      "Bash(pnpm typecheck)",
+      "Bash(pnpm test *)",
+      "Bash(pnpm build)",
+      "Bash(pnpm build:web)",
+      "Bash(pnpm check:entry)",
+      "Bash(pnpm check:bindings)",
+      "Bash(pnpm gen:bindings)",
+      "Bash(pnpm test:e2e)",
+      "Bash(pnpm test:e2e:stray)",
+      "Bash(pnpm vitest *)",
+      "Bash(pnpm exec vitest *)",
+      "Bash(pnpm exec playwright test *)",
+      "Bash(pnpm exec eslint *)",
+      "Bash(pnpm exec prettier *)",
+      "Bash(node scripts/fetch-git.mjs)",
+      "Bash(node scripts/ui-hangul.mjs *)",
+      "Bash(cargo fmt *)",
+      "Bash(cargo clippy *)",
+      "Bash(cargo check *)",
+      "Bash(cargo build *)",
+      "Bash(cargo test *)",
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git show *)",
+      "Bash(git fetch *)",
+      "Bash(gh pr view *)",
+      "Bash(gh pr checks *)",
+      "Bash(gh run view *)"
+    ],
+    "ask": [
+      "Edit(/crates/*/tests/fixtures/*-parity.json)",
+      "Edit(/crates/*/tests/fixtures/contract-cases.json)",
+      "Edit(/test/fixtures/corpus/**)"
+    ],
+    "deny": ["Edit(/src/shared/ipc/bindings.ts)"]
+  }
+}
