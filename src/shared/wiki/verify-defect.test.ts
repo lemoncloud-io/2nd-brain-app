@@ -47,14 +47,14 @@ describe('readDefect', () => {
         `wiki/a.md:2 next_action must be a quoted scalar or a block sequence, not an inline flow sequence — one item per line ${DOC}`
       ).fix
     ).toBe(
-      '다음 할 일을 한 칸에 묶거나 여러 줄로 쓰지 말고, 한 줄 글 하나나 한 줄에 하나씩인 목록으로 써 주세요'
+      '다음 할 일은 한 칸에 묶거나 여러 줄에 걸쳐 쓰지 말고, 한 줄로 쓰거나 줄마다 하나씩 목록으로 써 주세요'
     )
     expect(
       readDefect(
         `wiki/a.md:2 next_action must be a quoted scalar or a block sequence, not a block scalar — a value with line breaks is unreadable in the base table cell ${DOC}`
       ).fix
     ).toBe(
-      '다음 할 일을 한 칸에 묶거나 여러 줄로 쓰지 말고, 한 줄 글 하나나 한 줄에 하나씩인 목록으로 써 주세요'
+      '다음 할 일은 한 칸에 묶거나 여러 줄에 걸쳐 쓰지 말고, 한 줄로 쓰거나 줄마다 하나씩 목록으로 써 주세요'
     )
   })
 

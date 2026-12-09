@@ -25,7 +25,7 @@ export const chatService: typeof ko = {
   inline: {
     noSelection: 'Select the text to edit first',
     tooLong: 'The selected text is too long — edit it in parts',
-    noInstruction: 'Write how to edit it',
+    noInstruction: 'Describe how to edit it',
     canceled: 'Stopped editing',
     unreadable: "Couldn't make out the AI's edited text — press again"
   },

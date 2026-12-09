@@ -37,11 +37,11 @@ export const shell = {
   appVersion: (version: string): string => `앱 버전: ${version}`,
   /** 창 머리줄 오른쪽 보관함 상태 알약(components/layout/vault-state-pill.tsx) */
   vaultPill: {
-    solo: '내 PC 에만',
+    solo: '내 PC에만',
     synced: '팀과 맞음',
     receive: (n: number): string => `받을 것 ${n}`,
     send: (n: number): string => `보낼 것 ${n}`,
-    soloHint: '이 보관함은 팀 저장소에 연결돼 있지 않아요 — 이 PC 에만 있어요',
+    soloHint: '이 보관함은 팀 저장소에 연결돼 있지 않아요 — 이 PC에만 있어요',
     hint: (repo: string, ahead: number, behind: number, at: string | null): string =>
       `${repo} · 보낼 것 ${ahead} · 받을 것 ${behind} · ${at === null ? '아직 확인 전' : `${at} 확인`}`
   },
@@ -68,7 +68,7 @@ export const shell = {
     shortcutsTitle: '단축키',
     shortcutsDetail: '앱 어디서나 쓰는 키예요. 글을 고치는 중에는 일부가 양보해요.',
     reportTitle: '문제 알리기',
-    reportNext: '다시 시도해 보세요. 계속 안 되면 설정의 문제 해결에서도 내보낼 수 있어요.',
+    reportNext: '다시 시도해 주세요. 계속 안 되면 설정의 문제 해결에서도 내보낼 수 있어요.',
     reportRetry: '다시 시도',
     reportDone: (name: string): string => `${name} 파일로 저장했어요. 이 파일을 팀에 보내 주세요`,
     close: '닫기'
@@ -104,7 +104,7 @@ export const shell = {
     ],
     vaultInvalid: [
       '자료 보관함을 열 수 없어요',
-      '폴더가 옮겨졌거나 필요한 것이 빠졌어요. 설정에서 다시 열어 주세요. 처음부터 다시 만들려면 시작하기의 보관함 만들기로 가세요'
+      '폴더가 옮겨졌거나 필요한 것이 빠졌어요. 설정에서 다시 열어 주세요. 처음부터 다시 만들려면 시작하기에서 보관함 만들기를 눌러 주세요'
     ] as [string, string],
     engineMissing: (name: string): [string, string] => [
       `${name} 설치가 필요해요`,
@@ -130,7 +130,8 @@ export const shell = {
       '앱이 자료 보관함과 AI 연결을 확인하지 못했어요. 다시 확인하거나 설정에서 자료 보관함을 열어 주세요.',
     toStart: '시작하기로',
     toSettings: '설정으로',
-    checking: '자료 보관함과 AI 연결을 확인하는 중… 8초가 지나도 안 끝나면 다시 확인이 떠요'
+    checking:
+      '자료 보관함과 AI 연결을 확인하는 중… 8초가 지나도 끝나지 않으면 다시 확인 단추가 나타나요'
   },
   setupRead: {
     journey: '진행 상황을 읽지 못했어요',
@@ -167,8 +168,8 @@ export const shell = {
     noRecent: '최근 연 문서가 없어요. 제목이나 내용을 입력해 주세요',
     searchFailed: (error: string): string => `${error} — 제목이 일치하는 문서만 보여요`,
     commandName: '명령 이름',
-    inputLabel: '문서 제목이나 내용, > 로 명령',
-    inputPlaceholder: '문서 제목이나 내용 — > 로 명령',
+    inputLabel: '문서 제목이나 내용, >로 명령',
+    inputPlaceholder: '문서 제목이나 내용 — >로 명령',
     commands: '명령',
     docs: '문서',
     recent: '최근 연 문서',

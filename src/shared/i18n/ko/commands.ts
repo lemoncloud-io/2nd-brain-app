@@ -9,10 +9,11 @@ export const commands = {
   back: '뒤로',
   forward: '앞으로',
   tabNew: '새 탭',
+  // ⌘N 도 새 탭을 연다(빈 탭의 "새 노트 만들기" 로 이어진다) — 이름이 tabNew 와 같아야 단축키 목록에서 한 줄로 묶인다(shortcut-rows.ts)
   noteNew: '새 탭',
   tabClose: '이 탭 닫기',
-  tabPrev: '왼쪽 탭',
-  tabNext: '오른쪽 탭',
+  tabPrev: '왼쪽 탭으로',
+  tabNext: '오른쪽 탭으로',
   tabN: (n: number): string => `${n}번째 탭으로`,
   tabLast: '마지막 탭으로',
   settings: '설정 열기'

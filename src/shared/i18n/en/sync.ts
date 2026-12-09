@@ -7,7 +7,7 @@ export const sync: typeof ko = {
   running: 'Getting team changes…',
   signedOut: (ahead: string): string => `Reconnect GitHub${ahead}`,
   conflicts: (n: number, ahead: string): string =>
-    `${n === 1 ? '1 page' : `${n} pages`} edited by both you and the team${ahead}`,
+    `${n === 1 ? '1 document' : `${n} documents`} edited by both you and the team${ahead}`,
   behindReviewPending: (n: number, ahead: string): string =>
     `${changes(n)} from the team — you'll get them after you finish reviewing${ahead}`,
   behind: (n: number, ahead: string): string =>
@@ -23,7 +23,7 @@ export const sync: typeof ko = {
   stuck:
     'Didn\'t get changes because the library was left mid-task — click "Clean up stopped work" in Settings, and if that doesn\'t help, ask a teammate who manages this library',
   switchBlocked:
-    "Your earlier work reached the team, but couldn't move to the team's latest version — check whether a file you created has the same name as a team page, and if so, move or delete it, then get changes again",
+    "Your earlier work reached the team, but couldn't move to the team's latest version — check whether a file you created has the same name as a team document, and if so, move or delete it, then get changes again",
   held: (ahead: string): string => `The team's latest version is downloaded${ahead}`,
   receivedMerge: (n: number): string => `Got ${changes(n)} by merging`,
   received: (n: number): string => `Got ${changes(n)}`,

@@ -13,7 +13,8 @@ export const chatService = {
   noConversation: '없는 대화예요',
   busy: '이미 진행 중인 질문이 있어요',
   nothingToRegenerate: '다시 답할 질문이 없어요',
-  filesRemain: '이 답이 만든 파일이 아직 있어요 — 답 아래 카드에서 되돌린 뒤 다시 답하게 해 주세요',
+  filesRemain:
+    '이 답이 만든 파일이 아직 남아 있어요 — 답 아래 카드에서 되돌린 뒤 다시 답을 받아 주세요',
   nothingToCompact: '아직 이어갈 대화가 없어요',
   compactFailed: '대화를 줄이지 못했어요 — 그대로 이어서 물어봐도 돼요',
   inline: {

@@ -16,7 +16,7 @@ export const onboarding = {
     '이 컴퓨터의 문서 폴더에 만들어요. GitHub에는 나중에 시작하기 마지막 걸음이나 설정에서 올릴 수 있어요.',
   starterProgressGithub: '내 GitHub에 보관함을 만들고 받아 오는 중…',
   starterProgressLocal: '보관함을 만드는 중…',
-  starterLocalPublishFailed: '이 컴퓨터에 만들었어요 · GitHub에는 못 올렸어요',
+  starterLocalPublishFailed: '이 컴퓨터에 만들었어요 · GitHub에는 올리지 못했어요',
   starterLocal: '이 컴퓨터에 만들었어요',
   starterSkeleton: '기본 보관함으로 만들어 ',
   starterPublished: (origin: string, repo: string): string =>

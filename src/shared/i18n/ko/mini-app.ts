@@ -2,7 +2,7 @@
 export const miniApp = {
   title: '미니앱',
   description:
-    '보관함에 담긴 작은 앱을 따로 창에서 열어요 — 미니앱은 내 문서와 이 앱의 기능에 닿지 못해요',
+    '보관함에 담긴 작은 앱을 별도 창에서 열어요 — 미니앱은 내 문서와 이 앱의 기능에 닿지 못해요',
   open: '열기',
   openLabel: (title: string): string => `${title} 열기`,
   opening: '여는 중…',
@@ -20,7 +20,7 @@ export const miniApp = {
     missing: '앱 설명 파일이 없어요',
     tooLarge: '앱 설명 파일이 너무 커요',
     notJson: '앱 설명 파일을 읽지 못했어요',
-    version: '이 앱이 모르는 형식이에요 — 앱을 최신으로 올려 주세요',
+    version: '이 앱이 모르는 형식이에요 — 앱을 최신 버전으로 업데이트해 주세요',
     badId: '폴더 이름이 규칙에 맞지 않아요',
     idMismatch: '폴더 이름과 앱 이름이 달라요',
     badTitle: '앱 이름이 비었거나 너무 길어요',

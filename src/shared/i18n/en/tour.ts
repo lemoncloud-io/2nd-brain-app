@@ -7,10 +7,10 @@ export const tour: typeof ko = {
   skip: 'Skip',
   back: 'Back',
   next: 'Next',
-  done: 'Start',
+  done: 'Get started',
   vault: {
     title: 'Your library and documents',
-    body: 'Your library’s files are on the left. Read and edit the one you pick in the middle.'
+    body: "Your library's files are on the left. Read and edit the one you pick in the middle."
   },
   ask: {
     title: 'Ask about a passage',
@@ -18,6 +18,6 @@ export const tour: typeof ko = {
   },
   team: {
     title: 'Share with your team',
-    body: 'Connect GitHub to back up your library, get your team’s changes and send yours.'
+    body: "Connect GitHub to back up your library, get your team's changes and send yours."
   }
 }

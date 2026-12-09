@@ -1,8 +1,8 @@
 import type { reviewMain as ko } from '../ko/review-main'
 
 export const reviewMain: typeof ko = {
-  badRejects: 'The rejected list format is not valid',
-  badBranch: 'The draft name is not valid',
+  badRejects: "The rejection list isn't in a valid format",
+  badBranch: "The draft name isn't valid",
   gitFailure: (detail: string): string =>
     `Stopped while changing the library history. Try again, and if it keeps happening, copy this message and let us know (${detail})`,
   nothingToApprove: 'No wiki draft to approve. Pages show up here once a wiki draft is done',
@@ -21,5 +21,5 @@ export const reviewMain: typeof ko = {
   draftPrUnknown:
     "Can't tell whether the wiki draft request the team is reviewing is still open. Press again in a moment",
   editPrUnknown:
-    "Can't tell whether your open team review request is still open. Press again in a moment"
+    "Can't tell whether the team review request you sent is still open. Press again in a moment"
 }

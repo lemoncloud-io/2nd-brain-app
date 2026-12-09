@@ -2,9 +2,9 @@ import type { guide as ko } from '../ko/guide'
 
 export const guide: typeof ko = {
   title: 'Guide',
-  description: 'One page to read when you start or forget',
+  description: "One page for when you're new or need a reminder",
   setupFirst:
-    'Setup is not finished yet. Connect the AI and create a library, then you can follow the steps below.',
+    "Setup isn't finished yet. Connect the AI and create a library, then you can follow the steps below.",
   startSetup: 'Start setup',
   flow: {
     title: 'How Doki works',
@@ -21,12 +21,12 @@ export const guide: typeof ko = {
     },
     review: {
       title: 'Approve',
-      body: 'Read the drafts and choose which pages to add or leave out. The wiki does not change until you press "Add to wiki".',
+      body: 'Read the drafts and choose which pages to add or leave out. The wiki doesn\'t change until you press "Add to wiki".',
       go: 'Go to approval'
     },
     chat: {
       title: 'Ask in chat',
-      body: 'Ask about what is in the wiki in your own words. Click a referenced page under an answer to read the source beside it.',
+      body: "Ask about what's in the wiki in your own words. Click one of the pages used under an answer to read the source beside it.",
       go: 'Open chat'
     }
   },
@@ -36,7 +36,7 @@ export const guide: typeof ko = {
     areas: [
       {
         name: 'Left pane',
-        body: 'Files and tags in your library: the wiki, originals and drafts-waiting folders. Knowledge and Settings open from the bottom.'
+        body: 'Files and tags in your library: the Wiki, Originals and Waiting to wikify folders. Knowledge and Settings open from the bottom.'
       },
       {
         name: 'Middle',
@@ -44,7 +44,7 @@ export const guide: typeof ko = {
       },
       {
         name: 'Right pane',
-        body: 'Chat, wiki draft, referenced page and history tabs. History compares an older version with the current text.'
+        body: 'Chat, wiki draft, pages used and history tabs. History compares an older version with the current text.'
       },
       {
         name: 'Knowledge',
@@ -57,11 +57,11 @@ export const guide: typeof ko = {
     items: [
       {
         q: 'Why do I need to approve?',
-        a: 'AI drafts can be wrong or pages you do not want. Only what you read and choose goes into the wiki; drafts you leave out do not.'
+        a: "AI drafts can be wrong or include pages you don't want. Only what you read and choose goes into the wiki; drafts you leave out don't."
       },
       {
         q: 'Can I undo it if I added the wrong thing?',
-        a: 'Right after adding, "Undo" on the approval screen takes it back. You cannot undo once you edited a document, made a new wiki draft, or it went up to GitHub.'
+        a: 'Right after adding, "Undo" on the approval screen takes it back. You can\'t undo it once you\'ve edited a document, made a new wiki draft, or uploaded to GitHub.'
       },
       {
         q: 'Where are my files kept?',
@@ -73,7 +73,7 @@ export const guide: typeof ko = {
       },
       {
         q: 'How does AI usage work?',
-        a: 'Doki uses your paid Claude or ChatGPT subscription. There is no extra fee, but wiki drafts, chat and AI checks use your subscription. See what is left in the usage line of the chat pane.'
+        a: "Doki uses your paid Claude or ChatGPT subscription. There's no extra fee, but wiki drafts, chat, and AI checks count against your subscription's usage. You can see what's left in the usage line of the chat pane."
       },
       {
         q: 'Do my files leave this computer?',

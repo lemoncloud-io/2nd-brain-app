@@ -57,13 +57,13 @@ afterEach(() => {
 })
 
 describe('보관함 상태 알약', () => {
-  it('팀 저장소가 없다고 확인했으면 "내 PC 에만"', () => {
+  it('팀 저장소가 없다고 확인했으면 "내 PC에만"', () => {
     const el = pill({ remote: null, remoteKnown: true, sync: sync() })
-    expect(el.textContent).toBe('내 PC 에만')
+    expect(el.textContent).toBe('내 PC에만')
     expect(el.getAttribute('data-state')).toBe('solo')
   })
 
-  it('아직 읽는 중이면 확인 중 — 내 PC 에만 이라고 단정하지 않는다', () => {
+  it('아직 읽는 중이면 확인 중 — 내 PC에만 이라고 단정하지 않는다', () => {
     expect(pill({ remote: null, remoteKnown: false, sync: sync() }).textContent).toBe('확인 중…')
   })
 
@@ -92,10 +92,10 @@ describe('보관함 상태 알약', () => {
     expect(tip).toContain(new Date(at).toLocaleTimeString(getLocale()))
   })
 
-  it('받으러 나가 보니 팀 저장소가 없었으면 그것도 내 PC 에만이다', () => {
+  it('받으러 나가 보니 팀 저장소가 없었으면 그것도 내 PC에만이다', () => {
     expect(
       pill({ remote: null, remoteKnown: false, sync: sync({ skipped: 'no-remote' }) }).textContent
-    ).toBe('내 PC 에만')
+    ).toBe('내 PC에만')
   })
 
   it('누르면 설정으로 간다', () => {

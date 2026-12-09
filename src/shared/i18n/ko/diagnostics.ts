@@ -37,7 +37,7 @@ export const diagnostics = {
   colMemory: '메모리',
   memoryMB: (mb: number): string => `${mb}MB`,
   traceStart: '성능 기록 시작',
-  traceStop: '성능 기록 멈추기',
+  traceStop: '성능 기록 중지',
   traceRecording: (elapsed: string): string => `기록 중 · ${elapsed}`,
   traceHint:
     '느린 동작을 한 번 해 본 뒤 멈춰 주세요. 5분이 지나면 저절로 멈춰요. 기록은 진단 기록 폴더에 최근 3개까지 남고, 진단 정보에는 들어가지 않아요 — 연 웹 페이지 주소가 들어 있을 수 있어 보낼 때는 직접 골라 주세요.',

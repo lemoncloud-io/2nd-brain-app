@@ -14,8 +14,8 @@ export const vaultSetup: typeof ko = {
   startWithNote: "It's just a few starter files, and you can change or delete them later.",
   shapeLabel: 'New library type',
   create: 'Create library',
-  creating: 'Creating the library… making a Doki folder where you picked in the folder window',
-  importing: (time: string): string => `Choosing where to put it and downloading… · ${time} so far`,
+  creating: 'Creating the library… making a Doki folder in the place you chose',
+  importing: (time: string): string => `Choosing a location and downloading… · ${time} so far`,
   byAddress: 'Not in the list? Get it by address',
   addressIntro:
     "Paste the address of your team's library repository. You choose where to keep it in the next window.",
@@ -31,11 +31,11 @@ export const vaultSetup: typeof ko = {
   adoptKeepNotes: (n: number): string =>
     `Your ${n} existing ${n === 1 ? 'note is' : 'notes are'} not changed or moved in any way`,
   adoptAdds:
-    "Adds library rule files and wiki, originals and waiting-to-wikify folders. If a file with the same name exists, it is left alone. Only additions are made and your files stay as they are, so if you don't like it, just delete what was added",
+    "Adds library rule files and the wiki, originals and waiting-to-wikify folders. A file with the same name is left alone. Your own files aren't touched, so if you don't like the result, just delete what was added",
   adoptCopies:
-    'Puts copies of your notes in waiting to wikify. Making a draft turns the copies into wiki pages',
+    'Puts copies of your notes in Waiting to wikify. Making a draft turns those copies into wiki pages',
   adoptPreview: (add: number, notes: number): string =>
-    `${add} ${add === 1 ? 'file' : 'files'} added · copies of ${notes} ${notes === 1 ? 'note' : 'notes'} to the waiting folder`,
+    `${add} ${add === 1 ? 'file' : 'files'} added · ${notes} ${notes === 1 ? 'note' : 'notes'} copied to Waiting to wikify`,
   adoptPreviewKept: (n: number): string => ` · ${n} ${n === 1 ? 'file' : 'files'} left as is`,
   more: (n: number): string => `and ${n} more`,
   adopting: 'Preparing…',
@@ -52,7 +52,7 @@ export const vaultSetup: typeof ko = {
   githubChecking: 'Checking your GitHub sign-in…',
   searching: 'Searching…',
   teamListEmpty:
-    'There are no team libraries you can join. If you work with someone, ask them to invite your GitHub username, then load again. To start alone, create a new library with Create library and upload it later from the team repository.',
+    'There are no team libraries you can join yet. If you work with a team, ask them to invite your GitHub username, then load again. To start on your own, press Create library. You can upload it to a team repository later.',
   invitedBy: (inviter: string | null): string => `Invited${inviter ? ` · ${inviter}` : ''}`,
   acceptLabel: (name: string): string => `Accept the invitation to ${name} and get it`,
   accept: 'Accept and get',
@@ -64,7 +64,7 @@ export const vaultSetup: typeof ko = {
   sampleAdding: 'Adding the sample…',
   sampleTry: 'Try with a sample',
   sampleNote:
-    "One short sample text goes into your sources. It isn't in the wiki yet — you turn it into a draft in the next step.",
+    "One short sample text goes into Waiting to wikify. It isn't in the wiki yet — you turn it into a draft in the next step.",
   purposeSaveFailed: "Couldn't save your answer",
   purposeSave: 'Save',
   purposeLater: 'Write it later',
@@ -74,7 +74,7 @@ export const vaultSetup: typeof ko = {
   githubLogoutFailed: "Couldn't sign out",
   later: 'Do it later',
   deviceSteps:
-    '1. Copy the code below, then 2. open the approval page, enter the code in the browser and approve. If no window opens, open the address below yourself.',
+    '1. Copy the code below. 2. Open the approval page, enter the code in the browser and approve. If no window opens, open the address below yourself.',
   copyCode: 'Copy code',
   openVerify: 'Open approval page',
   cancel: 'Cancel',

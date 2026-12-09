@@ -72,14 +72,14 @@ export const settings: typeof ko = {
   customModel: {
     title: 'Custom model',
     hint: (engine: string): string =>
-      `Use a model name that isn't in the list for ${engine}. Save it empty to go back to the default model. If the name is wrong, AI features won't run.`,
+      `Use a model name that isn't in the list for ${engine}. Leave it empty and save to go back to the default model. If the name is wrong, AI features won't run.`,
     label: 'Model name',
     placeholder: 'e.g. claude-opus-5[1m]'
   },
   draftModel: {
     title: 'Wiki draft model',
     hint: (engine: string): string =>
-      `Use a different ${engine} model just for making wiki drafts. Save it empty to use the same model as above. If the name is wrong, wiki drafts won't run.`,
+      `Use a different ${engine} model just for making wiki drafts. Leave it empty and save to use the same model as above. If the name is wrong, wiki drafts won't run.`,
     label: 'Wiki draft model name',
     placeholder: 'e.g. haiku'
   },
@@ -100,12 +100,12 @@ export const settings: typeof ko = {
     },
     showChatMeters: {
       label: 'Show chat usage as numbers',
-      hint: 'Next to the ring below the chat box you see how full the conversation is as a number, and the card shows the model name too.'
+      hint: 'Shows how full the conversation is as a number next to the ring below the chat box, and adds the model name to the card that appears when you hover over the ring.'
     }
   },
   panelReset: {
     action: 'Reset layout',
-    done: 'Layout reset. The default layout shows the next time you open the app',
+    done: 'Layout reset. Reopen the app to see the default layout',
     failed: "Couldn't reset the layout"
   },
   update: {
@@ -129,7 +129,7 @@ export const settings: typeof ko = {
     probe: 'Check connection',
     removeLabel: (name: string): string => `Remove ${name}`,
     presetHint:
-      "Paste the example from the server's docs as is. After saving, use Check connection on its row to see if it's reachable.",
+      "Paste the example from the server's docs as is. After saving, use Check connection next to the server to see if it's reachable.",
     presetStdio: 'Fill in a local command example',
     presetStdioTarget: 'npx -y @modelcontextprotocol/server-filesystem /folder-to-share',
     presetHttp: 'Fill in a web address example',
@@ -148,7 +148,7 @@ export const settings: typeof ko = {
     import: 'Import',
     removeTitle: (name: string): string => `Remove the ${name} server?`,
     removeDetail:
-      "It's removed from the list right away. To use it again, add it again from scratch. Chat stops using this server from the next question.",
+      "It's removed from the list right away. To use it again, add it as a new server. Chat stops using this server from the next question.",
     keep: 'Keep',
     remove: 'Remove'
   }

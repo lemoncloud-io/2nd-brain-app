@@ -6,14 +6,14 @@ export const teamRepo: typeof ko = {
     "Creating the team repository didn't finish. Check on GitHub whether the repository was created",
   createTitle: 'Create a team repository',
   createIntro:
-    'Creates a private repository on GitHub for your library and uploads it right away. Fine to use alone — you can invite teammates later.',
+    'Creates a private repository on GitHub for your library and uploads it right away. You can use it alone — invite teammates later.',
   owner: 'Create in',
   myAccount: (login: string | null): string => `My account${login ? ` (${login})` : ''}`,
   org: (org: string): string => `${org} organization`,
   repoName: 'Repository name',
   createAndUpload: 'Create and upload',
   signInFirst: "Sign in to GitHub above first. If you don't have an account,",
-  signUp: 'create one first',
+  signUp: 'create one',
   signUpFree: "— it's free",
   reload: 'Load again',
   creating: 'Creating and uploading…',
@@ -21,7 +21,7 @@ export const teamRepo: typeof ko = {
   inviteFailed: "Couldn't send the invitation",
   inviteTitle: 'Invite teammates',
   inviteIntro:
-    "Enter a teammate's GitHub username to invite them to this repository. They accept the invitation in the app under 'Join a team library'.",
+    'Enter a teammate\'s GitHub username to invite them to this repository. They accept the invitation in the app under "Join a team library".',
   invitePlaceholder: 'GitHub username',
   invite: 'Invite',
   invited: (who: string): string =>
@@ -35,7 +35,7 @@ export const teamRepo: typeof ko = {
   publicWarning:
     'Anyone can see this repository without signing in. Your uploaded wiki and original sources are public. Make the repository private on GitHub, or switch to another repository below.',
   uploads: (approveUpload: string): string =>
-    `What gets uploaded: your approved wiki and the original sources you added. Wiki drafts aren't uploaded before approval. ${approveUpload} Pages you edited without a wiki draft go through "Ask the team to review" in the sidebar.`,
+    `What gets uploaded: your approved wiki and the original sources you added. Wiki drafts aren't uploaded before approval. ${approveUpload} Documents you edited without a wiki draft go through "Ask the team to review" in the sidebar.`,
   pushWarning:
     'This button skips team review and uploads your library as is. If you share this library with a team, send from the Approvals screen instead — that way it goes in after the team reviews it.',
   pushNow: 'Upload now',

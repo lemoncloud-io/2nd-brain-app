@@ -9,7 +9,7 @@ export const web = {
   back: '뒤로',
   forward: '앞으로',
   reload: '다시 불러오기',
-  stop: '그만 불러오기',
+  stop: '불러오기 중지',
   loading: '불러오는 중',
   openOutside: '브라우저에서 열기',
   retry: '다시 열기',
@@ -20,7 +20,7 @@ export const web = {
   openClipped: '열기',
   clipFailed: '이 페이지를 담지 못했어요',
   badScheme: '앱 안에서 열 수 없는 주소예요',
-  badAddress: '주소를 확인해 주세요 — example.com 처럼 넣어 주세요',
+  badAddress: '주소를 확인해 주세요 — example.com처럼 넣어 주세요',
   crashed: '페이지가 멈췄어요 — 다시 열어 주세요',
   loadFailed: '페이지를 열지 못했어요 — 주소와 인터넷 연결을 확인하고 다시 열어 주세요'
 }

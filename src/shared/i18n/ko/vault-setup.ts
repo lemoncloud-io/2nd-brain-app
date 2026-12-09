@@ -10,7 +10,7 @@ export const vaultSetup = {
   elapsed: (time: string): string => ` · ${time} 지남`,
   createElsewhere: '다른 위치에 만들기',
   startWith: '무엇으로 시작할까요?',
-  startWithNote: '시작용으로 들어가는 파일 몇 개일 뿐이고, 나중에 바꾸거나 지울 수 있어요.',
+  startWithNote: '시작용 파일 몇 개일 뿐이에요. 나중에 바꾸거나 지울 수 있어요.',
   shapeLabel: '새 보관함 형태',
   create: '보관함 만들기',
   creating: '보관함을 만드는 중… 폴더 선택 창에서 고른 곳에 Doki 폴더를 만들고 있어요',
@@ -28,11 +28,11 @@ export const vaultSetup = {
   adoptTitle: '이 폴더를 그대로 두고 Doki 보관함으로 써요',
   adoptKeepNotes: (n: number): string => `있던 노트 ${n}개는 한 글자도 바꾸지 않고 옮기지도 않아요`,
   adoptAdds:
-    '보관함 규칙 파일과 위키·원본·위키 초안 대기 폴더를 더해요. 이름이 같은 파일이 있으면 그 파일을 그대로 둬요. 더해진 것만 두고 원래 파일은 그대로라서, 마음에 안 들면 더해진 것만 지우면 돼요',
+    '보관함 규칙 파일과 위키·원본·초안 대기 폴더를 더해요. 이름이 같은 파일이 있으면 그대로 둬요. 원래 파일은 건드리지 않으니, 마음에 안 들면 더해진 것만 지우면 돼요',
   adoptCopies:
-    '노트 사본을 위키 초안 대기에 넣어요. 초안으로 만들면 사본으로 위키 페이지를 만들어요',
+    '노트 사본을 초안 대기 폴더에 넣어요. 초안으로 만들면 사본으로 위키 페이지를 만들어요',
   adoptPreview: (add: number, notes: number): string =>
-    `더해지는 파일 ${add}개 · 노트 ${notes}개 사본을 대기함에`,
+    `더해지는 파일 ${add}개 · 초안 대기 폴더에 넣을 노트 사본 ${notes}개`,
   adoptPreviewKept: (n: number): string => ` · 그대로 두는 파일 ${n}개`,
   more: (n: number): string => `외 ${n}개`,
   adopting: '준비하는 중…',
@@ -49,7 +49,7 @@ export const vaultSetup = {
   githubChecking: 'GitHub 로그인 상태를 확인하는 중…',
   searching: '찾는 중…',
   teamListEmpty:
-    '들어갈 수 있는 팀 보관함이 없어요. 같이 쓰는 사람이 있으면 그 사람에게 GitHub 아이디로 초대해 달라고 한 뒤 다시 읽어 주세요. 혼자 시작하면 보관함 만들기로 새 보관함을 만들고, 팀 저장소에서 나중에 올려요.',
+    '들어갈 수 있는 팀 보관함이 없어요. 같이 쓰는 사람이 있다면 GitHub 아이디로 초대해 달라고 부탁한 뒤 다시 읽어 주세요. 혼자 시작하려면 보관함 만들기로 새 보관함을 만들어 주세요. 팀 저장소에는 나중에 올릴 수 있어요.',
   invitedBy: (inviter: string | null): string => `초대받음${inviter ? ` · ${inviter}` : ''}`,
   acceptLabel: (name: string): string => `${name} 초대 수락하고 받기`,
   accept: '수락하고 받기',
@@ -59,9 +59,9 @@ export const vaultSetup = {
   copy: '복사',
   copyFailed: '복사하지 못했어요. 명령을 직접 끌어서 선택한 뒤 복사해 주세요',
   sampleAdding: '예시 넣는 중…',
-  sampleTry: '예시 글로 해보기',
+  sampleTry: '예시 글로 해 보기',
   sampleNote:
-    '짧은 예시 글 하나가 자료함에 들어가요. 위키에는 아직 안 들어가고, 다음 걸음에서 초안으로 만들어요.',
+    '짧은 예시 글 하나가 초안 대기 폴더에 들어가요. 위키에는 아직 넣지 않고, 다음 걸음에서 초안으로 만들어요.',
   purposeSaveFailed: '답을 저장하지 못했어요',
   purposeSave: '적어 두기',
   purposeLater: '나중에 적기',
@@ -72,7 +72,7 @@ export const vaultSetup = {
   githubLogoutFailed: '로그아웃하지 못했어요',
   later: '나중에 하기',
   deviceSteps:
-    '1. 아래 코드를 복사하고, 2. 승인 화면을 열어 브라우저에 코드를 넣고 승인해 주세요. 창이 뜨지 않으면 아래 주소를 직접 열어 주세요.',
+    '1. 아래 코드를 복사해 주세요. 2. 승인 화면을 열어 브라우저에 코드를 넣고 승인해 주세요. 창이 뜨지 않으면 아래 주소를 직접 열어 주세요.',
   copyCode: '코드 복사',
   openVerify: '승인 화면 열기',
   cancel: '취소',
