@@ -40,7 +40,7 @@ export const SplitPane = ({ rel }: { rel: string }): React.JSX.Element => {
     <section
       aria-label={t.wikiDoc.split.label}
       data-testid="split-pane"
-      className="flex min-h-0 min-w-72 flex-1 flex-col border-l border-hairline"
+      className="flex min-h-0 min-w-72 flex-1 flex-col border-t border-hairline @min-[36rem]:border-t-0 @min-[36rem]:border-l"
     >
       <div className="flex h-9 shrink-0 items-center gap-1 border-b border-hairline pr-1 pl-3">
         <p
