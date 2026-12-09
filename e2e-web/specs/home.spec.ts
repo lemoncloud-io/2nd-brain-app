@@ -1,4 +1,4 @@
-// 홈 화면 — 탭 띠 왼쪽 홈 단추로 연다. 최근 보관함 카드에서 보관함을 바꾸고, 계정 메뉴에서 로그아웃(확인을 거친다)
+// 홈 화면 — 탭 띠 왼쪽 홈 단추로 연다. 최근 보관함 카드에서 보관함을 바꾸고, 새 보관함을 만든다
 import { expect, test, type Page } from '@playwright/test'
 import { expectClean, openApp } from './helpers'
 
@@ -53,41 +53,6 @@ test('다른 최근 보관함 카드를 누르면 보관함 바꾸기를 부르�
   await page.getByTestId('home-open').click()
   await page.getByTestId('home-new-vault').click()
   await expect.poll(async () => (await called(page, 'vaultCreate')).length).toBe(1)
-  await expectClean(page, watched)
-})
-
-test('로그아웃은 확인을 거친다 — 취소하면 그대로, 확인하면 로그인 전 행으로 바뀐다', async ({
-  page
-}) => {
-  const watched = await openApp(page, 'ready')
-  await page.getByTestId('home-open').click()
-  const account = page.getByTestId('account-menu')
-  await expect(account).toContainText('e2e-user')
-  await account.click()
-  await page.getByTestId('account-menu-signout').click()
-  const confirm = page.getByRole('alertdialog')
-  await expect(confirm).toBeVisible()
-  expect(await called(page, 'githubSignOut')).toHaveLength(0)
-  await confirm.getByTestId('account-signout-cancel').click()
-  await expect(confirm).toHaveCount(0)
-  expect(await called(page, 'githubSignOut')).toHaveLength(0)
-  await account.click()
-  await page.getByTestId('account-menu-signout').click()
-  await page.getByTestId('account-signout-confirm-action').click()
-  await expect.poll(() => called(page, 'githubSignOut')).toHaveLength(1)
-  await expect(account).toContainText('GitHub 로그인')
-  await expectClean(page, watched)
-})
-
-test('로그인 전이면 계정 메뉴에 GitHub 로그인이 서고 로그아웃은 없다', async ({ page }) => {
-  const watched = await openApp(page, 'ready', { query: 'github=out' })
-  await page.getByTestId('home-open').click()
-  await page.getByTestId('account-menu').click()
-  const menu = page.getByRole('menu')
-  await expect(menu.getByTestId('account-menu-login')).toBeVisible()
-  await expect(menu.getByTestId('account-menu-signout')).toHaveCount(0)
-  await menu.getByTestId('account-menu-login').click()
-  await expect(page.getByTestId('settings-dialog')).toBeVisible()
   await expectClean(page, watched)
 })
 

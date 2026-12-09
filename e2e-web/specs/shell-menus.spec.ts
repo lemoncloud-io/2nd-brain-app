@@ -33,13 +33,12 @@ test('설정은 셸 위 대화상자로 열리고 닫으면 보던 화면이 남
   await expect(page.getByTestId('chat-pane')).toBeVisible()
   await expectClean(page, watched)
 })
-test('홈 화면에 최근 보관함 카드가 서고 계정 메뉴가 열린다', async ({ page }) => {
+test('홈 화면에 최근 보관함 카드와 새 보관함 단추만 선다', async ({ page }) => {
   const watched = await openApp(page, 'ready')
   await page.getByTestId('home-open').click()
   const home = page.getByTestId('home-view')
   await expect(home.getByTestId('home-vault-card').first()).toBeVisible()
-  await home.getByTestId('account-menu').click()
-  await expect(page.getByRole('menu').getByTestId('account-menu-signout')).toBeVisible()
+  await expect(home.getByTestId('home-new-vault')).toBeVisible()
   await expectClean(page, watched)
 })
 
