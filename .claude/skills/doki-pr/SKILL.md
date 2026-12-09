@@ -24,7 +24,7 @@ push 와 PR 은 밖에 남는 일이다. 각 단계 결과를 보이고, 사용�
 | 명령·타입을 바꿨으면 `pnpm gen:bindings` 결과(`src/shared/ipc/bindings.ts`)가 같이 있다                                               | `pnpm check:bindings`     |
 | 새 `AppApi` 메서드가 `app-api-names.ts`·가짜 백엔드에 있다                                                                            | `/doki-ipc` 6·7           |
 | 대조 픽스처(`*-parity.json`·`contract-cases.json`·`test/fixtures/corpus/`)를 고쳤다면 Rust 동작을 일부러 바꾼 것이다 — PR 본문에 이유 | `CLAUDE.md § 명령`        |
-| 기능이 바뀌었으면 `README.md § 기능` 서술을 같이 고쳤다                                                                               | `CLAUDE.md § 문서 동기화` |
+| 기능이 바뀌었으면 `README.md § Features`·`README.ko.md § 기능` 서술을 같이 고쳤다                                                                               | `CLAUDE.md § 문서 동기화` |
 | 아키텍처·명령·테스트 방법이 바뀌었으면 `CLAUDE.md` 도 고쳤다                                                                          |                           |
 | 설계 결정을 내렸으면 `docs/decisions/<날짜>-<주제>.md` 를 남겼다                                                                      | 기존 기록 꼴              |
 | npm 패키지는 `devDependencies` 로만 더했다                                                                                            | `CLAUDE.md § 패키지 자리` |

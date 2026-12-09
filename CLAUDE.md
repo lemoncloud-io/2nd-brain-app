@@ -3,7 +3,7 @@
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 Doki(옛 이름 2nd-brain) — 비개발자가 앱 하나로 Claude/Codex/pi/OpenCode CLI 연결 → 개인 볼트(자료 보관함) → 클리핑 → 위키화 →
-승인까지 하는 Tauri 2 + Rust 데스크톱 앱 (macOS arm64 · Windows x64). 기능 목록은 `README.md § 기능`, 사용자·제품 전제는
+승인까지 하는 Tauri 2 + Rust 데스크톱 앱 (macOS arm64 · Windows x64). 기능 목록은 `README.md § Features`(한국어 `README.ko.md § 기능`), 사용자·제품 전제는
 `PRODUCT.md`, 화면 설계·토큰·화면 문구 규칙은 `DESIGN.md`, 설계 결정 기록은 `docs/decisions/`(Electron → Tauri 이행 기록 =
 `docs/decisions/2026-11-30-electron-to-tauri-rust.md`).
 
@@ -148,6 +148,7 @@ MCP 서버(`doki-mcp`)와 웹 도구는 채팅 세션과 선택 영역 고치기
 - 웹 e2e(`e2e-web/`): `app/` 이 가짜 백엔드(`fake-backend.ts`, tauri `mockIPC`)를 먼저 깔고 렌더러를 띄우고, `specs/*.spec.ts` 가
   Playwright 로 화면을 훑는다. 화면 이동은 `e2e-web/specs/helpers.ts` 의 함수로만 한다 — 셸 구조가 바뀌면 거기만 고친다.
   dev 서버는 5176(`e2e-web/vite.config.ts`), 설치된 Google Chrome 을 쓴다. 부하 높은 머신에서는 무관한 spec 이 흔들린다 — 실패 spec 은 단독 재실행으로 가린다.
+  `?demo=en|ko` 는 README 스크린샷용 예시 보관함(`app/demo-vault.ts`)을 연다 — `scripts/capture-readme-shots.mjs` 가 찍어 `docs/media` 에 둔다(성장 재생 WebP 는 ffmpeg·img2webp 필요).
 - 렌더러 어댑터 시험은 `mockIPC`(`@tauri-apps/api/mocks`) 위에서 `*.dom.test.ts` 로 돈다.
 
 ## 화면 문구
@@ -169,5 +170,5 @@ vitest 는 `src/shared/i18n/test-setup.ts` 가 둘 다 싣는다.
 
 ## 문서 동기화
 
-기능을 바꾸면 `README.md § 기능` 서술도 같은 커밋에서 고친다. 커밋은 Conventional Commits
+기능을 바꾸면 `README.md § Features` 와 `README.ko.md § 기능` 서술도 같은 커밋에서 고친다. 커밋은 Conventional Commits
 (`feat(scope): …`, 영어 subject).

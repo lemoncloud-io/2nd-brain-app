@@ -15,6 +15,8 @@ import type {
   VaultStatus_Serialize,
   WikiListEntry_Serialize
 } from '../../src/shared/ipc/bindings'
+import { searchPages } from '../../src/shared/wiki/search'
+import { DEMO_VAULT_DIR, demoAnswer, demoDraft, demoFiles, type DemoLang } from './demo-vault'
 
 type Commands = typeof commands
 type Reply<K extends keyof Commands> = Awaited<ReturnType<Commands[K]>>
@@ -149,6 +151,15 @@ const LAUNCH_URL = 'http://127.0.0.1:8778/'
 export const installFakeBackend = (params: URLSearchParams): void => {
   const worldName: WorldName = params.get('world') === 'ready' ? 'ready' : 'fresh'
   const w = worldName === 'ready' ? readyWorld() : freshWorld()
+  // ?demo=en|ko — README 스크린샷용 데모 보관함(demo-vault.ts)과 승인을 기다리는 초안 하나
+  const demoParam = params.get('demo')
+  const demo: DemoLang | null = demoParam === 'en' || demoParam === 'ko' ? demoParam : null
+  if (demo !== null && w.vaultDir !== null) {
+    w.vaultDir = DEMO_VAULT_DIR[demo]
+    w.files = new Map(demoFiles(demo))
+    const draft = demoDraft(demo)
+    w.draft = { branch: 'app/ingest-2026-12-09', pages: draft.pages, texts: new Map(draft.texts) }
+  }
   // ?engine=missing — 보관함은 있고 AI 프로그램만 없는 세계(도구 열기는 AI 없이 된다)
   if (params.get('engine') === 'missing') w.engine = 'missing'
   // GitHub 로그인 상태 — 아래 githubAuthState·githubSignOut 가 읽고 바꾼다
@@ -270,6 +281,19 @@ export const installFakeBackend = (params: URLSearchParams): void => {
 
   /** 질문 하나에 답을 흘린다 — 진짜 세션처럼 명령은 먼저 돌아가고 답은 이벤트로 온다 */
   const answer = async (chat: Chat, question: string): Promise<void> => {
+    if (demo !== null) {
+      const { text, refs } = demoAnswer(demo)
+      for (const rel of refs) await chatEvent(chat.id, { type: 'tool', name: 'Read', target: rel })
+      await chatEvent(chat.id, { type: 'refs', rels: refs })
+      await chatEvent(chat.id, { type: 'text', text })
+      chat.messages.push(
+        { role: 'user', text: question, refs: [] },
+        { role: 'assistant', text, refs }
+      )
+      chat.updatedAt = Date.now()
+      await chatEvent(chat.id, { type: 'done', ok: true, canceled: false })
+      return
+    }
     await sleep(50)
     if (question.includes('고쳐')) {
       const choice = await askPermission(chat)
@@ -344,7 +368,7 @@ export const installFakeBackend = (params: URLSearchParams): void => {
       platform: 'darwin',
       runtimeVersion: 'web e2e'
     }),
-    settingsGetLanguage: () => 'ko',
+    settingsGetLanguage: () => demo ?? 'ko',
     settingsSetLanguage: (a) => {
       const language = arg(a, 'language') === 'en' ? 'en' : 'ko'
       void emit('app:language-changed', language)
@@ -505,6 +529,15 @@ export const installFakeBackend = (params: URLSearchParams): void => {
     wikiUnlinkedMentions: () => [],
     searchWiki: (a) => {
       const q = String(arg(a, 'query') ?? '').toLowerCase()
+      if (demo !== null)
+        return searchPages(
+          wikiPages().map((p) => ({
+            ...p,
+            body: (w.files.get(p.rel) ?? '').replace(/^---\n[\s\S]*?\n---\n/, '')
+          })),
+          q,
+          20
+        )
       return wikiPages()
         .filter((p) => p.title.toLowerCase().includes(q) || p.slug.includes(q))
         .map((p) => ({ rel: p.rel, title: p.title, score: 1, snippet: p.title }))
