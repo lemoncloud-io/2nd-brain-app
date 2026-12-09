@@ -31,6 +31,9 @@ cargo test --workspace
   `pnpm lint` fails on stray Korean literals.
 - When a change alters a feature, update the matching line in `README.md § 기능` in the same pull request.
 
+If you use Claude Code, the shared settings and project skills live in `.claude/` — run `/doki-setup` first,
+`/doki-check` before committing and `/doki-pr` to open the pull request (`CLAUDE.md § Claude Code 하네스`).
+
 Architecture notes, test infrastructure and wording rules are in [`CLAUDE.md`](CLAUDE.md),
 design rules in [`DESIGN.md`](DESIGN.md), and past design decisions in [`docs/decisions/`](docs/decisions).
 

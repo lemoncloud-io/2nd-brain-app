@@ -53,6 +53,23 @@ cargo test -p doki --test ipc_wikify        # src-tauri 통합 테스트(가짜 
   `crates/doki-verify/tests/vault_kit_parity.rs` 는 다르다 — 개발 PC 의 `python3` 로 vault-kit 원본 `vault_verify.py` 를 같이 돌려 판정을 대조한다.
 - 코드 스타일: TS 는 prettier(작은따옴표, 세미콜론 없음, 폭 100, trailing comma 없음)와 함수 반환 타입 명시(eslint), Rust 는 `cargo fmt`·clippy `-D warnings`.
 
+## Claude Code 하네스
+
+팀이 같이 쓰는 설정은 `.claude/settings.json`(자주 쓰는 검사 명령 허용, 생성물 `src/shared/ipc/bindings.ts` 편집 금지, 대조 픽스처 편집은 묻기)과
+`.claude/skills/` 다. 개인 설정은 `.claude/settings.local.json`(커밋하지 않는다).
+
+| 스킬          | 언제                                    |
+| ------------- | --------------------------------------- |
+| `/doki-setup` | 개발 PC 처음 준비·점검                  |
+| `/doki-check` | 바뀐 경로에 맞춰 CI 와 같은 검사        |
+| `/doki-ipc`   | Rust 명령(IPC) 추가·변경                |
+| `/doki-text`  | 화면 문구·사전(ko·en)                   |
+| `/doki-e2e`   | 웹 e2e spec 쓰기·실패 가리기            |
+| `/doki-pr`    | 자기 점검 → 커밋 → PR(사람이 부를 때만) |
+
+스킬은 순서와 빠뜨리기 쉬운 곳만 적고 규칙은 이 파일·`DESIGN.md` 를 가리킨다 — 규칙을 바꾸면 이 파일을 고치고, 스킬은 절차가 바뀔 때만 고친다.
+같은 이름의 개인 스킬(`~/.claude/skills/`)이 있으면 그쪽이 이긴다 — 그래서 `doki-` 를 붙였다.
+
 ## 외부 입력
 
 - **vault-kit** — 볼트 뼈대·`vault-ingest-agent.md`·검증 스크립트는 `resources/vault-kit` 에 커밋돼 있다.

@@ -7,5 +7,6 @@
 - [ ] `pnpm build`
 - [ ] `pnpm lint`
 - [ ] `pnpm test`
-- [ ] `pnpm exec playwright test` (if UI or main process changed)
+- [ ] `pnpm test:e2e` (if the renderer changed)
+- [ ] `cargo test --workspace` (if Rust changed)
 - [ ] `README.md § 기능` updated (if a feature changed)
