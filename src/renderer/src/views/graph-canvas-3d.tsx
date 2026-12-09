@@ -24,7 +24,6 @@ import {
   SpriteMaterial,
   SRGBColorSpace,
   Vector2,
-  type Line,
   type PerspectiveCamera
 } from 'three'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
@@ -36,7 +35,6 @@ import {
   flyTo,
   focusLabels,
   isDimmed,
-  isLinkKept,
   neighbourMap,
   SPARK_LINKS,
   sparkAt,
@@ -63,10 +61,8 @@ import {
   globeRadius,
   growthPosition,
   growthSpread,
-  isLinkGrown,
   isNodeGrown,
   overviewLinks,
-  pairKey,
   planGrowth,
   settle,
   type GrowthPlan,
@@ -75,6 +71,7 @@ import {
 } from '../lib/graph-growth'
 import { makeGrowthStage, type GrowthFrame } from '../lib/graph-growth-scene'
 import { makeNodeInstances, pickInstance, type NodeInstances } from '../lib/graph-instances'
+import { linkLook, makeLinkLayer, type LinkLayer } from '../lib/graph-lines'
 import type { GraphNode, WikiGraph } from '../../../shared/wiki/graph'
 import { GraphLoading } from './graph-loading'
 import { getT, useT } from '../lib/i18n'
@@ -91,7 +88,7 @@ type SimNode = NodeObject<Node3D>
  * 그렸는지와 점마다 원래 색·배율·보이나를 칸으로 든다. 이름표는 지금처럼 스프라이트지만 점에 매달 물체가 없어
  * 자리를 따로 잡는다
  */
-type PointLayer = {
+type GraphLayer = {
   gen: object
   instances: NodeInstances
   /** 점 id → 칸 차례(data.nodes 순서) */
@@ -106,6 +103,16 @@ type PointLayer = {
   labels: Map<number, Sprite>
   /** 이름표를 담는 묶음 — 장면에 한 번 단다 */
   group: Object3D
+  /** 선 — 종류마다 LineSegments 하나(lib/graph-lines). 점 자리 버퍼를 같이 써서 점을 따라온다 */
+  lines: LinkLayer
+  /** 선 차례 k 의 양끝 점 차례 — [2k] 에서 [2k+1] 로 */
+  ends: Uint32Array
+}
+
+/** 적은 점·선 자리를 다음 그리기에 올린다 */
+const flushLayer = (layer: GraphLayer): void => {
+  layer.instances.flush()
+  layer.lines.flush()
 }
 
 /** 이름표 스프라이트의 배율 1 일 때 크기 — 점 배율만큼 같이 커진다(전에는 점 물체의 자식이었다) */
@@ -251,25 +258,6 @@ export type GraphCamera = {
   toggleGrowth: () => void
 }
 
-/** 숨긴 물체가 가는 층 — 카메라와 광선은 0 층만 본다 */
-const HIDDEN_LAYER = 31
-
-/**
- * 그린 물체를 켜고 끈다. `visible` 이 아니라 층을 옮긴다 — three 의 Raycaster 는 `visible` 을
- * 보지 않고 층만 봐서(three/src/core/Raycaster.js intersect), 안 보이는 점이 호버·클릭에 걸린다.
- * 층은 자식마다 따로 검사되므로 이름표까지 같이 옮긴다.
- * 라이브러리 물체는 렌더 밖에서 바뀌는 것이 정상이라 컴포넌트 밖에서 만진다
- */
-const show = (object: Object3D, visible: boolean): void => {
-  object.traverse((part) => part.layers.set(visible ? 0 : HIDDEN_LAYER))
-}
-
-/** 선에 재질을 입힌다 — show 와 같은 까닭으로 컴포넌트 밖에서 만진다 */
-const wear = (object: Object3D, material: LineBasicMaterial): void => {
-  const line = object as Line
-  if (line.material !== material) line.material = material
-}
-
 /** 이름표 — 캔버스에 글자를 찍어 스프라이트로 세운다. 화면을 어떻게 돌려도 읽히는 쪽을 본다 */
 const labelSprite = (text: string, look: StageLook, worldSize: number): Sprite | null => {
   const canvas = document.createElement('canvas')
@@ -366,7 +354,7 @@ export const GraphCanvas3D = ({
   // 청크를 받은 뒤에도 크기를 재고 엔진이 첫 자리를 옮길 때까지는 빈 화면이다 — 그 사이를 메운다
   const [drawing, setDrawing] = useState(true)
   // 지금 그린 점 한 벌 — 캔버스가 떠 있고 세대(그래프·무대)가 같은 동안만 있다
-  const points = useRef<PointLayer | null>(null)
+  const points = useRef<GraphLayer | null>(null)
   // 툴팁 — 라이브러리 집기를 끄면 그 툴팁도 꺼진다. 같은 클래스(float-tooltip-kap)로 직접 띄운다
   const tipRef = useRef<HTMLDivElement>(null)
   // 필터·호버는 매 프레임 읽힌다 — state 로 받으면 accessor 가 바뀌어 그린 것을 다시 만든다
@@ -448,16 +436,15 @@ export const GraphCanvas3D = ({
   // 그린 것을 어느 세대 것으로 묶을지 — 그래프가 바뀌어도, 무대가 밤낮을 바꿔도 다시 그린다
   const gen = useMemo(() => ({ data, look }), [data, look])
 
-  // 필터·호버 때 그린 것을 제자리에서 켜고 끄려면 라이브러리가 자료에 단 물체를 손에 쥐어야 한다
-  // (점은 `__threeObj`, 선은 `__lineObj`)
+  // 지금 그린 자료 — 콜백·프레임 루프가 렌더 밖에서 읽는다. 엔진이 점 객체에 x·y·z 를 적는다
   const drawnData = useRef<{
-    nodes: (Node3D & { __threeObj?: Object3D })[]
-    links: (Link3D & { __lineObj?: Object3D })[]
+    nodes: Node3D[]
+    links: Link3D[]
     globe: Map<string, Vec3>
     radius: number
     quiet: Set<string>
   }>(data)
-  // 새 그래프의 선은 라이브러리가 만든다 — 첫 틱에 필터·호버를 한 번 입힌다
+  // 엔진이 첫 틱에 선 끝 id 를 점 객체로 바꿔 끼운다 — 첫 틱에 필터·호버를 한 번 더 입힌다
   const revealed = useRef(false)
   useEffect(() => {
     drawnData.current = data
@@ -484,11 +471,12 @@ export const GraphCanvas3D = ({
    * 이웃은 1.15배로 키우고, 고른 점의 이웃에는 전부 이름표를 단다
    */
   /** 칸 i 의 점을 지금 자리·배율·보이나대로 적는다 — 붙은 이름표도 같이 옮긴다 */
-  const placePoint = useCallback((layer: PointLayer, i: number): void => {
+  const placePoint = useCallback((layer: GraphLayer, i: number): void => {
     const node = drawnData.current.nodes[i] as SimNode
     const on = layer.on[i] === 1
     const scale = layer.scale[i]!
     layer.instances.place(i, node.x ?? 0, node.y ?? 0, node.z ?? 0, on ? node.radius * scale : 0)
+    layer.lines.move(i, node.x ?? 0, node.y ?? 0, node.z ?? 0)
     const label = layer.labels.get(i) ?? extraLabels.current.get(node.id)
     if (label) placeLabel(label, node, scale, on)
   }, [])
@@ -530,7 +518,7 @@ export const GraphCanvas3D = ({
           layer.scale[i] = key === selected.current ? 1.5 : focus !== null && !dim ? 1.15 : 1
         placePoint(layer, i)
       }
-      layer.instances.flush()
+      flushLayer(layer)
     }
     // 고른 점의 선은 그 점의 색으로
     const lead = focus === null || !layer ? undefined : layer.base[layer.index.get(focus) ?? -1]
@@ -606,72 +594,6 @@ export const GraphCanvas3D = ({
       setDemo(null)
     }
   }, [data, cancelDemoExit])
-
-  // 점을 한 벌 그린다 — 세대(그래프·무대)가 바뀌거나 숨겼던 캔버스가 다시 뜨면 새로 그리고 지난 것은 놓는다.
-  // 점마다 구·재질·물체를 만들던 때와 달리 InstancedMesh 하나와 큰 점 이름표 몇 개다. 필터·호버는 여기를
-  // 다시 태우지 않는다 — 칸의 색·크기만 고친다(relight·reveal)
-  const hoverTick = useRef<() => void>(() => {})
-  useEffect(() => {
-    const instance = graphRef.current
-    const container = containerRef.current
-    if (!live || !instance) return
-    const nodes = data.nodes as SimNode[]
-    const extra = extraLabels.current
-    const instances = makeNodeInstances(nodes.length, detail)
-    const group = new Object3D()
-    const layer: PointLayer = {
-      gen,
-      instances,
-      index: new Map(),
-      base: [],
-      scale: new Float32Array(nodes.length).fill(1),
-      on: new Uint8Array(nodes.length),
-      labels: new Map(),
-      group
-    }
-    nodes.forEach((node, i) => {
-      layer.index.set(node.id, i)
-      // 색은 무대가 정한다 — 자료에 굳혀 두면 테마를 바꿀 때 그래프를 처음부터 다시 그린다
-      const color = new Color(stellarColor(node.degree, stage))
-      // 밤에는 문턱 위로 태운다(번짐이 그 위만 먹는다)
-      if (look.glow) color.multiplyScalar(glowBoost(color.r, color.g, color.b))
-      layer.base.push(color)
-      // 태어날 때 필터를 입는다 — 연출 중에 다시 그린 점도 아직 안 태어났으면 숨긴다
-      layer.on[i] = shown(node) && grown(node.id) ? 1 : 0
-      if (!node.labelled) return
-      const sprite = labelSprite(node.label, look, Math.max(6, node.radius * 2))
-      if (!sprite) return
-      group.add(sprite)
-      layer.labels.set(i, sprite)
-    })
-    // 점을 몇 번 새로 그렸나 — 호버·필터가 그린 것을 다시 만들지 않는다는 약속을 밖에서 본다.
-    // 전처럼 그린 점 수만큼 센다. 렌더를 거치지 않게 속성을 바로 적는다
-    if (container)
-      container.dataset['builds'] = String(Number(container.dataset['builds'] ?? 0) + nodes.length)
-    instances.mesh.onAfterRender = () => hoverTick.current()
-    instance.scene().add(instances.mesh, group)
-    points.current = layer
-    // 짚고 있는 점이 있는 채로 다시 그릴 수 있다 — 색·흐림·배율을 바로 입히고 자리에 놓는다
-    relight()
-    for (let i = 0; i < nodes.length; i += 1) placePoint(layer, i)
-    instances.flush()
-    return () => {
-      if (points.current === layer) points.current = null
-      instances.dispose()
-      for (const sprite of layer.labels.values()) {
-        sprite.material.map?.dispose()
-        sprite.material.dispose()
-      }
-      // 더 단 이름표도 이 벌의 것이다 — 다음 벌에서 다시 단다
-      for (const sprite of extra.values()) {
-        sprite.removeFromParent()
-        sprite.material.map?.dispose()
-        sprite.material.dispose()
-      }
-      extra.clear()
-      group.removeFromParent()
-    }
-  }, [live, gen, data, detail, look, stage, shown, grown, relight, placePoint])
 
   // 숨겼다가 다시 보이면 ForceGraph 가 같은 data 로 새로 마운트된다 — 첫 틱에 개요 선만
   // 남기도록(reveal) 플래그를 되돌린다. 안 되돌리면 전체 선이 다 보여 "선이 많아져" 보인다
@@ -912,35 +834,110 @@ export const GraphCanvas3D = ({
       layer.on[i] = on ? 1 : 0
       placePoint(layer, i)
     })
-    layer?.instances.flush()
+    if (!layer) return
+    // 어느 선을 어느 묶음에 그릴지 — 규칙은 lib/graph-lines linkLook. 선 물체는 없고 인덱스만 다시 쓴다
     const focus = focusOf()
-    for (const link of links) {
-      if (!link.__lineObj) continue
-      const [a, b] = [endId(link.source), endId(link.target)]
-      const key = pairKey(a, b)
-      // 호버 중에는 그 점에 닿은 선을 전부(lib/graph-focus), 아니면 개요 선만. 연출 중에는 자라난 가지 선과,
-      // 13초부터 개요 선(isLinkGrown 이 가지 아닌 선을 그때부터 들인다 — 원본 displayLink 와 같다)
-      const plain = focus !== null ? isLinkKept(a, b, focus) : quiet.has(key)
-      // 호버는 연출 중에도 이긴다 — 짚은 점의 선만 남긴다
-      const grownLine = p ? isLinkGrown(p.plan, a, b, p.t) : true
-      const on = grownLine && (p && focus === null ? p.plan.tree.has(key) || plain : plain)
-      show(link.__lineObj, visible.has(a) && visible.has(b) && on)
-      // 고른 점에 닿은 선은 그 점의 색으로 진하게, 나머지는 제 재질로
-      wear(
-        link.__lineObj,
-        focus !== null && (a === focus || b === focus)
-          ? materials.focus
-          : link.direct
-            ? materials.direct
-            : materials.inferred
+    const view = p ? { plan: p.plan, t: p.t } : null
+    const has = (id: string): boolean => visible.has(id)
+    layer.lines.begin()
+    links.forEach((link, k) => {
+      const kind = linkLook(
+        endId(link.source),
+        endId(link.target),
+        link.direct,
+        has,
+        focus,
+        quiet,
+        view
       )
-    }
-  }, [shown, grown, focusOf, materials, placePoint])
+      if (kind) layer.lines.add(kind, layer.ends[k * 2]!, layer.ends[k * 2 + 1]!)
+    })
+    layer.lines.end()
+    flushLayer(layer)
+  }, [shown, grown, focusOf, placePoint])
   // 필터가 바뀌면 보일지 말지만 다시 묻는다 — 자료를 다시 먹이면 그래프를 처음부터 다시 그린다
   useEffect(() => {
     filterRef.current = filter
     reveal()
   }, [filter, reveal])
+
+  // 점을 한 벌 그린다 — 세대(그래프·무대)가 바뀌거나 숨겼던 캔버스가 다시 뜨면 새로 그리고 지난 것은 놓는다.
+  // 점마다 구·재질·물체를 만들던 때와 달리 InstancedMesh 하나와 큰 점 이름표 몇 개다. 필터·호버는 여기를
+  // 다시 태우지 않는다 — 칸의 색·크기만 고친다(relight·reveal)
+  const hoverTick = useRef<() => void>(() => {})
+  useEffect(() => {
+    const instance = graphRef.current
+    const container = containerRef.current
+    if (!live || !instance) return
+    const nodes = data.nodes as SimNode[]
+    const extra = extraLabels.current
+    const instances = makeNodeInstances(nodes.length, detail)
+    const lines = makeLinkLayer(nodes.length, data.links.length, materials)
+    const group = new Object3D()
+    const layer: GraphLayer = {
+      gen,
+      instances,
+      index: new Map(),
+      base: [],
+      scale: new Float32Array(nodes.length).fill(1),
+      on: new Uint8Array(nodes.length),
+      labels: new Map(),
+      group,
+      lines,
+      ends: new Uint32Array(data.links.length * 2)
+    }
+    nodes.forEach((node, i) => {
+      layer.index.set(node.id, i)
+      // 색은 무대가 정한다 — 자료에 굳혀 두면 테마를 바꿀 때 그래프를 처음부터 다시 그린다
+      const color = new Color(stellarColor(node.degree, stage))
+      // 밤에는 문턱 위로 태운다(번짐이 그 위만 먹는다)
+      if (look.glow) color.multiplyScalar(glowBoost(color.r, color.g, color.b))
+      layer.base.push(color)
+      // 태어날 때 필터를 입는다 — 연출 중에 다시 그린 점도 아직 안 태어났으면 숨긴다
+      layer.on[i] = shown(node) && grown(node.id) ? 1 : 0
+      if (!node.labelled) return
+      const sprite = labelSprite(node.label, look, Math.max(6, node.radius * 2))
+      if (!sprite) return
+      group.add(sprite)
+      layer.labels.set(i, sprite)
+    })
+    // 점을 몇 번 새로 그렸나 — 호버·필터가 그린 것을 다시 만들지 않는다는 약속을 밖에서 본다.
+    // 전처럼 그린 점 수만큼 센다. 렌더를 거치지 않게 속성을 바로 적는다
+    if (container)
+      container.dataset['builds'] = String(Number(container.dataset['builds'] ?? 0) + nodes.length)
+    data.links.forEach((link, k) => {
+      layer.ends[k * 2] = layer.index.get(endId(link.source)) ?? 0
+      layer.ends[k * 2 + 1] = layer.index.get(endId(link.target)) ?? 0
+    })
+    instances.mesh.onAfterRender = () => hoverTick.current()
+    instance
+      .scene()
+      .add(instances.mesh, lines.lines.direct, lines.lines.inferred, lines.lines.focus, group)
+    points.current = layer
+    // 짚고 있는 점이 있는 채로 다시 그릴 수 있다 — 색·흐림·배율을 바로 입히고 자리에 놓는다
+    relight()
+    for (let i = 0; i < nodes.length; i += 1) placePoint(layer, i)
+    // 어느 선을 그릴지 — 엔진이 첫 틱에 멎으면 한 번 더 고른다(onStop)
+    reveal()
+    flushLayer(layer)
+    return () => {
+      if (points.current === layer) points.current = null
+      instances.dispose()
+      lines.dispose()
+      for (const sprite of layer.labels.values()) {
+        sprite.material.map?.dispose()
+        sprite.material.dispose()
+      }
+      // 더 단 이름표도 이 벌의 것이다 — 다음 벌에서 다시 단다
+      for (const sprite of extra.values()) {
+        sprite.removeFromParent()
+        sprite.material.map?.dispose()
+        sprite.material.dispose()
+      }
+      extra.clear()
+      group.removeFromParent()
+    }
+  }, [live, gen, data, detail, look, stage, materials, shown, grown, relight, reveal, placePoint])
 
   const onHover = useCallback(
     (next: string | null): void => {
@@ -1004,11 +1001,6 @@ export const GraphCanvas3D = ({
     if (id !== selected.current) select(id, true)
   }, [focusRel, layout.settled, data, select])
   const nodeText = useCallback((node: Node3D): string => nodeLook(node).label, [])
-  const linkMaterial = useCallback(
-    (link: { direct: boolean }): LineBasicMaterial =>
-      link.direct ? materials.direct : materials.inferred,
-    [materials]
-  )
   // 재생 중에만 돈다 — 매 틱 맞추면 카메라가 떨린다, 0.4초에 한 번만 따라간다
   const onTick = useCallback((): void => {
     keepInFrame(400)
@@ -1531,8 +1523,9 @@ export const GraphCanvas3D = ({
             // 점은 라이브러리가 만들지 않는다 — InstancedMesh 하나로 직접 그리고(points) 집기도 직접 한다.
             // 라이브러리 집기는 매 프레임 그린 물체 전부에 광선을 쏜다
             nodeVisibility={false}
+            // 선도 직접 그린다 — 종류마다 LineSegments 하나(lib/graph-lines)
+            linkVisibility={false}
             enablePointerInteraction={false}
-            linkMaterial={linkMaterial}
             enableNodeDrag={false}
             // 라이브러리 기본 안내문은 영어다 — 조작법은 우리 화면 말로 따로 적는다
             showNavInfo={false}
