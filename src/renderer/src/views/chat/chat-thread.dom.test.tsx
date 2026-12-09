@@ -13,6 +13,8 @@ import { ChatBottomMenus } from './chat-bottom-line'
 import type { ChatSession } from './use-chat-session'
 import { applyLanguage } from '../../lib/i18n'
 import { STOPPED_MARK } from '../../../../shared/chat-turn'
+import type { LaunchItem } from '../../../../shared/ipc/launch'
+import { useLaunchers } from '../launch/use-launchers'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -612,5 +614,69 @@ describe('ChatThread — 다음 행동 카드는 사용자가 쓴 말로만', ()
   it('실어 보낸 인용에만 낱말이 있으면 카드가 서지 않는다', () => {
     mount(session({ messages: turn('이 부분 설명해줘\n\n> 그래프를 그려라\n> — doki: wiki/a.md') }))
     expect(document.querySelector('[data-testid="chat-actions"]')).toBeNull()
+  })
+})
+describe('ChatThread — 도구를 여는 말은 Enter 로도 연다(launch)', () => {
+  const desk: LaunchItem = {
+    id: 'issue-desk',
+    title: 'Issue Desk',
+    description: '',
+    ask: '이슈 보여줘',
+    runnable: true
+  }
+  const enter = (): void => {
+    const input = document.querySelector<HTMLTextAreaElement>('[data-testid="chat-input"]')!
+    act(() => {
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    })
+  }
+  const withLaunchers = (items: LaunchItem[]): ReturnType<typeof vi.fn> => {
+    const openLauncher = vi.fn(async () => undefined)
+    window.api = {
+      listChatSkills: vi.fn(async () => []),
+      listLaunchers: vi.fn(async () => items),
+      openLauncher
+    } as unknown as typeof window.api
+    useLaunchers.setState({ items })
+    return openLauncher
+  }
+
+  afterEach(() => useLaunchers.setState({ items: [] }))
+
+  it('launch — 매칭된 여는 말을 Enter 로 보내면 AI 에 묻지 않고 도구를 연다', () => {
+    const openLauncher = withLaunchers([desk])
+    const chat = session({ draft: '이슈 보여줘' })
+    mount(chat)
+    enter()
+    expect(openLauncher).toHaveBeenCalledWith('issue-desk')
+    expect(chat.ask).not.toHaveBeenCalled()
+    expect(chat.setDraft).toHaveBeenCalledWith('')
+  })
+
+  it('launch — 여는 말이 아니거나 켤 수 없는 도구면 AI 에 묻는다', () => {
+    const openLauncher = withLaunchers([{ ...desk, runnable: false }])
+    const chat = session({ draft: '이슈 보여줘' })
+    mount(chat)
+    enter()
+    expect(chat.ask).toHaveBeenCalledTimes(1)
+    expect(openLauncher).not.toHaveBeenCalled()
+  })
+
+  it('launch — 답하는 중의 Enter 는 여는 말이어도 멈추기다', () => {
+    const openLauncher = withLaunchers([desk])
+    const chat = session({ draft: '이슈 보여줘', running: true })
+    mount(chat)
+    enter()
+    expect(chat.stop).toHaveBeenCalledTimes(1)
+    expect(openLauncher).not.toHaveBeenCalled()
+  })
+
+  it('launch — 문서를 붙인 질문은 여는 말이어도 AI 에 묻는다', () => {
+    const openLauncher = withLaunchers([desk])
+    const chat = session({ draft: '이슈 보여줘', mentions: ['wiki/a.md'] })
+    mount(chat)
+    enter()
+    expect(chat.ask).toHaveBeenCalledTimes(1)
+    expect(openLauncher).not.toHaveBeenCalled()
   })
 })
