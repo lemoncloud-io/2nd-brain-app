@@ -28,6 +28,10 @@ window.api.onLanguageChanged((language) => {
   showLanguage(language).catch((e: unknown) => console.warn('[i18n] dictionary failed', e))
 })
 
+// 개발 빌드에서 VITE_DOKI_GRAPH_PERF 를 주고 띄우면 3D 그래프 성능 탐침이 돈다 — 배포본에는 없다
+if (import.meta.env.DEV && import.meta.env['VITE_DOKI_GRAPH_PERF'])
+  void import('./lib/graph-perf-probe')
+
 // 첫 글자가 다른 언어로 번쩍이지 않게 사전이 온 뒤 그린다(한국어는 이미 있다)
 void bootLanguage.then(() =>
   createRoot(document.getElementById('root')!).render(
