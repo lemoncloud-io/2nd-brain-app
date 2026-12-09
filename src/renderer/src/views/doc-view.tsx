@@ -44,14 +44,21 @@ export const DocView = (): React.JSX.Element => {
       {center}
     </div>
   )
-  // 좌우 분할 — 좁으면 쌓는다. 두 칸 다 min-w-72 라 자리(540px+)가 없으면 다음 줄로 내려간다
+  // 좌우 분할 — 칸마다 제 스크롤을 갖는다. 두 칸 다 창 높이를 받아야 각자 안에서 구른다:
+  // 줄바꿈(flex-wrap) 상자에 스크롤을 주면 두 칸이 내용 높이로 늘어나 바깥 상자 하나가 같이 굴렀다.
+  // 자리(두 칸 × 288px)가 없으면 위아래로 쌓고, 그때도 반씩 나눠 각자 구른다
   const body =
     split === null ? (
       panel
     ) : (
-      <div className="scrollbar-thin flex min-h-0 flex-1 flex-wrap overflow-y-auto">
-        {panel}
-        <SplitPane rel={split} />
+      <div className="@container flex min-h-0 flex-1 flex-col">
+        <div
+          data-testid="split-layout"
+          className="flex min-h-0 flex-1 flex-col @min-[36rem]:flex-row"
+        >
+          {panel}
+          <SplitPane rel={split} />
+        </div>
       </div>
     )
   // 기본 / 문서만 전환은 문서 자리 맨 위 가운데 — 이 화면(문서)에서만 보이고, 문서만 보기 중에도 남아 나가는 길이 된다
