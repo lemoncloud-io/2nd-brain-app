@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-FF8A3D?labelColor=20242C"></a>
+  <a href="LICENSE"><img alt="Apache 2.0 License" src="https://img.shields.io/badge/license-Apache--2.0-FF8A3D?labelColor=20242C"></a>
   <img alt="macOS arm64 · Windows x64" src="https://img.shields.io/badge/macOS_arm64_·_Windows_x64-20242C?labelColor=20242C&color=20242C">
   <img alt="Claude Code · Codex" src="https://img.shields.io/badge/engine-Claude_Code_·_Codex-FF8A3D?labelColor=20242C">
   <a href="README.md"><img alt="한국어" src="https://img.shields.io/badge/README-한국어-20242C?labelColor=20242C&color=20242C"></a>
@@ -128,7 +128,7 @@ Contributions: [CONTRIBUTING.md](CONTRIBUTING.md). Security reports: [SECURITY.m
 <details>
 <summary><b>Is it free?</b></summary>
 
-The app is open source under the MIT license. The AI runs on your own Claude or Codex account, a provider you connect through pi or OpenCode, or ollama on this computer; this project charges no subscription.
+The app is open source under the Apache 2.0 license. The AI runs on your own Claude or Codex account, a provider you connect through pi or OpenCode, or ollama on this computer; this project charges no subscription.
 
 </details>
 
@@ -165,4 +165,4 @@ Apple Silicon Macs (arm64) and Windows x64. There are no Intel Mac or Linux inst
 
 ## License
 
-[MIT](LICENSE)
+[Apache 2.0](LICENSE)

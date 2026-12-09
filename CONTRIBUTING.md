@@ -36,4 +36,4 @@ design rules in [`DESIGN.md`](DESIGN.md), and past design decisions in [`docs/de
 
 ## License
 
-By contributing, you agree that your contributions are licensed under the [MIT License](LICENSE).
+By contributing, you agree that your contributions are licensed under the [Apache License 2.0](LICENSE).

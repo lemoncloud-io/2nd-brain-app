@@ -1,0 +1,12 @@
+Doki
+Copyright 2026 lemoncloud-io
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product includes code adapted from the following MIT-licensed work;
+its copyright notice and license text are kept in the source files:
+- 3d-brain graph template (growth.js, constellation.js), Copyright (c) 2026 Nate Herk
+  src/renderer/src/lib/graph-growth.ts, src/renderer/src/lib/graph-growth-scene.ts
+
+Third-party programs shipped with the app are listed in
+src-tauri/licenses/THIRD-PARTY-NOTICES.md.
