@@ -206,7 +206,7 @@ export const IngestSection = ({
   )
   return (
     <div className="flex h-full min-h-0 flex-col">
-      {/* 쉴 때는 할 일 하나(시작), 돌 때는 멈추기 하나 — 둘을 같이 두면 쉬는 동안의 회색 취소가
+      {/* 쉴 때는 할 일 하나(시작), 돌 때는 중지 하나 — 둘을 같이 두면 쉬는 동안의 회색 취소가
           "무언가 돌고 있다" 로 읽혔다(2026-09-18 사람 확인) */}
       <div
         ref={headRef}

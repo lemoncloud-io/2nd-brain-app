@@ -330,7 +330,7 @@ export const ChatComposer = ({
             }}
             onKeyDown={assist.onKeyDown}
             onSelect={assist.trackCaret}
-            // 답하는 중 Enter 는 멈추기(■와 같음) — 다음 질문은 써 두고 멈춘 뒤 한 번 더 누르면 보낸다.
+            // 답하는 중 Enter 는 중지(■와 같음) — 다음 질문은 써 두고 멈춘 뒤 한 번 더 누르면 보낸다.
             // 승인 카드가 떠 있으면 AI 가 아니라 사람 차례다 — 카드를 가리킨다
             placeholder={
               chat.pendingPermission

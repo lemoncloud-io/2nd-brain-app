@@ -59,7 +59,7 @@ export const githubMain: typeof ko = {
   badUsername: 'GitHub usernames use letters, numbers and hyphens. Enter it without @',
   noSuchUser: (name: string): string => `There's no GitHub user ${name}. Check the spelling`,
   userCheckFailed: (status: number): string =>
-    `Couldn't check the username (${status}). Invite again in a moment`,
+    `Couldn't check the username (${status}). Try again in a moment`,
   noInviteRight:
     "You can't invite teammates. Check that you're signed in with the account that created the team repository",
   inviteFailed: (status: number): string =>

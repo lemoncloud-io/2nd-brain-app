@@ -30,7 +30,7 @@ export const sources = {
       `${reason} 팀 변경을 아직 받지 못했어요. 그대로 시작하면 팀이 고친 것과 겹칠 수 있어요 — 먼저 다시 받기를 권해요.`,
     startFailed: '위키 초안 만들기를 시작하지 못했어요',
     running: (elapsed: string): string => `위키 초안 만드는 중 · ${elapsed} 지남`,
-    cancelFailed: '멈추라는 요청을 보내지 못했어요',
+    cancelFailed: '중지 요청을 보내지 못했어요',
     canceling: '중지하는 중…',
     cancel: '중지',
     pressAgain: ' — 다시 눌러 주세요',

@@ -64,7 +64,7 @@ export const vaultSetup: typeof ko = {
   sampleAdding: 'Adding the sample…',
   sampleTry: 'Try with a sample',
   sampleNote:
-    "One short sample text goes into your sources. It isn't in the wiki yet — you turn it into a draft in the next step.",
+    "One short sample text goes into Waiting to wikify. It isn't in the wiki yet — you turn it into a draft in the next step.",
   purposeSaveFailed: "Couldn't save your answer",
   purposeSave: 'Save',
   purposeLater: 'Write it later',

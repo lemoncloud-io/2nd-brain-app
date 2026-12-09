@@ -146,7 +146,7 @@ export const useComposerAssist = ({
 
   /** 보내기 — `/스킬` 도 질문 그대로 간다 */
   const submit = (): void => {
-    // 답하는 중에 Enter 는 멈추기(■와 같음) — main 이 같은 대화의 겹질문을 거절하므로
+    // 답하는 중에 Enter 는 중지(■와 같음) — main 이 같은 대화의 겹질문을 거절하므로
     // 보내기를 막기만 하면 쓴 글 앞에서 키가 죽는다. 쓴 글은 그대로 두고 한 번 더 누르면 보낸다
     if (chat.running) {
       chat.stop()
