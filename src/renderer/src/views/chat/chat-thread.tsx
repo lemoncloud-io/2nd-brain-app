@@ -10,6 +10,7 @@ import { ChatComposer } from './chat-composer'
 import { getT } from '../../lib/i18n'
 import { addFailed, clipPath, fileName } from '../../lib/clip-path'
 import { matchLauncher } from '../../../../shared/launch-match'
+import type { LaunchItem } from '../../../../shared/ipc/launch'
 import { useLaunchers } from '../launch/use-launchers'
 
 const nearBottom = (el: HTMLElement): boolean =>
@@ -51,10 +52,26 @@ export const ChatThread = (): React.JSX.Element => {
   const [pastedUrl, setPastedUrl] = useState<string | null>(null)
   const requestIngest = useWorkbench((s) => s.requestIngest)
   const newConversation = chat.newConversation
-  const assist = useComposerAssist({ chat, inputRef })
   // 보관함이 선언한 도구를 여는 말이면 입력칸 위에 "열기" — AI 를 거치지 않는다
   const launchers = useLaunchers((s) => s.items)
   const launchOffer = useMemo(() => matchLauncher(chat.draft, launchers), [chat.draft, launchers])
+  const launch = (item: LaunchItem): void => {
+    chat.setDraft('')
+    void window.api
+      .openLauncher(item.id)
+      .catch((error: unknown) =>
+        setClipNote({ text: errorLine(error, getT().launch.failed(item.title)), ok: false })
+      )
+  }
+  // 그 말을 그대로 보내도(Enter·보내기) 연다 — 문서·그림을 붙였으면 묻는 말이라 AI 에 간다
+  const assist = useComposerAssist({
+    chat,
+    inputRef,
+    launch:
+      launchOffer && chat.mentions.length === 0 && chat.images.length === 0
+        ? () => launch(launchOffer)
+        : null
+  })
   // 맨 아래를 보고 있을 때만 따라 내려간다 — 옆 칸은 계속 떠 있어서, 위를 읽는 중에
   // 뒤 대화의 답이 들어오면 읽던 자리를 빼앗긴다. 대신 "맨 아래로" 단추가 새 글이 왔다고 알린다
   const stick = useRef(true)
@@ -254,14 +271,7 @@ export const ChatThread = (): React.JSX.Element => {
         compactAsk={compactAsk}
         onCompactAsk={setCompactAsk}
         launchOffer={launchOffer}
-        onLaunch={(item) => {
-          chat.setDraft('')
-          void window.api
-            .openLauncher(item.id)
-            .catch((error: unknown) =>
-              setClipNote({ text: errorLine(error, getT().launch.failed(item.title)), ok: false })
-            )
-        }}
+        onLaunch={launch}
       />
     </div>
   )

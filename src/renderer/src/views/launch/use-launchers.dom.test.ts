@@ -23,12 +23,12 @@ const event = (over: Partial<LaunchEvent>): LaunchEvent => ({
 })
 
 describe('launch steps', () => {
-  const openWeb = vi.fn()
+  const openToolWeb = vi.fn()
   beforeEach(() => {
     useLaunchers.setState({ asks: [], starting: [], failed: null, items: [] })
-    useWorkbench.setState({ openWeb })
+    useWorkbench.setState({ openToolWeb })
   })
-  afterEach(() => openWeb.mockReset())
+  afterEach(() => openToolWeb.mockReset())
 
   it('asks, shows the start, then opens the tab and clears an old failure', () => {
     const take = useLaunchers.getState().take
@@ -42,7 +42,7 @@ describe('launch steps', () => {
     take(event({ phase: 'ready', url: 'http://127.0.0.1:8778/' }))
     expect(useLaunchers.getState().starting).toEqual([])
     expect(useLaunchers.getState().failed).toBeNull()
-    expect(openWeb).toHaveBeenCalledWith('http://127.0.0.1:8778/')
+    expect(openToolWeb).toHaveBeenCalledWith('http://127.0.0.1:8778/')
   })
 
   it('a failure replaces the start and a withdrawn question leaves the queue', () => {
@@ -54,7 +54,7 @@ describe('launch steps', () => {
     take(event({ requestId: 3, phase: 'failed', problem: 'timeout' }))
     expect(useLaunchers.getState().starting).toEqual([])
     expect(useLaunchers.getState().failed?.problem).toBe('timeout')
-    expect(openWeb).not.toHaveBeenCalled()
+    expect(openToolWeb).not.toHaveBeenCalled()
   })
 
   it('turns failure kinds into dictionary sentences and unknown kinds into the fallback', () => {
