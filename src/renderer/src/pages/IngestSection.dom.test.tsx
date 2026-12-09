@@ -268,9 +268,9 @@ describe('IngestSection', () => {
       await Promise.resolve()
     })
     const cancel = byTestId(container, 'ingest-cancel')!
-    expect(cancel.textContent).toContain('멈추기')
+    expect(cancel.textContent).toContain('중지')
     expect(cancel.hasAttribute('disabled')).toBe(false)
-    expect(container.querySelector('[role="alert"]')?.textContent).toContain('멈추기')
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain('멈추라는 요청')
     expect(container.querySelector('[role="alert"]')?.textContent).toContain('끊겼어요')
   })
 })

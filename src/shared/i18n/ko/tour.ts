@@ -7,7 +7,7 @@ export const tour = {
   skip: '건너뛰기',
   back: '뒤로',
   next: '다음',
-  done: '시작',
+  done: '시작하기',
   vault: {
     title: '보관함과 문서',
     body: '왼쪽에 보관함의 파일이 있어요. 고른 문서는 가운데에서 읽고 고쳐요.'
@@ -18,6 +18,6 @@ export const tour = {
   },
   team: {
     title: '팀과 나누기',
-    body: 'GitHub에 연결하면 보관함을 백업하고, 팀원의 변경을 받고 내 수정을 보내요.'
+    body: 'GitHub에 연결하면 보관함을 백업하고, 팀원의 변경을 받고, 내 수정을 보낼 수 있어요.'
   }
 }

@@ -9,6 +9,6 @@ export const update: typeof ko = {
     `Downloading version ${version} · ${percent}%`,
   ready: (version: string): string => `Version ${version} is ready · Restart to update`,
   installFailed: (now: string): string =>
-    `${now} · Couldn't switch to the new version — click Restart once more`,
+    `${now} · Couldn't install the new version — click Restart again`,
   checkFailed: (now: string): string => `${now} · Couldn't check for a new version`
 }

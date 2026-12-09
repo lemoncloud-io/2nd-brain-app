@@ -1,8 +1,8 @@
 import type { mainErrors as ko } from '../ko/main-errors'
 
 export const mainErrors: typeof ko = {
-  badPath: 'That path is not valid',
-  badName: 'That name is not valid',
+  badPath: "That path isn't valid",
+  badName: "That name isn't valid",
   badRequest: "Couldn't handle the request. Try again, and if it keeps happening, restart the app",
   saveFailed: "Couldn't save. Save again in a moment",
   appDamaged: 'Some app files are missing — reinstall the app',

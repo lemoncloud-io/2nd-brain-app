@@ -15,7 +15,7 @@ export const syncMain = {
   nothingToSend: '팀에 보낼 수정이 없어요',
   unknownPick: '무엇을 고를지 알 수 없어요',
   conflictPending: (action: string): string =>
-    `같은 문서를 둘이 고친 것을 아직 고르지 않았어요. 승인에서 고른 뒤 ${action}`,
+    `나와 팀이 같은 문서를 따로 고쳤는데 아직 남길 쪽을 고르지 않았어요. 승인에서 고른 뒤 ${action}`,
   midMerge: (action: string): string =>
     `팀 변경을 합치다 멈춰 있어요. 사이드바 맨 위 줄이 안내하는 것부터 한 뒤 ${action}`,
   fetchLogin: 'GitHub 로그인이 필요해요. 설정의 팀 저장소에서 로그인한 뒤 다시 받아 주세요',
@@ -30,7 +30,7 @@ export const syncMain = {
     '팀 변경을 받지 못해서 올리지 않았어요. 사이드바 맨 위 받기 안내대로 정리한 뒤 다시 올려 주세요',
   mergeFailed:
     '팀 변경을 합치지 못했어요. 설정에서 "멈춘 작업 정리하기"를 누른 뒤 다시 받아 주세요',
-  switchFailed: '팀 최신으로 옮기지 못했어요. 잠시 뒤 다시 받아 주세요',
+  switchFailed: '팀의 최신 상태로 옮기지 못했어요. 잠시 뒤 다시 받아 주세요',
   restoreDraft:
     '승인을 기다리는 위키 초안 만들기가 있어요. 승인에서 위키에 넣거나 모두 거절해 주세요',
   restorePick: '고르기를 기다리는 문서가 있어요. 팀 변경 받기에서 고른 뒤 다시 눌러 주세요',

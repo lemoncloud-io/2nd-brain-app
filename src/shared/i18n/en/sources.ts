@@ -5,10 +5,11 @@ export const sources: typeof ko = {
   intro:
     'Add the sources you want to turn into wiki pages (files or web page addresses). The AI reads them and drafts wiki pages, and only what you choose in Approvals goes into the wiki.',
   waitingTitle: 'Sources waiting for a wiki draft',
-  goIngest: 'Go make a wiki draft',
+  goIngest: 'Go to Wiki draft',
   goIngestHint: 'Start it from Wiki draft in the right panel →',
-  waitingEmpty: 'No sources are waiting. Add a file or web page address above and it gathers here',
-  backToAdd: 'Back up to Add sources',
+  waitingEmpty:
+    'No sources are waiting. Add a file or web page address above and it will show up here',
+  backToAdd: 'Back to Add sources',
   clip: {
     types: 'Notes, text, PDF, HWP and Office documents',
     failed: "Couldn't add it",
@@ -26,7 +27,7 @@ export const sources: typeof ko = {
   ingest: {
     succeeded: 'Wiki draft finished. Read the pages in Approvals and put them in the wiki',
     syncNeeded: (reason: string): string =>
-      `${reason} Your team's changes haven't come in yet. If you start anyway, it may overlap with what your team changed — getting changes again first is recommended.`,
+      `${reason} You haven't received your team's changes yet. If you start anyway, it may overlap with what your team changed — we recommend getting changes again first.`,
     startFailed: "Couldn't start making the wiki draft",
     running: (elapsed: string): string => `Making the wiki draft · ${elapsed} so far`,
     cancelFailed: "Couldn't send the stop request",
@@ -45,7 +46,7 @@ export const sources: typeof ko = {
         : `Make a wiki draft from ${n} ${n === 1 ? 'source' : 'sources'}`,
     progress: (total: number, done: number, pages: number): string =>
       `${done} of ${total} ${total === 1 ? 'source' : 'sources'} drafted · ${pages} page ${pages === 1 ? 'draft' : 'drafts'}`,
-    waiting: 'Waiting sources',
+    waiting: 'Sources waiting',
     raw: 'Details — show this when asking for help',
     processShow: 'Show progress',
     processHide: 'Hide progress',

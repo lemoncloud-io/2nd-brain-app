@@ -14,7 +14,7 @@ export const files: typeof ko = {
   },
   createFolderFailed: "Couldn't create the folder",
   createNoteFailed: "Couldn't create the note",
-  saveFirst: 'Save or close what you are writing first',
+  saveFirst: "Save or close what you're writing first",
   newFolderName: 'New folder',
   untitled: 'Untitled',
   renameFailed: "Couldn't rename",

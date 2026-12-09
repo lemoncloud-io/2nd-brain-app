@@ -5,16 +5,16 @@ export const vaultMain: typeof ko = {
     `This isn't a Doki library. To start fresh, press Create library (missing: ${missing} · ${dir})`,
   openUnknown: "Couldn't open this folder for an unknown reason",
   repoNotEmpty:
-    "The repository you picked already has content. Create a new empty repository and connect to it (this app won't write over someone else's content)",
+    "The repository you picked already has content. Create a new, empty repository and connect to it. Doki doesn't overwrite existing content",
   notRepoUrl:
-    "That isn't a GitHub repository address. Paste it in the form https://github.com/account/repository",
+    "That isn't a GitHub repository address. Paste an address like https://github.com/account/repository",
   pickCloneParent:
     'Choose where to keep the team library. A folder named after the repository is created inside it',
   pickCreateParent: 'Choose where to keep your library. A Doki folder is created inside it',
   parentFailed: (dir: string): string => `Couldn't create the folder for your library (${dir})`,
   loginUnchecked:
-    "Couldn't check your GitHub sign-in. Check your internet connection or sign in again, then create it again",
-  createFailed: "Couldn't create the library. Create it again",
+    "Couldn't check your GitHub sign-in. Check your internet connection or sign in again, then try creating it once more",
+  createFailed: "Couldn't create the library. Try again",
   pickCreateParentMaybe:
     "Choose where to keep your library. If the folder isn't empty, a Doki folder is created inside it",
   noOpenVault: 'No library is open',
@@ -22,16 +22,16 @@ export const vaultMain: typeof ko = {
   noRepoName: "Can't tell the repository name. Enter it again",
   linkProblem: 'Something went wrong while connecting.',
   createdNotPushed: (reason: string): string =>
-    `Created and connected the team repository but couldn't upload. ${reason} · Upload again with Upload now`,
+    `Created and connected the team repository, but couldn't upload it. ${reason} · Press Upload now to try again`,
   createdNotLinked: (reason: string, url: string): string =>
-    `Created the team repository but couldn't connect it. ${reason} · Enter ${url} under Connect an empty repository you already made`,
+    `Created the team repository but couldn't connect it. ${reason} · Enter this address under Connect an empty repository you already made: ${url}`,
   linkFirst: 'Connect a team repository first',
   enterUsername: 'Enter a GitHub username',
   adoptable: (notes: number, dir: string): string =>
-    `The folder you picked isn't a Doki library yet. It has ${notes} ${notes === 1 ? 'note' : 'notes'}. Use the button below to use it as a library and keep the notes as they are (${dir})`,
+    `The folder you picked isn't a Doki library yet. It has ${notes} ${notes === 1 ? 'note' : 'notes'}. Use the button below to turn it into a library and leave your notes as they are (${dir})`,
   pickNewWindow: 'Choose a library to open in a new window. This window stays as it is',
   newWindowFailed: "Couldn't open a new window. Try again",
-  noVaultDir: "Can't tell the library folder. Pick again from the list",
+  noVaultDir: "Couldn't find the library folder. Pick it again from the list",
   notRecent: "It's not in your recent libraries. Pick it again by opening the folder",
   pickAdoptFirst:
     'Pick the folder to use as a library first. Press Open an existing library or notes folder',
@@ -74,14 +74,14 @@ export const vaultMain: typeof ko = {
   adoptFailed:
     "Couldn't turn this folder into a library. The new files were removed and your notes are unchanged. Try again",
   emptyOnly: 'Only an empty folder can become a new library',
-  seedFailed: "Couldn't create the library. The folder was emptied back to how it was. Try again",
+  seedFailed: "Couldn't create the library. The folder is empty again, as it was before. Try again",
   readOnlyFolder:
-    'This folder is open for reading. Wiki drafts, checks and team sync only work in a Doki library. To keep using it, press Use this folder as my library to convert it',
+    'This folder is open mainly for reading. Wiki drafts, checks and team sync only work in a Doki library. To use them, press Use this folder as my library',
   noSkeleton: (path: string): string => `The library skeleton is missing: ${path}`,
   noFolderAt: (path: string): string => `The folder doesn't exist: ${path}`,
   unknownTemplate: (name: string): string => `Unknown template: ${name}`,
   previewCut: (n: number): string =>
-    `Slides from number ${n} on are too long to show here — view them in the default app`,
+    `Slide ${n} and later are too long to show here — open them in your default app`,
   templateNoFile: (path: string): string =>
     `The template can't be applied because the skeleton is missing a file: ${path}`,
   templateNoPlaceholder: (path: string): string =>

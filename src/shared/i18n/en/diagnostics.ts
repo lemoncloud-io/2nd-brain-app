@@ -8,12 +8,12 @@ export const diagnostics: typeof ko = {
   reopen: 'Reopen',
   openLogs: 'Open logs folder',
   closeWindow: 'Close window',
-  crashTitle: 'Something went wrong while drawing this screen',
+  crashTitle: 'Something went wrong while showing this screen',
   crashBody:
     'Reopening may fix it. If it keeps happening, export diagnostics and send the file to the team that gave you the app.',
   openLogsFailed: "Couldn't open the logs folder",
   title: 'Diagnostics',
-  hint: 'Saves the diagnostic logs and app details as one file. If something goes wrong, send this file to the team that gave you the app. The logs may include parts of your vault notes.',
+  hint: "Saves the diagnostic logs and app details as one file. If something goes wrong, send this file to the team that gave you the app. The logs may include parts of what's in your library.",
   exportDiagnostics: 'Export diagnostics',
   exportTitle: 'Save diagnostics',
   exportFileName: (stamp: string): string => `Doki-diagnostics-${stamp}.zip`,
@@ -37,12 +37,12 @@ export const diagnostics: typeof ko = {
   traceStop: 'Stop recording',
   traceRecording: (elapsed: string): string => `Recording · ${elapsed}`,
   traceHint:
-    "Do the slow thing once, then stop. It stops on its own after 5 minutes. The last 3 recordings stay in the logs folder and aren't included in diagnostics — they may contain addresses of web pages you opened, so pick them yourself when sending.",
+    "Do the slow action once, then stop. It stops on its own after 5 minutes. The last 3 recordings stay in the logs folder and aren't included in diagnostics — they may contain addresses of web pages you opened, so pick them yourself when sending.",
   traceFailed: "Couldn't record performance",
   developerModeConfirmTitle: 'Turn on developer mode?',
   developerModeConfirmDetail:
-    "This is for the team that gave you the app to track down problems. If anyone asks you to paste something into the developer tools, don't — it could hand over your vault and accounts.",
+    "This is for the team that gave you the app to track down problems. If anyone asks you to paste something into the developer tools, don't — it could hand over your library and accounts.",
   developerModeConfirm: 'Turn on',
   cancel: 'Cancel',
-  stateFailed: "Couldn't read developer mode"
+  stateFailed: "Couldn't read the developer mode setting"
 }
