@@ -71,24 +71,26 @@ export type GrowthLook = {
 
 export const STAGE: Record<Stage, StageLook> = {
   dark: {
-    color: '#0c0d0c',
+    // 앱 밤 바탕(main.css `.dark --background`) 그대로 — 바탕 그림(backdropEdge)도 두지 않는다
+    color: '#0a0a0a',
     canvas: '#000001',
     bloom: true,
     glow: true,
-    link: '#9a7428',
+    // 무채색 선 — 가산 합성이라 겹친 만큼 밝아진다. 색을 주면 선이 몰린 곳이 그 색 덩어리로 탄다
+    link: '#8c8c8c',
     linkAlpha: { direct: 0.25, inferred: 0.06 },
-    label: '#e6e0d5',
+    label: '#e5e5e5',
     labelStroke: 'rgba(0,0,0,0.9)',
     fog: false,
-    backdropEdge: '#060706',
-    // Saffron 과 Paper — 앱의 빛 두 가지로만. 가운데 로고는 세 장 그대로(lib/logo.ts)
+    // 무채색 링과 밤 primary-ink(Coral) 구슬, 옅은 Coral 빛무리. 가운데 로고는 세 장 그대로(lib/logo.ts).
+    // 빛무리는 옅게 — 진하면 번짐을 거치며 로고 둘레에 네모난 판으로 뜬다
     growth: {
       additive: true,
-      rings: ['#f6efe2', '#ddd7ce'],
+      rings: ['#e5e5e5', '#bdbdbd'],
       ringAlpha: 0.14,
-      bead: '#ffe2a0',
-      halo: '#ffc43d',
-      haloAlpha: 0.32
+      bead: '#ff8d70',
+      halo: '#ff7a5c',
+      haloAlpha: 0.1
     }
   },
   light: {
@@ -174,21 +176,22 @@ export const DIM_FACTOR = 0.12
 export const maxLabels = (count: number): number => (count <= 60 ? 60 : count <= 150 ? 30 : 16)
 
 /**
- * 별 등급 색 — 이어진 수가 많을수록 희고 크게 빛난다. 불씨(짙은 Coral) → Coral → Saffron →
- * 종이 흰빛으로 달궈지는 한 웜톤 띠다(로고의 두 장, 랜딩 밤 무대의 빛): 푸른 별을 두면 무대만 딴 색이 된다.
+ * 별 등급 색 — 이어진 수가 많을수록 밝고 크게 빛난다. 앱 밤 테마처럼 무채색에 Coral 하나다: 연결 적은 점은
+ * 어두운 회색, 올라갈수록 Coral(밤 primary #ff7a5c)로 달궈져 흰빛까지 간다. 색상은 Coral 하나에 고정한다 —
+ * 등급마다 색상을 돌리면 점 색이 중심이 아니라 종류로 읽힌다.
  * 구간 문턱은 레퍼런스(codebase-memory-mcp `src/ui/layout3d.c` 의 `stellar_color`)에서 옮겼다 —
  * 인용으로 받은 표라 원본과 직접 대조하지는 못했다(미검증). 색은 우리 것이다.
  */
 const STELLAR: { upTo: number; color: string }[] = [
-  { upTo: 1, color: '#b8442a' },
-  { upTo: 3, color: '#e0583a' },
-  { upTo: 5, color: '#ff6b4a' },
-  { upTo: 8, color: '#ff8c45' },
-  { upTo: 12, color: '#ffa940' },
-  { upTo: 18, color: '#ffc43d' },
-  { upTo: 25, color: '#ffd77a' },
-  { upTo: 35, color: '#fbe9bd' },
-  { upTo: 50, color: '#fdf6e8' }
+  { upTo: 1, color: '#6e6e6e' },
+  { upTo: 3, color: '#8a807d' },
+  { upTo: 5, color: '#a88a80' },
+  { upTo: 8, color: '#c98672' },
+  { upTo: 12, color: '#e98266' },
+  { upTo: 18, color: '#ff7a5c' },
+  { upTo: 25, color: '#ff9478' },
+  { upTo: 35, color: '#ffb7a3' },
+  { upTo: 50, color: '#ffdcd2' }
 ]
 const WHITE_GIANT = '#ffffff'
 

@@ -15,19 +15,19 @@ import {
 import { LOGO_SHEETS } from './logo'
 
 describe('stellarColor', () => {
-  // 구간 문턱은 레퍼런스 src/ui/layout3d.c stellar_color 에서, 색은 Coral→Saffron 띠다
+  // 구간 문턱은 레퍼런스 src/ui/layout3d.c stellar_color 에서, 색은 회색→Coral→흰빛 띠다
   it.each([
-    [0, '#b8442a'],
-    [1, '#b8442a'],
-    [2, '#e0583a'],
-    [3, '#e0583a'],
-    [5, '#ff6b4a'],
-    [8, '#ff8c45'],
-    [12, '#ffa940'],
-    [18, '#ffc43d'],
-    [25, '#ffd77a'],
-    [35, '#fbe9bd'],
-    [50, '#fdf6e8'],
+    [0, '#6e6e6e'],
+    [1, '#6e6e6e'],
+    [2, '#8a807d'],
+    [3, '#8a807d'],
+    [5, '#a88a80'],
+    [8, '#c98672'],
+    [12, '#e98266'],
+    [18, '#ff7a5c'],
+    [25, '#ff9478'],
+    [35, '#ffb7a3'],
+    [50, '#ffdcd2'],
     [51, '#ffffff'],
     [4000, '#ffffff']
   ])('이어진 수 %i 은 %s', (degree, color) => {
