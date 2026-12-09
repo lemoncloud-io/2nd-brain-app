@@ -802,6 +802,27 @@ export const GraphCanvas3D = ({
     }
   }, [size.width, size.height, stopFraming, data, look, backdrop, measureSphere, onView])
 
+  // 개발 빌드 성능 탐침(lib/graph-perf-probe)에 렌더러 손잡이를 건넨다 — 배포본에는 이 블록이 없다
+  useEffect(() => {
+    if (!import.meta.env.DEV) return
+    const instance = graphRef.current
+    const container = containerRef.current
+    if (!instance || !container || size.width === 0 || size.height === 0) return
+    window.dispatchEvent(
+      new CustomEvent('doki-graph-canvas', {
+        detail: {
+          renderer: () => instance.renderer(),
+          scene: () => instance.scene(),
+          camera: () => instance.camera(),
+          controls: () => instance.controls(),
+          postProcessingComposer: () => instance.postProcessingComposer(),
+          container,
+          mountedAt: performance.now()
+        }
+      })
+    )
+  }, [size.width, size.height])
+
   // 화면을 떠나면 시뮬레이션·렌더 루프를 멈춘다 — 안 보이는 화면이 계속 돌면 안 된다
   useEffect(
     () => () => {
