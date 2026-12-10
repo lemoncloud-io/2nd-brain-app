@@ -4,6 +4,7 @@ name: rust
 # 렌더러(TS) 검사·웹 e2e 는 ci.yml 이 본다.
 # PR 은 Rust 테스트가 읽는 자리가 바뀔 때만 돈다(렌더러만 고친 PR 은 건너뛴다 — 필수 체크가 아니다). main push 에서는 돌지 않는다 —
 # brand.rs 처럼 렌더러 글을 훑는 테스트가 필요하면 Actions 에서 손으로 돌린다(workflow_dispatch).
+# 진짜 Claude 단계는 수동 실행 + 비밀값이 있을 때만 돈다. 시험용 임시 단계다 — main으로 머지하기 전에 이 커밋을 뺄지 정한다.
 on:
   pull_request:
     branches: [main]
@@ -38,6 +39,9 @@ jobs:
         os: [macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
+    env:
+      # 비밀값 자체는 두지 않는다 — 있는지(참/거짓)만. 값은 진짜 Claude 시험 단계의 env 에만 준다
+      HAS_CLAUDE_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -62,3 +66,20 @@ jobs:
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       # 한 테스트 바이너리가 실패해도 나머지를 다 돌려 한 번에 모든 실패를 본다
       - run: cargo test --workspace --locked --no-fail-fast
+      - name: Install Claude CLI (real-Claude tests)
+        if: ${{ github.event_name == 'workflow_dispatch' && env.HAS_CLAUDE_TOKEN == 'true' }}
+        shell: bash
+        run: |
+          npm install -g @anthropic-ai/claude-code
+          claude --version
+      - name: Real-Claude tests (S01b ingest, chat)
+        if: ${{ github.event_name == 'workflow_dispatch' && env.HAS_CLAUDE_TOKEN == 'true' }}
+        shell: bash
+        timeout-minutes: 15
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          DOKI_HARNESS_REAL_CLAUDE: '1'
+          DOKI_HARNESS_MODEL: haiku
+          DOKI_HARNESS_SKIP_HOME_CHECK: '1'
+          DOKI_HARNESS_TIME_LIMIT_MS: '300000'
+        run: cargo test --locked -p doki --test harness_s01b --test harness_chat_real -- --nocapture --test-threads=1
