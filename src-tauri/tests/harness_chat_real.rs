@@ -174,6 +174,24 @@ fn redact(s: String) -> String {
     oauth_token().map_or(s.clone(), |t| s.replace(&t, "***"))
 }
 
+/// 시작 실패 · 인증 실패를 단언 목록보다 먼저 알아본다 — `("spawn" | "auth", 앞세울 사유)`. 토큰 값은 찍지 않는다
+fn engine_stop(events: &[Value]) -> Option<(&'static str, String)> {
+    let spawn = events
+        .iter()
+        .find(|e| e["type"] == "engine-fail" && e["reason"] == "session-start-failed");
+    if let Some(e) = spawn {
+        return Some((
+            "spawn",
+            e["detail"].as_str().unwrap_or_default().to_string(),
+        ));
+    }
+    let text = Value::Array(events.to_vec()).to_string();
+    let auth = text.contains("OAuth access token is invalid")
+        || text.contains("401") && text.contains("authenticate")
+        || text.contains("login-needed");
+    auth.then(|| ("auth", "등록된 토큰이 유효하지 않다(401)".to_string()))
+}
+
 /// 임시 폴더 아래 어떤 파일에도 토큰 문자열이 없다 — 못 읽는 파일은 건너뛴다. 걸린 경로 목록(값은 아님)
 fn token_files(dir: &Path, token: &str) -> Vec<PathBuf> {
     fs::read_dir(dir)
@@ -224,10 +242,24 @@ fn home_top(home: &str) -> BTreeSet<String> {
 
 /// `claude` 찾기 — 앱의 후보 탐지(Windows 는 PATHEXT · npm `.cmd`)를 그대로 쓴다. 앱 설정의 `claudePath` 에 절대 경로가 필요하다
 fn find_claude() -> Option<PathBuf> {
-    cli_candidates("claude", None, &base_env(), cfg!(windows))
+    let found: Vec<PathBuf> = cli_candidates("claude", None, &base_env(), cfg!(windows))
         .into_iter()
         .map(PathBuf::from)
-        .find(|p| p.is_file())
+        .filter(|p| p.is_file())
+        .collect();
+    // Windows 에서는 `.exe`(네이티브)를 `.cmd`(npm 묶음)보다 먼저 — `.cmd` 는 줄바꿈 든 인자를 못 받는다
+    let pick = found
+        .iter()
+        .find(|p| p.extension().is_some_and(|e| e.eq_ignore_ascii_case("exe")))
+        .or(found.first())
+        .cloned();
+    eprintln!(
+        "claude 실행 파일: {}",
+        pick.as_ref()
+            .and_then(|p| p.file_name())
+            .map_or("없음".into(), |n| n.to_string_lossy().into_owned())
+    );
+    pick
 }
 
 /// 엔진에 넘길 환경으로 `claude auth status` — `loggedIn: true` 인지. 로그인 파일은 열지 않는다(CLI 가 읽는다)
@@ -649,6 +681,20 @@ fn chat_real_answer_with_tools() {
             "token found in the answer or chat events"
         );
     }
+    if let Some((kind, why)) = engine_stop(&turn.events) {
+        append_metric(
+            &json!({ "scenario": "S04b", "engine": "real", "failed": true, "stopped": kind, "reason": why }),
+        );
+        panic!(
+            "{}",
+            if kind == "auth" {
+                "인증 실패: 등록된 토큰이 유효하지 않다. 사람이 할 일: 토큰을 다시 등록한다"
+                    .to_string()
+            } else {
+                format!("엔진 시작 실패: {why}")
+            }
+        );
+    }
     println!("답: {}", turn.answer);
     let usage = turn
         .events
@@ -785,4 +831,29 @@ fn chat_real_harness_counts_tools_with_fake() {
     let refused = ["Write", "Edit", "Bash", "WebFetch", "Task"].map(permission_answer);
     assert!(allowed.iter().all(|a| *a == "allow"));
     assert!(refused.iter().all(|a| *a == "deny"));
+}
+
+/// Windows 에서 `.cmd` 엔진(npm 으로 깐 Claude 와 같은 모양)으로 채팅 한 턴이 시작되는가 — 세션 인자에
+/// `--append-system-prompt <줄바꿈 든 글>` 이 들어 있어 `session-start-failed` 가 나는지 본다. 시작만 보므로 가짜 안의 동작은 상관없다
+#[cfg(windows)]
+#[test]
+#[ignore = "앱 결함 후보: .cmd 엔진으로 채팅 세션이 시작되지 않음 — crates/doki-chat/src/claude.rs:78"]
+fn chat_cmd_engine_starts_on_windows() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = fs::canonicalize(tmp.path()).unwrap();
+    let (data, dir) = (root.join("data"), root.join("vault"));
+    fs::create_dir_all(&data).unwrap();
+    fs::create_dir_all(&dir).unwrap();
+    let git = new_git(&root);
+    vault(&git, &dir);
+    let fake =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../test/fixtures/harness/e2e-claude.cmd");
+    let h = Harness::new(new_git(&root), &data, dir.clone(), &fake, None, base_env());
+    h.call("vault_open", json!({})).unwrap();
+    let turn = drive(&h, "hello", Duration::from_secs(20));
+    let stop = engine_stop(&turn.events);
+    assert!(
+        stop.as_ref().is_none_or(|(kind, _)| *kind != "spawn"),
+        "chat did not start with a .cmd engine: {stop:?}"
+    );
 }
