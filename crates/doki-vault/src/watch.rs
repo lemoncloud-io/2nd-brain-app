@@ -29,13 +29,13 @@ pub enum VaultChangeKind {
     Removed,
 }
 
-/// 바뀐 경로 하나 — 볼트 상대경로, 종류, 폴더인지
+/// 바뀐 경로 하나 — 볼트 상대경로, 종류, 폴더인지. 폴더인지 모르면 꾸며내지 않고 None(null)
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct VaultChange {
     pub path: String,
     pub kind: VaultChangeKind,
-    pub is_dir: bool,
+    pub is_dir: Option<bool>,
 }
 
 pub struct WatchOpts {
@@ -59,7 +59,7 @@ enum Ev {
 }
 
 enum Msg {
-    Path(PathBuf, Ev, bool),
+    Path(PathBuf, Ev, Option<bool>),
     Error,
     /// 감시를 걸지도 못했다 — 폴더가 있어도 끝낸다
     Fatal,
@@ -92,70 +92,148 @@ impl Drop for VaultWatcher {
     }
 }
 
-/// 한 디바운스 창 안에서 한 경로의 이벤트를 접는다 — 만든 뒤 고침 = 생성, 만든 뒤 지움 = 삭제,
-/// 고친 뒤 지움 = 삭제, 지운 뒤 만듦 = 수정(저장 도구가 지우고 다시 쓴다)
-fn fold(prev: Option<Ev>, ev: Ev) -> Ev {
-    match (prev, ev) {
-        (None, ev) => ev,
-        (Some(Ev::Create), Ev::Remove) => Ev::Remove,
-        (Some(Ev::Create), _) => Ev::Create,
-        (Some(Ev::Modify), Ev::Remove) => Ev::Remove,
-        (Some(Ev::Modify), _) => Ev::Modify,
-        (Some(Ev::Remove), Ev::Create) => Ev::Modify,
-        (Some(Ev::Remove), _) => Ev::Remove,
-        (Some(Ev::Unknown), ev) => ev,
-    }
+/// 한 디바운스 창 안에서 한 경로에 대해 처음 본 것 — 창 시작 때 그 경로가 있었는가를 가늠하는 유일한 단서.
+/// Create 로 시작 = 창 시작 때 없었다, 그 밖(Modify·Remove·Unknown) = 있었다 — 다만 `known`(감시 시작 때 있던 경로 +
+/// 이 감시가 본 경로)에 있으면 Create 로 시작해도 있었다. FSEvents 는 지난 Create 플래그를 지울 때도 붙여 보내기 때문이다.
+/// 한계: 감시 시작 뒤 만든 파일이 `known` 에 오르기 전에 지워지면 "만들고 지움"이고, 감시 시작 때의 훑기와 그 사이에
+/// 생긴 파일은 구별되지 않는다(있던 것으로 보아 삭제로 알린다 — `wiki:changed` 는 영향 없음)
+#[derive(Debug, Clone, Copy)]
+struct Win {
+    first: Ev,
+    /// 같은 창에서 Remove 도 봤나 — Create 로 시작해도 "지우고 다시 만듦"(있던 파일)과 "만들고 지우고 다시 만듦"을 가른다
+    saw_remove: bool,
+    /// 이벤트가 말해 준 폴더 여부 — 이름 바꾸기·`Any` 종류는 모른다(None)
+    dir: Option<bool>,
 }
 
-/// 보내기 직전에 "지금 있는가"로 바로잡는다 — FSEvents 는 플래그를 뭉쳐 보내(만든 직후의 수정에도 Create 가 붙고,
-/// 감시 직전에 만든 파일의 Create 도 다시 온다) 이벤트 순서만으로는 틀린다.
-/// 있는데 삭제 = 수정, 없는데 생성·수정·미상 = 삭제. 만들자마자 지워진 파일도 삭제로 알린다 —
-/// 감시 직전에 만든 파일의 Create 가 되살아와 있던 파일의 삭제와 구별되지 않으니, 삭제를 놓치는 쪽보다 낫다.
-/// 생성은 `born_after` 이후에 태어난 파일만 인정한다(탄생 시각을 못 읽으면 이벤트를 믿는다)
+/// 이 감시가 지금 있다고 본 경로 — 삭제된 경로의 폴더 여부를 기억하고,
+/// 탄생 시각으로 "같은 파일의 뒤이은 수정에 붙는 Create 플래그"와 "지우고 새로 만든 같은 이름"을 가른다
+#[derive(Debug, Clone, Copy)]
+struct Known {
+    birth: Option<SystemTime>,
+    is_dir: bool,
+}
+
+/// 알려진 한계(`wiki:changes` 만 — `wiki:changed` 는 영향 없다): (1) 감시 중 만들고 곧 지운 임시 파일이 `removed` 로 나갈 수 있다,
+/// (2) 만들고 지운 뒤 다시 만든 파일이 `modified` 로 나갈 수 있다, (3) 이름 바꾸기의 옛 경로 신호가 안 오면 나중의 같은 이름 생성이
+/// `modified` 로 나갈 수 있다, (4) 삭제된 경로의 폴더 여부는 신호의 힌트에 기대어 틀릴 수 있다
+/// 보내기 직전에 창 시작 때(`Win::first`)와 지금(디스크)을 비교해 종류를 정한다 —
+/// 시작 때 없고 지금 있음 = 생성, 있고 있음 = 수정, 있고 없음 = 삭제, 없고 없음 = 알리지 않는다(구독자는 본 적 없는 파일).
+/// 생성은 `born_after` 이후에 태어났고 이미 알린 같은 파일이 아닐 때만 인정한다(탄생 시각을 못 읽으면 이벤트를 믿는다).
+/// 지워진 경로는 `known` 에서 뺀다 — 이동의 옛 경로 이벤트가 안 와 남은 항목은 같은 이름이 다시 만들어질 때 탄생 시각이 달라 걸러진다
 fn settle(
     root: &Path,
     rel: &str,
-    ev: Ev,
-    hint_dir: bool,
+    win: Win,
+    known: &mut BTreeMap<String, Known>,
     born_after: SystemTime,
 ) -> Option<VaultChange> {
-    let meta = std::fs::symlink_metadata(root.join(rel)).ok();
-    let (kind, is_dir) = match (meta, ev) {
-        (None, Ev::Create) => return None,
-        (Some(m), Ev::Create) => {
-            let born = m.created().map(|t| t >= born_after).unwrap_or(true);
-            (
-                if born {
-                    VaultChangeKind::Created
-                } else {
-                    VaultChangeKind::Modified
-                },
-                m.is_dir(),
-            )
+    let Some(m) = std::fs::symlink_metadata(root.join(rel)).ok() else {
+        let remembered = known.remove(rel).map(|k| k.is_dir);
+        if win.first == Ev::Create && remembered.is_none() {
+            return None;
         }
-        (Some(m), _) => (VaultChangeKind::Modified, m.is_dir()),
-        (None, _) => (VaultChangeKind::Removed, hint_dir),
+        return Some(VaultChange {
+            path: rel.to_string(),
+            kind: VaultChangeKind::Removed,
+            is_dir: win.dir.or(remembered),
+        });
     };
+    let birth = m.created().ok();
+    let born = birth.map(|t| t >= born_after).unwrap_or(true);
+    // 창 시작 때 있었나: Create 로 시작해도 이미 알던 파일(감시 시작 때 있었거나 같은 탄생 시각이거나 이 창에서 지운 것)이면 있었다.
+    // 알던 이름이라도 탄생 시각이 다르고 Remove 를 못 봤으면(이동의 옛 경로 이벤트가 안 온 경우) 새 파일이다
+    let existed = win.first != Ev::Create
+        || known
+            .get(rel)
+            .is_some_and(|k| win.saw_remove || k.birth.is_none() || k.birth == birth);
+    let kind = if !existed && born {
+        VaultChangeKind::Created
+    } else {
+        VaultChangeKind::Modified
+    };
+    known.insert(
+        rel.to_string(),
+        Known {
+            birth,
+            is_dir: m.is_dir(),
+        },
+    );
     Some(VaultChange {
         path: rel.to_string(),
         kind,
-        is_dir,
+        is_dir: Some(m.is_dir()),
     })
 }
 
-/// notify 이벤트 → (종류, 폴더인가). 이름 바꾸기는 From=삭제, To=생성, Both=[옛, 새], 그 밖은 Unknown
-fn ev_of(kind: &EventKind, index: usize) -> (Ev, bool) {
-    match kind {
-        EventKind::Create(k) => (Ev::Create, *k == CreateKind::Folder),
-        EventKind::Remove(k) => (Ev::Remove, *k == RemoveKind::Folder),
-        EventKind::Modify(ModifyKind::Name(RenameMode::From)) => (Ev::Remove, false),
-        EventKind::Modify(ModifyKind::Name(RenameMode::To)) => (Ev::Create, false),
-        EventKind::Modify(ModifyKind::Name(RenameMode::Both)) => {
-            (if index == 0 { Ev::Remove } else { Ev::Create }, false)
+/// 감시를 시작할 때 이미 있는 경로 — 이것이 없으면 FSEvents 가 감시 직전에 만든 파일의 삭제(Create 플래그가 붙어 온다)를
+/// "만들고 지움"으로 오인한다. 탄생 시각은 비워 둔다(뒤이은 Create 플래그는 `born_after` 로 수정이 된다).
+/// ponytail: 볼트 전체를 한 번 훑는다 — 파일 수만 개에서 느리면 최근 것만 훑는 쪽으로 줄인다
+fn snapshot(root: &Path) -> BTreeMap<String, Known> {
+    fn walk(dir: &Path, prefix: &str, out: &mut BTreeMap<String, Known>) {
+        let Ok(entries) = std::fs::read_dir(dir) else {
+            return;
+        };
+        for entry in entries.flatten() {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            if name == ".git" || name == ".locks" {
+                continue;
+            }
+            let Ok(kind) = entry.file_type() else {
+                continue;
+            };
+            let rel = if prefix.is_empty() {
+                name
+            } else {
+                format!("{prefix}/{name}")
+            };
+            if kind.is_dir() {
+                walk(&entry.path(), &rel, out);
+            }
+            out.insert(
+                rel,
+                Known {
+                    birth: None,
+                    is_dir: kind.is_dir(),
+                },
+            );
         }
-        EventKind::Modify(ModifyKind::Name(_)) => (Ev::Unknown, false),
-        EventKind::Modify(_) => (Ev::Modify, false),
-        _ => (Ev::Unknown, false),
+    }
+    let mut out = BTreeMap::new();
+    walk(root, "", &mut out);
+    out
+}
+
+/// notify 이벤트 → (종류, 폴더인가). 이름 바꾸기는 From=삭제, To=생성, Both=[옛, 새], 그 밖은 Unknown
+fn ev_of(kind: &EventKind, index: usize) -> (Ev, Option<bool>) {
+    match kind {
+        EventKind::Create(k) => (
+            Ev::Create,
+            dir_of(*k == CreateKind::Folder, *k == CreateKind::File),
+        ),
+        EventKind::Remove(k) => (
+            Ev::Remove,
+            dir_of(*k == RemoveKind::Folder, *k == RemoveKind::File),
+        ),
+        EventKind::Modify(ModifyKind::Name(RenameMode::From)) => (Ev::Remove, None),
+        EventKind::Modify(ModifyKind::Name(RenameMode::To)) => (Ev::Create, None),
+        EventKind::Modify(ModifyKind::Name(RenameMode::Both)) => {
+            (if index == 0 { Ev::Remove } else { Ev::Create }, None)
+        }
+        EventKind::Modify(ModifyKind::Name(_)) => (Ev::Unknown, None),
+        EventKind::Modify(_) => (Ev::Modify, None),
+        _ => (Ev::Unknown, None),
+    }
+}
+
+/// 이벤트 종류가 폴더·파일을 말하면 그 값, `Any`·`Other` 면 모른다
+fn dir_of(folder: bool, file: bool) -> Option<bool> {
+    if folder {
+        Some(true)
+    } else if file {
+        Some(false)
+    } else {
+        None
     }
 }
 
@@ -191,6 +269,10 @@ fn classify(root: &Path, abs: &Path) -> Option<Class> {
 
 /// 감시를 시작한다. 이미 없는 폴더면 `on_error` 를 부르고 아무것도 보지 않는 감시를 돌려준다
 pub fn watch_vault(dir: &Path, opts: WatchOpts) -> VaultWatcher {
+    // 감시를 걸기 전에 잰다 — 걸고 바로 만든 파일이 "감시 전에 태어난 파일"로 오인되지 않게
+    // 감시 스레드가 아니라 여기서 훑는다 — 스레드가 늦게 뜨면 그 사이에 만든 파일이 "있던 것"으로 잡혀 수정으로 나간다
+    let known = snapshot(dir);
+    let started = SystemTime::now();
     let (tx, rx) = mpsc::channel::<Msg>();
     // FSEvents 는 실제 경로(/private/var/…)로 알린다 — 두 표기 모두 벗길 수 있게
     let roots: Vec<PathBuf> = {
@@ -249,10 +331,11 @@ pub fn watch_vault(dir: &Path, opts: WatchOpts) -> VaultWatcher {
             on_error,
             is_held,
         } = opts;
-        let mut pending: BTreeMap<String, (Option<Ev>, bool)> = BTreeMap::new();
-        // 이 감시가 이미 생성이라고 알린 경로 — 같은 파일의 뒤이은 수정에 붙는 Create 플래그를 수정으로 돌린다
-        let mut created: BTreeSet<String> = BTreeSet::new();
-        let started = SystemTime::now();
+        // `wiki:changed` 용 — 바뀐 경로 묶음. 종류 판정과 무관하게 main 과 똑같이 모은다
+        let mut pending: BTreeSet<String> = BTreeSet::new();
+        // `wiki:changes` 용 — 창 안에서 경로마다 처음 본 이벤트
+        let mut wins: BTreeMap<String, Win> = BTreeMap::new();
+        let mut known = known;
         let mut committed = false;
         let mut armed = false;
         // 알리기 전에 죽었다고 남긴다 — 알림을 받고 곧장 다시 열면 새 감시를 건다
@@ -272,8 +355,14 @@ pub fn watch_vault(dir: &Path, opts: WatchOpts) -> VaultWatcher {
                     let class = roots.iter().find_map(|r| classify(r, &path));
                     match class {
                         Some(Class::File(rel)) => {
-                            let slot = pending.entry(rel).or_insert((None, false));
-                            *slot = (Some(fold(slot.0, ev)), slot.1 || dir);
+                            let win = wins.entry(rel.clone()).or_insert(Win {
+                                first: ev,
+                                saw_remove: false,
+                                dir,
+                            });
+                            win.dir = win.dir.or(dir);
+                            win.saw_remove |= ev == Ev::Remove;
+                            pending.insert(rel);
                             armed = true;
                         }
                         Some(Class::Commit) => {
@@ -319,33 +408,24 @@ pub fn watch_vault(dir: &Path, opts: WatchOpts) -> VaultWatcher {
                     let changes: Vec<VaultChange> = if committed {
                         Vec::new()
                     } else {
-                        std::mem::take(&mut pending)
+                        std::mem::take(&mut wins)
                             .into_iter()
-                            .filter_map(|(rel, (ev, dir))| settle(&root, &rel, ev?, dir, started))
-                            .map(|c| match c.kind {
-                                VaultChangeKind::Created if !created.insert(c.path.clone()) => {
-                                    VaultChange {
-                                        kind: VaultChangeKind::Modified,
-                                        ..c
-                                    }
-                                }
-                                VaultChangeKind::Removed => {
-                                    created.remove(&c.path);
-                                    c
-                                }
-                                _ => c,
-                            })
+                            .filter_map(|(rel, win)| settle(&root, &rel, win, &mut known, started))
                             .collect()
                     };
+                    let rels = if committed {
+                        Vec::new()
+                    } else {
+                        std::mem::take(&mut pending).into_iter().collect()
+                    };
                     pending.clear();
+                    wins.clear();
                     committed = false;
                     armed = false;
-                    // 접고 나니 보낼 것이 없다(생성 알림만 있던 파일이 그 사이 사라진 경우)
-                    if changes.is_empty() && !was_commit {
-                        continue;
+                    // 종류가 하나도 안 남아도 `wiki:changed` 는 나간다 — 종류는 덧붙이는 알림일 뿐
+                    if !changes.is_empty() || was_commit {
+                        on_changes(changes);
                     }
-                    let rels = changes.iter().map(|c| c.path.clone()).collect();
-                    on_changes(changes);
                     on_change(rels);
                 }
                 Ok(Msg::Stop) | Err(RecvTimeoutError::Disconnected) => return,
@@ -367,56 +447,114 @@ mod tests {
     use std::sync::Mutex;
     use std::time::Instant;
 
-    #[test]
-    fn fold_rules() {
-        assert_eq!(fold(Some(Ev::Create), Ev::Modify), Ev::Create);
-        assert_eq!(fold(Some(Ev::Create), Ev::Remove), Ev::Remove);
-        assert_eq!(fold(Some(Ev::Modify), Ev::Remove), Ev::Remove);
-        assert_eq!(fold(Some(Ev::Remove), Ev::Create), Ev::Modify);
-        assert_eq!(fold(Some(Ev::Modify), Ev::Modify), Ev::Modify);
+    fn win(first: Ev) -> Win {
+        Win {
+            first,
+            saw_remove: false,
+            dir: None,
+        }
     }
 
     #[test]
-    fn settle_checks_existence() {
+    fn settle_compares_window_start_with_disk() {
         let tmp = tempfile::tempdir().unwrap();
         fs::write(tmp.path().join("a.md"), "a").unwrap();
         fs::create_dir(tmp.path().join("d")).unwrap();
-        let kind = |rel, ev| {
-            settle(tmp.path(), rel, ev, false, SystemTime::UNIX_EPOCH).map(|c| (c.kind, c.is_dir))
+        let mut known = BTreeMap::new();
+        let epoch = SystemTime::UNIX_EPOCH;
+        let mut kind = |rel, first| {
+            settle(tmp.path(), rel, win(first), &mut known, epoch).map(|c| (c.kind, c.is_dir))
         };
+        // 창 시작 때 없고 지금 있음 = 생성, 있고 있음 = 수정
         assert_eq!(
             kind("a.md", Ev::Create),
-            Some((VaultChangeKind::Created, false))
+            Some((VaultChangeKind::Created, Some(false)))
         );
         assert_eq!(
             kind("a.md", Ev::Remove),
-            Some((VaultChangeKind::Modified, false))
+            Some((VaultChangeKind::Modified, Some(false)))
         );
         assert_eq!(
             kind("d", Ev::Unknown),
-            Some((VaultChangeKind::Modified, true))
+            Some((VaultChangeKind::Modified, Some(true)))
+        );
+        // 있었고 없음 = 삭제(폴더 여부는 기억한 값), 만들고 지움 = 알리지 않음
+        assert_eq!(
+            kind("d", Ev::Modify).map(|c| c.0),
+            Some(VaultChangeKind::Modified)
+        );
+        fs::remove_dir(tmp.path().join("d")).unwrap();
+        assert_eq!(
+            kind("d", Ev::Unknown),
+            Some((VaultChangeKind::Removed, Some(true)))
         );
         assert_eq!(
             kind("gone.md", Ev::Modify),
-            Some((VaultChangeKind::Removed, false))
+            Some((VaultChangeKind::Removed, None))
         );
         assert_eq!(kind("gone.md", Ev::Create), None);
         // 감시를 시작하기 전에 태어난 파일의 Create 는 수정이다
         let late = SystemTime::now() + Duration::from_secs(60);
-        let c = settle(tmp.path(), "a.md", Ev::Create, false, late).unwrap();
+        let c = settle(
+            tmp.path(),
+            "a.md",
+            win(Ev::Create),
+            &mut BTreeMap::new(),
+            late,
+        )
+        .unwrap();
         assert_eq!(c.kind, VaultChangeKind::Modified);
+    }
+
+    #[test]
+    fn settle_tells_a_new_file_from_the_same_file_and_forgets_removed_paths() {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut known = BTreeMap::new();
+        let epoch = SystemTime::UNIX_EPOCH;
+        fs::write(tmp.path().join("a.md"), "a").unwrap();
+        let first = settle(tmp.path(), "a.md", win(Ev::Create), &mut known, epoch).unwrap();
+        assert_eq!(first.kind, VaultChangeKind::Created);
+        // 같은 파일의 뒤이은 수정에 붙은 Create 플래그 = 수정
+        let again = settle(tmp.path(), "a.md", win(Ev::Create), &mut known, epoch).unwrap();
+        assert_eq!(again.kind, VaultChangeKind::Modified);
+        // 지우면 집합에서 빠진다
+        fs::remove_file(tmp.path().join("a.md")).unwrap();
+        let gone = settle(tmp.path(), "a.md", win(Ev::Remove), &mut known, epoch).unwrap();
+        assert_eq!(gone.kind, VaultChangeKind::Removed);
+        assert!(known.is_empty());
+        // 이동의 옛 경로 이벤트가 안 와 집합에 남은 항목: 같은 이름의 새 파일은 생성이다
+        known.insert(
+            "a.md".into(),
+            Known {
+                birth: Some(epoch),
+                is_dir: false,
+            },
+        );
+        fs::write(tmp.path().join("a.md"), "new").unwrap();
+        let fresh = settle(tmp.path(), "a.md", win(Ev::Create), &mut known, epoch).unwrap();
+        assert_eq!(fresh.kind, VaultChangeKind::Created);
     }
 
     type Seen = Arc<Mutex<Vec<Vec<VaultChange>>>>;
 
+    type Paths = Arc<Mutex<Vec<Vec<String>>>>;
+
     fn watched(dir: &Path) -> (VaultWatcher, Seen) {
+        let (w, seen, _) = watched_both(dir);
+        (w, seen)
+    }
+
+    /// `wiki:changed`(경로 묶음)와 `wiki:changes`(종류 묶음)를 함께 모은다
+    fn watched_both(dir: &Path) -> (VaultWatcher, Seen, Paths) {
         let seen: Seen = Arc::default();
         let sink = seen.clone();
+        let paths: Paths = Arc::default();
+        let path_sink = paths.clone();
         let w = watch_vault(
             dir,
             WatchOpts {
                 debounce: Duration::from_millis(300),
-                on_change: Box::new(|_| {}),
+                on_change: Box::new(move |p| path_sink.lock().unwrap().push(p)),
                 on_changes: Box::new(move |c| sink.lock().unwrap().push(c)),
                 on_error: Box::new(|| {}),
                 is_held: Box::new(|| false),
@@ -424,11 +562,15 @@ mod tests {
         );
         // FSEvents 가 자리를 잡을 때까지
         thread::sleep(Duration::from_millis(300));
-        (w, seen)
+        (w, seen, paths)
     }
 
     /// `act` 를 하고 `path` 에 대한 마지막 알림을 (종류, 폴더인가)로 돌려준다 — 한 묶음이 나올 때까지 기다린다
-    fn observe(seen: &Seen, act: impl FnOnce(), path: &str) -> Option<(VaultChangeKind, bool)> {
+    fn observe(
+        seen: &Seen,
+        act: impl FnOnce(),
+        path: &str,
+    ) -> Option<(VaultChangeKind, Option<bool>)> {
         seen.lock().unwrap().clear();
         act();
         let until = Instant::now() + Duration::from_secs(5);
@@ -466,15 +608,15 @@ mod tests {
             dir.join("e"),
         );
         let got = observe(&seen, || fs::write(&a, "a").unwrap(), "a.md");
-        assert_eq!(got, Some((VaultChangeKind::Created, false)));
+        assert_eq!(got, Some((VaultChangeKind::Created, Some(false))));
         let got = observe(&seen, || fs::write(&b, "b2").unwrap(), "b.md");
-        assert_eq!(got, Some((VaultChangeKind::Modified, false)));
+        assert_eq!(got, Some((VaultChangeKind::Modified, Some(false))));
         let got = observe(&seen, || fs::remove_file(&c).unwrap(), "c.md");
-        assert_eq!(got, Some((VaultChangeKind::Removed, false)));
+        assert_eq!(got, Some((VaultChangeKind::Removed, Some(false))));
         let got = observe(&seen, || fs::create_dir(&d).unwrap(), "d");
-        assert_eq!(got, Some((VaultChangeKind::Created, true)));
+        assert_eq!(got, Some((VaultChangeKind::Created, Some(true))));
         let got = observe(&seen, || fs::remove_dir(&e).unwrap(), "e");
-        assert_eq!(got, Some((VaultChangeKind::Removed, true)));
+        assert_eq!(got, Some((VaultChangeKind::Removed, Some(true))));
     }
 
     #[test]
@@ -494,8 +636,8 @@ mod tests {
             },
             "n.md",
         );
-        assert_eq!(got, Some((VaultChangeKind::Created, false)));
-        // 생성 뒤 삭제 → 삭제(위 settle 주석)
+        assert_eq!(got, Some((VaultChangeKind::Created, Some(false))));
+        // 생성 뒤 삭제 → 알리지 않는다(구독자는 본 적 없는 파일)
         let t = dir.join("t.md");
         let got = observe(
             &seen,
@@ -505,7 +647,7 @@ mod tests {
             },
             "t.md",
         );
-        assert_eq!(got, Some((VaultChangeKind::Removed, false)));
+        assert_eq!(got, None);
         // 수정 뒤 삭제 → 삭제
         let m = dir.join("m.md");
         let got = observe(
@@ -516,7 +658,7 @@ mod tests {
             },
             "m.md",
         );
-        assert_eq!(got, Some((VaultChangeKind::Removed, false)));
+        assert_eq!(got, Some((VaultChangeKind::Removed, Some(false))));
         // 삭제 뒤 같은 이름으로 다시 생성(저장 도구의 덮어쓰기) → 수정
         let r = dir.join("r.md");
         let got = observe(
@@ -527,7 +669,7 @@ mod tests {
             },
             "r.md",
         );
-        assert_eq!(got, Some((VaultChangeKind::Modified, false)));
+        assert_eq!(got, Some((VaultChangeKind::Modified, Some(false))));
     }
 
     #[test]
@@ -560,5 +702,100 @@ mod tests {
             kind_of("new.md"),
             Some(VaultChangeKind::Created | VaultChangeKind::Modified)
         ));
+    }
+
+    /// 같은 조작에 대한 `wiki:changed` 경로 묶음을 모아 돌려준다(묶음 순서·중복은 합친다)
+    fn changed_paths(paths: &Paths, act: impl FnOnce()) -> BTreeSet<String> {
+        paths.lock().unwrap().clear();
+        act();
+        thread::sleep(Duration::from_millis(1500));
+        paths.lock().unwrap().iter().flatten().cloned().collect()
+    }
+
+    fn set(items: &[&str]) -> BTreeSet<String> {
+        items.iter().map(|s| s.to_string()).collect()
+    }
+
+    #[test]
+    fn changed_still_reports_a_path_created_then_removed_in_one_window() {
+        // main 은 이 경로를 알렸다 — `wiki:changed` 는 종류 판정과 무관하게 그대로 알려야 한다
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path().canonicalize().unwrap();
+        let (_w, seen, paths) = watched_both(&dir);
+        let t = dir.join("t.md");
+        let got = changed_paths(&paths, || {
+            fs::write(&t, "1").unwrap();
+            fs::remove_file(&t).unwrap();
+        });
+        assert_eq!(got, set(&["t.md"]));
+        // 구독자가 본 적 없는 파일이라 종류 알림에서는 빠진다
+        assert!(
+            seen.lock()
+                .unwrap()
+                .iter()
+                .flatten()
+                .all(|c| c.path != "t.md")
+        );
+    }
+
+    #[test]
+    fn changed_reports_the_same_paths_for_create_modify_delete() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path().canonicalize().unwrap();
+        fs::write(dir.join("b.md"), "b").unwrap();
+        fs::write(dir.join("c.md"), "c").unwrap();
+        let (_w, _seen, paths) = watched_both(&dir);
+        thread::sleep(Duration::from_millis(1200));
+        assert_eq!(
+            changed_paths(&paths, || fs::write(dir.join("a.md"), "a").unwrap()),
+            set(&["a.md"])
+        );
+        assert_eq!(
+            changed_paths(&paths, || fs::write(dir.join("b.md"), "b2").unwrap()),
+            set(&["b.md"])
+        );
+        assert_eq!(
+            changed_paths(&paths, || fs::remove_file(dir.join("c.md")).unwrap()),
+            set(&["c.md"])
+        );
+    }
+
+    #[test]
+    fn changed_is_sent_even_when_no_kind_survives() {
+        // 만들고 지운 파일 하나뿐인 묶음 — 종류는 하나도 안 남지만 `wiki:changed` 는 나간다
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path().canonicalize().unwrap();
+        let (_w, seen, paths) = watched_both(&dir);
+        paths.lock().unwrap().clear();
+        let x = dir.join("x.md");
+        fs::write(&x, "1").unwrap();
+        fs::remove_file(&x).unwrap();
+        thread::sleep(Duration::from_millis(1500));
+        assert!(paths.lock().unwrap().iter().flatten().any(|p| p == "x.md"));
+        assert!(
+            seen.lock()
+                .unwrap()
+                .iter()
+                .flatten()
+                .all(|c| c.path != "x.md")
+        );
+    }
+
+    #[test]
+    fn create_remove_create_is_reported_as_created() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path().canonicalize().unwrap();
+        let (_w, seen) = watched(&dir);
+        let n = dir.join("n.md");
+        let got = observe(
+            &seen,
+            || {
+                fs::write(&n, "1").unwrap();
+                fs::remove_file(&n).unwrap();
+                fs::write(&n, "2").unwrap();
+            },
+            "n.md",
+        );
+        assert_eq!(got, Some((VaultChangeKind::Created, Some(false))));
     }
 }
