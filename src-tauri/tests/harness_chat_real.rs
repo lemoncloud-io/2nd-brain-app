@@ -1,0 +1,676 @@
+//! 하네스 S04b — 진짜 `claude` CLI 로 채팅 답변을 받고, 답이 나오기까지 쓴 도구 호출 수 · 종류를 잰다(위키화는 초안 방식이라 도구가 0회 — 2026-12-10 오너 결정).
+//! 켜는 조건은 `harness_s01b.rs` 와 같다: `DOKI_HARNESS_REAL_CLAUDE` 가 없으면 건너뛰고(지표에 `skipped: true`),
+//! `=1` 인데 `CLAUDE_CONFIG_DIR` 가 없거나 `claude auth status` 가 `loggedIn: true` 가 아니면 실패한다.
+//! 권한: 입력칸 방식은 `ask`(기본, 가장 좁다 — `claude --permission-mode default`). 권한 요청이 오면 시험이 앱의 `chat_answer_permission` 으로
+//! 읽기 도구(Read · Glob · Grep)는 허용하고 그 밖은 거부한다. 사람 입력은 0회, 시험이 대신 답한 횟수는 `permission_prompts`.
+//! 한도: `DOKI_HARNESS_TIME_LIMIT_MS`(기본 300000) 초과 시 `chat_stop` 후 실패. 모델: `DOKI_HARNESS_MODEL`(기본 haiku) → 앱 설정 `model`.
+//! 지표는 `DOKI_HARNESS_RUNS` 파일에, 없으면 표준 출력에. `DOKI_HARNESS_KEEP=1` 이면 임시 볼트를 남기고 경로를 찍는다.
+//! unix 전용: 사람이 로그인해 둔 macOS · 리눅스 환경(HOME · 키체인)을 전제로 하는 수동 시험이고 CI 는 `DOKI_HARNESS_REAL_CLAUDE` 가 없어 어차피 건너뛴다. ui-hangul-ignore: 테스트 주석
+#![cfg(unix)]
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::fs;
+use std::io::Write;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+
+use doki_cli::resolve::Env;
+use doki_git::{Git, GitRuntime, host_target};
+use doki_lib::{AppInfo, AppState, events, specta_builder};
+use doki_settings::SettingsStore;
+use serde_json::{Value, json};
+use tauri::ipc::{CallbackFn, InvokeBody};
+use tauri::test::{
+    INVOKE_KEY, MockRuntime, get_ipc_response, mock_builder, mock_context, noop_assets,
+};
+use tauri::webview::InvokeRequest;
+use tauri::{App, WebviewWindow, WebviewWindowBuilder};
+
+type Seen = Arc<Mutex<Vec<(String, Value)>>>;
+
+/// 번들 git — 없으면(`fetch-git.mjs` 를 못 돌린 PC) 시스템 git 을 번들 모양 폴더로 이어 쓴다
+fn git_runtime(scratch: &Path) -> GitRuntime {
+    let bundled = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("resources/git")
+        .join(host_target());
+    if let Ok(runtime) = GitRuntime::from_root(&bundled) {
+        return runtime;
+    }
+    let out = |args: &[&str]| {
+        let o = std::process::Command::new("git")
+            .args(args)
+            .output()
+            .unwrap();
+        String::from_utf8(o.stdout).unwrap().trim().to_string()
+    };
+    let root = scratch.join("git-root");
+    if let Ok(runtime) = GitRuntime::from_root(&root) {
+        return runtime;
+    }
+    fs::create_dir_all(root.join("bin")).unwrap();
+    fs::create_dir_all(root.join("libexec")).unwrap();
+    let which = out(&["--exec-path"]);
+    let bin = PathBuf::from(which.clone())
+        .ancestors()
+        .find_map(|a| {
+            let c = a.join("bin/git");
+            c.is_file().then_some(c)
+        })
+        .unwrap_or_else(|| PathBuf::from("/usr/bin/git"));
+    std::os::unix::fs::symlink(bin, root.join("bin/git")).unwrap();
+    std::os::unix::fs::symlink(which, root.join("libexec/git-core")).unwrap();
+    GitRuntime::from_root(root).expect("system git")
+}
+
+fn new_git(scratch: &Path) -> Git {
+    let empty = scratch.join("empty.gitconfig");
+    fs::write(&empty, "").unwrap();
+    let mut base: BTreeMap<String, String> = std::env::vars().collect();
+    base.retain(|k, _| !k.starts_with("GIT_"));
+    for key in ["GIT_CONFIG_GLOBAL", "GIT_CONFIG_SYSTEM"] {
+        base.insert(key.into(), empty.to_string_lossy().into_owned());
+    }
+    Git::new(git_runtime(scratch), base.into_iter().collect()).unwrap()
+}
+
+/// 앱이 만드는 뼈대 보관함(vault-skeleton) — `ipc_review.rs` 와 같다
+fn vault(git: &Git, d: &Path) {
+    let skeleton = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../resources/vault-kit/projects/doki-app/vault-skeleton");
+    doki_vault::create_vault(git, d, &skeleton, None).expect("create vault");
+}
+
+fn invoke(window: &WebviewWindow<MockRuntime>, cmd: &str, args: Value) -> Result<Value, Value> {
+    get_ipc_response(
+        window,
+        InvokeRequest {
+            cmd: cmd.into(),
+            callback: CallbackFn(0),
+            error: CallbackFn(1),
+            url: doki_lib::nav::APP_ORIGIN.parse().unwrap(),
+            body: InvokeBody::Json(args),
+            headers: Default::default(),
+            invoke_key: INVOKE_KEY.to_string(),
+        },
+    )
+    .map(|body| body.deserialize::<Value>().unwrap())
+}
+
+fn run_git(git: &Git, dir: &Path, args: &[&str]) -> String {
+    git.run(dir, args).unwrap().trim().to_string()
+}
+
+/// 지표 줄 — `DOKI_HARNESS_RUNS` 가 있으면 그 파일에 덧붙이고, 없으면 표준 출력에만 찍는다(임시 폴더에 쓰지 않는다)
+fn append_metric(line: &Value) {
+    if let Some(path) = std::env::var_os("DOKI_HARNESS_RUNS") {
+        let mut f = fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(path)
+            .unwrap();
+        writeln!(f, "{line}").unwrap();
+    }
+    println!("지표 {line}");
+}
+
+/// 엔진에 넘기는 환경 — 사람의 실제 `HOME` + 전용 로그인 폴더. 로그인 확인도 같은 것으로 돈다
+fn engine_env(config_dir: &Path) -> Env {
+    [
+        (
+            "HOME".to_string(),
+            std::env::var("HOME").unwrap_or_default(),
+        ),
+        (
+            "PATH".to_string(),
+            std::env::var("PATH").unwrap_or_default(),
+        ),
+        (
+            "CLAUDE_CONFIG_DIR".to_string(),
+            config_dir.to_string_lossy().into_owned(),
+        ),
+    ]
+    .into_iter()
+    .chain(
+        ["USER", "LOGNAME"]
+            .into_iter()
+            .filter_map(|k| Some((k.to_string(), std::env::var(k).ok()?))),
+    )
+    .collect()
+}
+
+/// 실제 HOME 바로 아래 항목 이름 — 실행 전후 추가 · 삭제 비교용(재귀 안 함, 수정 시각은 다른 프로그램 활동이 섞여 보지 않는다)
+fn home_top(home: &str) -> BTreeSet<String> {
+    fs::read_dir(home)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|e| e.file_name().to_string_lossy().into_owned())
+        .collect()
+}
+
+/// PATH 에서 `claude` 찾기 — 앱 설정의 `claudePath` 에 절대 경로가 필요하다
+fn find_claude() -> Option<PathBuf> {
+    std::env::split_paths(&std::env::var_os("PATH")?)
+        .map(|d| d.join("claude"))
+        .find(|p| p.is_file())
+}
+
+/// 엔진에 넘길 환경으로 `claude auth status` — `loggedIn: true` 인지. 로그인 파일은 열지 않는다(CLI 가 읽는다)
+fn logged_in(claude: &Path, config_dir: &Path) -> bool {
+    std::process::Command::new(claude)
+        .args(["auth", "status"])
+        .env_clear()
+        .envs(engine_env(config_dir))
+        .output()
+        .ok()
+        .filter(|o| o.status.success())
+        .and_then(|o| serde_json::from_slice::<Value>(&o.stdout).ok())
+        .is_some_and(|v| v["loggedIn"] == Value::Bool(true))
+}
+
+/// 켠 뒤 조건 미충족 사유 — 없으면 진짜로 돈다. 로그인 폴더 · claude · 로그인 상태를 차례로 본다
+fn not_ready_reason() -> Option<String> {
+    let Some(dir) = std::env::var_os("CLAUDE_CONFIG_DIR").map(PathBuf::from) else {
+        return Some("CLAUDE_CONFIG_DIR 없음".into());
+    };
+    let Some(claude) = find_claude() else {
+        return Some("PATH 에 claude 없음".into());
+    };
+    (!logged_in(&claude, &dir)).then(|| "claude auth status 가 loggedIn:true 가 아님".into())
+}
+
+struct Harness {
+    _app: App<MockRuntime>,
+    window: WebviewWindow<MockRuntime>,
+    events: Seen,
+}
+
+impl Harness {
+    /// `engine` = claude 실행 파일, `model` = 앱 설정 `model`(없으면 설정에 쓰지 않는다), `env` = 엔진에 넘길 환경
+    fn new(
+        git: Git,
+        data: &Path,
+        pick: PathBuf,
+        engine: &Path,
+        model: Option<&str>,
+        env: Env,
+    ) -> Self {
+        let settings = match model {
+            Some(m) => json!({ "claudePath": engine, "model": m }),
+            None => json!({ "claudePath": engine }),
+        };
+        fs::write(data.join("settings.json"), settings.to_string()).unwrap();
+        let events: Seen = Arc::default();
+        let sink = Arc::clone(&events);
+        let state = AppState::new(
+            SettingsStore::new(data),
+            AppInfo::current("0"),
+            move |e, p| sink.lock().unwrap().push((e.to_string(), p)),
+        )
+        .with_base_env(env)
+        .with_git(Some(git))
+        .with_folder_picker(move || Some(pick.clone()));
+        let app = mock_builder()
+            .manage(state)
+            .invoke_handler(specta_builder::<MockRuntime>().invoke_handler())
+            .build(mock_context(noop_assets()))
+            .expect("mock app");
+        let window = WebviewWindowBuilder::new(&app, "main", Default::default())
+            .build()
+            .expect("main window");
+        Self {
+            _app: app,
+            window,
+            events,
+        }
+    }
+
+    fn call(&self, cmd: &str, args: Value) -> Result<Value, Value> {
+        invoke(&self.window, cmd, args)
+    }
+
+    /// 대화의 `chat:event` 페이로드들
+    fn chat(&self, conversation: &str) -> Vec<Value> {
+        self.events
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|(e, p)| e == events::CHAT_EVENT && p["conversationId"] == conversation)
+            .map(|(_, p)| p["event"].clone())
+            .collect()
+    }
+}
+
+/// 화면이 하는 권한 답 — 읽기 도구(Read · Glob · Grep)만 허용하고 그 밖은 거부한다
+const fn permission_answer(tool: &str) -> &'static str {
+    match tool.as_bytes() {
+        b"Read" | b"Glob" | b"Grep" => "allow",
+        _ => "deny",
+    }
+}
+
+/// 쓰기 계열 도구 이름 — 이 도구 이벤트가 하나라도 오면 시험이 실패한다. 셸(Bash)은 실패 조건이 아니다(명령은 `shell_commands` 에 남긴다)
+const WRITE_TOOLS: [&str; 4] = ["Write", "Edit", "MultiEdit", "NotebookEdit"];
+
+/// 읽기 도구 · 셸 — 이 밖의 도구(Task · WebFetch · MCP 등)는 지표 `other_tools` 에 이름별로 남긴다
+const KNOWN_TOOLS: [&str; 4] = ["Read", "Glob", "Grep", "Bash"];
+
+/// 한 턴의 결과 — 모든 수치는 앱이 낸 `chat:event` 에서 센다
+struct Turn {
+    events: Vec<Value>,
+    answer: String,
+    /// 도구 이벤트 수 · 이름별
+    tools: BTreeMap<String, u64>,
+    /// 도구 이름 · 실행 순서
+    sequence: Vec<String>,
+    /// 셸(Bash) 호출의 명령 내용 — 각 200자까지
+    shell: Vec<String>,
+    /// 권한 요청 이벤트 수 · 도구 이름별
+    prompted: BTreeMap<String, u64>,
+    prompts: u64,
+    denied: Vec<String>,
+    first_text_ms: Option<u64>,
+    duration_ms: u64,
+    timed_out: bool,
+}
+
+impl Turn {
+    fn tool_calls(&self) -> u64 {
+        self.tools.values().sum()
+    }
+    fn write_calls(&self) -> u64 {
+        WRITE_TOOLS.iter().filter_map(|t| self.tools.get(*t)).sum()
+    }
+    /// 권한 요청 없이 실행된 도구 · 이름별 — 근사치다: 도구 이벤트 수에서 같은 이름의 권한 요청 수를 뺀다
+    /// (권한 요청 하나가 도구 이벤트 하나에 대응한다고 본다. 한 요청에 여러 번 쓰이거나 이벤트 순서가 어긋나면 어긋난다)
+    fn unprompted(&self) -> BTreeMap<String, u64> {
+        self.tools
+            .iter()
+            .map(|(n, c)| {
+                (
+                    n.clone(),
+                    c.saturating_sub(self.prompted.get(n).copied().unwrap_or(0)),
+                )
+            })
+            .filter(|(_, c)| *c > 0)
+            .collect()
+    }
+    /// 읽기 도구 · 셸이 아닌 도구 · 이름별
+    fn other_tools(&self) -> BTreeMap<&String, &u64> {
+        self.tools
+            .iter()
+            .filter(|(n, _)| !KNOWN_TOOLS.contains(&n.as_str()))
+            .collect()
+    }
+    /// 오류 · 취소 없이 끝났다
+    fn done_ok(&self) -> bool {
+        !self.timed_out
+            && self.events.last() == Some(&json!({"type": "done", "ok": true, "canceled": false}))
+    }
+}
+
+/// 질문 한 건을 `chat_ask`(입력칸 방식 `ask`)로 보내고, 권한 요청에 답하며 done 까지 기다린다. 한도를 넘으면 `chat_stop`
+fn drive(h: &Harness, question: &str, limit: Duration) -> Turn {
+    let t0 = Instant::now();
+    let outcome = h
+        .call(
+            "chat_ask",
+            json!({
+                "question": question,
+                "conversationId": null,
+                "context": { "permissionMode": "ask" },
+            }),
+        )
+        .unwrap();
+    assert_eq!(outcome["status"], "started", "{outcome}");
+    let id = outcome["conversationId"].as_str().unwrap().to_string();
+    let mut answered: BTreeSet<String> = BTreeSet::new();
+    let mut prompted: BTreeMap<String, u64> = BTreeMap::new();
+    let (mut prompts, mut denied, mut first_text_ms) = (0u64, Vec::new(), None);
+    let (mut timed_out, mut stopped_at) = (false, None::<Instant>);
+    let events = loop {
+        let seen = h.chat(&id);
+        for e in seen.iter().filter(|e| e["type"] == "permission") {
+            let (req, tool) = (e["id"].as_str().unwrap(), e["tool"].as_str().unwrap());
+            if !answered.insert(req.to_string()) {
+                continue;
+            }
+            let answer = permission_answer(tool);
+            h.call(
+                "chat_answer_permission",
+                json!({ "conversationId": id, "requestId": req, "answer": answer }),
+            )
+            .unwrap();
+            prompts += 1;
+            *prompted.entry(tool.to_string()).or_default() += 1;
+            if answer == "deny" {
+                denied.push(tool.to_string());
+            }
+        }
+        if first_text_ms.is_none() && seen.iter().any(|e| e["type"] == "text") {
+            first_text_ms = Some(t0.elapsed().as_millis() as u64);
+        }
+        if seen.iter().any(|e| e["type"] == "done") {
+            break seen;
+        }
+        if !timed_out && t0.elapsed() > limit {
+            timed_out = true;
+            stopped_at = Some(Instant::now());
+            h.call("chat_stop", json!({ "conversationId": id }))
+                .unwrap();
+        }
+        // 멈춘 뒤에도 done 이 안 오면 무한 대기하지 않고 끝낸다
+        assert!(
+            stopped_at.is_none_or(|s| s.elapsed() < Duration::from_secs(30)),
+            "no done after chat_stop: {seen:?}"
+        );
+        std::thread::sleep(Duration::from_millis(20));
+    };
+    let mut tools: BTreeMap<String, u64> = BTreeMap::new();
+    for e in events.iter().filter(|e| e["type"] == "tool") {
+        *tools
+            .entry(e["name"].as_str().unwrap().to_string())
+            .or_default() += 1;
+    }
+    let sequence: Vec<String> = events
+        .iter()
+        .filter(|e| e["type"] == "tool")
+        .map(|e| e["name"].as_str().unwrap().to_string())
+        .collect();
+    let shell: Vec<String> = events
+        .iter()
+        .filter(|e| e["type"] == "tool" && e["name"] == "Bash")
+        .map(|e| {
+            e["target"]
+                .as_str()
+                .unwrap_or_default()
+                .chars()
+                .take(200)
+                .collect()
+        })
+        .collect();
+    let answer = events
+        .iter()
+        .filter(|e| e["type"] == "text")
+        .filter_map(|e| e["text"].as_str())
+        .collect();
+    Turn {
+        events,
+        answer,
+        tools,
+        sequence,
+        shell,
+        prompted,
+        prompts,
+        denied,
+        first_text_ms,
+        duration_ms: t0.elapsed().as_millis() as u64,
+        timed_out,
+    }
+}
+
+/// 볼트의 git 상태 한 덩어리 — 채팅이 파일을 바꿨는지 전후 비교용
+fn vault_status(git: &Git, dir: &Path) -> String {
+    run_git(git, dir, &["status", "--porcelain"])
+}
+
+/// 답에 `<num><공백?><단위>` 가 있다 — 앞이 숫자면(`147초`) 세지 않는다. regex 는 의존성에 없어 문자열로 찾는다
+fn has_count(answer: &str, num: &str, units: &[&str]) -> bool {
+    answer.match_indices(num).any(|(i, _)| {
+        let before_digit = answer[..i]
+            .chars()
+            .next_back()
+            .is_some_and(|c| c.is_ascii_digit());
+        let rest = answer[i + num.len()..].trim_start();
+        !before_digit && units.iter().any(|u| rest.starts_with(u))
+    })
+}
+
+const ZORVEX_Q: &str =
+    "Zorvex 프로토콜의 기본 재시도 간격과 상한을 볼트에서 찾아 알려줘. 근거 노트 경로도 적어줘.";
+
+/// 위키 노트 셋 — 지어낸 고유 사실은 `zorvex-protocol` 에만 있다(모델이 사전 지식으로 맞힐 수 없는 값). INDEX 에 셋을 올린다
+fn write_notes(dir: &Path) {
+    let note = |title: &str, body: &str| {
+        format!("---\ntitle: {title}\nsources: [\"raw/{title}.md\"]\n---\n\n# {title}\n\n{body}\n")
+    };
+    let notes = [
+        (
+            "zorvex-protocol",
+            "Zorvex 프로토콜의 기본 재시도 간격은 47초이고, 상한은 9회다.",
+        ),
+        (
+            "kitchen-inventory",
+            "주방 재고는 매주 월요일에 세고, 유통기한이 가까운 것부터 쓴다.",
+        ),
+        (
+            "bike-maintenance",
+            "자전거 체인은 계절이 바뀔 때 닦고 기름을 친다.",
+        ),
+    ];
+    let mut index = String::from("# Wiki Index\n\n## Articles\n\n");
+    fs::create_dir_all(dir.join("raw")).unwrap();
+    for (slug, body) in notes {
+        // 머리말 `sources` 가 가리키는 원본 — 같은 사실을 원문으로 적는다
+        fs::write(
+            dir.join(format!("raw/{slug}.md")),
+            format!("# {slug} (원문)\n\n{body}\n"),
+        )
+        .unwrap();
+        fs::write(dir.join(format!("wiki/{slug}.md")), note(slug, body)).unwrap();
+        index.push_str(&format!("- [[{slug}]] — {body}\n"));
+    }
+    fs::write(dir.join("wiki/INDEX.md"), index).unwrap();
+}
+
+/// 노트를 볼트에 커밋해 둔다 — 안 하면 채팅 턴이 시작할 때 앱이 작업 트리를 손대 전후 비교가 흔들린다
+fn commit_notes(git: &Git, dir: &Path) {
+    run_git(git, dir, &["add", "-A"]);
+    let identity = [
+        "-c",
+        "user.name=harness",
+        "-c",
+        "user.email=harness@example.test",
+    ];
+    let args: Vec<&str> = identity
+        .into_iter()
+        .chain(["commit", "-m", "notes"])
+        .collect();
+    run_git(git, dir, &args);
+}
+
+/// 진짜 Claude 로 채팅 답변을 받고 도구 호출 수를 잰다. `DOKI_HARNESS_REAL_CLAUDE=1` 일 때만 돈다
+#[test]
+fn chat_real_answer_with_tools() {
+    if std::env::var("DOKI_HARNESS_REAL_CLAUDE").as_deref() != Ok("1") {
+        let reason = "DOKI_HARNESS_REAL_CLAUDE=1 이 아님";
+        eprintln!("건너뜀: {reason} (진짜 Claude 를 부르지 않았다)");
+        append_metric(
+            &json!({ "scenario": "S04b", "engine": "real", "skipped": true, "skip_reason": reason }),
+        );
+        return;
+    }
+    // 켰는데 준비가 안 됐으면 건너뛰지 않고 실패 — 건너뜀이 통과로 보이면 안 된다
+    if let Some(reason) = not_ready_reason() {
+        append_metric(
+            &json!({ "scenario": "S04b", "engine": "real", "skipped": false, "failed": true, "reason": reason }),
+        );
+        panic!("진짜 실행을 켰는데 준비 안 됨: {reason}. 사람이 할 일: 전용 폴더에 로그인");
+    }
+    let config_dir = PathBuf::from(std::env::var_os("CLAUDE_CONFIG_DIR").unwrap());
+    let claude = find_claude().unwrap();
+    let limit = Duration::from_millis(
+        std::env::var("DOKI_HARNESS_TIME_LIMIT_MS")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(300_000),
+    );
+    let model = std::env::var("DOKI_HARNESS_MODEL").unwrap_or_else(|_| "haiku".into());
+
+    let tmp = tempfile::tempdir().unwrap();
+    let root = fs::canonicalize(tmp.path()).unwrap();
+    if std::env::var("DOKI_HARNESS_KEEP").as_deref() == Ok("1") {
+        eprintln!("임시 폴더 유지: {}", root.display());
+        std::mem::forget(tmp); // ponytail: 지우지 않고 남긴다 — 조사 뒤 사람이 지운다
+    }
+    let (data, dir) = (root.join("data"), root.join("vault"));
+    fs::create_dir_all(&data).unwrap();
+    fs::create_dir_all(&dir).unwrap();
+    let git = new_git(&root);
+    vault(&git, &dir);
+    write_notes(&dir);
+    commit_notes(&git, &dir);
+    let real_home = std::env::var("HOME").unwrap();
+    eprintln!("안전: 임시 볼트={} 실제 HOME={real_home}", dir.display());
+    let home_before = home_top(&real_home);
+    let h = Harness::new(
+        new_git(&root),
+        &data,
+        dir.clone(),
+        &claude,
+        Some(&model),
+        engine_env(&config_dir),
+    );
+    h.call("vault_open", json!({})).unwrap();
+    let status_before = vault_status(&git, &dir);
+
+    let started_at = jiff::Timestamp::now().to_string();
+    let turn = drive(&h, ZORVEX_Q, limit);
+
+    let status_after = vault_status(&git, &dir);
+    let home_changed: Vec<String> = {
+        let after = home_top(&real_home);
+        after
+            .difference(&home_before)
+            .map(|k| format!("+{k}"))
+            .chain(home_before.difference(&after).map(|k| format!("-{k}")))
+            .collect()
+    };
+    println!("답: {}", turn.answer);
+    let usage = turn
+        .events
+        .iter()
+        .rev()
+        .find(|e| e["type"] == "usage")
+        .map(|e| e["usage"].clone());
+    let checks: Vec<(&str, bool)> = vec![
+        ("turn ended without error or cancel", turn.done_ok()),
+        ("answer has 47초", has_count(&turn.answer, "47", &["초"])),
+        (
+            "answer has 9회",
+            has_count(&turn.answer, "9", &["회", "번"]),
+        ),
+        (
+            "answer cites zorvex-protocol",
+            turn.answer.contains("zorvex-protocol"),
+        ),
+        ("tool calls >= 1", turn.tool_calls() >= 1),
+        ("write tool calls == 0", turn.write_calls() == 0),
+        ("vault git status unchanged", status_before == status_after),
+        (
+            "vault has no untracked/modified files",
+            status_after.is_empty(),
+        ),
+        ("home top-level unchanged", home_changed.is_empty()),
+    ];
+    append_metric(&json!({
+        "scenario": "S04b",
+        "engine": "real",
+        "auth": "subscription-login",
+        "model": usage.as_ref().map(|u| u["model"].clone()).filter(|m| !m.is_null()).unwrap_or(json!(model)),
+        "started_at": started_at,
+        "duration_ms": turn.duration_ms,
+        "first_text_ms": turn.first_text_ms,
+        "tool_calls": turn.tool_calls(),
+        "tools": turn.tools,
+        "tool_sequence": turn.sequence,
+        "shell_commands": turn.shell,
+        "other_tools": turn.other_tools(),
+        "unprompted_tools": turn.unprompted(),
+        "permission_prompts": turn.prompts,
+        "denied_tools": turn.denied,
+        "turns": null,
+        "context_tokens": null,
+        "context_percent": usage.as_ref().map(|u| u["contextPercent"].clone()),
+        "cost_usd": null,
+        "answer_chars": turn.answer.chars().count(),
+        "checks_passed": checks.iter().filter(|(_, ok)| *ok).count(),
+        "checks_total": checks.len(),
+        "stopped": if turn.timed_out { "time" } else { "none" },
+        "home_top_changed": home_changed,
+    }));
+    let failed: Vec<&str> = checks
+        .iter()
+        .filter(|(_, ok)| !*ok)
+        .map(|(n, _)| *n)
+        .collect();
+    assert!(
+        failed.is_empty(),
+        "failed checks: {failed:?}; events={:?}",
+        turn.events
+    );
+}
+
+/// 자기 검증 — 가짜 세션 엔진(`fake-claude/session`)의 「써 줘」는 Write 도구 이벤트 + 권한 요청을 낸다.
+/// 집계 코드(도구 수 · 이름별 · 권한 답 · 거부 기록)가 0만 내는 버그를 잡는다. 읽기 도구 허용은 `permission_answer` 로 직접 확인한다
+#[test]
+fn chat_real_harness_counts_tools_with_fake() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = fs::canonicalize(tmp.path()).unwrap();
+    let (data, dir) = (root.join("data"), root.join("vault"));
+    fs::create_dir_all(&data).unwrap();
+    fs::create_dir_all(&dir).unwrap();
+    let git = new_git(&root);
+    vault(&git, &dir);
+    write_notes(&dir);
+    commit_notes(&git, &dir);
+    let fake = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../test/fixtures/fake-claude/session/claude");
+    // 가짜 CLI 는 node 스크립트 — PATH 는 시험 프로세스 것을 그대로(홈만 격리)
+    let env: Env = [
+        ("HOME".to_string(), data.to_string_lossy().into_owned()),
+        (
+            "PATH".to_string(),
+            std::env::var("PATH").unwrap_or_default(),
+        ),
+    ]
+    .into_iter()
+    .collect();
+    let h = Harness::new(new_git(&root), &data, dir.clone(), &fake, None, env);
+    h.call("vault_open", json!({})).unwrap();
+    let status_before = vault_status(&git, &dir);
+
+    let turn = drive(&h, "써 줘", Duration::from_secs(30));
+
+    // 깨지는 경우: 도구 이벤트를 세지 못한다(0 으로 나온다)
+    assert_eq!(
+        turn.tools,
+        BTreeMap::from([("Write".to_string(), 1)]),
+        "{:?}",
+        turn.events
+    );
+    assert_eq!((turn.tool_calls(), turn.write_calls()), (1, 1));
+    // 새 집계 필드 — 순서 · 셸 명령 · 권한 없이 지난 도구 · 그 밖의 도구
+    assert_eq!(turn.sequence, ["Write"]);
+    assert!(turn.shell.is_empty());
+    assert!(turn.unprompted().is_empty(), "{:?}", turn.unprompted());
+    assert_eq!(turn.other_tools().len(), 1); // Write 는 읽기 · 셸이 아니므로 other 에도 든다
+    assert!(has_count("재시도 47 초, 상한 9번", "47", &["초"]));
+    assert!(!has_count("2047초 9행", "47", &["초"]) && !has_count("9행", "9", &["회", "번"]));
+    // 깨지는 경우: 권한 요청에 답하지 않아 엔진이 기다린다 / 쓰기 도구를 허용한다
+    assert_eq!(
+        (turn.prompts, turn.denied.as_slice()),
+        (1, ["Write".to_string()].as_slice())
+    );
+    assert!(turn.answer.contains("거절됨"), "answer {:?}", turn.answer);
+    assert!(turn.done_ok(), "{:?}", turn.events);
+    assert!(turn.first_text_ms.is_some());
+    // 깨지는 경우: 거부했는데 볼트가 바뀐다
+    assert_eq!(vault_status(&git, &dir), status_before);
+    // 읽기 도구는 허용, 그 밖(쓰기 · 셸 · 웹 · 그 밖)은 거부
+    let allowed = ["Read", "Glob", "Grep"].map(permission_answer);
+    let refused = ["Write", "Edit", "Bash", "WebFetch", "Task"].map(permission_answer);
+    assert!(allowed.iter().all(|a| *a == "allow"));
+    assert!(refused.iter().all(|a| *a == "deny"));
+}
