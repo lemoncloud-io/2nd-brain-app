@@ -96,8 +96,11 @@ fn new_git(scratch: &Path) -> Git {
     fs::write(&empty, "").unwrap();
     let mut base: BTreeMap<String, String> = std::env::vars().collect();
     base.retain(|k, _| !k.starts_with("GIT_"));
+    // Windows: canonicalize 가 만든 `\\?\` 경로를 git 이 설정 파일로 못 읽는다("unknown error occurred while reading the configuration files") — 접두를 뗀다
+    let empty = empty.to_string_lossy();
+    let empty = empty.strip_prefix(r"\\?\").unwrap_or(&empty).to_string();
     for key in ["GIT_CONFIG_GLOBAL", "GIT_CONFIG_SYSTEM"] {
-        base.insert(key.into(), empty.to_string_lossy().into_owned());
+        base.insert(key.into(), empty.clone());
     }
     Git::new(git_runtime(scratch), base.into_iter().collect()).unwrap()
 }
@@ -119,7 +122,14 @@ fn base_env(data: &Path) -> Vec<(String, String)> {
 fn vault(git: &Git, d: &Path) {
     let skeleton = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../resources/vault-kit/projects/doki-app/vault-skeleton");
-    doki_vault::create_vault(git, d, &skeleton, None).expect("create vault");
+    // 실패 원인(git 의 stderr)은 doki-vault 가 stderr 로 찍는다 — 여기서는 입력이 있는지만 덧붙인다
+    doki_vault::create_vault(git, d, &skeleton, None).unwrap_or_else(|e| {
+        panic!(
+            "create vault: {e:?} (skeleton dir={}, target dir={})",
+            skeleton.is_dir(),
+            d.is_dir()
+        )
+    });
 }
 
 struct Harness {
