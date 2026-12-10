@@ -80,8 +80,9 @@ jobs:
         run: |
           irm https://claude.ai/install.ps1 | iex
           "$env:USERPROFILE\.local\bin" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+          $env:PATH = "$env:USERPROFILE\.local\bin;$env:PATH"
           & "$env:USERPROFILE\.local\bin\claude.exe" --version
-          where.exe claude
+          if (-not (Test-Path "$env:USERPROFILE\.local\bin\claude.exe")) { throw "claude.exe not found" }
       - name: Real-Claude tests (S01b ingest, chat)
         if: ${{ github.event_name == 'workflow_dispatch' && env.HAS_CLAUDE_TOKEN == 'true' }}
         shell: bash
