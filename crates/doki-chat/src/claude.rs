@@ -8,6 +8,7 @@
 //! ui-hangul-ignore: AI 에게 보내는 거절 사유·개발자 주석
 
 use std::collections::HashSet;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
 use std::time::Duration;
 
@@ -57,8 +58,29 @@ impl Default for ClaudeSessionOptions {
     }
 }
 
+/// Windows 에서 `.cmd`·`.bat` 이 CLI 면 줄바꿈이 든 인자는 Rust 가 띄우기를 거절한다(`batch file arguments are invalid`) —
+/// 그때만 시스템 프롬프트를 파일로 넘긴다. 다른 플랫폼·`.exe` 는 인자 그대로
+pub fn needs_prompt_file(cli: &Path, system: &str, windows: bool) -> bool {
+    let batch = cli
+        .extension()
+        .and_then(|e| e.to_str())
+        .is_some_and(|e| e.eq_ignore_ascii_case("cmd") || e.eq_ignore_ascii_case("bat"));
+    windows && batch && system.contains(['\n', '\r'])
+}
+
+/// 시스템 프롬프트를 담은 파일 — 내용이 늘 같아 세션마다 덮어써도 된다. 못 쓰면 None(인자로 보내 CLI 의 오류를 그대로 보인다)
+fn write_prompt_file(system: &str) -> Option<PathBuf> {
+    let path = std::env::temp_dir().join("doki-chat-system-prompt.txt");
+    std::fs::write(&path, system).ok().map(|()| path)
+}
+
 /// 세션 CLI 인자 — Agent SDK 가 query() 옵션으로 만들던 것과 같은 값
 pub fn session_args(spec: &SessionSpec) -> Vec<String> {
+    session_args_with(spec, None)
+}
+
+/// `prompt_file` 이 있으면 시스템 프롬프트를 `--append-system-prompt-file` 로 싣는다
+pub fn session_args_with(spec: &SessionSpec, prompt_file: Option<&Path>) -> Vec<String> {
     let sources = if spec.user_settings {
         "user,project,local"
     } else {
@@ -75,7 +97,13 @@ pub fn session_args(spec: &SessionSpec) -> Vec<String> {
         "--allow-dangerously-skip-permissions".into(),
     ];
     if !spec.system.is_empty() {
-        base.extend(["--append-system-prompt".into(), spec.system.clone()]);
+        match prompt_file {
+            Some(file) => base.extend([
+                "--append-system-prompt-file".into(),
+                file.to_string_lossy().into_owned(),
+            ]),
+            None => base.extend(["--append-system-prompt".into(), spec.system.clone()]),
+        }
     }
     let mut args = claude_mcp_args(&spec.mcp, &base);
     if let Some(model) = &spec.model {
@@ -183,7 +211,10 @@ pub fn open_claude_session(
     let hook_readable = readable.clone();
     let view = Arc::clone(&hook_view);
     let mut control_options = ClaudeOptions::new(&spec.cli, &spec.vault_dir);
-    control_options.args = session_args(&spec);
+    let prompt_file = needs_prompt_file(&spec.cli, &spec.system, cfg!(windows))
+        .then(|| write_prompt_file(&spec.system))
+        .flatten();
+    control_options.args = session_args_with(&spec, prompt_file.as_deref());
     control_options.env = spec.env.clone();
     control_options.permission_timeout = NO_PERMISSION_TIMEOUT;
     control_options.control_timeout = options.control_timeout;

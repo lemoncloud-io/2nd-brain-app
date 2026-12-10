@@ -9,7 +9,9 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use doki_chat::claude::{ClaudeSessionOptions, open_claude_session, session_args};
+use doki_chat::claude::{
+    ClaudeSessionOptions, needs_prompt_file, open_claude_session, session_args, session_args_with,
+};
 use doki_chat::pool::{ChatSessions, OpenSession, SessionBase, SessionUse};
 use doki_chat::session::{BoxFuture, session_key};
 use doki_chat::{
@@ -740,4 +742,48 @@ fn effort_reaches_claude_as_a_flag_and_a_new_effort_reopens_with_resume() {
     max.effort = Some("max".into());
     assert_ne!(session_key(&high), session_key(&max));
     assert_ne!(session_key(&plain), session_key(&high));
+}
+
+#[test]
+fn a_windows_batch_cli_gets_the_multiline_system_prompt_as_a_file() {
+    let multi = "규칙 하나\n규칙 둘";
+    for cli in ["C:\\npm\\claude.cmd", "C:\\npm\\CLAUDE.BAT"] {
+        assert!(needs_prompt_file(Path::new(cli), multi, true), "{cli}");
+    }
+    // 다른 플랫폼·.exe·한 줄 프롬프트는 그대로 인자로
+    assert!(!needs_prompt_file(
+        Path::new("C:\\npm\\claude.cmd"),
+        multi,
+        false
+    ));
+    assert!(!needs_prompt_file(
+        Path::new("C:\\x\\claude.exe"),
+        multi,
+        true
+    ));
+    assert!(!needs_prompt_file(
+        Path::new("C:\\npm\\claude.cmd"),
+        "한 줄",
+        true
+    ));
+
+    let mut with_system = spec(Path::new("/v"), &[]);
+    with_system.system = multi.into();
+    // 파일 없이는 기존 인자와 같다
+    assert_eq!(
+        session_args(&with_system),
+        session_args_with(&with_system, None)
+    );
+    let args = session_args_with(&with_system, Some(Path::new("/t/p.txt")));
+    let at = args
+        .iter()
+        .position(|a| a == "--append-system-prompt-file")
+        .unwrap();
+    assert_eq!(args[at + 1], "/t/p.txt");
+    assert!(
+        !args
+            .iter()
+            .any(|a| a == "--append-system-prompt" || a.contains('\n')),
+        "{args:?}"
+    );
 }
