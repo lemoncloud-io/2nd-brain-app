@@ -2387,6 +2387,19 @@ export type UpdateState =
 /**  확인·받기에서 났나, 받아 둔 새 버전으로 바꾸다 났나 — 할 일이 다르다 */
 { kind: "failed"; during: UpdateStage; detail: string };
 
+/**  바뀐 경로 하나 — 볼트 상대경로, 종류, 폴더인지 */
+export type VaultChange = {
+	path: string,
+	kind: VaultChangeKind,
+	isDir: boolean,
+};
+
+/**
+ *  바뀐 종류 — 이름 바꾸기·이동은 구별하지 않는다. 옛 경로는 removed, 새 경로는 created(없던 이름)로 알린다.
+ *  macOS(FSEvents)는 새 경로를 modified 로, 옛 경로는 아예 안 알릴 때가 있다 — 플랫폼마다 다르다
+ */
+export type VaultChangeKind = "created" | "modified" | "removed";
+
 /**  문서 목록 한 줄 — 본문은 빼고 목록에 필요한 것만(IPC 로 보관함 전체 본문이 건너가지 않게) */
 export type VaultDocEntry = {
 	rel: string,

@@ -1137,6 +1137,7 @@ impl AppState {
             self.inline.cancel(&old);
         }
         let emit = self.emit.clone();
+        let emit_changes = self.emit.clone();
         let on_error = self.emit.clone();
         let activity = Arc::clone(&self.board.active);
         let held = dir.to_path_buf();
@@ -1144,6 +1145,9 @@ impl AppState {
             dir,
             WatchOpts {
                 debounce: WATCH_DEBOUNCE,
+                on_changes: Box::new(move |changes| {
+                    emit_changes(crate::events::WIKI_CHANGES, serde_json::json!(changes));
+                }),
                 on_change: Box::new(move |rels| {
                     emit(crate::events::WIKI_CHANGED, serde_json::json!(rels));
                 }),

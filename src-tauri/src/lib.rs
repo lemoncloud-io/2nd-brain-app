@@ -43,6 +43,8 @@ pub mod events {
     pub const LANGUAGE_CHANGED: &str = "app:language-changed";
     /// 보관함 파일 변경(볼트 상대경로 묶음, 빈 묶음은 "전부 다시 보라")
     pub const WIKI_CHANGED: &str = "wiki:changed";
+    /// 같은 변경 묶음을 종류와 함께 — `[{path, kind, isDir}]`. `WIKI_CHANGED` 직전에 같은 묶음으로 나간다
+    pub const WIKI_CHANGES: &str = "wiki:changes";
     /// 엔진 CLI 설치기가 내는 최근 출력 한 줄
     pub const INSTALL_EVENT: &str = "engine:install-event";
     /// 위키화 진행 — doki-engine `EngineEvent`
@@ -261,6 +263,8 @@ pub fn specta_builder<R: Runtime>() -> Builder<R> {
         .typ::<doki_engine::EngineEvent>()
         // 채팅 진행 이벤트(`chat:event` 의 event) — 어댑터가 알림·실패 종류를 사전 문구로 바꾼다
         .typ::<doki_chat::ChatEvent>()
+        // 보관함 변경 종류(`wiki:changes` 의 항목)
+        .typ::<doki_vault::VaultChange>()
 }
 
 /// 앱 명령 처리기 — 도구 창·웹 탭에서 온 호출은 거절한다. 앱과 ipc 테스트가 같은 처리기를 쓴다

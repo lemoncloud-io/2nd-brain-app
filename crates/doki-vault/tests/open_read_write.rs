@@ -722,6 +722,7 @@ fn watched(
         WatchOpts {
             debounce: Duration::from_millis(300),
             on_change: Box::new(move |rels| b.lock().unwrap().push(rels)),
+            on_changes: Box::new(|_| {}),
             on_error: Box::new(move || *e.lock().unwrap() += 1),
             is_held: Box::new(move || *held.lock().unwrap()),
         },

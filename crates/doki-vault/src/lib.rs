@@ -45,4 +45,4 @@ pub use tree::{TreeEntry, TreeEntryKind, vault_tree};
 pub use tree_edit::{
     TreeEditError, create_folder, create_note, movable_entry, move_entry, rename_entry,
 };
-pub use watch::{VaultWatcher, WatchOpts, watch_vault};
+pub use watch::{VaultChange, VaultChangeKind, VaultWatcher, WatchOpts, watch_vault};
