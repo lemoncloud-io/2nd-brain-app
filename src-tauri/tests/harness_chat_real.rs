@@ -1,12 +1,11 @@
 //! 하네스 S04b — 진짜 `claude` CLI 로 채팅 답변을 받고, 답이 나오기까지 쓴 도구 호출 수 · 종류를 잰다(위키화는 초안 방식이라 도구가 0회 — 2026-12-10 오너 결정).
-//! 켜는 조건은 `harness_s01b.rs` 와 같다: `DOKI_HARNESS_REAL_CLAUDE` 가 없으면 건너뛰고(지표에 `skipped: true`),
-//! `=1` 인데 `CLAUDE_CONFIG_DIR` 가 없거나 `claude auth status` 가 `loggedIn: true` 가 아니면 실패한다.
+//! 켜는 조건 · 인증 둘((가) 로그인 폴더 (나) `CLAUDE_CODE_OAUTH_TOKEN`) · 토큰을 흘리지 않는 장치 · `DOKI_HARNESS_SKIP_HOME_CHECK` 는 `harness_s01b.rs` 와 같다:
+//! `DOKI_HARNESS_REAL_CLAUDE` 가 없으면 건너뛰고(지표에 `skipped: true`), `=1` 인데 (가)도 (나)도 아니면 실패한다.
 //! 권한: 입력칸 방식은 `ask`(기본, 가장 좁다 — `claude --permission-mode default`). 권한 요청이 오면 시험이 앱의 `chat_answer_permission` 으로
 //! 읽기 도구(Read · Glob · Grep)는 허용하고 그 밖은 거부한다. 사람 입력은 0회, 시험이 대신 답한 횟수는 `permission_prompts`.
 //! 한도: `DOKI_HARNESS_TIME_LIMIT_MS`(기본 300000) 초과 시 `chat_stop` 후 실패. 모델: `DOKI_HARNESS_MODEL`(기본 haiku) → 앱 설정 `model`.
 //! 지표는 `DOKI_HARNESS_RUNS` 파일에, 없으면 표준 출력에. `DOKI_HARNESS_KEEP=1` 이면 임시 볼트를 남기고 경로를 찍는다.
-//! unix 전용: 사람이 로그인해 둔 macOS · 리눅스 환경(HOME · 키체인)을 전제로 하는 수동 시험이고 CI 는 `DOKI_HARNESS_REAL_CLAUDE` 가 없어 어차피 건너뛴다. ui-hangul-ignore: 테스트 주석
-#![cfg(unix)]
+//! Windows 경로는 미검증(CI 로 확인). 가짜 세션 집계 시험은 셸 + perl 이라 unix 전용. ui-hangul-ignore: 테스트 주석
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -15,7 +14,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use doki_cli::resolve::Env;
+use doki_cli::resolve::{Env, cli_candidates};
 use doki_git::{Git, GitRuntime, host_target};
 use doki_lib::{AppInfo, AppState, events, specta_builder};
 use doki_settings::SettingsStore;
@@ -58,9 +57,16 @@ fn git_runtime(scratch: &Path) -> GitRuntime {
             c.is_file().then_some(c)
         })
         .unwrap_or_else(|| PathBuf::from("/usr/bin/git"));
-    std::os::unix::fs::symlink(bin, root.join("bin/git")).unwrap();
-    std::os::unix::fs::symlink(which, root.join("libexec/git-core")).unwrap();
-    GitRuntime::from_root(root).expect("system git")
+    #[cfg(unix)]
+    {
+        std::os::unix::fs::symlink(bin, root.join("bin/git")).unwrap();
+        std::os::unix::fs::symlink(which, root.join("libexec/git-core")).unwrap();
+    }
+    // Windows 는 심볼릭 링크(권한)로 번들 모양을 흉내 내지 않는다 — CI 가 `node scripts/fetch-git.mjs` 로 번들 git 을 둔다
+    #[cfg(not(unix))]
+    let _ = (bin, which);
+    GitRuntime::from_root(root)
+        .expect("bundled git (run `node scripts/fetch-git.mjs`) or system git")
 }
 
 fn new_git(scratch: &Path) -> Git {
@@ -68,8 +74,10 @@ fn new_git(scratch: &Path) -> Git {
     fs::write(&empty, "").unwrap();
     let mut base: BTreeMap<String, String> = std::env::vars().collect();
     base.retain(|k, _| !k.starts_with("GIT_"));
+    // Windows: canonicalize 가 만든 `\\?\` 경로를 git 이 설정 파일로 못 읽는다 — 접두를 뗀다
+    let empty = plain(&empty);
     for key in ["GIT_CONFIG_GLOBAL", "GIT_CONFIG_SYSTEM"] {
-        base.insert(key.into(), empty.to_string_lossy().into_owned());
+        base.insert(key.into(), empty.clone());
     }
     Git::new(git_runtime(scratch), base.into_iter().collect()).unwrap()
 }
@@ -103,6 +111,9 @@ fn run_git(git: &Git, dir: &Path, args: &[&str]) -> String {
 
 /// 지표 줄 — `DOKI_HARNESS_RUNS` 가 있으면 그 파일에 덧붙이고, 없으면 표준 출력에만 찍는다(임시 폴더에 쓰지 않는다)
 fn append_metric(line: &Value) {
+    if let Some(t) = oauth_token() {
+        assert!(!line.to_string().contains(&t), "token found in metric line");
+    }
     if let Some(path) = std::env::var_os("DOKI_HARNESS_RUNS") {
         let mut f = fs::OpenOptions::new()
             .create(true)
@@ -114,32 +125,94 @@ fn append_metric(line: &Value) {
     println!("지표 {line}");
 }
 
-/// 엔진에 넘기는 환경 — 사람의 실제 `HOME` + 전용 로그인 폴더. 로그인 확인도 같은 것으로 돈다
-fn engine_env(config_dir: &Path) -> Env {
-    [
-        (
-            "HOME".to_string(),
-            std::env::var("HOME").unwrap_or_default(),
-        ),
-        (
-            "PATH".to_string(),
-            std::env::var("PATH").unwrap_or_default(),
-        ),
-        (
-            "CLAUDE_CONFIG_DIR".to_string(),
-            config_dir.to_string_lossy().into_owned(),
-        ),
+/// 엔진 환경에 그대로 넘기는 이 프로세스 환경 — CLI 와 node 가 도는 데 필요한 것만(Windows 는 SystemRoot · PATHEXT · ComSpec 이 있어야 `.cmd` 가 돈다. Windows 미검증)
+const PASS_KEYS: &[&str] = if cfg!(windows) {
+    &[
+        "USERPROFILE",
+        "SystemRoot",
+        "SystemDrive",
+        "windir",
+        "APPDATA",
+        "LOCALAPPDATA",
+        "TEMP",
+        "TMP",
+        "PATH",
+        "PATHEXT",
+        "USERNAME",
+        "ComSpec",
+        "ProgramFiles",
+        "ProgramFiles(x86)",
+        "ProgramData",
+        "HOMEDRIVE",
+        "HOMEPATH",
+        "CLAUDE_CODE_GIT_BASH_PATH",
     ]
-    .into_iter()
-    .chain(
-        ["USER", "LOGNAME"]
-            .into_iter()
-            .filter_map(|k| Some((k.to_string(), std::env::var(k).ok()?))),
-    )
-    .collect()
+} else {
+    &["HOME", "PATH", "USER", "LOGNAME"]
+};
+
+/// `\\?\` 접두를 뗀 경로 문자열 — canonicalize 결과를 환경 · git 설정에 넘길 때 쓴다
+fn plain(p: &Path) -> String {
+    let s = p.to_string_lossy();
+    s.strip_prefix(r"\\?\").unwrap_or(&s).to_string()
 }
 
-/// 실제 HOME 바로 아래 항목 이름 — 실행 전후 추가 · 삭제 비교용(재귀 안 함, 수정 시각은 다른 프로그램 활동이 섞여 보지 않는다)
+/// 사람의 실제 홈 — 홈 변경 확인용
+fn real_home() -> String {
+    std::env::var(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).unwrap_or_default()
+}
+
+/// 토큰 방식 — 환경변수 `CLAUDE_CODE_OAUTH_TOKEN`(비어 있지 않음). 값은 어디에도 찍지 않는다
+fn oauth_token() -> Option<String> {
+    std::env::var("CLAUDE_CODE_OAUTH_TOKEN")
+        .ok()
+        .filter(|v| !v.is_empty())
+}
+
+/// 글에서 토큰 값을 가린다 — 패닉 메시지에 쓴다
+fn redact(s: String) -> String {
+    oauth_token().map_or(s.clone(), |t| s.replace(&t, "***"))
+}
+
+/// 임시 폴더 아래 어떤 파일에도 토큰 문자열이 없다 — 못 읽는 파일은 건너뛴다. 걸린 경로 목록(값은 아님)
+fn token_files(dir: &Path, token: &str) -> Vec<PathBuf> {
+    fs::read_dir(dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .flat_map(|e| {
+            let p = e.path();
+            if p.is_dir() {
+                token_files(&p, token)
+            } else {
+                fs::read(&p)
+                    .ok()
+                    .filter(|b| b.windows(token.len()).any(|w| w == token.as_bytes()))
+                    .map(|_| vec![p])
+                    .unwrap_or_default()
+            }
+        })
+        .collect()
+}
+
+/// 이 프로세스 환경에서 `PASS_KEYS` 만 — 탐지 · 엔진 환경의 바탕
+fn base_env() -> Env {
+    PASS_KEYS
+        .iter()
+        .filter_map(|k| Some((k.to_string(), std::env::var(k).ok()?)))
+        .collect()
+}
+
+/// 엔진에 넘기는 환경 — 바탕 + 로그인 폴더(+ 토큰 방식이면 토큰). 로그인 확인도 같은 것으로 돈다
+fn engine_env(config_dir: &Path, token: Option<&str>) -> Env {
+    base_env()
+        .into_iter()
+        .chain([("CLAUDE_CONFIG_DIR".to_string(), plain(config_dir))])
+        .chain(token.map(|t| ("CLAUDE_CODE_OAUTH_TOKEN".to_string(), t.to_string())))
+        .collect()
+}
+
+/// 실제 홈 바로 아래 항목 이름 — 실행 전후 추가 · 삭제 비교용(재귀 안 함, 수정 시각은 다른 프로그램 활동이 섞여 보지 않는다)
 fn home_top(home: &str) -> BTreeSet<String> {
     fs::read_dir(home)
         .into_iter()
@@ -149,19 +222,20 @@ fn home_top(home: &str) -> BTreeSet<String> {
         .collect()
 }
 
-/// PATH 에서 `claude` 찾기 — 앱 설정의 `claudePath` 에 절대 경로가 필요하다
+/// `claude` 찾기 — 앱의 후보 탐지(Windows 는 PATHEXT · npm `.cmd`)를 그대로 쓴다. 앱 설정의 `claudePath` 에 절대 경로가 필요하다
 fn find_claude() -> Option<PathBuf> {
-    std::env::split_paths(&std::env::var_os("PATH")?)
-        .map(|d| d.join("claude"))
+    cli_candidates("claude", None, &base_env(), cfg!(windows))
+        .into_iter()
+        .map(PathBuf::from)
         .find(|p| p.is_file())
 }
 
 /// 엔진에 넘길 환경으로 `claude auth status` — `loggedIn: true` 인지. 로그인 파일은 열지 않는다(CLI 가 읽는다)
-fn logged_in(claude: &Path, config_dir: &Path) -> bool {
+fn logged_in(claude: &Path, config_dir: &Path, token: Option<&str>) -> bool {
     std::process::Command::new(claude)
         .args(["auth", "status"])
         .env_clear()
-        .envs(engine_env(config_dir))
+        .envs(engine_env(config_dir, token))
         .output()
         .ok()
         .filter(|o| o.status.success())
@@ -169,15 +243,27 @@ fn logged_in(claude: &Path, config_dir: &Path) -> bool {
         .is_some_and(|v| v["loggedIn"] == Value::Bool(true))
 }
 
-/// 켠 뒤 조건 미충족 사유 — 없으면 진짜로 돈다. 로그인 폴더 · claude · 로그인 상태를 차례로 본다
-fn not_ready_reason() -> Option<String> {
-    let Some(dir) = std::env::var_os("CLAUDE_CONFIG_DIR").map(PathBuf::from) else {
-        return Some("CLAUDE_CONFIG_DIR 없음".into());
+/// 진짜 실행에 쓸 것 — claude 실행 파일, 로그인 폴더, 토큰(토큰 방식일 때). 못 맞추면 사유.
+/// (가) `CLAUDE_CONFIG_DIR` + `claude auth status` loggedIn / (나) `CLAUDE_CODE_OAUTH_TOKEN`: 폴더는 `root` 아래 새 폴더,
+/// `auth status` 결과는 찍기만 하고(토큰 방식에서는 true 가 안 나올 수 있다) 진행한다 — 안 되면 앱이 `login-needed` 를 낸다
+fn ready(root: &Path) -> Result<(PathBuf, PathBuf, Option<String>), String> {
+    let token = oauth_token();
+    let claude = find_claude().ok_or("PATH 에 claude 없음")?;
+    let config_dir = match (&token, std::env::var_os("CLAUDE_CONFIG_DIR")) {
+        (Some(_), _) => {
+            let d = root.join("claude-config");
+            fs::create_dir_all(&d).unwrap();
+            d
+        }
+        (None, Some(d)) => PathBuf::from(d),
+        (None, None) => return Err("CLAUDE_CONFIG_DIR 도 CLAUDE_CODE_OAUTH_TOKEN 도 없음".into()),
     };
-    let Some(claude) = find_claude() else {
-        return Some("PATH 에 claude 없음".into());
-    };
-    (!logged_in(&claude, &dir)).then(|| "claude auth status 가 loggedIn:true 가 아님".into())
+    let ok = logged_in(&claude, &config_dir, token.as_deref());
+    eprintln!("claude auth status loggedIn={ok}");
+    if token.is_none() && !ok {
+        return Err("claude auth status 가 loggedIn:true 가 아님".into());
+    }
+    Ok((claude, config_dir, token))
 }
 
 struct Harness {
@@ -491,15 +577,6 @@ fn chat_real_answer_with_tools() {
         );
         return;
     }
-    // 켰는데 준비가 안 됐으면 건너뛰지 않고 실패 — 건너뜀이 통과로 보이면 안 된다
-    if let Some(reason) = not_ready_reason() {
-        append_metric(
-            &json!({ "scenario": "S04b", "engine": "real", "skipped": false, "failed": true, "reason": reason }),
-        );
-        panic!("진짜 실행을 켰는데 준비 안 됨: {reason}. 사람이 할 일: 전용 폴더에 로그인");
-    }
-    let config_dir = PathBuf::from(std::env::var_os("CLAUDE_CONFIG_DIR").unwrap());
-    let claude = find_claude().unwrap();
     let limit = Duration::from_millis(
         std::env::var("DOKI_HARNESS_TIME_LIMIT_MS")
             .ok()
@@ -510,6 +587,16 @@ fn chat_real_answer_with_tools() {
 
     let tmp = tempfile::tempdir().unwrap();
     let root = fs::canonicalize(tmp.path()).unwrap();
+    // 켰는데 준비가 안 됐으면 건너뛰지 않고 실패 — 건너뜀이 통과로 보이면 안 된다
+    let (claude, config_dir, token) = ready(&root).unwrap_or_else(|reason| {
+        append_metric(
+            &json!({ "scenario": "S04b", "engine": "real", "skipped": false, "failed": true, "reason": reason }),
+        );
+        panic!(
+            "진짜 실행을 켰는데 준비 안 됨: {reason}. 사람이 할 일: 전용 폴더에 로그인하거나 CLAUDE_CODE_OAUTH_TOKEN 을 준다"
+        )
+    });
+    let skip_home = std::env::var("DOKI_HARNESS_SKIP_HOME_CHECK").as_deref() == Ok("1");
     if std::env::var("DOKI_HARNESS_KEEP").as_deref() == Ok("1") {
         eprintln!("임시 폴더 유지: {}", root.display());
         std::mem::forget(tmp); // ponytail: 지우지 않고 남긴다 — 조사 뒤 사람이 지운다
@@ -521,16 +608,20 @@ fn chat_real_answer_with_tools() {
     vault(&git, &dir);
     write_notes(&dir);
     commit_notes(&git, &dir);
-    let real_home = std::env::var("HOME").unwrap();
+    let real_home = real_home();
     eprintln!("안전: 임시 볼트={} 실제 HOME={real_home}", dir.display());
-    let home_before = home_top(&real_home);
+    let home_before = if skip_home {
+        BTreeSet::new()
+    } else {
+        home_top(&real_home)
+    };
     let h = Harness::new(
         new_git(&root),
         &data,
         dir.clone(),
         &claude,
         Some(&model),
-        engine_env(&config_dir),
+        engine_env(&config_dir, token.as_deref()),
     );
     h.call("vault_open", json!({})).unwrap();
     let status_before = vault_status(&git, &dir);
@@ -540,13 +631,24 @@ fn chat_real_answer_with_tools() {
 
     let status_after = vault_status(&git, &dir);
     let home_changed: Vec<String> = {
-        let after = home_top(&real_home);
+        let after = if skip_home {
+            BTreeSet::new()
+        } else {
+            home_top(&real_home)
+        };
         after
             .difference(&home_before)
             .map(|k| format!("+{k}"))
             .chain(home_before.difference(&after).map(|k| format!("-{k}")))
             .collect()
     };
+    // 토큰이 답 · 이벤트에 들어 있으면 찍지 않고 실패한다
+    if let Some(t) = &token {
+        assert!(
+            !turn.answer.contains(t.as_str()) && !format!("{:?}", turn.events).contains(t.as_str()),
+            "token found in the answer or chat events"
+        );
+    }
     println!("답: {}", turn.answer);
     let usage = turn
         .events
@@ -577,7 +679,8 @@ fn chat_real_answer_with_tools() {
     append_metric(&json!({
         "scenario": "S04b",
         "engine": "real",
-        "auth": "subscription-login",
+        "auth": if token.is_some() { "oauth-token" } else { "subscription-login" },
+        "home_check": if skip_home { "skipped" } else { "checked" },
         "model": usage.as_ref().map(|u| u["model"].clone()).filter(|m| !m.is_null()).unwrap_or(json!(model)),
         "started_at": started_at,
         "duration_ms": turn.duration_ms,
@@ -605,15 +708,24 @@ fn chat_real_answer_with_tools() {
         .filter(|(_, ok)| !*ok)
         .map(|(n, _)| *n)
         .collect();
+    // 토큰 방식: 임시 폴더(볼트 · 앱 데이터 · 설정 폴더) 아래 어떤 파일에도 토큰이 없다
+    if let Some(t) = &token {
+        let found = token_files(&root, t);
+        assert!(found.is_empty(), "token string found in files: {found:?}");
+    }
     assert!(
         failed.is_empty(),
-        "failed checks: {failed:?}; events={:?}",
-        turn.events
+        "{}",
+        redact(format!(
+            "failed checks: {failed:?}; events={:?}",
+            turn.events
+        ))
     );
 }
 
 /// 자기 검증 — 가짜 세션 엔진(`fake-claude/session`)의 「써 줘」는 Write 도구 이벤트 + 권한 요청을 낸다.
 /// 집계 코드(도구 수 · 이름별 · 권한 답 · 거부 기록)가 0만 내는 버그를 잡는다. 읽기 도구 허용은 `permission_answer` 로 직접 확인한다
+#[cfg(unix)]
 #[test]
 fn chat_real_harness_counts_tools_with_fake() {
     let tmp = tempfile::tempdir().unwrap();
