@@ -223,16 +223,20 @@ fn the_mac_installer_window_has_a_background_and_icon_spots() {
     let background = dmg["background"]
         .as_str()
         .expect("bundle.macOS.dmg.background");
-    let png = fs::read(repo().join("src-tauri").join(background)).expect("dmg background file");
-    assert_eq!(&png[..8], b"\x89PNG\r\n\x1a\n", "background is a PNG");
-    // PNG IHDR 의 폭·높이가 창 크기와 같아야 그림이 잘리거나 비지 않는다
-    let width = u32::from_be_bytes(png[16..20].try_into().unwrap());
-    let height = u32::from_be_bytes(png[20..24].try_into().unwrap());
-    assert_eq!(dmg["windowSize"]["width"].as_u64(), Some(u64::from(width)));
-    assert_eq!(
-        dmg["windowSize"]["height"].as_u64(),
-        Some(u64::from(height))
+    // 레티나에서 번지지 않게 1x·2x 두 장을 묶은 TIFF 를 싣는다 — 두 장의 크기가 창 크기와 그 두 배여야 한다
+    assert!(
+        background.ends_with(".tiff"),
+        "{background} must be a 1x+2x TIFF"
     );
+    let tiff = fs::read(repo().join("src-tauri").join(background)).expect("dmg background file");
+    let sizes = tiff_sizes(&tiff);
+    let width = dmg["windowSize"]["width"]
+        .as_u64()
+        .expect("windowSize.width");
+    let height = dmg["windowSize"]["height"]
+        .as_u64()
+        .expect("windowSize.height");
+    assert_eq!(sizes, vec![(width, height), (width * 2, height * 2)]);
     let app_x = dmg["appPosition"]["x"].as_u64().expect("appPosition.x");
     let apps_x = dmg["applicationFolderPosition"]["x"]
         .as_u64()
@@ -245,4 +249,51 @@ fn the_mac_installer_window_has_a_background_and_icon_spots() {
         dmg["appPosition"]["y"],
         dmg["applicationFolderPosition"]["y"]
     );
+}
+
+/// TIFF 의 그림(IFD)마다 폭·높이(태그 256·257)를 차례로 읽는다
+fn tiff_sizes(tiff: &[u8]) -> Vec<(u64, u64)> {
+    let big = match &tiff[..4] {
+        b"MM\0*" => true,
+        b"II*\0" => false,
+        _ => panic!("background is not a TIFF"),
+    };
+    let u16_at = |i: usize| {
+        let b = [tiff[i], tiff[i + 1]];
+        u64::from(if big {
+            u16::from_be_bytes(b)
+        } else {
+            u16::from_le_bytes(b)
+        })
+    };
+    let u32_at = |i: usize| {
+        let b = [tiff[i], tiff[i + 1], tiff[i + 2], tiff[i + 3]];
+        u64::from(if big {
+            u32::from_be_bytes(b)
+        } else {
+            u32::from_le_bytes(b)
+        })
+    };
+    let mut sizes = Vec::new();
+    let mut ifd = u32_at(4) as usize;
+    while ifd != 0 {
+        let (mut w, mut h) = (0, 0);
+        for n in 0..u16_at(ifd) as usize {
+            let entry = ifd + 2 + n * 12;
+            // 형식 3 = SHORT, 4 = LONG — 값은 항목 안 8번째 바이트에 있다
+            let value = if u16_at(entry + 2) == 3 {
+                u16_at(entry + 8)
+            } else {
+                u32_at(entry + 8)
+            };
+            match u16_at(entry) {
+                256 => w = value,
+                257 => h = value,
+                _ => {}
+            }
+        }
+        sizes.push((w, h));
+        ifd = u32_at(ifd + 2 + u16_at(ifd) as usize * 12) as usize;
+    }
+    sizes
 }

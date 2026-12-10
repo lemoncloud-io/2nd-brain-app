@@ -37,11 +37,14 @@ mac 서명 비밀값이 비어 있으면 ad-hoc 서명, Windows 는 서명 없�
 
 ## 설치 창(DMG) 배경
 
-mac 설치 창은 `src-tauri/dmg/background.png`(660×400) 위에 Doki 아이콘 → Applications 자리를 보인다.
+mac 설치 창(660×400)은 위쪽 어두운 하늘에 랜딩 첫 화면의 예시 위키 파티클을, 아래 종이색 바닥에 Doki 아이콘 → Applications 자리를 보인다.
+그림은 `src-tauri/dmg/background.tiff`(1x·2x 두 장을 묶은 것 — 레티나에서 번지지 않게)다.
+Finder 는 아이콘 이름을 늘 검은 글자로 그려서 이름이 서는 아래쪽은 밝아야 한다.
 크기·아이콘 자리는 `src-tauri/tauri.conf.json` `bundle.macOS.dmg` 에 있고 `src-tauri/tests/release_config.rs` 가
-그림 크기와 맞는지 본다. 문구·자리를 바꾸면 `scripts/dmg-background.mjs` 의 값을 같이 고치고 `node scripts/dmg-background.mjs` 로
-다시 그린다(설치된 Google Chrome 으로 그린다). CI(화면 없는 러너)에서는 아이콘 자리가 안 먹을 수 있다(tauri#1731) —
-릴리스 dmg 를 마운트해 화살표 양끝에 아이콘이 서는지 한 번 본다.
+그림 크기와 맞는지 본다. 문구·자리를 바꾸면 `node scripts/dmg-background.mjs` 로 다시 그린다(설치된 Google Chrome·mac `tiffutil` 로 그린다).
+손으로 볼 때는 `CI` 없이 `pnpm exec tauri build --bundles dmg` 로 만든 dmg 를 연다. 배경·아이콘 자리는 빌드 때 Finder AppleScript 가 dmg 루트 `.DS_Store` 에 적는데,
+Tauri 는 `CI=true` 면 그 단계를 건너뛴다 — 그래서 `release.yml` 이 `TAURI_BUNDLER_DMG_IGNORE_CI=true` 를 주고, 빌드 뒤
+dmg 를 마운트해 `.DS_Store`·배경 그림이 있는지 확인한다(없으면 릴리스 실패). 0.2.4 까지의 dmg 는 이 단계가 빠져 맨 Finder 창으로 떴다.
 
 ## 한 번 할 일 — 서명 준비
 
