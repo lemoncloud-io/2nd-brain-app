@@ -66,12 +66,22 @@ jobs:
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       # 한 테스트 바이너리가 실패해도 나머지를 다 돌려 한 번에 모든 실패를 본다
       - run: cargo test --workspace --locked --no-fail-fast
-      - name: Install Claude CLI (real-Claude tests)
-        if: ${{ github.event_name == 'workflow_dispatch' && env.HAS_CLAUDE_TOKEN == 'true' }}
+      - name: Install Claude CLI (macOS, npm)
+        if: ${{ matrix.os == 'macos-latest' && github.event_name == 'workflow_dispatch' && env.HAS_CLAUDE_TOKEN == 'true' }}
         shell: bash
         run: |
           npm install -g @anthropic-ai/claude-code
           claude --version
+          command -v claude
+      # 앱의 「설치」 단추와 같은 공식 설치 스크립트(crates/doki-cli/src/install.rs) — 네이티브 claude.exe. npm 판은 claude.cmd 라 채팅 인자(줄바꿈)를 못 받는다
+      - name: Install Claude CLI (Windows, native)
+        if: ${{ matrix.os == 'windows-latest' && github.event_name == 'workflow_dispatch' && env.HAS_CLAUDE_TOKEN == 'true' }}
+        shell: pwsh
+        run: |
+          irm https://claude.ai/install.ps1 | iex
+          "$env:USERPROFILE\.local\bin" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+          & "$env:USERPROFILE\.local\bin\claude.exe" --version
+          where.exe claude
       - name: Real-Claude tests (S01b ingest, chat)
         if: ${{ github.event_name == 'workflow_dispatch' && env.HAS_CLAUDE_TOKEN == 'true' }}
         shell: bash
@@ -82,4 +92,10 @@ jobs:
           DOKI_HARNESS_MODEL: haiku
           DOKI_HARNESS_SKIP_HOME_CHECK: '1'
           DOKI_HARNESS_TIME_LIMIT_MS: '300000'
-        run: cargo test --locked -p doki --test harness_s01b --test harness_chat_real -- --nocapture --test-threads=1
+        run: cargo test --locked --no-fail-fast -p doki --test harness_s01b --test harness_chat_real -- --nocapture --test-threads=1
+      # 앱 결함 후보 확인(Windows 만 시험이 있다) — 결과만 로그에 남기고 단계는 실패시키지 않는다
+      - name: Windows .cmd engine chat start (known-defect probe)
+        if: ${{ matrix.os == 'windows-latest' && github.event_name == 'workflow_dispatch' && env.HAS_CLAUDE_TOKEN == 'true' }}
+        shell: bash
+        timeout-minutes: 5
+        run: cargo test --locked -p doki --test harness_chat_real -- --ignored --nocapture chat_cmd_engine_starts_on_windows || true
