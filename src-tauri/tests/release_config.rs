@@ -242,7 +242,7 @@ fn the_mac_installer_window_has_a_background_and_icon_spots() {
         .as_u64()
         .expect("applicationFolderPosition.x");
     assert!(
-        app_x < apps_x && apps_x < u64::from(width),
+        app_x < apps_x && apps_x < width,
         "{app_x} → {apps_x} in {width}"
     );
     assert_eq!(
