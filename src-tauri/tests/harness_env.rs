@@ -1,0 +1,748 @@
+//! 하네스 환경 시험 — 요구 1(볼트 시작점: 외부 · 내부), 2(파일 감시), 3(Claude 작업 폴더 = 볼트 루트).
+//! 가짜 claude · 임시 폴더 · 로컬 bare 만 쓴다(네트워크 · 진짜 Claude 없음). 지표 한 줄은 `harness_s01.rs` 와 같은 JSON Lines 이다
+//! (`DOKI_HARNESS_RUNS`, 없으면 임시 폴더의 `runs.jsonl`).
+//! 가짜 엔진은 unix 에서 sh, Windows 에서 node + .cmd 이다. `env_vault_internal`(로컬 bare + `insteadOf`)만 unix 전용이다. Windows 는 미검증. ui-hangul-ignore: 테스트 주석
+
+use std::collections::BTreeMap;
+use std::fs;
+use std::io::Write;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+
+use doki_cli::resolve::Env;
+use doki_git::{Git, GitRuntime, SpawnOpts, host_target};
+use doki_github::{Endpoints, MemoryStore};
+use doki_lib::{AppInfo, AppState, events, specta_builder};
+use doki_settings::SettingsStore;
+use serde_json::{Value, json};
+use tauri::ipc::{CallbackFn, InvokeBody};
+use tauri::test::{
+    INVOKE_KEY, MockRuntime, get_ipc_response, mock_builder, mock_context, noop_assets,
+};
+use tauri::webview::InvokeRequest;
+use tauri::{App, WebviewWindow, WebviewWindowBuilder};
+
+type Seen = Arc<Mutex<Vec<(String, Value)>>>;
+
+/// 감시 알림을 기다리는 한도(동작 하나당)
+const WATCH_LIMIT: Duration = Duration::from_secs(5);
+
+fn fake_e2e() -> PathBuf {
+    let base = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../test/fixtures");
+    // Windows 는 sh 가짜 대신 node 판(`harness/fake-engine.mjs`)의 .cmd 진입점
+    if cfg!(windows) {
+        base.join("harness/e2e-claude.cmd")
+    } else {
+        base.join("fake-claude/e2e/claude")
+    }
+}
+
+/// 실행 때의 작업 폴더를 `FAKE_CLAUDE_CWD_LOG` 에 남기는 가짜
+fn cwd_engine() -> PathBuf {
+    let name = if cfg!(windows) {
+        "cwd-claude.cmd"
+    } else {
+        "cwd-claude"
+    };
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../test/fixtures/harness")
+        .join(name)
+}
+
+/// 번들 git — 없으면(`fetch-git.mjs` 를 못 돌린 PC) 시스템 git 을 번들 모양 폴더로 이어 쓴다
+fn git_runtime(scratch: &Path) -> GitRuntime {
+    let bundled = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("resources/git")
+        .join(host_target());
+    if let Ok(runtime) = GitRuntime::from_root(&bundled) {
+        return runtime;
+    }
+    let out = |args: &[&str]| {
+        let o = std::process::Command::new("git")
+            .args(args)
+            .output()
+            .unwrap();
+        String::from_utf8(o.stdout).unwrap().trim().to_string()
+    };
+    let root = scratch.join("git-root");
+    if let Ok(runtime) = GitRuntime::from_root(&root) {
+        return runtime;
+    }
+    fs::create_dir_all(root.join("bin")).unwrap();
+    fs::create_dir_all(root.join("libexec")).unwrap();
+    let which = out(&["--exec-path"]);
+    let bin = PathBuf::from(which.clone())
+        .ancestors()
+        .find_map(|a| {
+            let c = a.join("bin/git");
+            c.is_file().then_some(c)
+        })
+        .unwrap_or_else(|| PathBuf::from("/usr/bin/git"));
+    #[cfg(unix)]
+    {
+        std::os::unix::fs::symlink(bin, root.join("bin/git")).unwrap();
+        std::os::unix::fs::symlink(which, root.join("libexec/git-core")).unwrap();
+    }
+    // Windows 는 심볼릭 링크(권한)로 번들 모양을 흉내 내지 않는다 — CI 가 `node scripts/fetch-git.mjs` 로 번들 git 을 둔다
+    #[cfg(not(unix))]
+    let _ = (bin, which);
+    GitRuntime::from_root(root)
+        .expect("bundled git (run `node scripts/fetch-git.mjs`) or system git")
+}
+
+fn new_git(scratch: &Path) -> Git {
+    let empty = scratch.join("empty.gitconfig");
+    fs::write(&empty, "").unwrap();
+    let mut base: BTreeMap<String, String> = std::env::vars().collect();
+    base.retain(|k, _| !k.starts_with("GIT_"));
+    for key in ["GIT_CONFIG_GLOBAL", "GIT_CONFIG_SYSTEM"] {
+        base.insert(key.into(), empty.to_string_lossy().into_owned());
+    }
+    Git::new(git_runtime(scratch), base.into_iter().collect()).unwrap()
+}
+
+/// 엔진 실행 환경의 바탕 — unix 는 최소 PATH, Windows 는 이 프로세스 환경(node · SystemRoot 가 있어야 .cmd 가 돈다. Windows 미검증)
+fn base_env(data: &Path) -> Vec<(String, String)> {
+    let home = ("HOME".to_string(), data.to_string_lossy().into_owned());
+    if cfg!(windows) {
+        std::env::vars()
+            .filter(|(k, _)| k != "HOME")
+            .chain([home])
+            .collect()
+    } else {
+        vec![home, ("PATH".to_string(), "/usr/bin:/bin".to_string())]
+    }
+}
+
+/// 앱이 만드는 뼈대 보관함(vault-skeleton) — `ipc_review.rs` 와 같다
+fn vault(git: &Git, d: &Path) {
+    let skeleton = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../resources/vault-kit/projects/doki-app/vault-skeleton");
+    doki_vault::create_vault(git, d, &skeleton, None).expect("create vault");
+}
+
+struct Harness {
+    _app: App<MockRuntime>,
+    window: WebviewWindow<MockRuntime>,
+    events: Seen,
+}
+
+impl Harness {
+    /// `data` = 앱 데이터 폴더, `pick` = 열 보관함, `extra_env` = 엔진에 넘길 환경변수
+    fn new(
+        git: Git,
+        data: &Path,
+        pick: PathBuf,
+        engine: &Path,
+        extra_env: &[(&str, &Path)],
+    ) -> Self {
+        Self::build(git, data, pick, engine, extra_env, false)
+    }
+
+    /// `signed_in` = 가짜 토큰으로 로그인한 상태(주소로 받기는 로그인이 앞선다). GitHub API 는 닫힌 로컬 포트라 네트워크로 안 나간다
+    fn build(
+        git: Git,
+        data: &Path,
+        pick: PathBuf,
+        engine: &Path,
+        extra_env: &[(&str, &Path)],
+        signed_in: bool,
+    ) -> Self {
+        fs::create_dir_all(data).unwrap();
+        fs::write(
+            data.join("settings.json"),
+            json!({ "claudePath": engine }).to_string(),
+        )
+        .unwrap();
+        let env: Env = base_env(data)
+            .into_iter()
+            .chain(
+                extra_env
+                    .iter()
+                    .map(|(k, v)| (k.to_string(), v.to_string_lossy().into_owned())),
+            )
+            .collect();
+        let events: Seen = Arc::default();
+        let sink = Arc::clone(&events);
+        let state = AppState::new(
+            SettingsStore::new(data),
+            AppInfo::current("0"),
+            move |e, p| sink.lock().unwrap().push((e.to_string(), p)),
+        )
+        .with_base_env(env)
+        .with_git(Some(git))
+        .with_folder_picker(move || Some(pick.clone()));
+        let state = if signed_in {
+            state.with_github(
+                Endpoints::new("http://127.0.0.1:9", "http://127.0.0.1:9"),
+                Arc::new(MemoryStore::with("test-token")),
+            )
+        } else {
+            state
+        };
+        let app = mock_builder()
+            .manage(state)
+            .invoke_handler(specta_builder::<MockRuntime>().invoke_handler())
+            .build(mock_context(noop_assets()))
+            .expect("mock app");
+        let window = WebviewWindowBuilder::new(&app, "main", Default::default())
+            .build()
+            .expect("main window");
+        Self {
+            _app: app,
+            window,
+            events,
+        }
+    }
+
+    /// 실제 엔드포인트 · 토큰으로 로그인한 앱 — `env_vault_internal_github` 만 쓴다
+    fn build_with(
+        git: Git,
+        data: &Path,
+        pick: PathBuf,
+        engine: &Path,
+        endpoints: Endpoints,
+        store: Arc<MemoryStore>,
+    ) -> Self {
+        fs::create_dir_all(data).unwrap();
+        fs::write(
+            data.join("settings.json"),
+            json!({ "claudePath": engine }).to_string(),
+        )
+        .unwrap();
+        let env: Env = base_env(data).into_iter().collect();
+        let events: Seen = Arc::default();
+        let sink = Arc::clone(&events);
+        let state = AppState::new(
+            SettingsStore::new(data),
+            AppInfo::current("0"),
+            move |e, p| sink.lock().unwrap().push((e.to_string(), p)),
+        )
+        .with_base_env(env)
+        .with_git(Some(git))
+        .with_folder_picker(move || Some(pick.clone()))
+        .with_github(endpoints, store);
+        let app = mock_builder()
+            .manage(state)
+            .invoke_handler(specta_builder::<MockRuntime>().invoke_handler())
+            .build(mock_context(noop_assets()))
+            .expect("mock app");
+        let window = WebviewWindowBuilder::new(&app, "main", Default::default())
+            .build()
+            .expect("main window");
+        Self {
+            _app: app,
+            window,
+            events,
+        }
+    }
+
+    fn call(&self, cmd: &str, args: Value) -> Result<Value, Value> {
+        invoke(&self.window, cmd, args)
+    }
+
+    /// 지금까지 온 `wiki:changed` 알림의 경로들(묶음마다 한 항목)
+    fn changed(&self) -> Vec<Vec<String>> {
+        self.events
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|(e, _)| e == events::WIKI_CHANGED)
+            .map(|(_, p)| {
+                p.as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|v| v.as_str().unwrap().to_string())
+                    .collect()
+            })
+            .collect()
+    }
+
+    fn clear_changed(&self) {
+        self.events
+            .lock()
+            .unwrap()
+            .retain(|(e, _)| e != events::WIKI_CHANGED);
+    }
+}
+
+fn invoke(window: &WebviewWindow<MockRuntime>, cmd: &str, args: Value) -> Result<Value, Value> {
+    get_ipc_response(
+        window,
+        InvokeRequest {
+            cmd: cmd.into(),
+            callback: CallbackFn(0),
+            error: CallbackFn(1),
+            url: doki_lib::nav::APP_ORIGIN.parse().unwrap(),
+            body: InvokeBody::Json(args),
+            headers: Default::default(),
+            invoke_key: INVOKE_KEY.to_string(),
+        },
+    )
+    .map(|body| body.deserialize::<Value>().unwrap())
+}
+
+fn append_metric(path: &Path, line: &Value) {
+    let mut f = fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path)
+        .unwrap();
+    writeln!(f, "{line}").unwrap();
+}
+
+/// 임시 루트 + 데이터 폴더(`data`) 아래가 아닌 자리의 볼트 폴더
+struct Scratch {
+    _tmp: tempfile::TempDir,
+    root: PathBuf,
+    metrics: PathBuf,
+}
+
+fn scratch() -> Scratch {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = fs::canonicalize(tmp.path()).unwrap();
+    let metrics = std::env::var_os("DOKI_HARNESS_RUNS")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| root.join("runs.jsonl"));
+    Scratch {
+        _tmp: tmp,
+        root,
+        metrics,
+    }
+}
+
+fn metric(s: &Scratch, scenario: &str, started: Instant, at: &str, checks: &[(&str, bool)]) {
+    let passed = checks.iter().filter(|(_, ok)| *ok).count();
+    append_metric(
+        &s.metrics,
+        &json!({
+            "scenario": scenario,
+            "engine": "fake",
+            "started_at": at,
+            "duration_ms": started.elapsed().as_millis() as u64,
+            "tool_calls": null,
+            "context_tokens": null,
+            "cost_usd": 0,
+            "checks_passed": passed,
+            "checks_total": checks.len(),
+            "commits_added": 0,
+            "stopped": "none",
+            "stopped_phase": null,
+        }),
+    );
+}
+
+/// 폴더 안 파일 목록(`.git` 제외) — 볼트 안에 앱 데이터가 새는지 본다
+fn files_under(dir: &Path) -> Vec<String> {
+    fn walk(base: &Path, dir: &Path, out: &mut Vec<String>) {
+        for e in fs::read_dir(dir).unwrap().flatten() {
+            let p = e.path();
+            if p.file_name().is_some_and(|n| n == ".git") {
+                continue;
+            }
+            out.push(p.strip_prefix(base).unwrap().to_string_lossy().into_owned());
+            if p.is_dir() {
+                walk(base, &p, out);
+            }
+        }
+    }
+    let mut out = Vec::new();
+    walk(dir, dir, &mut out);
+    out.sort();
+    out
+}
+
+/// 폴더 안 모든 파일의 경로 → 내용 — 열기 전후 앱이 쓴 것을 가른다
+fn snapshot(dir: &Path) -> BTreeMap<String, Vec<u8>> {
+    files_under(dir)
+        .into_iter()
+        .filter_map(|rel| fs::read(dir.join(&rel)).ok().map(|b| (rel, b)))
+        .collect()
+}
+
+/// 요구 1 외부 — 이미 클론돼 있는 폴더(git 저장소)를 그대로 연다. 데이터 폴더는 따로다
+#[test]
+fn env_vault_external() {
+    let (s, t0, at) = (
+        scratch(),
+        Instant::now(),
+        jiff::Timestamp::now().to_string(),
+    );
+    let (data, dir) = (s.root.join("data"), s.root.join("knowledge"));
+    fs::create_dir_all(&dir).unwrap();
+    let git = new_git(&s.root);
+    vault(&git, &dir);
+    let before = files_under(&dir);
+    let h = Harness::new(new_git(&s.root), &data, dir.clone(), &fake_e2e(), &[]);
+    let data_before = snapshot(&data);
+    let status = h.call("vault_open", json!({})).unwrap();
+
+    // 깨지는 경우: 앱이 고른 폴더가 아닌 다른 폴더(복사본 · 하위 폴더)를 연다
+    let opened = status["vaultDir"]
+        .as_str()
+        .map(|p| fs::canonicalize(p).unwrap());
+    let is_dir = opened.as_deref() == Some(dir.as_path());
+    assert!(is_dir, "{status}");
+    // 깨지는 경우: 열기만 했는데 앱이 볼트에 파일을 만들거나 지운다(설정 · 상태가 볼트로 샌다)
+    let no_leak = files_under(&dir) == before;
+    assert!(
+        no_leak,
+        "vault files changed by open: {:?} -> {:?}",
+        before,
+        files_under(&dir)
+    );
+    // 깨지는 경우: 앱이 연 기록(마지막 볼트)을 데이터 폴더에 안 쓴다 — 새 파일이 없고 바뀐 파일도 없다
+    let data_after = snapshot(&data);
+    let wrote: Vec<&String> = data_after
+        .iter()
+        .filter(|(k, v)| data_before.get(*k) != Some(*v))
+        .map(|(k, _)| k)
+        .collect();
+    assert!(!wrote.is_empty(), "app wrote nothing under the data folder");
+    // 깨지는 경우: 쓴 설정에 연 볼트 경로가 없다(다음 실행에 같은 볼트를 못 연다)
+    let saved = String::from_utf8_lossy(&data_after["settings.json"]).into_owned();
+    // 설정은 JSON 이라 Windows 경로의 `\` 가 `\\` 로 적힌다 — 이스케이프한 꼴로 찾고 `\\?\` 접두사 없는 꼴도 받는다
+    let plain = dir.to_str().unwrap();
+    let escaped = |p: &str| {
+        serde_json::to_string(p)
+            .unwrap()
+            .trim_matches('"')
+            .to_string()
+    };
+    let remembered = saved.contains(&escaped(plain))
+        || saved.contains(&escaped(plain.trim_start_matches(r"\\?\")));
+    assert!(remembered, "settings.json lacks the vault dir: {saved}");
+    metric(
+        &s,
+        "ENV1-external",
+        t0,
+        &at,
+        &[
+            ("opened = that folder", is_dir),
+            ("vault untouched", no_leak),
+            ("data folder written", !wrote.is_empty() && remembered),
+        ],
+    );
+}
+
+/// 요구 1 내부 — 앱의 `vault_import`(주소 → 받을 곳 고르기 → 클론 → 열기)로 앱 데이터 폴더 아래에 클론해 연다.
+/// 받을 곳 고르기는 시험이 끼운 `with_folder_picker` 가 창 없이 넘긴다. GitHub 주소는 git `insteadOf` 로 로컬 bare 에 잇는다
+// unix 전용: 로컬 bare 경로를 git `insteadOf` 값으로 쓰는데 Windows 경로(`\\?\` 접두사 · 역슬래시)에서 git 이 읽는지 확인하지 못했다
+#[cfg(unix)]
+#[test]
+fn env_vault_internal() {
+    let (s, t0, at) = (
+        scratch(),
+        Instant::now(),
+        jiff::Timestamp::now().to_string(),
+    );
+    let (data, origin) = (s.root.join("data"), s.root.join("origin"));
+    let url = "https://github.com/acme/team.git";
+    fs::create_dir_all(&origin).unwrap();
+    let git = new_git(&s.root);
+    vault(&git, &origin);
+    let bare = s.root.join("origin.git");
+    git.run(
+        &s.root,
+        &["init", "-q", "--bare", "-b", "main", "origin.git"],
+    )
+    .unwrap();
+    git.spawn(
+        &origin,
+        &["push", "-q", &bare.to_string_lossy(), "main:main"],
+        &SpawnOpts::default(),
+    )
+    .unwrap();
+    let head = git.run(&origin, &["rev-parse", "HEAD"]).unwrap();
+
+    // 받을 곳 = 데이터 폴더 아래 `vaults`
+    let parent = data.join("vaults");
+    fs::create_dir_all(&parent).unwrap();
+    // `new_git` 가 이 설정 파일을 비우므로 git 을 만든 뒤에 주소 바꾸기를 적는다
+    let app_git = new_git(&s.root);
+    fs::write(
+        s.root.join("empty.gitconfig"),
+        format!("[url \"{}\"]\n\tinsteadOf = {url}\n", bare.display()),
+    )
+    .unwrap();
+    let h = Harness::build(app_git, &data, parent.clone(), &fake_e2e(), &[], true);
+    let status = h.call("vault_import", json!({ "url": url })).unwrap();
+
+    let cloned = status["vaultDir"]
+        .as_str()
+        .map(|p| fs::canonicalize(p).unwrap());
+    // 깨지는 경우: 받기가 실패하거나 다른 곳으로 받아 연 볼트가 없다
+    let cloned = cloned.unwrap_or_else(|| panic!("no vault opened: {status}"));
+    // 깨지는 경우: 클론된 볼트 루트가 데이터 폴더 밖이다(실행 파일 쪽 · 문서 폴더에 받는다)
+    let under = cloned.starts_with(&data);
+    assert!(under, "{cloned:?} not under {data:?}");
+    // 깨지는 경우: 원본이 아닌 내용을 받았다(HEAD 커밋이 다르다)
+    let same = git.run(&cloned, &["rev-parse", "HEAD"]).unwrap() == head;
+    assert!(same, "clone HEAD != origin HEAD {head}");
+    // 깨지는 경우: 받은 폴더가 아닌 다른 폴더를 열었다 — 연 루트 = 클론 경로(데이터 폴더 아래 `team`)
+    let is_clone = cloned == parent.join("team");
+    assert!(is_clone, "{cloned:?}");
+    // 깨지는 경우: 실행 파일이 데이터 폴더 안에 있다(실행 파일과 데이터가 섞임)
+    let exe = std::env::current_exe().unwrap();
+    let apart = !exe.starts_with(&data);
+    assert!(apart, "exe {exe:?} inside data {data:?}");
+    metric(
+        &s,
+        "ENV1-internal",
+        t0,
+        &at,
+        &[
+            ("under data", under),
+            ("same HEAD", same),
+            ("opened = clone", is_clone),
+            ("exe apart", apart),
+        ],
+    );
+}
+
+/// 요구 1 내부(실제 GitHub) — `DOKI_HARNESS_GH_TOKEN` · `DOKI_HARNESS_GH_REPO`(`owner/name`)가 둘 다 있을 때만 돈다.
+/// `env_vault_internal` 과 같은 길(`vault_import` → 받을 곳 고르기 → 클론 → 열기)을 `insteadOf` · 닫힌 포트 없이 github.com 으로 탄다. 읽기(클론)만 한다.
+/// 토큰은 시험용 `MemoryStore` 에만 넣고 어디에도 찍지 않는다
+#[test]
+fn env_vault_internal_github() {
+    let (Some(token), Some(repo)) = (
+        std::env::var("DOKI_HARNESS_GH_TOKEN")
+            .ok()
+            .filter(|v| !v.is_empty()),
+        std::env::var("DOKI_HARNESS_GH_REPO")
+            .ok()
+            .filter(|v| !v.is_empty()),
+    ) else {
+        eprintln!("건너뜀: 환경변수 없음");
+        append_metric(
+            &scratch().metrics,
+            &json!({ "scenario": "ENV1-internal-github", "skipped": true }),
+        );
+        return;
+    };
+    let (s, t0, at) = (
+        scratch(),
+        Instant::now(),
+        jiff::Timestamp::now().to_string(),
+    );
+    let data = s.root.join("data");
+    let url = format!("https://github.com/{repo}");
+    let parent = data.join("vaults");
+    fs::create_dir_all(&parent).unwrap();
+    // 빈 설정 파일 위에 실제 github.com 으로 간다(`insteadOf` 없음). 토큰은 앱의 토큰 자리(MemoryStore)
+    let app_git = new_git(&s.root);
+    let h = Harness::build_with(
+        app_git,
+        &data,
+        parent.clone(),
+        &fake_e2e(),
+        Endpoints::default(),
+        Arc::new(MemoryStore::with(&token)),
+    );
+    let status = h.call("vault_import", json!({ "url": url })).unwrap();
+
+    // 비교용 — 비공개 저장소라 `ls-remote` 도 인증이 필요하다. 앱과 같은 길(`Git` 의 토큰 자리 → env 헤더)로 묻는다
+    let git = new_git(&s.root);
+    let tok = token.clone();
+    git.set_token_source(Arc::new(move || Some(tok.clone())));
+    let ls = git
+        .spawn(&s.root, &["ls-remote", &url, "HEAD"], &SpawnOpts::default())
+        .unwrap();
+    let remote_head = ls.stdout.split_whitespace().next().unwrap().to_string();
+    let name = repo.rsplit('/').next().unwrap();
+    let dest = parent.join(name);
+    let opened = status["vaultDir"]
+        .as_str()
+        .map(|p| fs::canonicalize(p).unwrap());
+    // 깨지는 경우: 토큰이 파일에 남는다(주소 · git 설정 · 설정 파일)
+    fn has(dir: &Path, needle: &str) -> bool {
+        fs::read_dir(dir).unwrap().flatten().any(|e| {
+            let p = e.path();
+            if p.is_dir() {
+                has(&p, needle)
+            } else {
+                fs::read(&p).is_ok_and(|b| String::from_utf8_lossy(&b).contains(needle))
+            }
+        })
+    }
+    let leaked = |dir: &Path| has(dir, &token);
+    let no_leak = !leaked(&data);
+    assert!(no_leak, "token found under data folder");
+    match opened {
+        Some(cloned) => {
+            let under = cloned.starts_with(&data);
+            assert!(under, "{cloned:?} not under {data:?}");
+            let origin = git.run(&cloned, &["config", "remote.origin.url"]).unwrap();
+            let origin_ok = origin.contains(&format!("github.com/{repo}"))
+                && !origin.contains(token.as_str())
+                && !origin.contains('@');
+            assert!(origin_ok, "origin url {origin}");
+            let same = git.run(&cloned, &["rev-parse", "HEAD"]).unwrap().trim() == remote_head;
+            assert!(same, "clone HEAD != ls-remote HEAD {remote_head}");
+            let is_clone = cloned == fs::canonicalize(&dest).unwrap();
+            assert!(is_clone, "{cloned:?}");
+            metric(
+                &s,
+                "ENV1-internal-github",
+                t0,
+                &at,
+                &[
+                    ("under data", under),
+                    ("origin = repo, no token", origin_ok),
+                    ("same HEAD", same),
+                    ("opened = clone", is_clone),
+                    ("no token on disk", no_leak),
+                ],
+            );
+        }
+        None => {
+            // 앱이 열기를 거부했다 — 거부 응답과 뒷정리를 그대로 단언한다(받은 폴더가 남지 않는다)
+            let error = status["error"].clone();
+            eprintln!("앱 응답 error = {error}");
+            let rejected = error["code"] == "clone" && error["reason"]["kind"] == "not-vault";
+            assert!(rejected, "no vault and no error: {status}");
+            let cleaned = !dest.exists();
+            assert!(cleaned, "rejected clone left at {dest:?}");
+            metric(
+                &s,
+                "ENV1-internal-github",
+                t0,
+                &at,
+                &[
+                    ("rejected with error", rejected),
+                    ("clone removed", cleaned),
+                    ("no token on disk", no_leak),
+                ],
+            );
+        }
+    }
+}
+
+/// 요구 2 — 파일 생성 · 수정 · 삭제, 폴더 생성 · 삭제를 앱의 감시(`wiki:changed`)가 알린다.
+/// 앱은 변경 종류를 알리지 않고 바뀐 볼트 상대 경로만 알린다(`crates/doki-vault/src/watch.rs:15`)
+#[test]
+fn env_watch_crud() {
+    let (s, t0, at) = (
+        scratch(),
+        Instant::now(),
+        jiff::Timestamp::now().to_string(),
+    );
+    let (data, dir) = (s.root.join("data"), s.root.join("vault"));
+    fs::create_dir_all(&dir).unwrap();
+    let git = new_git(&s.root);
+    vault(&git, &dir);
+    // 수정 · 삭제 대상은 감시를 걸기 전에 미리 둔다
+    fs::write(dir.join("wiki/env-b.md"), "b\n").unwrap();
+    fs::write(dir.join("wiki/env-c.md"), "c\n").unwrap();
+    fs::create_dir(dir.join("wiki/env-e")).unwrap();
+    let h = Harness::new(new_git(&s.root), &data, dir.clone(), &fake_e2e(), &[]);
+    h.call("vault_open", json!({})).unwrap();
+    let (a, bb, c, d, e) = (
+        dir.join("wiki/env-a.md"),
+        dir.join("wiki/env-b.md"),
+        dir.join("wiki/env-c.md"),
+        dir.join("wiki/env-d"),
+        dir.join("wiki/env-e"),
+    );
+    type Act<'a> = Box<dyn Fn() + 'a>;
+    // 동작마다 다른 경로 — 앞 동작의 늦은 알림으로는 통과할 수 없다
+    let steps: Vec<(&str, &str, Act)> = vec![
+        (
+            "file create",
+            "wiki/env-a.md",
+            Box::new(|| fs::write(&a, "a\n").unwrap()),
+        ),
+        (
+            "file modify",
+            "wiki/env-b.md",
+            Box::new(|| fs::write(&bb, "b\nb2\n").unwrap()),
+        ),
+        (
+            "file delete",
+            "wiki/env-c.md",
+            Box::new(|| fs::remove_file(&c).unwrap()),
+        ),
+        (
+            "dir create",
+            "wiki/env-d",
+            Box::new(|| fs::create_dir(&d).unwrap()),
+        ),
+        (
+            "dir delete",
+            "wiki/env-e",
+            Box::new(|| fs::remove_dir(&e).unwrap()),
+        ),
+    ];
+    let mut checks: Vec<(&str, bool)> = Vec::new();
+    for (name, rel, act) in &steps {
+        h.clear_changed();
+        let started = Instant::now();
+        act();
+        let hit = loop {
+            if h.changed()
+                .iter()
+                .flatten()
+                .any(|p| p.replace('\\', "/") == *rel)
+            {
+                break true;
+            }
+            if started.elapsed() > WATCH_LIMIT {
+                break false;
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        };
+        // 깨지는 경우: 이 동작의 경로가 한도 안에 알림으로 오지 않는다(감시가 죽었거나 필터가 경로를 삼킨다)
+        assert!(
+            hit,
+            "{name}: no wiki:changed with {rel} within {WATCH_LIMIT:?}; got {:?}",
+            h.changed()
+        );
+        checks.push((name, hit));
+    }
+    metric(&s, "ENV2-watch", t0, &at, &checks);
+}
+
+/// 요구 3 — 엔진(가짜 claude)이 도는 작업 폴더가 볼트 루트다. 위키화 한 번을 돌려 엔진이 남긴 작업 폴더를 본다
+#[test]
+fn env_claude_cwd() {
+    let (s, t0, at) = (
+        scratch(),
+        Instant::now(),
+        jiff::Timestamp::now().to_string(),
+    );
+    let (data, dir) = (s.root.join("data"), s.root.join("vault"));
+    fs::create_dir_all(&dir).unwrap();
+    let git = new_git(&s.root);
+    vault(&git, &dir);
+    let clipping =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../test/fixtures/harness/clipping-s01.md");
+    fs::copy(&clipping, dir.join("Clippings/back-pressure.md")).unwrap();
+    let log = s.root.join("engine-cwd.log");
+    let h = Harness::new(
+        new_git(&s.root),
+        &data,
+        dir.clone(),
+        &cwd_engine(),
+        &[("FAKE_CLAUDE_CWD_LOG", &log)],
+    );
+    h.call("vault_open", json!({})).unwrap();
+    let outcome = h.call("ingest_start", json!({})).unwrap();
+    assert_eq!(outcome["status"], "succeeded", "{outcome}");
+
+    let seen = fs::read_to_string(&log).unwrap_or_default();
+    let cwds: Vec<PathBuf> = seen.lines().map(|l| fs::canonicalize(l).unwrap()).collect();
+    // 깨지는 경우: 엔진이 한 번도 안 돌았다(가짜 엔진이 안 불렸다)
+    let ran = !cwds.is_empty();
+    assert!(ran, "engine never ran");
+    // 깨지는 경우: 엔진이 볼트 루트가 아닌 폴더(앱 실행 폴더 · 데이터 폴더 · 임시 작업 폴더)에서 돈다
+    let at_root = cwds.iter().all(|c| *c == dir);
+    assert!(at_root, "engine cwd {cwds:?} != vault {dir:?}");
+    metric(
+        &s,
+        "ENV3-cwd",
+        t0,
+        &at,
+        &[("engine ran", ran), ("cwd is vault root", at_root)],
+    );
+}

@@ -1,0 +1,5 @@
+#!/bin/sh
+# 느린 가짜 claude(하네스 한도 시험용): 위키 초안 실행(읽기 전용 -p)만 5초 늦추고 나머지는 e2e 가짜에 그대로 넘긴다
+here="$(cd "$(dirname "$0")" && pwd)"
+case "$*" in *"--allowedTools Read,Glob,Grep"*) sleep 5 ;; esac
+exec "$here/../fake-claude/e2e/claude" "$@"
