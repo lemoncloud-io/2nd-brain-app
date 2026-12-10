@@ -130,6 +130,8 @@ jobs:
           APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY }}
           APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
           APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          # Tauri 는 CI=true 면 dmg 의 Finder AppleScript(배경·아이콘 자리)를 건너뛴다 — 그러면 .DS_Store 가 없어 설치 창이 맨 폴더로 뜬다
+          TAURI_BUNDLER_DMG_IGNORE_CI: 'true'
         run: |
           # Tauri 의 notarization 은 APPLE_API_KEY(키 ID)·APPLE_API_ISSUER·APPLE_API_KEY_PATH(.p8 경로)가 다 있을 때 돈다
           if [ "$APPLE_SIGNING_IDENTITY" != "-" ] && [ -n "$APPLE_API_KEY_P8" ] && [ -n "$APPLE_API_KEY_ID" ] && [ -n "$APPLE_API_ISSUER" ]; then
@@ -141,6 +143,14 @@ jobs:
             echo "::warning::APPLE_API_* secrets missing or unsigned build — not notarized"
           fi
           pnpm exec tauri build --bundles app,dmg --config src-tauri/tauri.release.conf.json
+      # 설치 창 모양(배경·아이콘 자리)은 dmg 루트의 .DS_Store 에 담긴다 — 없으면 배경 없는 맨 Finder 창이 뜬다
+      - name: Verify the DMG window layout
+        run: |
+          mnt=$(mktemp -d)
+          hdiutil attach -readonly -nobrowse -mountpoint "$mnt" target/release/bundle/dmg/*.dmg
+          trap 'hdiutil detach "$mnt"' EXIT
+          test -f "$mnt/.DS_Store" && test -f "$mnt/.background/background.tiff" ||
+            { echo "::error::dmg has no Finder layout (.DS_Store or background missing)"; exit 1; }
       # 번들 git 까지 서명이 맞는지, 공증했으면 앱에 티켓이 붙었는지 본다(Tauri 는 .app 만 공증·스테이플하고 dmg 는 서명만 한다)
       - name: Verify the signature and notarization
         if: env.APPLE_SIGNING_IDENTITY != '-'
