@@ -66,6 +66,8 @@ jobs:
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       # 한 테스트 바이너리가 실패해도 나머지를 다 돌려 한 번에 모든 실패를 본다
       - run: cargo test --workspace --locked --no-fail-fast
+        env:
+          DOKI_HARNESS_EXPECT_WATCH_KIND: '1'
       - name: Install Claude CLI (macOS, npm)
         if: ${{ matrix.os == 'macos-latest' && github.event_name == 'workflow_dispatch' && env.HAS_CLAUDE_TOKEN == 'true' }}
         shell: bash
@@ -96,7 +98,7 @@ jobs:
         run: cargo test --locked --no-fail-fast -p doki --test harness_s01b --test harness_chat_real -- --nocapture --test-threads=1
       # 앱 결함 후보 확인(Windows 만 시험이 있다) — 결과만 로그에 남기고 단계는 실패시키지 않는다
       - name: Windows .cmd engine chat start (known-defect probe)
-        if: ${{ matrix.os == 'windows-latest' && github.event_name == 'workflow_dispatch' && env.HAS_CLAUDE_TOKEN == 'true' }}
+        if: ${{ always() && matrix.os == 'windows-latest' }}
         shell: bash
-        timeout-minutes: 5
-        run: cargo test --locked -p doki --test harness_chat_real -- --ignored --nocapture chat_cmd_engine_starts_on_windows || true
+        timeout-minutes: 10
+        run: cargo test --locked -p doki --test harness_chat_real -- --ignored --nocapture chat_cmd_engine_starts_on_windows

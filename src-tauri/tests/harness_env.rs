@@ -269,11 +269,29 @@ impl Harness {
             .collect()
     }
 
+    /// 지금까지 온 wiki:changes(경로별 종류) 알림 — 고정한 main 에는 이 이벤트가 없다(문자열로 받는다)
+    fn change_kinds(&self) -> Vec<(String, String, Option<bool>)> {
+        self.events
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|(e, _)| e == "wiki:changes")
+            .flat_map(|(_, p)| p.as_array().cloned().unwrap_or_default())
+            .map(|c| {
+                (
+                    c["path"].as_str().unwrap_or_default().replace('\\', "/"),
+                    c["kind"].as_str().unwrap_or_default().to_string(),
+                    c["isDir"].as_bool(),
+                )
+            })
+            .collect()
+    }
+
     fn clear_changed(&self) {
         self.events
             .lock()
             .unwrap()
-            .retain(|(e, _)| e != events::WIKI_CHANGED);
+            .retain(|(e, _)| e != events::WIKI_CHANGED && e != "wiki:changes");
     }
 }
 
@@ -630,7 +648,7 @@ fn env_vault_internal_github() {
 }
 
 /// 요구 2 — 파일 생성 · 수정 · 삭제, 폴더 생성 · 삭제를 앱의 감시(`wiki:changed`)가 알린다.
-/// 앱은 변경 종류를 알리지 않고 바뀐 볼트 상대 경로만 알린다(`crates/doki-vault/src/watch.rs:15`)
+/// 고정한 main 은 바뀐 경로만 알린다. 종류(`wiki:changes`)를 알리는 고친 앱은 `DOKI_HARNESS_EXPECT_WATCH_KIND=1` 로 다섯 동작 모두를 강제한다
 #[test]
 fn env_watch_crud() {
     let (s, t0, at) = (
@@ -657,35 +675,49 @@ fn env_watch_crud() {
     );
     type Act<'a> = Box<dyn Fn() + 'a>;
     // 동작마다 다른 경로 — 앞 동작의 늦은 알림으로는 통과할 수 없다
-    let steps: Vec<(&str, &str, Act)> = vec![
+    let steps: Vec<(&str, &str, &str, bool, Act)> = vec![
         (
             "file create",
             "wiki/env-a.md",
+            "created",
+            false,
             Box::new(|| fs::write(&a, "a\n").unwrap()),
         ),
         (
             "file modify",
             "wiki/env-b.md",
+            "modified",
+            false,
             Box::new(|| fs::write(&bb, "b\nb2\n").unwrap()),
         ),
         (
             "file delete",
             "wiki/env-c.md",
+            "removed",
+            false,
             Box::new(|| fs::remove_file(&c).unwrap()),
         ),
         (
             "dir create",
             "wiki/env-d",
+            "created",
+            true,
             Box::new(|| fs::create_dir(&d).unwrap()),
         ),
         (
             "dir delete",
             "wiki/env-e",
+            "removed",
+            true,
             Box::new(|| fs::remove_dir(&e).unwrap()),
         ),
     ];
     let mut checks: Vec<(&str, bool)> = Vec::new();
-    for (name, rel, act) in &steps {
+    // 종류 알림(`wiki:changes`)이 한 번이라도 왔나 — 고정한 main 에는 없다
+    let mut kinds_seen = false;
+    let mut got_per_step: Vec<(&str, bool)> = Vec::new();
+    let expect_kinds = std::env::var("DOKI_HARNESS_EXPECT_WATCH_KIND").as_deref() == Ok("1");
+    for (name, rel, want_kind, want_dir, act) in &steps {
         h.clear_changed();
         let started = Instant::now();
         act();
@@ -709,7 +741,47 @@ fn env_watch_crud() {
             h.changed()
         );
         checks.push((name, hit));
+        // 종류가 있으면 동작이 기대한 종류와 같아야 한다(창이 갈라져 뒤이은 수정이 더 올 수 있어 이 동작의 첫 종류 알림을 본다)
+        let got_kind = || {
+            h.change_kinds()
+                .into_iter()
+                .filter(|(p, _, _)| p == rel)
+                .map(|(_, k, d)| (k, d))
+                .next()
+        };
+        let want = (want_kind.to_string(), Some(*want_dir));
+        let until = Instant::now() + Duration::from_millis(1500);
+        while got_kind().is_none() && Instant::now() < until {
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        // 환경변수가 1이면 다섯 동작 각각의 종류 알림이 한도 안에 와야 한다. 아니면 종류 알림이 있는 버전만 값을 비교한다
+        let got = got_kind();
+        if let Some(k) = &got {
+            kinds_seen = true;
+            assert_eq!(
+                *k,
+                want,
+                "{name}: wrong change kind for {rel}; want {want:?}, got {k:?}; all kinds {:?}",
+                h.change_kinds()
+            );
+        }
+        // 종류를 알리는 버전이면 다섯 동작 모두에 와야 한다 — 몇 개만 오는 중간 상태를 통과시키지 않는다
+        got_per_step.push((name, got.is_some()));
+        assert!(
+            got.is_some() || !expect_kinds,
+            "{name}: DOKI_HARNESS_EXPECT_WATCH_KIND=1 but no wiki:changes kind for {rel} within 1.5s; got {:?}",
+            h.change_kinds()
+        );
     }
+    assert!(
+        !kinds_seen || got_per_step.iter().all(|(_, got)| *got),
+        "wiki:changes came for some actions only: {got_per_step:?}"
+    );
+    println!("watch_kinds: {kinds_seen}");
+    append_metric(
+        &s.metrics,
+        &json!({ "scenario": "ENV2-watch", "watch_kinds": kinds_seen }),
+    );
     metric(&s, "ENV2-watch", t0, &at, &checks);
 }
 
