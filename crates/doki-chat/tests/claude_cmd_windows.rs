@@ -8,7 +8,7 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use doki_chat::claude::{ClaudeSessionOptions, open_claude_session};
-use doki_chat::{ChatSession, SessionSpec, SessionTurn};
+use doki_chat::{SessionSpec, SessionTurn};
 use doki_engine::EngineEvent;
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
