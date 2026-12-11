@@ -20,7 +20,8 @@ use specta::Type;
 const ROOT_POLL: Duration = Duration::from_secs(1);
 
 /// 바뀐 종류 — 이름 바꾸기·이동은 구별하지 않는다. 옛 경로는 removed, 새 경로는 created(이 볼트에 없던 이름)로 알린다.
-/// macOS(FSEvents)는 옛 경로를 아예 안 알릴 때가 있다
+/// macOS(FSEvents)는 옛 경로를 아예 안 알릴 때가 있다. 폴더를 옮기거나(휴지통으로 버리기 포함) 이름을 바꾸면 폴더 경로만 올 수 있다 —
+/// 받는 쪽은 폴더의 removed·created 를 "그 아래 경로 전부"로 읽는다
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
 #[serde(rename_all = "kebab-case")]
 pub enum VaultChangeKind {
@@ -135,12 +136,14 @@ const BIRTH_SLACK: Duration = Duration::from_millis(50);
 /// 자식 경로의 신호가 안 와서, 남겨 두면 나중에 같은 이름으로 만든 옛 시각의 파일(`cp -p`)이 "훑은 항목"으로 보여 modified 가 된다.
 /// 부르는 쪽은 자식을 부모보다 먼저 settle 한다 — 같은 창에 신호가 온 자식(`rm -rf`)이 부모에 먼저 지워지지 않게.
 ///
-/// 알려진 한계(`wiki:changes` 만 — `wiki:changed` 는 영향 없다): (1) 감시 중 만들고 곧 지운 임시 파일이 `removed` 로 나갈 수 있다
-/// (창이 나뉘거나, 훑는 동안 생겨 훑기에 잡힌 뒤 지워진 경우), (2) 만들고 지운 뒤 다시 만든 파일이 `modified` 로 나갈 수 있다,
+/// 알려진 한계(`wiki:changes` 만 — `wiki:changed` 는 영향 없다): (1) 훑는 동안 생겨 훑기에 잡힌 뒤
+/// 지워진 파일은 구독자가 못 본 파일인데 `removed` 로 나간다, (2) 훑는 동안 생겨 훑기에 잡힌 파일을 지우고 다시 만들면 `modified` 로 나간다,
 /// (3) 폴더째 옮겨 들어온 파일은 신호가 없어 `known` 에 없다 — macOS 에서 그 파일을 지우면 Create 플래그가 먼저 붙어 알리지 않을 수 있다,
 /// (4) 삭제된 경로의 폴더 여부는 신호의 힌트에 기대어 틀릴 수 있다, (5) 탄생 시각을 못 읽는 파일 시스템에서는 훑는 동안 생긴 파일이
 /// `modified` 로 나간다, (6) 감시 직전에 만든 파일이 훑기가 닿기 전에 지워지면 알리지 않는다, (7) 훑기는 감시 스레드가 첫 신호를 보기 전에
-/// 끝까지 돈다 — 그동안 감시를 놓아도 스레드는 훑기를 마치고 끝나고, 볼트 폴더 삭제 알림도 훑기만큼 늦다
+/// 끝까지 돈다 — 그동안 감시를 놓아도 스레드는 훑기를 마치고 끝나고, 볼트 폴더 삭제 알림도 훑기만큼 늦다,
+/// (8) 대소문자를 가리지 않는 파일 시스템에서 대소문자만 바꾼 이름(`A.md`→`a.md`)은 옛 경로가 디스크에 있다고 읽혀 `removed` 가 아니라
+/// `modified` 로 나가고, `known` 에 옛 이름이 남는다
 fn settle(
     root: &Path,
     rel: &str,
