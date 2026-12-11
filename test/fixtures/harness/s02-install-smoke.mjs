@@ -5,7 +5,32 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 
+export const win = process.platform === "win32";
+export const mcpName = win ? "doki-mcp.exe" : "doki-mcp";
+
+export const walk = (dir) =>
+  readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const p = join(dir, e.name);
+    return e.isDirectory() ? walk(p) : [p];
+  });
+
+// macOS: Doki.app/Contents/MacOS/. Windows: the install dir itself. Fall back to scanning for the file.
+// Returns { appDir, apps } (apps = executable names); throws Error when nothing is found.
+export const findApp = (install) => {
+  const macDir = join(install, "Doki.app", "Contents", "MacOS");
+  const found = existsSync(macDir) ? undefined : walk(install).find((p) => p.endsWith(sep + mcpName));
+  const appDir = existsSync(macDir) ? macDir : found && dirname(found);
+  if (!appDir) throw new Error(`no app directory with ${mcpName} under ${install}`);
+  const isExe = (n) => (win ? /\.exe$/i.test(n) && !/^(uninstall|doki-mcp)/i.test(n) : n !== mcpName && !n.startsWith("."));
+  const apps = readdirSync(appDir).filter((n) => isExe(n) && statSync(join(appDir, n)).isFile());
+  if (apps.length === 0) throw new Error(`no app executable in ${appDir}`);
+  return { appDir, apps };
+};
+
+// Run the checks only when executed directly, so other harness scripts can import findApp.
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
 const [installArg, dataArg] = process.argv.slice(2);
 if (!installArg || !dataArg) {
   console.error("usage: node s02-install-smoke.mjs <install dir> <data dir>");
@@ -13,29 +38,19 @@ if (!installArg || !dataArg) {
 }
 const install = resolve(installArg);
 const data = resolve(dataArg);
-const win = process.platform === "win32";
 const fail = (msg) => {
   console.error(`FAIL: ${msg}`);
   process.exit(1);
 };
 
-const walk = (dir) =>
-  readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
-    const p = join(dir, e.name);
-    return e.isDirectory() ? walk(p) : [p];
-  });
-
 if (!existsSync(install) || !statSync(install).isDirectory()) fail(`install dir not found: ${install}`);
 
-// macOS: Doki.app/Contents/MacOS/. Windows: the install dir itself. Fall back to scanning for the file.
-const macDir = join(install, "Doki.app", "Contents", "MacOS");
-const mcpName = win ? "doki-mcp.exe" : "doki-mcp";
-const found = existsSync(macDir) ? undefined : walk(install).find((p) => p.endsWith(sep + mcpName));
-const appDir = existsSync(macDir) ? macDir : found && dirname(found);
-if (!appDir) fail(`no app directory with ${mcpName} under ${install}`);
-const isExe = (n) => (win ? /\.exe$/i.test(n) && !/^(uninstall|doki-mcp)/i.test(n) : n !== mcpName && !n.startsWith("."));
-const apps = readdirSync(appDir).filter((n) => isExe(n) && statSync(join(appDir, n)).isFile());
-if (apps.length === 0) fail(`no app executable in ${appDir}`);
+let appDir;
+try {
+  ({ appDir } = findApp(install));
+} catch (e) {
+  fail(e.message);
+}
 console.log("installed app: ok");
 
 const mcp = join(appDir, mcpName);
@@ -106,3 +121,4 @@ const after = walk(install).map((p) => relative(install, p)).sort();
 const added = after.filter((p) => !before.includes(p));
 if (added.length) fail(`doki-mcp wrote into the install dir: ${added.join(",")}`);
 console.log("install dir != data dir: ok");
+}
