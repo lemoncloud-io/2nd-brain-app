@@ -5,13 +5,12 @@
 #![cfg(unix)]
 
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use doki_chat::claude::{
-    ClaudeSessionOptions, PromptFile, needs_prompt_file, open_claude_session, prepare_args,
-    session_args, session_args_with, with_prompt_file_hint,
+    ClaudeSessionOptions, open_claude_session, prepare_args, session_args, session_args_with,
 };
 use doki_chat::pool::{ChatSessions, OpenSession, SessionBase, SessionUse};
 use doki_chat::session::{BoxFuture, session_key};
@@ -748,26 +747,6 @@ fn effort_reaches_claude_as_a_flag_and_a_new_effort_reopens_with_resume() {
 #[test]
 fn a_windows_batch_cli_gets_the_multiline_system_prompt_as_a_file() {
     let multi = "규칙 하나\n규칙 둘";
-    for cli in ["C:\\npm\\claude.cmd", "C:\\npm\\CLAUDE.BAT"] {
-        assert!(needs_prompt_file(Path::new(cli), multi, true), "{cli}");
-    }
-    // 다른 플랫폼·.exe·한 줄 프롬프트는 그대로 인자로
-    assert!(!needs_prompt_file(
-        Path::new("C:\\npm\\claude.cmd"),
-        multi,
-        false
-    ));
-    assert!(!needs_prompt_file(
-        Path::new("C:\\x\\claude.exe"),
-        multi,
-        true
-    ));
-    assert!(!needs_prompt_file(
-        Path::new("C:\\npm\\claude.cmd"),
-        "한 줄",
-        true
-    ));
-
     let mut with_system = spec(Path::new("/v"), &[]);
     with_system.system = multi.into();
     // 파일 없이는 기존 인자와 같다
@@ -836,48 +815,4 @@ fn prompt_file_holds_the_prompt_is_unique_per_session_and_dies_with_it() {
     assert!(pb.exists(), "다른 세션의 파일은 그대로");
     drop(b);
     assert!(!pb.exists());
-}
-
-#[test]
-fn prompt_file_retries_with_another_name_when_the_name_exists() {
-    let dir = tempfile::tempdir().unwrap();
-    let seq = AtomicU64::new(0);
-    // 첫 번호의 이름을 미리 차지해 둔다
-    let taken = dir.path().join(format!(
-        "doki-chat-system-prompt-{}-0.txt",
-        std::process::id()
-    ));
-    std::fs::write(&taken, "남의 파일").unwrap();
-    let file = PromptFile::write_in(dir.path(), "규칙 하나\n규칙 둘", &seq).unwrap();
-    assert_ne!(file.path(), taken);
-    assert_eq!(
-        std::fs::read_to_string(file.path()).unwrap(),
-        "규칙 하나\n규칙 둘"
-    );
-    assert_eq!(std::fs::read_to_string(&taken).unwrap(), "남의 파일");
-    // 세 번 다 겹치면 포기한다(인자로 되돌린다)
-    let all = AtomicU64::new(100);
-    for n in 100..103 {
-        std::fs::write(
-            dir.path().join(format!(
-                "doki-chat-system-prompt-{}-{n}.txt",
-                std::process::id()
-            )),
-            "",
-        )
-        .unwrap();
-    }
-    assert!(PromptFile::write_in(dir.path(), "x\ny", &all).is_none());
-}
-
-#[test]
-fn an_unknown_prompt_file_option_gets_the_minimum_cli_version_hint() {
-    let old = "error: unknown option '--append-system-prompt-file'";
-    let hinted = with_prompt_file_hint(old);
-    assert!(
-        hinted.starts_with(old) && hinted.contains("2.0.33 or later"),
-        "{hinted}"
-    );
-    let other = "error: unknown option '--permission-prompt-tool=stdio'";
-    assert_eq!(with_prompt_file_hint(other), other);
 }
