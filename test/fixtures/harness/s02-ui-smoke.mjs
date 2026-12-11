@@ -14,7 +14,7 @@
 //   - "Create my vault" without GitHub makes a local skeleton in DOKI_VAULT_PARENT (else Documents)
 //     (src-tauri/src/lib.rs VAULT_PARENT_ENV, src-tauri/src/commands/vault.rs vault_create_starter).
 import { spawn, spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -33,7 +33,8 @@ const realClaude = process.env.S02_REAL_CLAUDE === "1";
 const here = dirname(fileURLToPath(import.meta.url));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const list = (dir) => (existsSync(dir) ? walk(dir).map((p) => relative(dir, p).split("\\").join("/")).sort() : []);
-const scratch = mkdtempSync(join(tmpdir(), "s02-ui-"));
+// realpath: on Windows tmpdir() can be an 8.3 short path (RUNNER~1); a real user's Documents path is a long one.
+const scratch = mkdtempSync(join(realpathSync.native(tmpdir()), "s02-ui-"));
 const vaultParent = join(scratch, "vaults"); // the only place a vault is created; removed at the end
 const fakeBin = join(scratch, "bin");
 const POLICY_KEY = "HKLM\\Software\\Policies\\Microsoft\\Edge\\WebView2\\AdditionalBrowserArguments";
@@ -219,7 +220,7 @@ if (!win) {
 await waitFor(`document.body && [...document.body.querySelectorAll("*")].some((e) => e.getClientRects().length) && !!(${sel("onboarding")} || ${sel("chat-pane")})`, 60, "the first screen to render");
 await shot("01-first-run.png");
 const buttons = await evaluate(`[...document.querySelectorAll("button")].filter((e) => e.getClientRects().length).length`);
-console.log(`window rendered: ok (${await evaluate("document.title")}, ${buttons} visible buttons, ${page.url})`);
+console.log(`window rendered: ok (${await evaluate("document.title")}, ${buttons} visible buttons, ${await evaluate("location.href")})`);
 
 // First-run steps. Each step may already be done (e.g. engine ok), so follow data-step.
 await waitFor(`!!${sel("onboarding-step")}`, 30, "the onboarding step");
@@ -320,7 +321,16 @@ if (realClaude) {
     await waitFor(`(() => { const e = ${sel("chat-input")}; if (!e) return false; Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(e, ${JSON.stringify(question)}); e.dispatchEvent(new Event("input", { bubbles: true })); return true })()`, 30, "the chat input", true);
     await click("chat-ask", 30, true);
     const answer = `[...document.querySelectorAll('[data-testid="chat-message-assistant"]')].map((e) => e.innerText).join(" ")`;
-    await waitFor(`/push(es|ing)?\\s+back/i.test(${answer})`, 240, "an answer that says queues push back", true);
+    // A user answers permission cards by hand; click "allow" and report how many came and what they asked.
+    const cards = [];
+    const until = Date.now() + 240000;
+    while (!(await evaluate(`/push(es|ing)?\\s+back/i.test(${answer})`))) {
+      if (Date.now() > until) throw new Error(`timed out after 240s waiting for an answer that says queues push back (permission cards: ${cards.length})`);
+      const card = await evaluate(`(() => { const b = ${sel("chat-permission-allow")}; if (!b) return null; const t = ${sel("chat-permission-card")}?.innerText ?? ""; b.click(); return t })()`);
+      if (card !== null) cards.push(card.replace(/\s+/g, " ").slice(0, 160));
+      await sleep(1000);
+    }
+    if (cards.length) console.log(`chat permission cards allowed: ${cards.length} (first: ${cards[0]})`);
     await sleep(1000);
     await shot("08-chat.png");
     return Math.round((Date.now() - started) / 1000);
