@@ -242,6 +242,11 @@ fn home_top(home: &str) -> BTreeSet<String> {
 
 /// `claude` 찾기 — 앱의 후보 탐지(Windows 는 PATHEXT · npm `.cmd`)를 그대로 쓴다. 앱 설정의 `claudePath` 에 절대 경로가 필요하다
 fn find_claude() -> Option<PathBuf> {
+    // 강제 경로 — 있으면 그대로(npm `.cmd` 같은 특정 설치본 시험용)
+    if let Some(p) = std::env::var_os("DOKI_HARNESS_CLAUDE_BIN").filter(|v| !v.is_empty()) {
+        let p = PathBuf::from(p);
+        return p.is_file().then_some(p);
+    }
     let found: Vec<PathBuf> = cli_candidates("claude", None, &base_env(), cfg!(windows))
         .into_iter()
         .map(PathBuf::from)
@@ -260,6 +265,26 @@ fn find_claude() -> Option<PathBuf> {
             .map_or("없음".into(), |n| n.to_string_lossy().into_owned())
     );
     pick
+}
+
+/// 지표용 — 실행 파일 이름(확장자 포함, 경로 제외)과 `--version` 첫 줄
+fn claude_info(claude: &Path) -> Value {
+    let version = std::process::Command::new(claude)
+        .arg("--version")
+        .output()
+        .ok()
+        .map(|o| {
+            String::from_utf8_lossy(&o.stdout)
+                .lines()
+                .next()
+                .unwrap_or("")
+                .trim()
+                .to_string()
+        });
+    json!({
+        "claude_exe": claude.file_name().map(|n| n.to_string_lossy().into_owned()),
+        "claude_version": version,
+    })
 }
 
 /// 엔진에 넘길 환경으로 `claude auth status` — `loggedIn: true` 인지. 로그인 파일은 열지 않는다(CLI 가 읽는다)
@@ -725,6 +750,7 @@ fn chat_real_answer_with_tools() {
     append_metric(&json!({
         "scenario": "S04b",
         "engine": "real",
+        "claude": claude_info(&claude),
         "auth": if token.is_some() { "oauth-token" } else { "subscription-login" },
         "home_check": if skip_home { "skipped" } else { "checked" },
         "model": usage.as_ref().map(|u| u["model"].clone()).filter(|m| !m.is_null()).unwrap_or(json!(model)),
@@ -893,6 +919,7 @@ fn chat_real_unknown_fact_is_not_invented() {
     append_metric(&json!({
         "scenario": "S04c",
         "engine": "real",
+        "claude": claude_info(&claude),
         "auth": if token.is_some() { "oauth-token" } else { "subscription-login" },
         "model": model,
         "duration_ms": turn.duration_ms,

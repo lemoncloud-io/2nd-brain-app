@@ -203,3 +203,73 @@ jobs:
           name: s02-ui-${{ matrix.os }}
           path: ${{ runner.temp }}/s02-ui
           if-no-files-found: ignore
+
+  # Real npm-installed claude.cmd on Windows: does a chat turn start (fix) and does the old code fail (contrast)? Manual runs only.
+  real-claude-cmd:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: windows-latest
+    timeout-minutes: 25
+    env:
+      # only whether the secret exists; the value goes to the test steps' env only
+      HAS_CLAUDE_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
+    steps:
+      - uses: actions/checkout@v4
+        if: ${{ env.HAS_CLAUDE_TOKEN == 'true' }}
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: ./.github/actions/setup-build
+        if: ${{ env.HAS_CLAUDE_TOKEN == 'true' }}
+      - run: rustup toolchain install
+        if: ${{ env.HAS_CLAUDE_TOKEN == 'true' }}
+      - uses: Swatinem/rust-cache@v2
+        if: ${{ env.HAS_CLAUDE_TOKEN == 'true' }}
+      - run: pnpm build:web
+        if: ${{ env.HAS_CLAUDE_TOKEN == 'true' }}
+      - run: node scripts/fetch-git.mjs
+        if: ${{ env.HAS_CLAUDE_TOKEN == 'true' }}
+      - name: Install Claude CLI (npm, claude.cmd) and locate it
+        if: ${{ env.HAS_CLAUDE_TOKEN == 'true' }}
+        shell: pwsh
+        run: |
+          npm install -g @anthropic-ai/claude-code
+          $cmd = (Get-Command claude.cmd).Source
+          "DOKI_HARNESS_CLAUDE_BIN=$cmd" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          "claude.cmd found: $([IO.Path]::GetFileName($cmd))"
+          $exe = Get-Command claude.exe -ErrorAction SilentlyContinue
+          if ($exe) { throw "native claude.exe is on PATH" } else { "native claude.exe on PATH: none" }
+          & $cmd --version
+      - name: Real chat with claude.cmd (fix applied)
+        if: ${{ env.HAS_CLAUDE_TOKEN == 'true' }}
+        shell: bash
+        timeout-minutes: 10
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          DOKI_HARNESS_REAL_CLAUDE: '1'
+          DOKI_HARNESS_MODEL: haiku
+          DOKI_HARNESS_SKIP_HOME_CHECK: '1'
+          DOKI_HARNESS_TIME_LIMIT_MS: '300000'
+        run: cargo test --locked --no-fail-fast -p doki --test harness_chat_real -- --nocapture --test-threads=1 chat_real
+      # Contrast: engine files from main (no .cmd fix), same tests. The step passes only if the tests FAIL with the old error.
+      - name: Contrast - same tests with main's engine files (must fail)
+        if: ${{ env.HAS_CLAUDE_TOKEN == 'true' }}
+        shell: bash
+        timeout-minutes: 10
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          DOKI_HARNESS_REAL_CLAUDE: '1'
+          DOKI_HARNESS_MODEL: haiku
+          DOKI_HARNESS_SKIP_HOME_CHECK: '1'
+          DOKI_HARNESS_TIME_LIMIT_MS: '300000'
+        run: |
+          git checkout origin/main -- crates/doki-chat/src/claude.rs crates/doki-chat/src/pi.rs
+          set +e
+          cargo test --locked --no-fail-fast -p doki --test harness_chat_real -- --nocapture --test-threads=1 chat_real 2>&1 | tee contrast.log
+          code=${PIPESTATUS[0]}
+          set -e
+          if [ "$code" -eq 0 ]; then echo "CONTRAST FAILED: tests passed without the fix"; exit 1; fi
+          if grep -qE "batch file arguments are invalid|session-start-failed" contrast.log; then
+            echo "CONTRAST OK: tests failed (exit $code) with the old error text"
+          else
+            echo "CONTRAST INCONCLUSIVE: tests failed (exit $code) but without the expected text"; exit 1
+          fi
