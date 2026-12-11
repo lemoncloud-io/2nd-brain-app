@@ -10,7 +10,6 @@
 use std::collections::HashSet;
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
 use std::time::Duration;
 
@@ -60,73 +59,40 @@ impl Default for ClaudeSessionOptions {
     }
 }
 
-/// `--append-system-prompt-file` 을 처음 지원한 Claude CLI 버전 — 2.0.32 는 옵션을 모르고 2.0.33 은 안다(npm 실측)
-const PROMPT_FILE_MIN_CLI: &str = "2.0.33";
-
-/// 시작 실패 stderr 가 이 옵션을 모른다는 뜻이면 필요한 최소 버전을 한 줄 덧붙인다. 아니면 그대로
-pub fn with_prompt_file_hint(stderr: &str) -> String {
-    if stderr.contains("unknown option") && stderr.contains("append-system-prompt-file") {
-        format!("{stderr}\nUpdate the Claude CLI to {PROMPT_FILE_MIN_CLI} or later.")
-    } else {
-        stderr.to_string()
-    }
-}
-
-/// Windows 에서 `.cmd`·`.bat` 이 CLI 면 줄바꿈이 든 인자는 Rust 가 띄우기를 거절한다(`batch file arguments are invalid`) —
-/// 그때만 시스템 프롬프트를 파일로 넘긴다. 다른 플랫폼·`.exe` 는 인자 그대로
-pub fn needs_prompt_file(cli: &Path, system: &str, windows: bool) -> bool {
-    let batch = cli
-        .extension()
-        .and_then(|e| e.to_str())
-        .is_some_and(|e| e.eq_ignore_ascii_case("cmd") || e.eq_ignore_ascii_case("bat"));
-    windows && batch && system.contains(['\n', '\r'])
-}
-
-/// 임시 파일 이름이 겹칠 때 다른 번호로 다시 시도하는 횟수
-const WRITE_TRIES: usize = 3;
-
 /// 시스템 프롬프트를 담은 임시 파일 — 세션 하나가 하나씩 쥐고, 세션이 버려질 때 지운다(Drop).
-/// CLI 가 이 파일을 시작 때 한 번만 읽는지 세션 중에도 읽는지 몰라서 세션이 사는 동안은 지우지 않는다.
-/// 이름은 프로세스 id + 세션마다 늘어나는 번호라 세션끼리 겹치지 않는다
+/// CLI 가 이 파일을 시작 때 한 번만 읽는지 세션 중에도 읽는지 몰라서 세션이 사는 동안은 지우지 않는다
 #[derive(Debug)]
 pub struct PromptFile(PathBuf);
 
 impl PromptFile {
-    /// 쓰기가 끝난 뒤에야 반환한다 — CLI 는 그 뒤에 띄우므로 쓰는 도중에 읽히지 않는다. 못 쓰면 None
-    /// (인자로 보내 CLI 의 오류를 그대로 보인다). 앱이 강제 종료되면 Drop 이 돌지 않아 임시 폴더에 파일이 남을 수 있다
-    pub(crate) fn write(system: &str) -> Option<Self> {
-        static SEQ: AtomicU64 = AtomicU64::new(0);
-        Self::write_in(&std::env::temp_dir(), system, &SEQ)
-    }
-
-    /// 이름이 이미 있으면(`AlreadyExists`) 번호를 바꿔 최대 [`WRITE_TRIES`] 번 시도한다
-    pub fn write_in(dir: &Path, system: &str, seq: &AtomicU64) -> Option<Self> {
-        for _ in 0..WRITE_TRIES {
-            let name = format!(
-                "doki-chat-system-prompt-{}-{}.txt",
-                std::process::id(),
-                seq.fetch_add(1, Ordering::Relaxed)
-            );
-            let path = dir.join(name);
-            let mut file = match std::fs::OpenOptions::new()
-                .write(true)
-                .create_new(true)
-                .open(&path)
-            {
-                Ok(file) => file,
-                Err(err) if err.kind() == std::io::ErrorKind::AlreadyExists => continue,
-                Err(_) => return None,
-            };
-            return match file.write_all(system.as_bytes()) {
-                Ok(()) => Some(Self(path)),
-                Err(_) => {
-                    drop(file);
-                    let _ = std::fs::remove_file(&path);
-                    None
-                }
-            };
+    /// Windows 에서 `.cmd`·`.bat` 이 CLI 면 줄바꿈이 든 인자는 Rust 가 띄우기를 거절한다(`batch file arguments are invalid`) —
+    /// 그때만 시스템 프롬프트를 임시 파일에 쓴다. 다른 플랫폼·`.exe`·한 줄 프롬프트는 None(인자 그대로).
+    /// 쓰기가 끝난 뒤에야 반환한다 — CLI 는 그 뒤에 띄우므로 쓰는 도중에 읽히지 않는다. 못 쓰면 None 이고,
+    /// 그러면 줄바꿈 인자 그대로라 띄우기가 위 오류로 실패한다. 앱이 강제 종료되면 Drop 이 돌지 않아 임시 폴더에 파일이 남을 수 있다
+    pub(crate) fn for_spec(spec: &SessionSpec, windows: bool) -> Option<Self> {
+        let batch = spec
+            .cli
+            .extension()
+            .and_then(|e| e.to_str())
+            .is_some_and(|e| e.eq_ignore_ascii_case("cmd") || e.eq_ignore_ascii_case("bat"));
+        if !(windows && batch && spec.system.contains(['\n', '\r'])) {
+            return None;
         }
-        None
+        let path = std::env::temp_dir().join(format!(
+            "doki-chat-system-prompt-{}.txt",
+            uuid::Uuid::new_v4()
+        ));
+        let mut file = std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&path)
+            .ok()?;
+        if file.write_all(spec.system.as_bytes()).is_err() {
+            drop(file);
+            let _ = std::fs::remove_file(&path);
+            return None;
+        }
+        Some(Self(path))
     }
 
     pub fn path(&self) -> &Path {
@@ -146,13 +112,11 @@ impl Drop for PromptFile {
 }
 
 /// 세션 CLI 인자와 (필요하면) 시스템 프롬프트 파일 — 플랫폼 값을 인자로 받는다.
-/// 파일이 필요 없거나 못 쓰면 인자는 [`session_args`] 와 같다.
-/// 이 옵션(`--append-system-prompt-file`)을 모르는 CLI 버전에서는 여전히 시작에 실패한다 — 어느 버전부터 있는지는 확인하지 못했다.
-/// Windows 미검증, CI 로 확인 필요
+/// 파일이 필요 없거나 못 쓰면 인자는 [`session_args`] 와 같다. Windows 에서 npm 설치본 `claude.cmd` 로 채팅이 끝까지 도는 것을 확인했다.
+/// `--append-system-prompt-file` 은 Claude CLI 2.0.33 부터 있다(npm 패키지 실측 — 2.0.32 는 `unknown option`).
+/// 그보다 옛 CLI 는 이 갈래에서 시작에 실패하고, 화면은 시작 실패의 사전 문장(업데이트 안내)을 보인다
 pub fn prepare_args(spec: &SessionSpec, windows: bool) -> (Vec<String>, Option<PromptFile>) {
-    let file = needs_prompt_file(&spec.cli, &spec.system, windows)
-        .then(|| PromptFile::write(&spec.system))
-        .flatten();
+    let file = PromptFile::for_spec(spec, windows);
     (
         session_args_with(spec, file.as_ref().map(PromptFile::path)),
         file,
@@ -573,7 +537,7 @@ impl Inner {
         if stderr.is_empty() {
             raw.to_string()
         } else {
-            with_prompt_file_hint(stderr)
+            stderr.to_string()
         }
     }
 

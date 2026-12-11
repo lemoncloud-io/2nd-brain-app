@@ -27,7 +27,7 @@ use tokio::runtime::Handle;
 use tokio::sync::mpsc::{self, UnboundedReceiver, UnboundedSender};
 use tokio::sync::oneshot;
 
-use crate::claude::{PromptFile, needs_prompt_file};
+use crate::claude::PromptFile;
 use crate::session::{
     BoxFuture, ChatPermissionMode, ChatSession, ChatSkill, SessionSpec, SessionTurn,
 };
@@ -48,7 +48,8 @@ pub struct PiSessionOptions {
 
 /// `pi --mode rpc` 인자 — 쓰기 도구는 확장의 승인 묻기가 있을 때만 준다.
 /// `prompt_file` 이 있으면 시스템 프롬프트 글 대신 그 파일 경로를 `--append-system-prompt` 에 싣는다
-/// (pi 문서: 이 옵션은 글 또는 있는 파일을 받는다 — https://docs.pi.dev/latest/cli)
+/// (pi 문서: 이 옵션은 글 또는 있는 파일을 받는다 — https://docs.pi.dev/latest/cli).
+/// 파일을 받지 못하는 옛 pi 는 경로를 프롬프트 글로 읽어 오류 없이 엉뚱한 시스템 프롬프트로 돈다
 pub fn pi_session_args(
     spec: &SessionSpec,
     extension: Option<&Path>,
@@ -216,9 +217,10 @@ pub fn open_pi_session(spec: SessionSpec, options: PiSessionOptions) -> Arc<dyn 
     {
         env.push((PI_EXTENSION_ENV.into(), config));
     }
-    // Windows `.cmd` 에는 줄바꿈이 든 인자를 못 넘긴다 — 그때만 시스템 프롬프트를 파일로(못 쓰면 인자 그대로)
-    let prompt_file = needs_prompt_file(&spec.cli, &spec.system, cfg!(windows))
-        .then(|| PromptFile::write(&spec.system))
+    // Windows `.cmd` 에는 줄바꿈이 든 인자를 못 넘긴다 — 그때만 시스템 프롬프트를 파일로.
+    // pi_session_args 가 프롬프트를 싣는 조건(공백뿐이면 싣지 않는다) 밖에서는 파일을 만들지 않는다
+    let prompt_file = (!spec.system.trim().is_empty())
+        .then(|| PromptFile::for_spec(&spec, cfg!(windows)))
         .flatten();
     let mut cmd = Command::new(&spec.cli);
     cmd.args(pi_session_args(

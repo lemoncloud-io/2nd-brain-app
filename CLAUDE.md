@@ -27,6 +27,7 @@ pnpm check:bindings   # 생성물이 최신인지 — 명령·타입을 바꾼 P
 node scripts/fetch-git.mjs   # 번들 git 받기(src-tauri/resources/git, 커밋하지 않는다) — Rust 테스트 전에
 cargo test --workspace       # 크레이트·src-tauri 테스트
 cargo run --release -p doki-wiki --example search_bench   # 검색·문서 목록 측정(합성 보관함 1,000·3,000문서)
+cargo run --release -p doki-vault --example watch_start_bench   # 보관함 감시 시작 측정(합성 보관함 1,000·10,000·50,000파일, 기록 docs/perf/vault-watch-start.md)
 cargo clippy --workspace --all-targets -- -D warnings && cargo fmt --all --check
 pnpm exec tauri build        # 설치본 — 릴리스 절차는 docs/RELEASE.md
 ```
@@ -142,6 +143,7 @@ MCP 서버(`doki-mcp`)와 웹 도구는 채팅 세션과 선택 영역 고치기
 - 엔진 CLI 는 가짜로 돈다: `test/fixtures/fake-claude/<시나리오>/claude`·`fake-codex/…` 를 경로로 직접 부른다(unix 전용 —
   `#![cfg(unix)]`) — `crates/doki-engine`·`crates/doki-cli`·`src-tauri/tests/ipc_engine_*.rs`·`ipc_chat_*.rs`. 설치 스크립트는
   `DOKI_INSTALL_CMD_<ENGINE>` env 로 갈아 끼운다(`test/fixtures/fake-installer`). 보관함 뼈대는 `test/fixtures/vault-template`.
+  Windows 의 `.cmd` 띄우기만 `fake-claude/session/claude.cmd`(같은 가짜를 감싼 것)로 본다 — `crates/doki-chat/tests/claude_cmd_windows.rs`(`#![cfg(windows)]`).
 - `src-tauri/tests/ipc_*.rs` 는 명령을 가짜 CLI·번들 git 으로 끝까지 돈다(먼저 `pnpm build:web`·`node scripts/fetch-git.mjs`).
   `ipc_launch.rs` 는 `cargo build -p doki-mcp` 도 먼저 — 가짜 서버 `test/fixtures/launch-server/server`·MCP 호출기 `test/fixtures/mcp-call` 는 확장자 없는 node 스크립트다(eslint 밖).
   `brand.rs` 는 옛 이름 잔존, `bindings_fresh.rs` 는 생성물 최신 여부, `release_config.rs` 는 릴리스 설정, `capabilities.rs` 는 웹뷰 권한, `uninstall.rs` 는 언인스톨러(`build/`)와 삭제 경로 정본의 대조를 본다.
