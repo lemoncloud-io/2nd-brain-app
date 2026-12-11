@@ -6,7 +6,9 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
-use doki_chat::pi::{PiSessionOptions, auto_answer, inside_vault, open_pi_session};
+use doki_chat::pi::{
+    PiSessionOptions, auto_answer, inside_vault, open_pi_session, pi_session_args,
+};
 use doki_chat::session::{ChatPermissionMode, ChatSession, SessionSpec, SessionTurn};
 use doki_engine::process::is_alive;
 use doki_engine::{EngineEvent, FailReason};
@@ -541,4 +543,22 @@ async fn effort_is_set_again_after_a_model_switch_because_pi_resets_it() {
         ["set_thinking_level", "set_model", "set_thinking_level"]
     );
     session.close();
+}
+
+#[test]
+fn pi_system_prompt_goes_as_a_file_path_only_when_given_one() {
+    let mut spec = Run::new().spec(None);
+    spec.system = "규칙 하나\n규칙 둘".into();
+    let at = |args: &[String]| {
+        let i = args
+            .iter()
+            .position(|a| a == "--append-system-prompt")
+            .unwrap();
+        args[i + 1].clone()
+    };
+    // 파일 없이는 기존 인자와 같다
+    assert_eq!(at(&pi_session_args(&spec, None, None)), spec.system);
+    let args = pi_session_args(&spec, None, Some(std::path::Path::new("/t/p.txt")));
+    assert_eq!(at(&args), "/t/p.txt");
+    assert!(!args.iter().any(|a| a.contains('\n')), "{args:?}");
 }
