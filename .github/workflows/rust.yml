@@ -166,3 +166,9 @@ jobs:
             install="$RUNNER_TEMP/s02-install/Doki"
           fi
           node test/fixtures/harness/s02-first-run-smoke.mjs "$install" "$RUNNER_TEMP/s02-data-first-run"
+      - name: S02 vault smoke
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          if [ "${{ matrix.os }}" = "macos-latest" ]; then install="$RUNNER_TEMP/s02-install"; else install="$RUNNER_TEMP/s02-install/Doki"; fi
+          node test/fixtures/harness/s02-vault-smoke.mjs "$install" "$RUNNER_TEMP/s02-data-vault"
