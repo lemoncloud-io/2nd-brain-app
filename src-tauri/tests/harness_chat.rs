@@ -1,8 +1,8 @@
 //! 하네스 채팅 시험 — 질문 한 건이 답변까지 가는지(답변 이벤트 · 정상 종료 · 엔진 입력 · 소요 시간), 엔진 작업 폴더 = 볼트 루트, 채팅의 권한 인자.
 //! 가짜 claude · 임시 폴더만 쓴다(네트워크 · 진짜 Claude 없음). 지표 한 줄은 `harness_env.rs` 와 같은 JSON Lines 이다
 //! (`DOKI_HARNESS_RUNS`, 없으면 임시 폴더의 `runs.jsonl`).
-//! unix 전용: 켜 둔 채팅 세션 가짜(`fake-claude/e2e/claude` 의 stdio 분기)가 sh + perl 이라 Windows 판 가짜가 없다. ui-hangul-ignore: 테스트 주석
-#![cfg(unix)]
+//! 가짜 엔진: unix 는 `cwd-claude`(sh + perl 인 e2e 가짜의 stdio 분기), Windows 는 `chat-claude.cmd`(node. `fake-claude/session/claude` 를 감싸 작업 폴더 · 인자 · 질문을 남긴다)와
+//! `session-claude.cmd` 이다. Windows 는 미검증(CI 로 확인 예정). ui-hangul-ignore: 테스트 주석
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -31,9 +31,16 @@ const ANSWER_LIMIT: Duration = Duration::from_secs(30);
 /// 가짜 엔진이 정해진 답으로 말하는 글(`fake-claude/e2e` 의 첫 질문 답)
 const FAKE_ANSWER: &str = "볼트에서 찾은 답";
 
-/// 실행 때의 작업 폴더를 `FAKE_CLAUDE_CWD_LOG` 에 남기고 e2e 가짜로 넘기는 엔진
+/// 실행 때의 작업 폴더 · 인자 · 질문을 `FAKE_CLAUDE_*_LOG` 에 남기는 엔진 — unix 는 e2e 가짜(「볼트에서 찾은 답」), Windows 는 세션 가짜(「답: <질문>」)로 넘긴다
 fn cwd_engine() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../test/fixtures/harness/cwd-claude")
+    let name = if cfg!(windows) {
+        "chat-claude.cmd"
+    } else {
+        "cwd-claude"
+    };
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../test/fixtures/harness")
+        .join(name)
 }
 
 /// 번들 git — 없으면(`fetch-git.mjs` 를 못 돌린 PC) 시스템 git 을 번들 모양 폴더로 이어 쓴다
@@ -82,8 +89,11 @@ fn new_git(scratch: &Path) -> Git {
     fs::write(&empty, "").unwrap();
     let mut base: BTreeMap<String, String> = std::env::vars().collect();
     base.retain(|k, _| !k.starts_with("GIT_"));
+    // Windows: canonicalize 가 만든 `\\?\` 경로를 git 이 설정 파일로 못 읽는다 — 접두를 뗀다
+    let empty = empty.to_string_lossy();
+    let empty = empty.strip_prefix(r"\\?\").unwrap_or(&empty).to_string();
     for key in ["GIT_CONFIG_GLOBAL", "GIT_CONFIG_SYSTEM"] {
-        base.insert(key.into(), empty.to_string_lossy().into_owned());
+        base.insert(key.into(), empty.clone());
     }
     Git::new(git_runtime(scratch), base.into_iter().collect()).unwrap()
 }
@@ -319,8 +329,17 @@ fn chat_answer_generated() {
         .filter(|e| e["type"] == "text")
         .filter_map(|e| e["text"].as_str())
         .collect();
-    // 깨지는 경우: 엔진이 낸 답이 화면 이벤트에 없다(스트림이 끊기거나 다른 글로 바뀐다)
-    let has_answer = answer == FAKE_ANSWER;
+    // 깨지는 경우: 엔진이 낸 답이 화면 이벤트에 없다(스트림이 끊기거나 다른 글로 바뀐다).
+    // Windows 의 세션 가짜는 받은 질문을 「답: <질문>」 으로 되돌려 준다 — 엔진이 실제로 받은 글(prompt_log)로 기대 답을 만든다
+    let expected = if cfg!(windows) {
+        format!(
+            "답: {}",
+            fs::read_to_string(&r.prompt_log).unwrap_or_default()
+        )
+    } else {
+        FAKE_ANSWER.to_string()
+    };
+    let has_answer = answer == expected;
     assert!(has_answer, "answer {answer:?} events {:?}", r.events);
     // 깨지는 경우: 대화가 에러 · 취소로 끝난다
     let done_ok = r.events.last() == Some(&json!({"type": "done", "ok": true, "canceled": false}));
@@ -437,16 +456,24 @@ fn ask_answering(h: &Harness, question: &str, answer: &str) -> (Vec<Value>, Vec<
     }
 }
 
-/// 승인 카드를 내는 가짜 엔진(`fake-claude/session`, node 스크립트라 PATH 를 이 프로세스 것으로 넘긴다)으로 앱을 띄운다
+/// 승인 카드를 내는 가짜 엔진(`fake-claude/session`, node 스크립트라 PATH 를 이 프로세스 것으로 넘긴다. Windows 는 `.cmd` 감싸개 + 이 프로세스 환경 전체)으로 앱을 띄운다
 fn permission_harness(s: &Scratch, pick: &Path) -> Harness {
     let path = PathBuf::from(std::env::var_os("PATH").unwrap_or_default());
+    let fixtures = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../test/fixtures");
+    let (engine, extra): (PathBuf, Vec<(&str, &Path)>) = if cfg!(windows) {
+        (fixtures.join("harness/session-claude.cmd"), vec![])
+    } else {
+        (
+            fixtures.join("fake-claude/session/claude"),
+            vec![("PATH", path.as_path())],
+        )
+    };
     Harness::with_engine(
-        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../test/fixtures/fake-claude/session/claude"),
+        engine,
         new_git(&s.root),
         &s.root.join("data"),
         pick.to_path_buf(),
-        &[("PATH", &path)],
+        &extra,
     )
 }
 

@@ -243,6 +243,8 @@ struct Run {
     clipping_left: bool,
     wiki_written: bool,
     commits_added: i64,
+    /// `main` 말고 남은 브랜치 — 취소가 안 먹어 느린 엔진이 끝까지 돌면 위키화 작업 브랜치가 남는다(취소하면 되감겨 없다)
+    work_branches: Vec<String>,
 }
 
 #[test]
@@ -276,11 +278,27 @@ fn s01a_time_limit_cancels_the_running_wikify() {
     assert!(run.clipping_left, "clipping was consumed");
     assert!(!run.wiki_written, "wiki page exists on main");
     assert_eq!(run.commits_added, 0);
+    // 취소와 직접 이어진 단언 — 위 셋은 취소가 안 먹어도 main 만 보아 성립한다. 취소가 안 먹으면 느린 엔진이 끝나
+    // 작업 브랜치가 남고(`Succeeded{branch}`), 취소하면 앱이 되감아 `rewound: true` 이고 브랜치가 없다
+    assert_eq!(outcome["rewound"], true, "outcome: {outcome}");
+    assert!(
+        run.work_branches.is_empty(),
+        "work branch left after cancel: {:?}",
+        run.work_branches
+    );
 }
 
 fn run_s01a(limit: Duration, engine: &Path) -> Run {
     let tmp = tempfile::tempdir().unwrap();
     let root = fs::canonicalize(tmp.path()).unwrap();
+    // `DOKI_HARNESS_KEEP_VAULT` 가 있으면 임시 폴더를 지우지 않는다 — 끝난 뒤 `git -C <root>/vault rev-list --count main` 으로 커밋 수를 직접 셀 수 있다
+    let _tmp = if std::env::var_os("DOKI_HARNESS_KEEP_VAULT").is_some() {
+        eprintln!("harness: kept {}", root.display());
+        let _ = tmp.keep();
+        None
+    } else {
+        Some(tmp)
+    };
     let metrics = std::env::var_os("DOKI_HARNESS_RUNS")
         .map(PathBuf::from)
         .unwrap_or_else(|| root.join("runs.jsonl"));
@@ -370,9 +388,7 @@ fn run_s01a(limit: Duration, engine: &Path) -> Run {
         .iter()
         .filter(|(e, p)| e == events::INGEST_EVENT && p["type"] == "tool")
         .count();
-    append_metric(
-        &metrics,
-        &json!({
+    let metric = json!({
             "scenario": "S01a",
             "engine": "fake",
             "started_at": started_at,
@@ -385,8 +401,14 @@ fn run_s01a(limit: Duration, engine: &Path) -> Run {
             "commits_added": commits_after.parse::<i64>().unwrap() - commits_before.parse::<i64>().unwrap(),
             "stopped": stopped,
             "stopped_phase": stopped_phase,
-        }),
+    });
+    // 지표 줄 필드 12개 — 하나라도 빠지면 실행 기록을 읽는 쪽이 깨진다. `context_tokens` · `cost_usd` 는 앱이 시험에 사용량을 내주지 않아 null · 0 고정이다(S01b 도 같다)
+    assert_eq!(
+        metric.as_object().unwrap().len(),
+        12,
+        "metric fields: {metric}"
     );
+    append_metric(&metrics, &metric);
 
     let commits_added =
         commits_after.parse::<i64>().unwrap() - commits_before.parse::<i64>().unwrap();
@@ -404,8 +426,11 @@ fn run_s01a(limit: Duration, engine: &Path) -> Run {
             .lines()
             .all(|f| !f.contains("keep-page")),
             commits_added,
+            work_branches: work_branches(&git, &dir),
         };
     }
+    // 정상 실행은 git 이 센 `main` 의 커밋이 늘어난다(확정 병합)
+    assert!(commits_added >= 1, "commits_added {commits_added}");
     let failed: Vec<&str> = checks
         .iter()
         .filter(|(_, ok)| !*ok)
@@ -422,5 +447,19 @@ fn run_s01a(limit: Duration, engine: &Path) -> Run {
         clipping_left: false,
         wiki_written: true,
         commits_added,
+        work_branches: vec![],
     }
+}
+
+/// `main` 이 아닌 로컬 브랜치 이름들
+fn work_branches(git: &Git, dir: &Path) -> Vec<String> {
+    run_git(
+        git,
+        dir,
+        &["for-each-ref", "--format=%(refname:short)", "refs/heads"],
+    )
+    .lines()
+    .filter(|b| *b != "main")
+    .map(str::to_string)
+    .collect()
 }

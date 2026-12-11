@@ -1,7 +1,7 @@
 //! 하네스 환경 시험 — 요구 1(볼트 시작점: 외부 · 내부), 2(파일 감시), 3(Claude 작업 폴더 = 볼트 루트).
 //! 가짜 claude · 임시 폴더 · 로컬 bare 만 쓴다(네트워크 · 진짜 Claude 없음). 지표 한 줄은 `harness_s01.rs` 와 같은 JSON Lines 이다
 //! (`DOKI_HARNESS_RUNS`, 없으면 임시 폴더의 `runs.jsonl`).
-//! 가짜 엔진은 unix 에서 sh, Windows 에서 node + .cmd 이다. `env_vault_internal`(로컬 bare + `insteadOf`)만 unix 전용이다. Windows 는 미검증. ui-hangul-ignore: 테스트 주석
+//! 가짜 엔진은 unix 에서 sh, Windows 에서 node + .cmd 이다. `env_vault_internal`(로컬 bare + `insteadOf`)은 경로를 `git_path` 로 git 이 읽는 꼴로 바꿔 Windows 에서도 돈다(Windows 는 CI 로 확인 예정). ui-hangul-ignore: 테스트 주석
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -116,6 +116,13 @@ fn base_env(data: &Path) -> Vec<(String, String)> {
     } else {
         vec![home, ("PATH".to_string(), "/usr/bin:/bin".to_string())]
     }
+}
+
+/// git 인자 · 설정 값에 쓸 경로 — Windows 의 `\\?\` 접두를 떼고 `\` 를 `/` 로 바꾼다(`C:/..` 꼴이면 git 이 읽는다.
+/// 설정 값의 `\` 는 이스케이프라 그대로 쓰면 깨진다). unix 경로는 그대로다
+fn git_path(p: &Path) -> String {
+    let s = p.to_string_lossy();
+    s.strip_prefix(r"\\?\").unwrap_or(&s).replace('\\', "/")
 }
 
 /// 앱이 만드는 뼈대 보관함(vault-skeleton) — `ipc_review.rs` 와 같다
@@ -456,8 +463,6 @@ fn env_vault_external() {
 
 /// 요구 1 내부 — 앱의 `vault_import`(주소 → 받을 곳 고르기 → 클론 → 열기)로 앱 데이터 폴더 아래에 클론해 연다.
 /// 받을 곳 고르기는 시험이 끼운 `with_folder_picker` 가 창 없이 넘긴다. GitHub 주소는 git `insteadOf` 로 로컬 bare 에 잇는다
-// unix 전용: 로컬 bare 경로를 git `insteadOf` 값으로 쓰는데 Windows 경로(`\\?\` 접두사 · 역슬래시)에서 git 이 읽는지 확인하지 못했다
-#[cfg(unix)]
 #[test]
 fn env_vault_internal() {
     let (s, t0, at) = (
@@ -478,7 +483,7 @@ fn env_vault_internal() {
     .unwrap();
     git.spawn(
         &origin,
-        &["push", "-q", &bare.to_string_lossy(), "main:main"],
+        &["push", "-q", &git_path(&bare), "main:main"],
         &SpawnOpts::default(),
     )
     .unwrap();
@@ -491,7 +496,7 @@ fn env_vault_internal() {
     let app_git = new_git(&s.root);
     fs::write(
         s.root.join("empty.gitconfig"),
-        format!("[url \"{}\"]\n\tinsteadOf = {url}\n", bare.display()),
+        format!("[url \"{}\"]\n\tinsteadOf = {url}\n", git_path(&bare)),
     )
     .unwrap();
     let h = Harness::build(app_git, &data, parent.clone(), &fake_e2e(), &[], true);
