@@ -11,7 +11,7 @@ use std::time::Duration;
 
 use doki_chat::claude::{
     ClaudeSessionOptions, PromptFile, needs_prompt_file, open_claude_session, prepare_args,
-    session_args, session_args_with,
+    session_args, session_args_with, with_prompt_file_hint,
 };
 use doki_chat::pool::{ChatSessions, OpenSession, SessionBase, SessionUse};
 use doki_chat::session::{BoxFuture, session_key};
@@ -868,4 +868,16 @@ fn prompt_file_retries_with_another_name_when_the_name_exists() {
         .unwrap();
     }
     assert!(PromptFile::write_in(dir.path(), "x\ny", &all).is_none());
+}
+
+#[test]
+fn an_unknown_prompt_file_option_gets_the_minimum_cli_version_hint() {
+    let old = "error: unknown option '--append-system-prompt-file'";
+    let hinted = with_prompt_file_hint(old);
+    assert!(
+        hinted.starts_with(old) && hinted.contains("2.0.33 or later"),
+        "{hinted}"
+    );
+    let other = "error: unknown option '--permission-prompt-tool=stdio'";
+    assert_eq!(with_prompt_file_hint(other), other);
 }
