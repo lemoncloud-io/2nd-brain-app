@@ -846,8 +846,8 @@ fn chat_cmd_engine_starts_on_windows() {
     fs::create_dir_all(&dir).unwrap();
     let git = new_git(&root);
     vault(&git, &dir);
-    let fake =
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../test/fixtures/harness/session-claude.cmd");
+    let fake = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../test/fixtures/harness/session-claude.cmd");
     let h = Harness::new(new_git(&root), &data, dir.clone(), &fake, None, base_env());
     h.call("vault_open", json!({})).unwrap();
     let turn = drive(&h, "hello", Duration::from_secs(20));
