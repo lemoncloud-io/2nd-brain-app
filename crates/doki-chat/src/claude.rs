@@ -60,6 +60,18 @@ impl Default for ClaudeSessionOptions {
     }
 }
 
+/// `--append-system-prompt-file` 을 처음 지원한 Claude CLI 버전 — 2.0.32 는 옵션을 모르고 2.0.33 은 안다(npm 실측)
+const PROMPT_FILE_MIN_CLI: &str = "2.0.33";
+
+/// 시작 실패 stderr 가 이 옵션을 모른다는 뜻이면 필요한 최소 버전을 한 줄 덧붙인다. 아니면 그대로
+pub fn with_prompt_file_hint(stderr: &str) -> String {
+    if stderr.contains("unknown option") && stderr.contains("append-system-prompt-file") {
+        format!("{stderr}\nUpdate the Claude CLI to {PROMPT_FILE_MIN_CLI} or later.")
+    } else {
+        stderr.to_string()
+    }
+}
+
 /// Windows 에서 `.cmd`·`.bat` 이 CLI 면 줄바꿈이 든 인자는 Rust 가 띄우기를 거절한다(`batch file arguments are invalid`) —
 /// 그때만 시스템 프롬프트를 파일로 넘긴다. 다른 플랫폼·`.exe` 는 인자 그대로
 pub fn needs_prompt_file(cli: &Path, system: &str, windows: bool) -> bool {
@@ -561,7 +573,7 @@ impl Inner {
         if stderr.is_empty() {
             raw.to_string()
         } else {
-            stderr.to_string()
+            with_prompt_file_hint(stderr)
         }
     }
 
