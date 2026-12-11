@@ -95,8 +95,7 @@ impl Drop for VaultWatcher {
 /// 한 디바운스 창 안에서 한 경로에 대해 처음 본 것 — 창 시작 때 그 경로가 있었는가를 가늠하는 유일한 단서.
 /// Create 로 시작 = 창 시작 때 없었다, 그 밖(Modify·Remove·Unknown) = 있었다 — 다만 `known`(감시 시작 때 있던 경로 +
 /// 이 감시가 본 경로)에 있으면 Create 로 시작해도 있었다. FSEvents 는 지난 Create 플래그를 지울 때도 붙여 보내기 때문이다.
-/// 한계: 감시 시작 뒤 만든 파일이 `known` 에 오르기 전에 지워지면 "만들고 지움"이고, 감시 시작 때의 훑기와 그 사이에
-/// 생긴 파일은 구별되지 않는다(있던 것으로 보아 삭제로 알린다 — `wiki:changed` 는 영향 없음)
+/// 한계: 감시 시작 뒤 만든 파일이 `known` 에 오르기 전에 지워지면 "만들고 지움"이다
 #[derive(Debug, Clone, Copy)]
 struct Win {
     first: Ev,
@@ -114,13 +113,15 @@ struct Known {
     is_dir: bool,
 }
 
-/// 알려진 한계(`wiki:changes` 만 — `wiki:changed` 는 영향 없다): (1) 감시 중 만들고 곧 지운 임시 파일이 `removed` 로 나갈 수 있다,
-/// (2) 만들고 지운 뒤 다시 만든 파일이 `modified` 로 나갈 수 있다, (3) 이름 바꾸기의 옛 경로 신호가 안 오면 나중의 같은 이름 생성이
-/// `modified` 로 나갈 수 있다, (4) 삭제된 경로의 폴더 여부는 신호의 힌트에 기대어 틀릴 수 있다
 /// 보내기 직전에 창 시작 때(`Win::first`)와 지금(디스크)을 비교해 종류를 정한다 —
 /// 시작 때 없고 지금 있음 = 생성, 있고 있음 = 수정, 있고 없음 = 삭제, 없고 없음 = 알리지 않는다(구독자는 본 적 없는 파일).
 /// 생성은 `born_after` 이후에 태어났고 이미 알린 같은 파일이 아닐 때만 인정한다(탄생 시각을 못 읽으면 이벤트를 믿는다).
-/// 지워진 경로는 `known` 에서 뺀다 — 이동의 옛 경로 이벤트가 안 와 남은 항목은 같은 이름이 다시 만들어질 때 탄생 시각이 달라 걸러진다
+/// 지워진 경로는 그 아래 경로와 함께 `known` 에서 뺀다 — 폴더째 옮기거나 버리면 자식 경로의 신호가 안 오기 때문이다.
+/// 이동의 옛 경로 이벤트가 안 와 남은 항목은 같은 이름이 다시 만들어질 때 탄생 시각이 달라 걸러진다.
+///
+/// 알려진 한계(`wiki:changes` 만 — `wiki:changed` 는 영향 없다): (1) 감시 중 만들고 곧 지운 임시 파일이 `removed` 로 나갈 수 있다,
+/// (2) 만들고 지운 뒤 다시 만든 파일이 `modified` 로 나갈 수 있다, (3) 이름 바꾸기의 옛 경로 신호가 안 오면 나중의 같은 이름 생성이
+/// `modified` 로 나갈 수 있다, (4) 삭제된 경로의 폴더 여부는 신호의 힌트에 기대어 틀릴 수 있다
 fn settle(
     root: &Path,
     rel: &str,
@@ -130,6 +131,16 @@ fn settle(
 ) -> Option<VaultChange> {
     let Some(m) = std::fs::symlink_metadata(root.join(rel)).ok() else {
         let remembered = known.remove(rel).map(|k| k.is_dir);
+        let below = format!("{rel}/");
+        let children: Vec<String> = known
+            .range(below.clone()..)
+            .map(|(k, _)| k)
+            .take_while(|k| k.starts_with(&below))
+            .cloned()
+            .collect();
+        for child in children {
+            known.remove(&child);
+        }
         if win.first == Ev::Create && remembered.is_none() {
             return None;
         }
@@ -141,12 +152,14 @@ fn settle(
     };
     let birth = m.created().ok();
     let born = birth.map(|t| t >= born_after).unwrap_or(true);
-    // 창 시작 때 있었나: Create 로 시작해도 이미 알던 파일(감시 시작 때 있었거나 같은 탄생 시각이거나 이 창에서 지운 것)이면 있었다.
+    // 창 시작 때 있었나: Create 로 시작해도 이미 알던 파일(감시 시작 전에 태어나 훑기에 잡혔거나 같은 탄생 시각이거나 이 창에서 지운 것)이면 있었다.
+    // 훑기는 감시를 건 뒤에 돌아 감시 시작 뒤 생긴 파일도 잡는다 — 그 파일은 탄생 시각으로 새 파일로 가른다.
     // 알던 이름이라도 탄생 시각이 다르고 Remove 를 못 봤으면(이동의 옛 경로 이벤트가 안 온 경우) 새 파일이다
+    let born_before = birth.is_some_and(|t| t < born_after);
     let existed = win.first != Ev::Create
-        || known
-            .get(rel)
-            .is_some_and(|k| win.saw_remove || k.birth.is_none() || k.birth == birth);
+        || known.get(rel).is_some_and(|k| {
+            win.saw_remove || (k.birth.is_none() && born_before) || k.birth == birth
+        });
     let kind = if !existed && born {
         VaultChangeKind::Created
     } else {
@@ -168,6 +181,8 @@ fn settle(
 
 /// 감시를 시작할 때 이미 있는 경로 — 이것이 없으면 FSEvents 가 감시 직전에 만든 파일의 삭제(Create 플래그가 붙어 온다)를
 /// "만들고 지움"으로 오인한다. 탄생 시각은 비워 둔다(뒤이은 Create 플래그는 `born_after` 로 수정이 된다).
+/// OS 감시를 건 뒤 감시 스레드에서 훑는다 — 훑는 동안 생긴 파일은 이벤트로도 오고 여기에도 잡힐 수 있는데,
+/// `settle` 이 탄생 시각(감시 시작 뒤)으로 생성으로 가른다.
 /// ponytail: 볼트 전체를 한 번 훑는다 — 파일 수만 개에서 느리면 최근 것만 훑는 쪽으로 줄인다
 fn snapshot(root: &Path) -> BTreeMap<String, Known> {
     fn walk(dir: &Path, prefix: &str, out: &mut BTreeMap<String, Known>) {
@@ -269,9 +284,8 @@ fn classify(root: &Path, abs: &Path) -> Option<Class> {
 
 /// 감시를 시작한다. 이미 없는 폴더면 `on_error` 를 부르고 아무것도 보지 않는 감시를 돌려준다
 pub fn watch_vault(dir: &Path, opts: WatchOpts) -> VaultWatcher {
-    // 감시를 걸기 전에 잰다 — 걸고 바로 만든 파일이 "감시 전에 태어난 파일"로 오인되지 않게
-    // 감시 스레드가 아니라 여기서 훑는다 — 스레드가 늦게 뜨면 그 사이에 만든 파일이 "있던 것"으로 잡혀 수정으로 나간다
-    let known = snapshot(dir);
+    // 감시를 걸기 전에 잰다 — 걸고 바로 만든 파일이 "감시 전에 태어난 파일"로 오인되지 않게.
+    // 볼트 훑기는 감시를 건 뒤 감시 스레드에서 한다 — 부르는 쪽(보관함 잠금)을 붙잡지 않고, 그동안의 변경은 채널에 쌓인다
     let started = SystemTime::now();
     let (tx, rx) = mpsc::channel::<Msg>();
     // FSEvents 는 실제 경로(/private/var/…)로 알린다 — 두 표기 모두 벗길 수 있게
@@ -335,7 +349,7 @@ pub fn watch_vault(dir: &Path, opts: WatchOpts) -> VaultWatcher {
         let mut pending: BTreeSet<String> = BTreeSet::new();
         // `wiki:changes` 용 — 창 안에서 경로마다 처음 본 이벤트
         let mut wins: BTreeMap<String, Win> = BTreeMap::new();
-        let mut known = known;
+        let mut known = snapshot(&root);
         let mut committed = false;
         let mut armed = false;
         // 알리기 전에 죽었다고 남긴다 — 알림을 받고 곧장 다시 열면 새 감시를 건다
@@ -403,16 +417,14 @@ pub fn watch_vault(dir: &Path, opts: WatchOpts) -> VaultWatcher {
                         armed = true;
                         continue;
                     }
-                    // 커밋은 어느 파일이 달라 보이는지 말해 주지 않는다 — 빈 묶음은 "전부 다시 보라"
+                    // 커밋은 어느 파일이 달라 보이는지 말해 주지 않는다 — 빈 묶음은 "전부 다시 보라".
+                    // 커밋 창에서도 종류는 정한다 — 버리더라도 `known` 을 디스크에 맞춰야 그 창에서 생긴 파일의 뒤이은 수정·삭제가 맞다
                     let was_commit = committed;
-                    let changes: Vec<VaultChange> = if committed {
-                        Vec::new()
-                    } else {
-                        std::mem::take(&mut wins)
-                            .into_iter()
-                            .filter_map(|(rel, win)| settle(&root, &rel, win, &mut known, started))
-                            .collect()
-                    };
+                    let settled: Vec<VaultChange> = std::mem::take(&mut wins)
+                        .into_iter()
+                        .filter_map(|(rel, win)| settle(&root, &rel, win, &mut known, started))
+                        .collect();
+                    let changes = if committed { Vec::new() } else { settled };
                     let rels = if committed {
                         Vec::new()
                     } else {
@@ -444,8 +456,6 @@ pub fn watch_vault(dir: &Path, opts: WatchOpts) -> VaultWatcher {
 mod tests {
     use super::*;
     use std::fs;
-    use std::sync::Mutex;
-    use std::time::Instant;
 
     fn win(first: Ev) -> Win {
         Win {
@@ -535,308 +545,33 @@ mod tests {
         assert_eq!(fresh.kind, VaultChangeKind::Created);
     }
 
-    type Seen = Arc<Mutex<Vec<Vec<VaultChange>>>>;
-
-    type Paths = Arc<Mutex<Vec<Vec<String>>>>;
-
-    fn watched(dir: &Path) -> (VaultWatcher, Seen) {
-        let (w, seen, _) = watched_both(dir);
-        (w, seen)
-    }
-
-    /// `wiki:changed`(경로 묶음)와 `wiki:changes`(종류 묶음)를 함께 모은다
-    fn watched_both(dir: &Path) -> (VaultWatcher, Seen, Paths) {
-        let seen: Seen = Arc::default();
-        let sink = seen.clone();
-        let paths: Paths = Arc::default();
-        let path_sink = paths.clone();
-        let w = watch_vault(
-            dir,
-            WatchOpts {
-                debounce: Duration::from_millis(300),
-                on_change: Box::new(move |p| path_sink.lock().unwrap().push(p)),
-                on_changes: Box::new(move |c| sink.lock().unwrap().push(c)),
-                on_error: Box::new(|| {}),
-                is_held: Box::new(|| false),
-            },
-        );
-        // FSEvents 가 자리를 잡을 때까지
-        thread::sleep(Duration::from_millis(300));
-        (w, seen, paths)
-    }
-
-    /// `act` 를 하고 `path` 에 대한 마지막 알림을 (종류, 폴더인가)로 돌려준다 — 한 묶음이 나올 때까지 기다린다
-    fn observe(
-        seen: &Seen,
-        act: impl FnOnce(),
-        path: &str,
-    ) -> Option<(VaultChangeKind, Option<bool>)> {
-        seen.lock().unwrap().clear();
-        act();
-        let until = Instant::now() + Duration::from_secs(5);
-        while Instant::now() < until {
-            thread::sleep(Duration::from_millis(100));
-            let got = seen.lock().unwrap();
-            if got.iter().flatten().any(|c| c.path == path) {
-                break;
-            }
-        }
-        // 늦게 오는 묶음까지
-        thread::sleep(Duration::from_millis(600));
-        let got = seen.lock().unwrap();
-        eprintln!("{path}: {got:?}");
-        got.iter()
-            .flatten()
-            .filter(|c| c.path == path)
-            .map(|c| (c.kind, c.is_dir))
-            .next_back()
-    }
-
     #[test]
-    fn reports_create_modify_delete_for_files_and_dirs() {
+    fn settle_tells_scanned_paths_by_birth_and_forgets_children_of_a_gone_folder() {
         let tmp = tempfile::tempdir().unwrap();
-        let dir = tmp.path().canonicalize().unwrap();
-        fs::write(dir.join("b.md"), "b").unwrap();
-        fs::write(dir.join("c.md"), "c").unwrap();
-        fs::create_dir(dir.join("e")).unwrap();
-        let (_w, seen) = watched(&dir);
-        let (a, b, c, d, e) = (
-            dir.join("a.md"),
-            dir.join("b.md"),
-            dir.join("c.md"),
-            dir.join("d"),
-            dir.join("e"),
-        );
-        let got = observe(&seen, || fs::write(&a, "a").unwrap(), "a.md");
-        assert_eq!(got, Some((VaultChangeKind::Created, Some(false))));
-        let got = observe(&seen, || fs::write(&b, "b2").unwrap(), "b.md");
-        assert_eq!(got, Some((VaultChangeKind::Modified, Some(false))));
-        let got = observe(&seen, || fs::remove_file(&c).unwrap(), "c.md");
-        assert_eq!(got, Some((VaultChangeKind::Removed, Some(false))));
-        let got = observe(&seen, || fs::create_dir(&d).unwrap(), "d");
-        assert_eq!(got, Some((VaultChangeKind::Created, Some(true))));
-        let got = observe(&seen, || fs::remove_dir(&e).unwrap(), "e");
-        assert_eq!(got, Some((VaultChangeKind::Removed, Some(true))));
-    }
-
-    #[test]
-    fn overlapping_events_collapse_per_path() {
-        let tmp = tempfile::tempdir().unwrap();
-        let dir = tmp.path().canonicalize().unwrap();
-        fs::write(dir.join("m.md"), "m").unwrap();
-        fs::write(dir.join("r.md"), "r").unwrap();
-        let (_w, seen) = watched(&dir);
-        // 생성 뒤 수정 → 생성
-        let n = dir.join("n.md");
-        let got = observe(
-            &seen,
-            || {
-                fs::write(&n, "1").unwrap();
-                fs::write(&n, "2").unwrap();
-            },
-            "n.md",
-        );
-        assert_eq!(got, Some((VaultChangeKind::Created, Some(false))));
-        // 생성 뒤 삭제 → 알리지 않는다(구독자는 본 적 없는 파일)
-        let t = dir.join("t.md");
-        let got = observe(
-            &seen,
-            || {
-                fs::write(&t, "1").unwrap();
-                fs::remove_file(&t).unwrap();
-            },
-            "t.md",
-        );
-        assert_eq!(got, None);
-        // 수정 뒤 삭제 → 삭제
-        let m = dir.join("m.md");
-        let got = observe(
-            &seen,
-            || {
-                fs::write(&m, "2").unwrap();
-                fs::remove_file(&m).unwrap();
-            },
-            "m.md",
-        );
-        assert_eq!(got, Some((VaultChangeKind::Removed, Some(false))));
-        // 삭제 뒤 같은 이름으로 다시 생성(저장 도구의 덮어쓰기) → 수정
-        let r = dir.join("r.md");
-        let got = observe(
-            &seen,
-            || {
-                fs::remove_file(&r).unwrap();
-                fs::write(&r, "2").unwrap();
-            },
-            "r.md",
-        );
-        assert_eq!(got, Some((VaultChangeKind::Modified, Some(false))));
-    }
-
-    #[test]
-    fn rename_reports_old_removed_and_new_present() {
-        let tmp = tempfile::tempdir().unwrap();
-        let dir = tmp.path().canonicalize().unwrap();
-        fs::write(dir.join("old.md"), "x").unwrap();
-        let (_w, seen) = watched(&dir);
-        let (old, new) = (dir.join("old.md"), dir.join("new.md"));
-        // 감시 직전에 만든 old.md 의 되살아난 이벤트가 먼저 지나가게
-        thread::sleep(Duration::from_millis(1500));
-        seen.lock().unwrap().clear();
-        fs::rename(&old, &new).unwrap();
-        let kind_of = |p: &str| {
-            let got = seen.lock().unwrap();
-            got.iter().flatten().find(|c| c.path == p).map(|c| c.kind)
+        fs::write(tmp.path().join("a.md"), "a").unwrap();
+        let scanned = || Known {
+            birth: None,
+            is_dir: false,
         };
-        // 새 경로는 반드시 온다. 옛 경로는 macOS(FSEvents)가 새 경로만 알리는 때가 있어 오면 삭제여야 한다고만 본다
-        let until = Instant::now() + Duration::from_secs(5);
-        while Instant::now() < until && kind_of("new.md").is_none() {
-            thread::sleep(Duration::from_millis(100));
-        }
-        thread::sleep(Duration::from_millis(600));
-        assert!(matches!(
-            kind_of("old.md"),
-            None | Some(VaultChangeKind::Removed)
-        ));
-        // 이동은 플랫폼마다 새 경로를 생성으로(Linux·Windows) 또는 수정으로(macOS, 탄생 시각이 옛 것을 이어 감시 전)
-        assert!(matches!(
-            kind_of("new.md"),
-            Some(VaultChangeKind::Created | VaultChangeKind::Modified)
-        ));
-    }
-
-    /// 같은 조작에 대한 `wiki:changed` 경로 묶음을 모아 돌려준다(묶음 순서·중복은 합친다)
-    fn changed_paths(paths: &Paths, act: impl FnOnce()) -> BTreeSet<String> {
-        paths.lock().unwrap().clear();
-        act();
-        thread::sleep(Duration::from_millis(1500));
-        paths.lock().unwrap().iter().flatten().cloned().collect()
-    }
-
-    fn set(items: &[&str]) -> BTreeSet<String> {
-        items.iter().map(|s| s.to_string()).collect()
-    }
-
-    #[test]
-    fn changed_still_reports_a_path_created_then_removed_in_one_window() {
-        // main 은 이 경로를 알렸다 — `wiki:changed` 는 종류 판정과 무관하게 그대로 알려야 한다
-        let tmp = tempfile::tempdir().unwrap();
-        let dir = tmp.path().canonicalize().unwrap();
-        let (_w, seen, paths) = watched_both(&dir);
-        let t = dir.join("t.md");
-        let got = changed_paths(&paths, || {
-            fs::write(&t, "1").unwrap();
-            fs::remove_file(&t).unwrap();
-        });
-        assert_eq!(got, set(&["t.md"]));
-        // 구독자가 본 적 없는 파일이라 종류 알림에서는 빠진다
-        assert!(
-            seen.lock()
-                .unwrap()
-                .iter()
-                .flatten()
-                .all(|c| c.path != "t.md")
-        );
-    }
-
-    #[test]
-    fn changed_reports_the_same_paths_for_create_modify_delete() {
-        let tmp = tempfile::tempdir().unwrap();
-        let dir = tmp.path().canonicalize().unwrap();
-        fs::write(dir.join("b.md"), "b").unwrap();
-        fs::write(dir.join("c.md"), "c").unwrap();
-        let (_w, _seen, paths) = watched_both(&dir);
-        thread::sleep(Duration::from_millis(1200));
+        let mut known = BTreeMap::from([("a.md".to_string(), scanned())]);
+        // 훑기에 잡힌 경로의 Create — 감시 시작 뒤 태어났으면 생성(훑기와 이벤트가 겹친 것), 전이면 수정
+        let started = SystemTime::now() + Duration::from_secs(60);
+        let c = settle(tmp.path(), "a.md", win(Ev::Create), &mut known, started).unwrap();
+        assert_eq!(c.kind, VaultChangeKind::Modified);
+        let mut known = BTreeMap::from([("a.md".to_string(), scanned())]);
+        let epoch = SystemTime::UNIX_EPOCH;
+        let c = settle(tmp.path(), "a.md", win(Ev::Create), &mut known, epoch).unwrap();
+        assert_eq!(c.kind, VaultChangeKind::Created);
+        // 사라진 폴더 아래 경로는 함께 잊는다 — 이름이 비슷한 옆 경로는 남긴다
+        let mut known: BTreeMap<String, Known> = ["d", "d/x.md", "d/e/y.md", "d.md", "dz"]
+            .into_iter()
+            .map(|k| (k.to_string(), scanned()))
+            .collect();
+        let gone = settle(tmp.path(), "d", win(Ev::Unknown), &mut known, epoch).unwrap();
+        assert_eq!(gone.kind, VaultChangeKind::Removed);
         assert_eq!(
-            changed_paths(&paths, || fs::write(dir.join("a.md"), "a").unwrap()),
-            set(&["a.md"])
+            known.keys().map(String::as_str).collect::<Vec<_>>(),
+            ["d.md", "dz"]
         );
-        assert_eq!(
-            changed_paths(&paths, || fs::write(dir.join("b.md"), "b2").unwrap()),
-            set(&["b.md"])
-        );
-        assert_eq!(
-            changed_paths(&paths, || fs::remove_file(dir.join("c.md")).unwrap()),
-            set(&["c.md"])
-        );
-    }
-
-    #[test]
-    fn changed_is_sent_even_when_no_kind_survives() {
-        // 만들고 지운 파일 하나뿐인 묶음 — 종류는 하나도 안 남지만 `wiki:changed` 는 나간다
-        let tmp = tempfile::tempdir().unwrap();
-        let dir = tmp.path().canonicalize().unwrap();
-        let (_w, seen, paths) = watched_both(&dir);
-        paths.lock().unwrap().clear();
-        let x = dir.join("x.md");
-        fs::write(&x, "1").unwrap();
-        fs::remove_file(&x).unwrap();
-        thread::sleep(Duration::from_millis(1500));
-        assert!(paths.lock().unwrap().iter().flatten().any(|p| p == "x.md"));
-        assert!(
-            seen.lock()
-                .unwrap()
-                .iter()
-                .flatten()
-                .all(|c| c.path != "x.md")
-        );
-    }
-
-    #[test]
-    fn create_remove_create_is_reported_as_created() {
-        let tmp = tempfile::tempdir().unwrap();
-        let dir = tmp.path().canonicalize().unwrap();
-        let (_w, seen) = watched(&dir);
-        let n = dir.join("n.md");
-        let got = observe(
-            &seen,
-            || {
-                fs::write(&n, "1").unwrap();
-                fs::remove_file(&n).unwrap();
-                fs::write(&n, "2").unwrap();
-            },
-            "n.md",
-        );
-        assert_eq!(got, Some((VaultChangeKind::Created, Some(false))));
-    }
-
-    /// 측정용 — 감시 시작(훑기 포함)에 걸리는 시간을 찍는다. 평소엔 돌지 않는다(`--ignored`)
-    #[test]
-    #[ignore = "측정용"]
-    fn measure_watch_start_scan_time() {
-        for n in [1_000_usize, 10_000, 50_000] {
-            let tmp = tempfile::tempdir().unwrap();
-            let body = "x".repeat(1024);
-            for i in 0..n {
-                let d = tmp
-                    .path()
-                    .join(format!("a{}", i % 10))
-                    .join(format!("b{}", (i / 10) % 10))
-                    .join(format!("c{}", (i / 100) % 10));
-                fs::create_dir_all(&d).unwrap();
-                fs::write(d.join(format!("n{i}.md")), &body).unwrap();
-            }
-            let t = Instant::now();
-            let known = snapshot(tmp.path());
-            let scan = t.elapsed();
-            let t = Instant::now();
-            let w = watch_vault(
-                tmp.path(),
-                WatchOpts {
-                    debounce: Duration::from_millis(300),
-                    on_change: Box::new(|_| {}),
-                    on_changes: Box::new(|_| {}),
-                    on_error: Box::new(|| {}),
-                    is_held: Box::new(|| false),
-                },
-            );
-            let start = t.elapsed();
-            drop(w);
-            eprintln!(
-                "MEASURE files={n} entries={} snapshot_ms={:.1} watch_vault_ms={:.1}",
-                known.len(),
-                scan.as_secs_f64() * 1e3,
-                start.as_secs_f64() * 1e3
-            );
-        }
     }
 }

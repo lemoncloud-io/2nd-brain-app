@@ -9,10 +9,10 @@ use std::time::{Duration, Instant};
 
 use doki_git::{Git, GitRuntime, GithubUser, host_target};
 use doki_vault::{
-    DocKind, EditLock, FileKind, INGEST_LOCK, MAX_BYTES, STREAM_CHUNK, TreeEntryKind, VaultKind,
-    WatchOpts, WriteError, WriteRefusal, ext_of, file_kind, is_streamed, is_text_file, mime_of,
-    open_vault, read_doc, resolve_in_vault, serve, serve_first, sha256_hex, vault_kind_of,
-    vault_tree, watch_vault, write_doc,
+    DocKind, EditLock, FileKind, INGEST_LOCK, MAX_BYTES, STREAM_CHUNK, TreeEntryKind, VaultChange,
+    VaultChangeKind, VaultKind, WatchOpts, WriteError, WriteRefusal, ext_of, file_kind,
+    is_streamed, is_text_file, mime_of, open_vault, read_doc, resolve_in_vault, serve, serve_first,
+    sha256_hex, vault_kind_of, vault_tree, watch_vault, write_doc,
 };
 
 fn git() -> Git {
@@ -710,26 +710,30 @@ fn vault_protocol_looks_through_vaults_in_order() {
 
 type Batches = Arc<Mutex<Vec<Vec<String>>>>;
 
+/// `wiki:changes` 묶음 — 같은 창의 `wiki:changed`(Batches) 직전에 쌓인다
+type Kinds = Arc<Mutex<Vec<Vec<VaultChange>>>>;
+
 fn watched(
     dir: &Path,
     held: Arc<Mutex<bool>>,
-) -> (doki_vault::VaultWatcher, Batches, Arc<Mutex<u32>>) {
+) -> (doki_vault::VaultWatcher, Batches, Arc<Mutex<u32>>, Kinds) {
     let batches: Batches = Arc::default();
+    let kinds: Kinds = Arc::default();
     let errors = Arc::new(Mutex::new(0u32));
-    let (b, e) = (batches.clone(), errors.clone());
+    let (b, k, e) = (batches.clone(), kinds.clone(), errors.clone());
     let w = watch_vault(
         dir,
         WatchOpts {
             debounce: Duration::from_millis(300),
             on_change: Box::new(move |rels| b.lock().unwrap().push(rels)),
-            on_changes: Box::new(|_| {}),
+            on_changes: Box::new(move |c| k.lock().unwrap().push(c)),
             on_error: Box::new(move || *e.lock().unwrap() += 1),
             is_held: Box::new(move || *held.lock().unwrap()),
         },
     );
     // FSEvents 가 자리를 잡을 때까지
     std::thread::sleep(Duration::from_millis(300));
-    (w, batches, errors)
+    (w, batches, errors, kinds)
 }
 
 fn wait_for(cond: impl Fn() -> bool, secs: u64) -> bool {
@@ -748,7 +752,7 @@ fn watcher_batches_writes_ignores_git_internals_and_marks_commits() {
     let git = git();
     let v = full_vault(&git);
     let dir = v.path();
-    let (_w, batches, _) = watched(dir, Arc::default());
+    let (_w, batches, _, _) = watched(dir, Arc::default());
     for i in 0..3 {
         fs::write(dir.join("wiki/INDEX.md"), format!("{i}")).unwrap();
         std::thread::sleep(Duration::from_millis(30));
@@ -816,7 +820,7 @@ fn watcher_holds_changes_until_release() {
     let git = git();
     let v = full_vault(&git);
     let held = Arc::new(Mutex::new(true));
-    let (w, batches, _) = watched(v.path(), held.clone());
+    let (w, batches, _, _) = watched(v.path(), held.clone());
     fs::write(v.path().join("wiki/INDEX.md"), "held").unwrap();
     std::thread::sleep(Duration::from_millis(900));
     assert!(batches.lock().unwrap().is_empty(), "nothing while held");
@@ -831,7 +835,7 @@ fn watcher_reports_a_deleted_vault_once_without_panicking() {
     let tmp = tempfile::tempdir().unwrap();
     let dir = tmp.path().join("v");
     fs::create_dir_all(dir.join("wiki")).unwrap();
-    let (_w, _, errors) = watched(&dir, Arc::default());
+    let (_w, _, errors, _) = watched(&dir, Arc::default());
     fs::remove_dir_all(&dir).unwrap();
     assert!(
         wait_for(|| *errors.lock().unwrap() >= 1, 8),
@@ -840,7 +844,7 @@ fn watcher_reports_a_deleted_vault_once_without_panicking() {
     std::thread::sleep(Duration::from_millis(500));
     assert_eq!(*errors.lock().unwrap(), 1);
     // 이미 없는 폴더를 감시해도 던지지 않고 알린다
-    let (w2, _, errors2) = watched(&tmp.path().join("never"), Arc::default());
+    let (w2, _, errors2, _) = watched(&tmp.path().join("never"), Arc::default());
     assert!(wait_for(|| *errors2.lock().unwrap() == 1, 3));
     assert!(
         wait_for(|| !w2.is_alive(), 3),
@@ -853,11 +857,331 @@ fn a_watcher_is_dead_after_its_vault_is_deleted() {
     let tmp = tempfile::tempdir().unwrap();
     let dir = tmp.path().join("v");
     fs::create_dir_all(dir.join("wiki")).unwrap();
-    let (w, _, _) = watched(&dir, Arc::default());
+    let (w, _, _, _) = watched(&dir, Arc::default());
     assert!(w.is_alive());
     fs::remove_dir_all(&dir).unwrap();
     assert!(
         wait_for(|| !w.is_alive(), 8),
         "the app re-watches a recreated folder"
     );
+}
+
+// ---- 감시: 바뀐 종류(`wiki:changes`) ----
+
+/// 이미 일어난 변경의 알림을 흘려보낸다 — 감시 직전에 만든 파일의 늦은 이벤트(FSEvents)가 다음 조작의 묶음에 섞이지 않게.
+/// 이벤트는 일어난 순서로 오므로 표식 파일이 `wiki:changed` 에 오면 그 앞의 변경은 이미 지나갔다
+fn drain(dir: &Path, batches: &Batches, kinds: &Kinds) {
+    fs::write(dir.join("ready.md"), "").unwrap();
+    assert!(wait_for(|| changed(batches).contains("ready.md"), 5));
+    batches.lock().unwrap().clear();
+    kinds.lock().unwrap().clear();
+}
+
+/// 지금까지 온 `wiki:changed` 경로(묶음 순서·중복은 합친다)
+fn changed(batches: &Batches) -> std::collections::BTreeSet<String> {
+    batches.lock().unwrap().iter().flatten().cloned().collect()
+}
+
+fn set(items: &[&str]) -> std::collections::BTreeSet<String> {
+    items.iter().map(|s| s.to_string()).collect()
+}
+
+/// `act` 를 하고 `path` 가 `wiki:changed` 에 오면 `wiki:changes` 에서 그 경로의 마지막 (종류, 폴더인가)를 돌려준다.
+/// `wiki:changes` 는 같은 창의 `wiki:changed` 직전에 나가므로 그때 이미 쌓여 있다 — 종류 알림에 없으면 None
+fn observe(
+    batches: &Batches,
+    kinds: &Kinds,
+    act: impl FnOnce(),
+    path: &str,
+) -> Option<(VaultChangeKind, Option<bool>)> {
+    batches.lock().unwrap().clear();
+    kinds.lock().unwrap().clear();
+    act();
+    assert!(
+        wait_for(|| changed(batches).contains(path), 5),
+        "{path} reaches wiki:changed"
+    );
+    kinds
+        .lock()
+        .unwrap()
+        .iter()
+        .flatten()
+        .filter(|c| c.path == path)
+        .map(|c| (c.kind, c.is_dir))
+        .next_back()
+}
+
+#[test]
+fn reports_create_modify_delete_for_files_and_dirs() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().canonicalize().unwrap();
+    fs::write(dir.join("b.md"), "b").unwrap();
+    fs::write(dir.join("c.md"), "c").unwrap();
+    fs::create_dir(dir.join("e")).unwrap();
+    let (_w, batches, _, kinds) = watched(&dir, Arc::default());
+    drain(&dir, &batches, &kinds);
+    let see = |act: &dyn Fn(), path| observe(&batches, &kinds, act, path);
+    let file = Some(false);
+    let folder = Some(true);
+    let got = see(&|| fs::write(dir.join("a.md"), "a").unwrap(), "a.md");
+    assert_eq!(got, Some((VaultChangeKind::Created, file)));
+    let got = see(&|| fs::write(dir.join("b.md"), "b2").unwrap(), "b.md");
+    assert_eq!(got, Some((VaultChangeKind::Modified, file)));
+    let got = see(&|| fs::remove_file(dir.join("c.md")).unwrap(), "c.md");
+    assert_eq!(got, Some((VaultChangeKind::Removed, file)));
+    let got = see(&|| fs::create_dir(dir.join("d")).unwrap(), "d");
+    assert_eq!(got, Some((VaultChangeKind::Created, folder)));
+    let got = see(&|| fs::remove_dir(dir.join("e")).unwrap(), "e");
+    assert_eq!(got, Some((VaultChangeKind::Removed, folder)));
+}
+
+#[test]
+fn overlapping_events_collapse_per_path() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().canonicalize().unwrap();
+    fs::write(dir.join("m.md"), "m").unwrap();
+    fs::write(dir.join("r.md"), "r").unwrap();
+    let (_w, batches, _, kinds) = watched(&dir, Arc::default());
+    drain(&dir, &batches, &kinds);
+    let see = |act: &dyn Fn(), path| observe(&batches, &kinds, act, path);
+    // 생성 뒤 수정 → 생성
+    let n = dir.join("n.md");
+    let got = see(
+        &|| {
+            fs::write(&n, "1").unwrap();
+            fs::write(&n, "2").unwrap();
+        },
+        "n.md",
+    );
+    assert_eq!(got, Some((VaultChangeKind::Created, Some(false))));
+    // 생성 뒤 삭제 → 알리지 않는다(구독자는 본 적 없는 파일)
+    let t = dir.join("t.md");
+    let got = see(
+        &|| {
+            fs::write(&t, "1").unwrap();
+            fs::remove_file(&t).unwrap();
+        },
+        "t.md",
+    );
+    assert_eq!(got, None);
+    // 수정 뒤 삭제 → 삭제
+    let m = dir.join("m.md");
+    let got = see(
+        &|| {
+            fs::write(&m, "2").unwrap();
+            fs::remove_file(&m).unwrap();
+        },
+        "m.md",
+    );
+    assert_eq!(got, Some((VaultChangeKind::Removed, Some(false))));
+    // 삭제 뒤 같은 이름으로 다시 생성(저장 도구의 덮어쓰기) → 수정
+    let r = dir.join("r.md");
+    let got = see(
+        &|| {
+            fs::remove_file(&r).unwrap();
+            fs::write(&r, "2").unwrap();
+        },
+        "r.md",
+    );
+    assert_eq!(got, Some((VaultChangeKind::Modified, Some(false))));
+}
+
+#[test]
+fn rename_reports_old_removed_and_new_present() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().canonicalize().unwrap();
+    fs::write(dir.join("old.md"), "x").unwrap();
+    let (_w, batches, _, kinds) = watched(&dir, Arc::default());
+    drain(&dir, &batches, &kinds);
+    let got = observe(
+        &batches,
+        &kinds,
+        || fs::rename(dir.join("old.md"), dir.join("new.md")).unwrap(),
+        "new.md",
+    );
+    // 이동은 플랫폼마다 새 경로를 생성으로(Linux·Windows) 또는 수정으로(macOS, 탄생 시각이 옛 것을 이어 감시 전)
+    assert!(matches!(
+        got.map(|g| g.0),
+        Some(VaultChangeKind::Created | VaultChangeKind::Modified)
+    ));
+    // 옛 경로는 macOS(FSEvents)가 새 경로만 알리는 때가 있어 오면 삭제여야 한다고만 본다
+    let old = kinds
+        .lock()
+        .unwrap()
+        .iter()
+        .flatten()
+        .find(|c| c.path == "old.md")
+        .map(|c| c.kind);
+    assert!(matches!(old, None | Some(VaultChangeKind::Removed)));
+}
+
+#[test]
+fn changed_still_reports_a_path_created_then_removed_in_one_window() {
+    // main 은 이 경로를 알렸다 — `wiki:changed` 는 종류 판정과 무관하게 그대로 알려야 한다
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().canonicalize().unwrap();
+    let (_w, batches, _, kinds) = watched(&dir, Arc::default());
+    drain(&dir, &batches, &kinds);
+    let t = dir.join("t.md");
+    let got = observe(
+        &batches,
+        &kinds,
+        || {
+            fs::write(&t, "1").unwrap();
+            fs::remove_file(&t).unwrap();
+        },
+        "t.md",
+    );
+    assert_eq!(changed(&batches), set(&["t.md"]));
+    // 구독자가 본 적 없는 파일이라 종류 알림에서는 빠진다 — 종류가 하나도 안 남아도 `wiki:changed` 는 나간다
+    assert_eq!(got, None);
+}
+
+#[test]
+fn changed_reports_the_same_paths_for_create_modify_delete() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().canonicalize().unwrap();
+    fs::write(dir.join("b.md"), "b").unwrap();
+    fs::write(dir.join("c.md"), "c").unwrap();
+    let (_w, batches, _, kinds) = watched(&dir, Arc::default());
+    drain(&dir, &batches, &kinds);
+    let paths_after = |act: &dyn Fn(), path| {
+        observe(&batches, &kinds, act, path);
+        changed(&batches)
+    };
+    assert_eq!(
+        paths_after(&|| fs::write(dir.join("a.md"), "a").unwrap(), "a.md"),
+        set(&["a.md"])
+    );
+    assert_eq!(
+        paths_after(&|| fs::write(dir.join("b.md"), "b2").unwrap(), "b.md"),
+        set(&["b.md"])
+    );
+    assert_eq!(
+        paths_after(&|| fs::remove_file(dir.join("c.md")).unwrap(), "c.md"),
+        set(&["c.md"])
+    );
+}
+
+#[test]
+fn create_remove_create_is_reported_as_created() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().canonicalize().unwrap();
+    let (_w, batches, _, kinds) = watched(&dir, Arc::default());
+    drain(&dir, &batches, &kinds);
+    let n = dir.join("n.md");
+    let got = observe(
+        &batches,
+        &kinds,
+        || {
+            fs::write(&n, "1").unwrap();
+            fs::remove_file(&n).unwrap();
+            fs::write(&n, "2").unwrap();
+        },
+        "n.md",
+    );
+    assert_eq!(got, Some((VaultChangeKind::Created, Some(false))));
+}
+
+#[test]
+fn kinds_stay_true_for_a_file_made_in_a_commit_window() {
+    // 위키화·확정은 hold 중에 파일을 쓰고 커밋한다 — 그 창은 빈 묶음(전부 다시 보라)으로 나가도,
+    // 거기서 생긴 파일의 뒤이은 수정·삭제는 제 종류로 나가야 한다
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().canonicalize().unwrap();
+    fs::create_dir_all(dir.join(".git/logs")).unwrap();
+    fs::write(dir.join(".git/logs/HEAD"), "0\n").unwrap();
+    let held = Arc::new(Mutex::new(false));
+    let (w, batches, _, kinds) = watched(&dir, held.clone());
+    drain(&dir, &batches, &kinds);
+    *held.lock().unwrap() = true;
+    fs::write(dir.join("p.md"), "x").unwrap();
+    fs::write(dir.join(".git/logs/HEAD"), "0\n1\n").unwrap();
+    // 일이 도는 동안(hold) 이벤트가 쌓인다
+    std::thread::sleep(Duration::from_millis(600));
+    *held.lock().unwrap() = false;
+    w.release();
+    assert!(
+        wait_for(|| batches.lock().unwrap().iter().any(Vec::is_empty), 5),
+        "commit gives an empty batch"
+    );
+    assert!(kinds.lock().unwrap().iter().all(Vec::is_empty));
+    let see = |act: &dyn Fn()| observe(&batches, &kinds, act, "p.md");
+    let got = see(&|| fs::write(dir.join("p.md"), "y").unwrap());
+    assert_eq!(got, Some((VaultChangeKind::Modified, Some(false))));
+    let got = see(&|| fs::remove_file(dir.join("p.md")).unwrap());
+    assert_eq!(got, Some((VaultChangeKind::Removed, Some(false))));
+}
+
+#[test]
+fn a_file_made_again_under_a_folder_moved_out_is_created() {
+    // 폴더째 볼트 밖으로 옮기면 자식 경로의 알림은 오지 않는다 — 같은 이름을 새로 만들면 생성이어야 한다
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().canonicalize().unwrap().join("v");
+    fs::create_dir_all(dir.join("sub")).unwrap();
+    fs::write(dir.join("sub/x.md"), "x").unwrap();
+    let (_w, batches, _, kinds) = watched(&dir, Arc::default());
+    drain(&dir, &batches, &kinds);
+    let out = tmp.path().canonicalize().unwrap().join("out");
+    let got = observe(
+        &batches,
+        &kinds,
+        || fs::rename(dir.join("sub"), &out).unwrap(),
+        "sub",
+    );
+    assert_eq!(got.map(|g| g.0), Some(VaultChangeKind::Removed));
+    let got = observe(
+        &batches,
+        &kinds,
+        || {
+            fs::create_dir(dir.join("sub")).unwrap();
+            fs::write(dir.join("sub/x.md"), "new").unwrap();
+        },
+        "sub/x.md",
+    );
+    assert_eq!(got, Some((VaultChangeKind::Created, Some(false))));
+}
+
+#[test]
+fn files_made_while_the_watcher_scans_are_reported_as_created() {
+    // 감시 시작은 OS 감시를 건 뒤 바로 돌아오고 볼트 훑기는 감시 스레드에서 돈다 — 훑는 동안 만든 파일은
+    // `wiki:changed` 에 오고, 훑기에 함께 잡혀도 생성으로 나가야 한다
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().canonicalize().unwrap();
+    for i in 0..3000 {
+        let folder = dir.join(format!("f{}", i % 10));
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(folder.join(format!("n{i}.md")), "x").unwrap();
+    }
+    let batches: Batches = Arc::default();
+    let kinds: Kinds = Arc::default();
+    let (b, k) = (batches.clone(), kinds.clone());
+    let _w = watch_vault(
+        &dir,
+        WatchOpts {
+            debounce: Duration::from_millis(300),
+            on_change: Box::new(move |rels| b.lock().unwrap().push(rels)),
+            on_changes: Box::new(move |c| k.lock().unwrap().push(c)),
+            on_error: Box::new(|| {}),
+            is_held: Box::new(|| false),
+        },
+    );
+    let made: Vec<String> = (0..10).map(|i| format!("f{i}/new.md")).collect();
+    for rel in &made {
+        fs::write(dir.join(rel), "new").unwrap();
+    }
+    assert!(
+        wait_for(|| made.iter().all(|m| changed(&batches).contains(m)), 10),
+        "{:?}",
+        changed(&batches)
+    );
+    let got = kinds.lock().unwrap();
+    for rel in &made {
+        let kind = got.iter().flatten().rfind(|c| &c.path == rel);
+        assert_eq!(
+            kind.map(|c| c.kind),
+            Some(VaultChangeKind::Created),
+            "{rel}"
+        );
+    }
 }
