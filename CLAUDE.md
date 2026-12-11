@@ -27,6 +27,7 @@ pnpm check:bindings   # 생성물이 최신인지 — 명령·타입을 바꾼 P
 node scripts/fetch-git.mjs   # 번들 git 받기(src-tauri/resources/git, 커밋하지 않는다) — Rust 테스트 전에
 cargo test --workspace       # 크레이트·src-tauri 테스트
 cargo run --release -p doki-wiki --example search_bench   # 검색·문서 목록 측정(합성 보관함 1,000·3,000문서)
+cargo run --release -p doki-vault --example watch_start_bench   # 보관함 감시 시작 측정(합성 보관함 1,000·10,000·50,000파일, 기록 docs/perf/vault-watch-start.md)
 cargo clippy --workspace --all-targets -- -D warnings && cargo fmt --all --check
 pnpm exec tauri build        # 설치본 — 릴리스 절차는 docs/RELEASE.md
 ```
