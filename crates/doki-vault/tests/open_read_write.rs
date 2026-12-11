@@ -870,9 +870,18 @@ fn a_watcher_is_dead_after_its_vault_is_deleted() {
 
 /// 이미 일어난 변경의 알림을 흘려보낸다 — 감시 직전에 만든 파일의 늦은 이벤트(FSEvents)가 다음 조작의 묶음에 섞이지 않게.
 /// 이벤트는 일어난 순서로 오므로 표식 파일이 `wiki:changed` 에 오면 그 앞의 변경은 이미 지나갔다
+/// 커밋이 낀 창은 경로 없이 빈 묶음으로 나가 표식을 삼킨다(감시 직전에 쓴 `.git/logs/HEAD` 의 늦은 신호) — 그러면 표식을 다시 쓴다
 fn drain(dir: &Path, batches: &Batches, kinds: &Kinds) {
-    fs::write(dir.join("ready.md"), "").unwrap();
-    assert!(wait_for(|| changed(batches).contains("ready.md"), 5));
+    let marked = || changed(batches).contains("ready.md");
+    for round in 0..3 {
+        batches.lock().unwrap().clear();
+        fs::write(dir.join("ready.md"), round.to_string()).unwrap();
+        let swallowed = || batches.lock().unwrap().iter().any(Vec::is_empty);
+        if wait_for(|| marked() || swallowed(), 5) && marked() {
+            break;
+        }
+    }
+    assert!(marked(), "the marker reaches wiki:changed");
     batches.lock().unwrap().clear();
     kinds.lock().unwrap().clear();
 }
@@ -1254,4 +1263,29 @@ fn removing_a_folder_reports_the_folder_and_its_files_removed() {
             "{path}: {got:?}"
         );
     }
+}
+
+#[test]
+fn a_file_made_right_before_the_watch_is_modified_when_edited() {
+    // 볼트를 열며 파일을 만든 직후 감시를 거는 흐름 — 그 파일을 고치면 생성이 아니라 수정이다
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().canonicalize().unwrap();
+    fs::write(dir.join("p.md"), "1").unwrap();
+    let (_w, batches, _, kinds) = watched(&dir, Arc::default());
+    fs::write(dir.join("p.md"), "2").unwrap();
+    assert!(wait_for(|| changed(&batches).contains("p.md"), 10));
+    // 늦게 온 신호까지 다 지나가게
+    drain(&dir, &batches, &Kinds::default());
+    let got: Vec<VaultChangeKind> = kinds
+        .lock()
+        .unwrap()
+        .iter()
+        .flatten()
+        .filter(|c| c.path == "p.md")
+        .map(|c| c.kind)
+        .collect();
+    assert!(
+        !got.is_empty() && got.iter().all(|k| *k == VaultChangeKind::Modified),
+        "{got:?}"
+    );
 }

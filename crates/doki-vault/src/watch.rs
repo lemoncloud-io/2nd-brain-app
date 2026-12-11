@@ -111,10 +111,16 @@ struct Known {
     is_dir: bool,
 }
 
-/// 감시 시작 시각에서 이만큼 앞을 "감시 시작 뒤에 태어남"의 경계로 쓴다 — 파일 시스템의 탄생 시각은 `SystemTime::now()` 보다
+/// 감시 시작 시각에서 이만큼 앞을 "감시 시작 뒤에 태어남"의 경계로 쓴다 — Windows·Linux 는 파일 탄생 시각이 `SystemTime::now()` 보다
 /// 거칠어(NTFS 는 시스템 틱 약 15.6ms, Linux 는 coarse 시계) 감시 직후 만든 파일이 시작 시각보다 앞선 값으로 찍힐 수 있다.
-/// 대가: 감시 시작 직전 이 시간 안에 태어난 파일은 첫 Create 플래그 때 한 번 `created` 로 나갈 수 있다
-const BIRTH_SLACK: Duration = Duration::from_millis(50);
+/// 그곳의 Create 는 감시 뒤에 생긴 항목에만 온다(ReadDirectoryChangesW·inotify) — 감시 직전 파일을 오판할 일이 없다.
+/// macOS 는 0 이다: APFS 탄생 시각은 나노초 단위라 여유가 필요 없고, FSEvents 는 감시 직전에 만든 파일의 뒤이은 수정에도
+/// Create 플래그를 붙여 보내므로 여유를 두면 그 파일이 `created` 로 나간다
+const BIRTH_SLACK: Duration = if cfg!(target_os = "macos") {
+    Duration::ZERO
+} else {
+    Duration::from_millis(50)
+};
 
 /// 보내기 직전에 창 시작 때(`Win` + `known`)와 지금(디스크)을 비교해 종류를 정한다. `born_after` 는 감시 시작 시각 − `BIRTH_SLACK`.
 ///
