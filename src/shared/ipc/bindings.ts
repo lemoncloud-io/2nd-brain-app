@@ -2391,8 +2391,8 @@ export type UpdateState =
 export type VaultChange = VaultChange_Serialize | VaultChange_Deserialize;
 
 /**
- *  바뀐 종류 — 이름 바꾸기·이동은 구별하지 않는다. 옛 경로는 removed, 새 경로는 created(없던 이름)로 알린다.
- *  macOS(FSEvents)는 새 경로를 modified 로, 옛 경로는 아예 안 알릴 때가 있다 — 플랫폼마다 다르다
+ *  바뀐 종류 — 이름 바꾸기·이동은 구별하지 않는다. 옛 경로는 removed, 새 경로는 created(이 볼트에 없던 이름)로 알린다.
+ *  macOS(FSEvents)는 옛 경로를 아예 안 알릴 때가 있다
  */
 export type VaultChangeKind = "created" | "modified" | "removed";
 

@@ -999,11 +999,8 @@ fn rename_reports_old_removed_and_new_present() {
         || fs::rename(dir.join("old.md"), dir.join("new.md")).unwrap(),
         "new.md",
     );
-    // 이동은 플랫폼마다 새 경로를 생성으로(Linux·Windows) 또는 수정으로(macOS, 탄생 시각이 옛 것을 이어 감시 전)
-    assert!(matches!(
-        got.map(|g| g.0),
-        Some(VaultChangeKind::Created | VaultChangeKind::Modified)
-    ));
+    // 새 경로는 이 볼트에 없던 이름이다 — 탄생 시각이 감시 전(옛 파일)이어도 생성
+    assert_eq!(got, Some((VaultChangeKind::Created, Some(false))));
     // 옛 경로는 macOS(FSEvents)가 새 경로만 알리는 때가 있어 오면 삭제여야 한다고만 본다
     let old = kinds
         .lock()
@@ -1115,7 +1112,9 @@ fn kinds_stay_true_for_a_file_made_in_a_commit_window() {
 
 #[test]
 fn a_file_made_again_under_a_folder_moved_out_is_created() {
-    // 폴더째 볼트 밖으로 옮기면 자식 경로의 알림은 오지 않는다 — 같은 이름을 새로 만들면 생성이어야 한다
+    // 폴더째 볼트 밖으로 옮기면 자식 경로의 알림은 오지 않는다 — 같은 이름을 새로 만들면 생성이어야 한다.
+    // 탄생 시각이 옛 파일(`cp -p`·압축 풀기)이면 탄생 시각으로는 훑기 항목과 가를 수 없다 — 사라진 폴더의 하위 항목을 잊어야 맞다.
+    // (macOS 는 수정 시각을 과거로 돌리면 탄생 시각도 따라 내려간다. Windows 는 탄생 시각이 그대로라 이 시험이 그 경우를 못 만든다)
     let tmp = tempfile::tempdir().unwrap();
     let dir = tmp.path().canonicalize().unwrap().join("v");
     fs::create_dir_all(dir.join("sub")).unwrap();
@@ -1136,6 +1135,7 @@ fn a_file_made_again_under_a_folder_moved_out_is_created() {
         || {
             fs::create_dir(dir.join("sub")).unwrap();
             fs::write(dir.join("sub/x.md"), "new").unwrap();
+            backdate(&dir.join("sub/x.md"));
         },
         "sub/x.md",
     );
@@ -1182,6 +1182,76 @@ fn files_made_while_the_watcher_scans_are_reported_as_created() {
             kind.map(|c| c.kind),
             Some(VaultChangeKind::Created),
             "{rel}"
+        );
+    }
+}
+
+/// 수정 시각을 2020년으로 돌린다 — `cp -p`·압축 풀기처럼 옛 시각을 가진 파일(macOS 는 탄생 시각도 함께 내려간다)
+fn backdate(path: &Path) {
+    let old = std::time::SystemTime::UNIX_EPOCH + Duration::from_secs(1_577_836_800);
+    fs::File::options()
+        .write(true)
+        .open(path)
+        .unwrap()
+        .set_modified(old)
+        .unwrap();
+}
+
+#[test]
+fn a_new_path_with_an_old_timestamp_is_created() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().canonicalize().unwrap();
+    let (_w, batches, _, kinds) = watched(&dir, Arc::default());
+    drain(&dir, &batches, &kinds);
+    let c = dir.join("copied.md");
+    let got = observe(
+        &batches,
+        &kinds,
+        || {
+            fs::write(&c, "x").unwrap();
+            backdate(&c);
+        },
+        "copied.md",
+    );
+    assert_eq!(got, Some((VaultChangeKind::Created, Some(false))));
+}
+
+#[test]
+fn removing_a_folder_reports_the_folder_and_its_files_removed() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().canonicalize().unwrap();
+    fs::create_dir(dir.join("d")).unwrap();
+    fs::write(dir.join("d/a.md"), "a").unwrap();
+    let (_w, batches, _, kinds) = watched(&dir, Arc::default());
+    drain(&dir, &batches, &kinds);
+    // 감시 중에 생긴 파일도 하나
+    observe(
+        &batches,
+        &kinds,
+        || fs::write(dir.join("d/b.md"), "b").unwrap(),
+        "d/b.md",
+    );
+    observe(
+        &batches,
+        &kinds,
+        || fs::remove_dir_all(dir.join("d")).unwrap(),
+        "d",
+    );
+    assert!(wait_for(
+        || changed(&batches).is_superset(&set(&["d", "d/a.md", "d/b.md"])),
+        5
+    ));
+    let got: Vec<(String, VaultChangeKind)> = kinds
+        .lock()
+        .unwrap()
+        .iter()
+        .flatten()
+        .map(|c| (c.path.clone(), c.kind))
+        .collect();
+    for path in ["d", "d/a.md", "d/b.md"] {
+        assert!(
+            got.contains(&(path.to_string(), VaultChangeKind::Removed)),
+            "{path}: {got:?}"
         );
     }
 }
