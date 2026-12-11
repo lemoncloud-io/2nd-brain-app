@@ -27,6 +27,7 @@ use tokio::runtime::Handle;
 use tokio::sync::mpsc::{self, UnboundedReceiver, UnboundedSender};
 use tokio::sync::oneshot;
 
+use crate::claude::PromptFile;
 use crate::session::{
     BoxFuture, ChatPermissionMode, ChatSession, ChatSkill, SessionSpec, SessionTurn,
 };
@@ -45,8 +46,15 @@ pub struct PiSessionOptions {
     pub extension: Option<PathBuf>,
 }
 
-/// `pi --mode rpc` 인자 — 쓰기 도구는 확장의 승인 묻기가 있을 때만 준다
-pub fn pi_session_args(spec: &SessionSpec, extension: Option<&Path>) -> Vec<String> {
+/// `pi --mode rpc` 인자 — 쓰기 도구는 확장의 승인 묻기가 있을 때만 준다.
+/// `prompt_file` 이 있으면 시스템 프롬프트 글 대신 그 파일 경로를 `--append-system-prompt` 에 싣는다
+/// (pi 문서: 이 옵션은 글 또는 있는 파일을 받는다 — https://docs.pi.dev/latest/cli).
+/// 파일을 받지 못하는 옛 pi 는 경로를 프롬프트 글로 읽어 오류 없이 엉뚱한 시스템 프롬프트로 돈다
+pub fn pi_session_args(
+    spec: &SessionSpec,
+    extension: Option<&Path>,
+    prompt_file: Option<&Path>,
+) -> Vec<String> {
     let mut args: Vec<String> = ["--mode", "rpc"]
         .iter()
         .chain(&PI_ISOLATION_ARGS)
@@ -67,7 +75,9 @@ pub fn pi_session_args(spec: &SessionSpec, extension: Option<&Path>) -> Vec<Stri
     }
     args.extend(["--tools".to_string(), tools.join(",")]);
     if !spec.system.trim().is_empty() {
-        args.extend(["--append-system-prompt".to_string(), spec.system.clone()]);
+        let value =
+            prompt_file.map_or_else(|| spec.system.clone(), |f| f.to_string_lossy().into_owned());
+        args.extend(["--append-system-prompt".to_string(), value]);
     }
     if let Some(model) = &spec.model {
         args.extend(["--model".to_string(), model.clone()]);
@@ -184,6 +194,8 @@ struct Inner {
     spawn_error: Option<String>,
     vault: PathBuf,
     runtime: Handle,
+    /// 세션이 버려질 때 지운다
+    _prompt_file: Option<PromptFile>,
 }
 
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -205,15 +217,24 @@ pub fn open_pi_session(spec: SessionSpec, options: PiSessionOptions) -> Arc<dyn 
     {
         env.push((PI_EXTENSION_ENV.into(), config));
     }
+    // Windows `.cmd` 에는 줄바꿈이 든 인자를 못 넘긴다 — 그때만 시스템 프롬프트를 파일로.
+    // pi_session_args 가 프롬프트를 싣는 조건(공백뿐이면 싣지 않는다) 밖에서는 파일을 만들지 않는다
+    let prompt_file = (!spec.system.trim().is_empty())
+        .then(|| PromptFile::for_spec(&spec, cfg!(windows)))
+        .flatten();
     let mut cmd = Command::new(&spec.cli);
-    cmd.args(pi_session_args(&spec, extension))
-        .current_dir(&spec.vault_dir)
-        .env_clear()
-        .envs(env.iter().map(|(k, v)| (k, v)))
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .kill_on_drop(true);
+    cmd.args(pi_session_args(
+        &spec,
+        extension,
+        prompt_file.as_ref().map(PromptFile::path),
+    ))
+    .current_dir(&spec.vault_dir)
+    .env_clear()
+    .envs(env.iter().map(|(k, v)| (k, v)))
+    .stdin(Stdio::piped())
+    .stdout(Stdio::piped())
+    .stderr(Stdio::piped())
+    .kill_on_drop(true);
     // 제 프로세스 그룹의 우두머리로 — 끌 때 MCP 서버 손주까지 그룹째
     #[cfg(unix)]
     cmd.process_group(0);
@@ -238,6 +259,7 @@ pub fn open_pi_session(spec: SessionSpec, options: PiSessionOptions) -> Arc<dyn 
         spawn_error,
         vault: spec.vault_dir.clone(),
         runtime: Handle::current(),
+        _prompt_file: prompt_file,
     });
     if let Some(stderr) = stderr {
         tokio::spawn(keep_stderr(Arc::downgrade(&inner), stderr));
