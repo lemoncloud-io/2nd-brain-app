@@ -36,7 +36,7 @@ const list = (dir) => (existsSync(dir) ? walk(dir).map((p) => relative(dir, p).s
 const scratch = mkdtempSync(join(tmpdir(), "s02-ui-"));
 const vaultParent = join(scratch, "vaults"); // the only place a vault is created; removed at the end
 const fakeBin = join(scratch, "bin");
-const POLICY_KEY = "HKCU\\Software\\Policies\\Microsoft\\Edge\\WebView2\\AdditionalBrowserArguments";
+const POLICY_KEY = "HKLM\\Software\\Policies\\Microsoft\\Edge\\WebView2\\AdditionalBrowserArguments";
 // Remove the policy value this script set (runner-local; nothing else uses it).
 const dropPolicy = () => win && spawnSync("reg", ["delete", POLICY_KEY, "/f"], { encoding: "utf8" });
 
@@ -163,8 +163,9 @@ if (win) {
   // by an earlier step would be reused and the new switches ignored. Stop stray ones first.
   const tk = spawnSync("taskkill", ["/F", "/IM", "msedgewebview2.exe"], { encoding: "utf8" });
   console.log(`stray webview2 processes before launch: ${tk.status === 0 ? "found and stopped" : "none"}`);
-  // The env var alone did not reach the browser (wry passes its own additionalBrowserArguments). WebView2 also reads
-  // the per-app policy HKCU\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments (value = exe name).
+  // The env var does not reach the browser here: wry always passes its own additionalBrowserArguments, and on an
+  // elevated host (GitHub's Windows runner) with WebView2 Runtime 150+ the env var and the HKCU policy are ignored
+  // (tauri-apps/wry#1782, #1805; seen in CI runs 2-4). The HKLM per-app policy (value name = exe name) is honoured.
   const reg = spawnSync("reg", ["add", POLICY_KEY, "/v", basename(exe), "/t", "REG_SZ", "/d", `--remote-debugging-port=${port}`, "/f"], { encoding: "utf8" });
   console.log(`webview2 policy for ${basename(exe)}: ${reg.status === 0 ? "set" : `not set (${(reg.stderr || "").trim()})`}`);
 }
