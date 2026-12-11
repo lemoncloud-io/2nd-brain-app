@@ -798,4 +798,45 @@ mod tests {
         );
         assert_eq!(got, Some((VaultChangeKind::Created, Some(false))));
     }
+
+    /// 측정용 — 감시 시작(훑기 포함)에 걸리는 시간을 찍는다. 평소엔 돌지 않는다(`--ignored`)
+    #[test]
+    #[ignore = "측정용"]
+    fn measure_watch_start_scan_time() {
+        for n in [1_000_usize, 10_000, 50_000] {
+            let tmp = tempfile::tempdir().unwrap();
+            let body = "x".repeat(1024);
+            for i in 0..n {
+                let d = tmp
+                    .path()
+                    .join(format!("a{}", i % 10))
+                    .join(format!("b{}", (i / 10) % 10))
+                    .join(format!("c{}", (i / 100) % 10));
+                fs::create_dir_all(&d).unwrap();
+                fs::write(d.join(format!("n{i}.md")), &body).unwrap();
+            }
+            let t = Instant::now();
+            let known = snapshot(tmp.path());
+            let scan = t.elapsed();
+            let t = Instant::now();
+            let w = watch_vault(
+                tmp.path(),
+                WatchOpts {
+                    debounce: Duration::from_millis(300),
+                    on_change: Box::new(|_| {}),
+                    on_changes: Box::new(|_| {}),
+                    on_error: Box::new(|| {}),
+                    is_held: Box::new(|| false),
+                },
+            );
+            let start = t.elapsed();
+            drop(w);
+            eprintln!(
+                "MEASURE files={n} entries={} snapshot_ms={:.1} watch_vault_ms={:.1}",
+                known.len(),
+                scan.as_secs_f64() * 1e3,
+                start.as_secs_f64() * 1e3
+            );
+        }
+    }
 }
