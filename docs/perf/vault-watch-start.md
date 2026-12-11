@@ -25,6 +25,7 @@ cargo run --release -p doki-vault --example watch_start_bench
 | 50,000 | 59.1 | 71.7 | 0.5 | 62.0 |
 
 - 전 = 훑기를 `watch_vault` 안에서 동기로 한 판(OS 감시 등록도 훑기 뒤), 후 = 감시를 먼저 걸고 감시 스레드에서 훑는 판.
+  전은 이 bench 파일(`crates/doki-vault/examples/watch_start_bench.rs`)을 커밋 `ecf7c48` 체크아웃에 복사해 같은 명령으로 쟀다.
 - 후에는 부르는 쪽이 파일 수와 무관하게 1ms 안에 풀린다. 훑기 자체의 시간은 그대로 감시 스레드로 옮겨 가 첫 알림이 그만큼 늦다 —
   그동안의 변경은 채널에 쌓였다가 훑기 뒤 알린다.
 - Windows 와 캐시 식은 첫 실행은 재지 않았다.
