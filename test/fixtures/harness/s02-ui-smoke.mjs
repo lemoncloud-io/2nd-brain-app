@@ -188,7 +188,12 @@ if (!win) {
       page = await connect();
     } catch (e) {
       last = e.message;
-      if (Date.now() > until) await fail(`no CDP endpoint on 127.0.0.1:${port} within 60s (${last}); WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS did not open remote debugging`);
+      if (Date.now() > until) {
+        // Which WebView2 processes run with which switches, and what listens: tells whether the env var reached them.
+        const ps = spawnSync("powershell", ["-NoProfile", "-Command", "Get-CimInstance Win32_Process -Filter \"Name='msedgewebview2.exe'\" | Select-Object -First 3 -ExpandProperty CommandLine; Get-NetTCPConnection -State Listen | Where-Object LocalPort -gt 9000 | Select-Object LocalAddress,LocalPort,OwningProcess | Format-Table -AutoSize | Out-String"], { encoding: "utf8", timeout: 30000 });
+        console.error(`--- msedgewebview2 command lines (first 3) and listeners > 9000 ---\n${(ps.stdout || ps.stderr || "").replace(/--[a-z-]*token[^ ]*/gi, "").slice(0, 3000)}`);
+        await fail(`no CDP endpoint on 127.0.0.1:${port} within 60s (${last}); WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS did not open remote debugging`);
+      }
       await sleep(1000);
     }
   }
