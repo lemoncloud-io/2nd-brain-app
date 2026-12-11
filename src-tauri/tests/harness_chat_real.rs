@@ -847,7 +847,7 @@ fn chat_cmd_engine_starts_on_windows() {
     let git = new_git(&root);
     vault(&git, &dir);
     let fake =
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../test/fixtures/harness/e2e-claude.cmd");
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../test/fixtures/harness/session-claude.cmd");
     let h = Harness::new(new_git(&root), &data, dir.clone(), &fake, None, base_env());
     h.call("vault_open", json!({})).unwrap();
     let turn = drive(&h, "hello", Duration::from_secs(20));
@@ -856,4 +856,6 @@ fn chat_cmd_engine_starts_on_windows() {
         stop.as_ref().is_none_or(|(kind, _)| *kind != "spawn"),
         "chat did not start with a .cmd engine: {stop:?}"
     );
+    // 앱의 채팅용 가짜 CLI(`fake-claude/session/claude`)를 .cmd 로 감쌌으므로 턴이 끝까지 간다
+    assert!(turn.done_ok(), "{:?}", turn.events);
 }
