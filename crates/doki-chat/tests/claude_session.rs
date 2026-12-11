@@ -9,7 +9,10 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use doki_chat::claude::{ClaudeSessionOptions, open_claude_session, session_args};
+use doki_chat::claude::{
+    ClaudeSessionOptions, needs_prompt_file, open_claude_session, prepare_args, session_args,
+    session_args_with,
+};
 use doki_chat::pool::{ChatSessions, OpenSession, SessionBase, SessionUse};
 use doki_chat::session::{BoxFuture, session_key};
 use doki_chat::{
@@ -740,4 +743,97 @@ fn effort_reaches_claude_as_a_flag_and_a_new_effort_reopens_with_resume() {
     max.effort = Some("max".into());
     assert_ne!(session_key(&high), session_key(&max));
     assert_ne!(session_key(&plain), session_key(&high));
+}
+
+#[test]
+fn a_windows_batch_cli_gets_the_multiline_system_prompt_as_a_file() {
+    let multi = "규칙 하나\n규칙 둘";
+    for cli in ["C:\\npm\\claude.cmd", "C:\\npm\\CLAUDE.BAT"] {
+        assert!(needs_prompt_file(Path::new(cli), multi, true), "{cli}");
+    }
+    // 다른 플랫폼·.exe·한 줄 프롬프트는 그대로 인자로
+    assert!(!needs_prompt_file(
+        Path::new("C:\\npm\\claude.cmd"),
+        multi,
+        false
+    ));
+    assert!(!needs_prompt_file(
+        Path::new("C:\\x\\claude.exe"),
+        multi,
+        true
+    ));
+    assert!(!needs_prompt_file(
+        Path::new("C:\\npm\\claude.cmd"),
+        "한 줄",
+        true
+    ));
+
+    let mut with_system = spec(Path::new("/v"), &[]);
+    with_system.system = multi.into();
+    // 파일 없이는 기존 인자와 같다
+    assert_eq!(
+        session_args(&with_system),
+        session_args_with(&with_system, None)
+    );
+    let args = session_args_with(&with_system, Some(Path::new("/t/p.txt")));
+    let at = args
+        .iter()
+        .position(|a| a == "--append-system-prompt-file")
+        .unwrap();
+    assert_eq!(args[at + 1], "/t/p.txt");
+    assert!(
+        !args
+            .iter()
+            .any(|a| a == "--append-system-prompt" || a.contains('\n')),
+        "{args:?}"
+    );
+}
+
+#[test]
+fn prompt_file_is_chosen_by_platform_extension_and_newline() {
+    let multi = "규칙 하나\n규칙 둘";
+    let cases = [
+        (true, "C:\\npm\\claude.cmd", multi, true),
+        (true, "C:\\npm\\CLAUDE.CMD", multi, true),
+        (true, "C:\\npm\\claude.bat", multi, true),
+        (true, "C:\\x\\claude.exe", multi, false),
+        (true, "C:\\npm\\claude.cmd", "한 줄", false),
+        (false, "/n/claude.cmd", multi, false),
+        (true, "/n/claude", multi, false),
+    ];
+    for (windows, cli, system, want_file) in cases {
+        let mut s = spec(Path::new("/v"), &[]);
+        s.cli = cli.into();
+        s.system = system.into();
+        let (args, file) = prepare_args(&s, windows);
+        assert_eq!(file.is_some(), want_file, "{windows} {cli}");
+        if want_file {
+            assert!(!args.iter().any(|a| a.contains('\n')), "{args:?}");
+        } else {
+            assert_eq!(args, session_args(&s), "{windows} {cli}");
+        }
+    }
+}
+
+#[test]
+fn prompt_file_holds_the_prompt_is_unique_per_session_and_dies_with_it() {
+    let mut s = spec(Path::new("/v"), &[]);
+    s.cli = "C:\\npm\\claude.cmd".into();
+    s.system = "규칙 하나\n규칙 둘".into();
+    let (args, a) = prepare_args(&s, true);
+    let (_, b) = prepare_args(&s, true);
+    let (a, b) = (a.unwrap(), b.unwrap());
+    assert_ne!(a.path(), b.path());
+    assert_eq!(std::fs::read_to_string(a.path()).unwrap(), s.system);
+    let at = args
+        .iter()
+        .position(|x| x == "--append-system-prompt-file")
+        .unwrap();
+    assert_eq!(Path::new(&args[at + 1]), a.path());
+    let (pa, pb) = (a.path().to_path_buf(), b.path().to_path_buf());
+    drop(a);
+    assert!(!pa.exists());
+    assert!(pb.exists(), "다른 세션의 파일은 그대로");
+    drop(b);
+    assert!(!pb.exists());
 }

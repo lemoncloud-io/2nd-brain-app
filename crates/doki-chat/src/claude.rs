@@ -8,6 +8,9 @@
 //! ui-hangul-ignore: AI 에게 보내는 거절 사유·개발자 주석
 
 use std::collections::HashSet;
+use std::io::Write;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
 use std::time::Duration;
 
@@ -57,8 +60,85 @@ impl Default for ClaudeSessionOptions {
     }
 }
 
+/// Windows 에서 `.cmd`·`.bat` 이 CLI 면 줄바꿈이 든 인자는 Rust 가 띄우기를 거절한다(`batch file arguments are invalid`) —
+/// 그때만 시스템 프롬프트를 파일로 넘긴다. 다른 플랫폼·`.exe` 는 인자 그대로
+pub fn needs_prompt_file(cli: &Path, system: &str, windows: bool) -> bool {
+    let batch = cli
+        .extension()
+        .and_then(|e| e.to_str())
+        .is_some_and(|e| e.eq_ignore_ascii_case("cmd") || e.eq_ignore_ascii_case("bat"));
+    windows && batch && system.contains(['\n', '\r'])
+}
+
+/// 시스템 프롬프트를 담은 임시 파일 — 세션 하나가 하나씩 쥐고, 세션이 버려질 때 지운다(Drop).
+/// CLI 가 이 파일을 시작 때 한 번만 읽는지 세션 중에도 읽는지 몰라서 세션이 사는 동안은 지우지 않는다.
+/// 이름은 프로세스 id + 세션마다 늘어나는 번호라 세션끼리 겹치지 않는다
+#[derive(Debug)]
+pub struct PromptFile(PathBuf);
+
+impl PromptFile {
+    /// 쓰기가 끝난 뒤에야 반환한다 — CLI 는 그 뒤에 띄우므로 쓰는 도중에 읽히지 않는다. 못 쓰면 None
+    /// (인자로 보내 CLI 의 오류를 그대로 보인다)
+    fn write(system: &str) -> Option<Self> {
+        static SEQ: AtomicU64 = AtomicU64::new(0);
+        let name = format!(
+            "doki-chat-system-prompt-{}-{}.txt",
+            std::process::id(),
+            SEQ.fetch_add(1, Ordering::Relaxed)
+        );
+        let path = std::env::temp_dir().join(name);
+        let mut file = std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&path)
+            .ok()?;
+        match file.write_all(system.as_bytes()) {
+            Ok(()) => Some(Self(path)),
+            Err(_) => {
+                drop(file);
+                let _ = std::fs::remove_file(&path);
+                None
+            }
+        }
+    }
+
+    pub fn path(&self) -> &Path {
+        &self.0
+    }
+}
+
+impl Drop for PromptFile {
+    fn drop(&mut self) {
+        // 지우기 실패는 오류로 올리지 않는다
+        if let Err(err) = std::fs::remove_file(&self.0)
+            && err.kind() != std::io::ErrorKind::NotFound
+        {
+            eprintln!("[doki] could not remove the chat prompt file: {err}");
+        }
+    }
+}
+
+/// 세션 CLI 인자와 (필요하면) 시스템 프롬프트 파일 — 플랫폼 값을 인자로 받는다.
+/// 파일이 필요 없거나 못 쓰면 인자는 [`session_args`] 와 같다.
+/// 이 옵션(`--append-system-prompt-file`)을 모르는 CLI 버전에서는 여전히 시작에 실패한다 — 어느 버전부터 있는지는 확인하지 못했다.
+/// Windows 미검증, CI 로 확인 필요
+pub fn prepare_args(spec: &SessionSpec, windows: bool) -> (Vec<String>, Option<PromptFile>) {
+    let file = needs_prompt_file(&spec.cli, &spec.system, windows)
+        .then(|| PromptFile::write(&spec.system))
+        .flatten();
+    (
+        session_args_with(spec, file.as_ref().map(PromptFile::path)),
+        file,
+    )
+}
+
 /// 세션 CLI 인자 — Agent SDK 가 query() 옵션으로 만들던 것과 같은 값
 pub fn session_args(spec: &SessionSpec) -> Vec<String> {
+    session_args_with(spec, None)
+}
+
+/// `prompt_file` 이 있으면 시스템 프롬프트를 `--append-system-prompt-file` 로 싣는다
+pub fn session_args_with(spec: &SessionSpec, prompt_file: Option<&Path>) -> Vec<String> {
     let sources = if spec.user_settings {
         "user,project,local"
     } else {
@@ -75,7 +155,13 @@ pub fn session_args(spec: &SessionSpec) -> Vec<String> {
         "--allow-dangerously-skip-permissions".into(),
     ];
     if !spec.system.is_empty() {
-        base.extend(["--append-system-prompt".into(), spec.system.clone()]);
+        match prompt_file {
+            Some(file) => base.extend([
+                "--append-system-prompt-file".into(),
+                file.to_string_lossy().into_owned(),
+            ]),
+            None => base.extend(["--append-system-prompt".into(), spec.system.clone()]),
+        }
     }
     let mut args = claude_mcp_args(&spec.mcp, &base);
     if let Some(model) = &spec.model {
@@ -155,6 +241,8 @@ struct Inner {
     options: ClaudeSessionOptions,
     /// 연 런타임 — 끄기·멈춤은 런타임 밖(앱 종료 처리 등)에서도 불린다
     runtime: Handle,
+    /// 세션이 버려질 때 지운다 — 프로세스(`control`)보다 나중에 떨어지도록 맨 끝에 둔다
+    _prompt_file: Option<PromptFile>,
 }
 
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -183,7 +271,8 @@ pub fn open_claude_session(
     let hook_readable = readable.clone();
     let view = Arc::clone(&hook_view);
     let mut control_options = ClaudeOptions::new(&spec.cli, &spec.vault_dir);
-    control_options.args = session_args(&spec);
+    let (args, prompt_file) = prepare_args(&spec, cfg!(windows));
+    control_options.args = args;
     control_options.env = spec.env.clone();
     control_options.permission_timeout = NO_PERMISSION_TIMEOUT;
     control_options.control_timeout = options.control_timeout;
@@ -208,6 +297,7 @@ pub fn open_claude_session(
         init: OnceCell::new(),
         options,
         runtime: Handle::current(),
+        _prompt_file: prompt_file,
     });
     if let Some(events) = events {
         tokio::spawn(pump(Arc::downgrade(&inner), events));
