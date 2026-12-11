@@ -102,3 +102,56 @@ jobs:
         shell: bash
         timeout-minutes: 10
         run: cargo test --locked -p doki --test harness_chat_real -- --ignored --nocapture chat_cmd_engine_starts_on_windows
+
+  # S02 step 1: take the installer already published on the latest release (no build), install it quietly,
+  # and check the installed app dir, doki-mcp over stdio, and install dir vs data dir. Manual runs only.
+  s02-install:
+    if: github.event_name == 'workflow_dispatch'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Download the installer from the latest release
+        shell: bash
+        run: |
+          tag=$(gh release view -R ${{ github.repository }} --json tagName -q .tagName)
+          echo "release: $tag"
+          if [ "${{ matrix.os }}" = "macos-latest" ]; then pattern='Doki_*_aarch64.dmg'; else pattern='Doki_*_x64-setup.exe'; fi
+          mkdir -p "$RUNNER_TEMP/s02-download"
+          gh release download "$tag" -R ${{ github.repository }} -p "$pattern" -D "$RUNNER_TEMP/s02-download"
+          ls -l "$RUNNER_TEMP/s02-download"
+      - name: Install (macOS, copy Doki.app out of the dmg)
+        if: matrix.os == 'macos-latest'
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/s02-install" "$RUNNER_TEMP/s02-mount"
+          hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/s02-mount" "$RUNNER_TEMP"/s02-download/*.dmg
+          ditto "$RUNNER_TEMP/s02-mount/Doki.app" "$RUNNER_TEMP/s02-install/Doki.app"
+          hdiutil detach "$RUNNER_TEMP/s02-mount"
+      - name: Install (Windows, NSIS silent)
+        if: matrix.os == 'windows-latest'
+        shell: pwsh
+        run: |
+          $setup = (Get-ChildItem "$env:RUNNER_TEMP\s02-download\*-setup.exe").FullName
+          # NSIS: /D= must be the last argument, no quotes
+          $p = Start-Process -FilePath $setup -ArgumentList "/S", "/D=$env:RUNNER_TEMP\s02-install\Doki" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "installer exit code $($p.ExitCode)" }
+          Get-ChildItem "$env:RUNNER_TEMP\s02-install\Doki" | Select-Object Name, Length
+      - name: S02 install smoke
+        shell: bash
+        run: |
+          if [ "${{ matrix.os }}" = "macos-latest" ]; then install="$RUNNER_TEMP/s02-install"; else install="$RUNNER_TEMP/s02-install/Doki"; fi
+          node test/fixtures/harness/s02-install-smoke.mjs "$install" "$RUNNER_TEMP/s02-data"
