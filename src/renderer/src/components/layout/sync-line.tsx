@@ -71,7 +71,7 @@ export const SyncLine = (): React.JSX.Element => {
                     : 'idle'
         }
         // 좁은 패널(영어 단추 이름이 길다)에서는 단추가 다음 줄로 내려간다 — 넘치거나 잘리지 않게
-        className="flex w-full flex-wrap items-start gap-x-1.5 gap-y-0.5 rounded-md px-1.5 py-1"
+        className="flex w-full flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-md px-1.5 py-1"
       >
         {sync.running ? (
           <LoaderCircle
@@ -116,7 +116,7 @@ export const SyncLine = (): React.JSX.Element => {
                   : t.shell.syncReceiveLabel
             }`}
             onClick={action.run}
-            className="focus-ring tactile mt-0.5 min-h-6 max-w-full rounded-md px-1.5 py-0.5 text-left text-caption font-medium break-keep text-primary-ink hover:bg-accent"
+            className="focus-ring tactile min-h-6 max-w-full rounded-md px-1.5 py-0.5 text-left text-caption font-medium break-keep text-primary-ink hover:bg-accent"
           >
             {action.label}
           </button>
