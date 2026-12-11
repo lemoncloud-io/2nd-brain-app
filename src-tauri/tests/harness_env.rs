@@ -790,6 +790,222 @@ fn env_watch_crud() {
     metric(&s, "ENV2-watch", t0, &at, &checks);
 }
 
+/// 감시 시험 공통 — 동작 하나를 하고 `wanted`(경로, 종류, 폴더 여부) 모두가 `wiki:changed` 로 온 뒤,
+/// 종류 알림(`wiki:changes`)의 첫 종류가 맞는지 본다. 종류 알림이 없는 고정 main 은 경로만 본다
+/// (`DOKI_HARNESS_EXPECT_WATCH_KIND=1` 이면 종류 알림이 한도 안에 와야 한다)
+fn watch_step(h: &Harness, name: &str, wanted: &[(&str, &str, bool)], act: impl FnOnce()) {
+    h.clear_changed();
+    let started = Instant::now();
+    act();
+    let paths_seen = || {
+        let seen: Vec<String> = h
+            .changed()
+            .into_iter()
+            .flatten()
+            .map(|p| p.replace('\\', "/"))
+            .collect();
+        wanted
+            .iter()
+            .all(|(rel, _, _)| seen.iter().any(|p| p == rel))
+    };
+    while !paths_seen() {
+        assert!(
+            started.elapsed() <= WATCH_LIMIT,
+            "{name}: no wiki:changed with all of {:?} within {WATCH_LIMIT:?}; got {:?}",
+            wanted.iter().map(|w| w.0).collect::<Vec<_>>(),
+            h.changed()
+        );
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    let first_kind = |rel: &str| {
+        h.change_kinds()
+            .into_iter()
+            .find(|(p, _, _)| p == rel)
+            .map(|(_, k, d)| (k, d))
+    };
+    let expect_kinds = std::env::var("DOKI_HARNESS_EXPECT_WATCH_KIND").as_deref() == Ok("1");
+    for (rel, kind, dir) in wanted {
+        let until = Instant::now() + Duration::from_millis(1500);
+        while first_kind(rel).is_none() && Instant::now() < until {
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        match first_kind(rel) {
+            Some(got) => assert_eq!(
+                got,
+                (kind.to_string(), Some(*dir)),
+                "{name}: wrong change kind for {rel}; all kinds {:?}",
+                h.change_kinds()
+            ),
+            None => assert!(
+                !expect_kinds,
+                "{name}: DOKI_HARNESS_EXPECT_WATCH_KIND=1 but no wiki:changes kind for {rel} within 1.5s; got {:?}",
+                h.change_kinds()
+            ),
+        }
+    }
+}
+
+/// 알림이 잠잠해질 때까지 기다린다(0.7초 동안 새 이벤트가 없으면 끝, 한도 5초) — 앞 동작의 늦은 알림이 다음 동작에 섞이지 않게
+fn settle(h: &Harness) {
+    let count = || h.events.lock().unwrap().len();
+    let (started, mut last, mut since) = (Instant::now(), count(), Instant::now());
+    while since.elapsed() < Duration::from_millis(700) && started.elapsed() < Duration::from_secs(5)
+    {
+        std::thread::sleep(Duration::from_millis(50));
+        let now = count();
+        if now != last {
+            (last, since) = (now, Instant::now());
+        }
+    }
+}
+
+/// 감시를 건 볼트(스크래치 아래 `vault`)와 하네스
+fn watched_vault(s: &Scratch) -> (Harness, PathBuf) {
+    let dir = s.root.join("vault");
+    fs::create_dir_all(&dir).unwrap();
+    vault(&new_git(&s.root), &dir);
+    let h = Harness::new(
+        new_git(&s.root),
+        &s.root.join("data"),
+        dir.clone(),
+        &fake_e2e(),
+        &[],
+    );
+    h.call("vault_open", json!({})).unwrap();
+    (h, dir)
+}
+
+/// 위키화 · 확정은 hold 중 파일을 쓰고 커밋한다 — 그 구간에서 생긴 파일의 뒤이은 수정 · 삭제가 `created`/알림 누락이 되던 결함.
+/// 앱의 위키화 · 확정 명령은 무거워(엔진 · 검토 상태 필요) 쓰지 않고, 감시 중인 볼트에 파일을 쓴 직후 `git add` · `git commit` 을 잇는다.
+/// 한계: 앱이 거는 hold(활동 잠금)를 만들지 못해 「쓰기와 커밋이 한 묶음에 든다」만 재현한다 — hold 자체는 `crates/doki-vault` 통합 시험이 본다
+#[test]
+fn env_watch_after_commit_window() {
+    let (s, t0, at) = (
+        scratch(),
+        Instant::now(),
+        jiff::Timestamp::now().to_string(),
+    );
+    let (h, dir) = watched_vault(&s);
+    let git = new_git(&s.root);
+    let rel = "wiki/env-commit.md";
+    fs::write(dir.join(rel), "a\n").unwrap();
+    git.run(&dir, &["add", "-A"]).unwrap();
+    git.run(
+        &dir,
+        &[
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@t",
+            "commit",
+            "-q",
+            "-m",
+            "window",
+        ],
+    )
+    .unwrap();
+    settle(&h);
+    watch_step(
+        &h,
+        "modify after commit",
+        &[(rel, "modified", false)],
+        || fs::write(dir.join(rel), "a\nb\n").unwrap(),
+    );
+    settle(&h);
+    watch_step(
+        &h,
+        "delete after commit",
+        &[(rel, "removed", false)],
+        || fs::remove_file(dir.join(rel)).unwrap(),
+    );
+    metric(
+        &s,
+        "ENV2-watch-commit-window",
+        t0,
+        &at,
+        &[("modify and delete kinds", true)],
+    );
+}
+
+/// 폴더를 통째로 지우면 폴더와 자식 파일 둘이 모두 `removed` 여야 한다(자식 알림이 빠지던 결함)
+#[test]
+fn env_watch_folder_removed() {
+    let (s, t0, at) = (
+        scratch(),
+        Instant::now(),
+        jiff::Timestamp::now().to_string(),
+    );
+    let dir = s.root.join("vault");
+    fs::create_dir_all(&dir).unwrap();
+    vault(&new_git(&s.root), &dir);
+    fs::create_dir(dir.join("wiki/env-gone")).unwrap();
+    fs::write(dir.join("wiki/env-gone/one.md"), "1\n").unwrap();
+    fs::write(dir.join("wiki/env-gone/two.md"), "2\n").unwrap();
+    let h = Harness::new(
+        new_git(&s.root),
+        &s.root.join("data"),
+        dir.clone(),
+        &fake_e2e(),
+        &[],
+    );
+    h.call("vault_open", json!({})).unwrap();
+    watch_step(
+        &h,
+        "folder remove",
+        &[
+            ("wiki/env-gone", "removed", true),
+            ("wiki/env-gone/one.md", "removed", false),
+            ("wiki/env-gone/two.md", "removed", false),
+        ],
+        || fs::remove_dir_all(dir.join("wiki/env-gone")).unwrap(),
+    );
+    metric(
+        &s,
+        "ENV2-watch-folder-removed",
+        t0,
+        &at,
+        &[("folder and children removed", true)],
+    );
+}
+
+/// 이름을 바꾸면 옛 경로 `removed`, 새 경로 `created` 여야 한다(새 경로가 `modified` 로 나가던 결함)
+#[test]
+fn env_watch_rename() {
+    let (s, t0, at) = (
+        scratch(),
+        Instant::now(),
+        jiff::Timestamp::now().to_string(),
+    );
+    let dir = s.root.join("vault");
+    fs::create_dir_all(&dir).unwrap();
+    vault(&new_git(&s.root), &dir);
+    fs::write(dir.join("wiki/env-old.md"), "r\n").unwrap();
+    let h = Harness::new(
+        new_git(&s.root),
+        &s.root.join("data"),
+        dir.clone(),
+        &fake_e2e(),
+        &[],
+    );
+    h.call("vault_open", json!({})).unwrap();
+    watch_step(
+        &h,
+        "rename",
+        &[
+            ("wiki/env-old.md", "removed", false),
+            ("wiki/env-new.md", "created", false),
+        ],
+        || fs::rename(dir.join("wiki/env-old.md"), dir.join("wiki/env-new.md")).unwrap(),
+    );
+    metric(
+        &s,
+        "ENV2-watch-rename",
+        t0,
+        &at,
+        &[("old removed, new created", true)],
+    );
+}
+
 /// 요구 3 — 엔진(가짜 claude)이 도는 작업 폴더가 볼트 루트다. 위키화 한 번을 돌려 엔진이 남긴 작업 폴더를 본다
 #[test]
 fn env_claude_cwd() {
