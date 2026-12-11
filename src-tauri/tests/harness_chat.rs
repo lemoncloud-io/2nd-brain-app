@@ -117,10 +117,21 @@ struct Harness {
 impl Harness {
     /// `data` = 앱 데이터 폴더, `pick` = 열 보관함, `extra_env` = 엔진에 넘길 환경변수
     fn new(git: Git, data: &Path, pick: PathBuf, extra_env: &[(&str, &Path)]) -> Self {
+        Self::with_engine(cwd_engine(), git, data, pick, extra_env)
+    }
+
+    /// `new` 와 같고 엔진(`claudePath`)만 고른다
+    fn with_engine(
+        engine: PathBuf,
+        git: Git,
+        data: &Path,
+        pick: PathBuf,
+        extra_env: &[(&str, &Path)],
+    ) -> Self {
         fs::create_dir_all(data).unwrap();
         fs::write(
             data.join("settings.json"),
-            json!({ "claudePath": cwd_engine() }).to_string(),
+            json!({ "claudePath": engine }).to_string(),
         )
         .unwrap();
         let env: Env = base_env(data)
@@ -388,6 +399,211 @@ fn chat_permission_args() {
             ("session started", started),
             ("mode default", default_mode),
             ("no bypass", no_bypass),
+        ],
+    );
+}
+
+/// 질문을 보내고 권한 카드(`permission` 이벤트)마다 `answer` 로 답하며 done 까지 기다린다 — (대화 이벤트, 답한 요청 id들)
+fn ask_answering(h: &Harness, question: &str, answer: &str) -> (Vec<Value>, Vec<String>) {
+    let outcome = h
+        .call(
+            "chat_ask",
+            json!({ "question": question, "conversationId": null, "context": null }),
+        )
+        .unwrap();
+    assert_eq!(outcome["status"], "started", "{outcome}");
+    let id = outcome["conversationId"].as_str().unwrap().to_string();
+    let t = Instant::now();
+    let mut answered: Vec<String> = Vec::new();
+    loop {
+        let seen = h.chat(&id);
+        for e in seen.iter().filter(|e| e["type"] == "permission") {
+            let req = e["id"].as_str().unwrap().to_string();
+            if answered.contains(&req) {
+                continue;
+            }
+            h.call(
+                "chat_answer_permission",
+                json!({ "conversationId": id, "requestId": req, "answer": answer }),
+            )
+            .unwrap();
+            answered.push(req);
+        }
+        if seen.iter().any(|e| e["type"] == "done") {
+            return (seen, answered);
+        }
+        assert!(t.elapsed() < ANSWER_LIMIT, "no done: {seen:?}");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
+/// 승인 카드를 내는 가짜 엔진(`fake-claude/session`, node 스크립트라 PATH 를 이 프로세스 것으로 넘긴다)으로 앱을 띄운다
+fn permission_harness(s: &Scratch, pick: &Path) -> Harness {
+    let path = PathBuf::from(std::env::var_os("PATH").unwrap_or_default());
+    Harness::with_engine(
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../test/fixtures/fake-claude/session/claude"),
+        new_git(&s.root),
+        &s.root.join("data"),
+        pick.to_path_buf(),
+        &[("PATH", &path)],
+    )
+}
+
+/// 가짜 엔진이 쓰기 도구를 요청하게 하는 질문(`fake-claude/session` 의 「써 줘」 분기). 요청 대상은 `<볼트>/notes/a.md`
+const WRITE_QUESTION: &str = "notes 에 파일 하나 써 줘";
+
+fn permission_events(events: &[Value]) -> Vec<&Value> {
+    events
+        .iter()
+        .filter(|e| e["type"] == "permission")
+        .collect()
+}
+
+fn answer_text(events: &[Value]) -> String {
+    events
+        .iter()
+        .filter(|e| e["type"] == "text")
+        .filter_map(|e| e["text"].as_str())
+        .collect()
+}
+
+/// 볼트의 git 상태 — HEAD 와 작업 폴더 변경 목록
+fn git_state(vault: &Path) -> String {
+    let git = |args: &[&str]| {
+        let o = std::process::Command::new("git")
+            .arg("-C")
+            .arg(vault)
+            .args(args)
+            .output()
+            .unwrap();
+        String::from_utf8(o.stdout).unwrap()
+    };
+    format!(
+        "{}{}",
+        git(&["rev-parse", "HEAD"]),
+        git(&["status", "--porcelain"])
+    )
+}
+
+/// 뼈대 보관함 + git 이 붙은 앱 = 노트 쓰기 턴이 되는 조건(`pool.rs:389` · `service.rs:370-377`) — 질문이 쓰기 도구를 요청하면 권한 카드가 온다
+fn write_turn_vault() -> (Scratch, PathBuf, Harness) {
+    let s = scratch();
+    let vault_dir = s.root.join("vault");
+    fs::create_dir_all(&vault_dir).unwrap();
+    vault(&new_git(&s.root), &vault_dir);
+    let h = permission_harness(&s, &vault_dir);
+    h.call("vault_open", json!({})).unwrap();
+    (s, vault_dir, h)
+}
+
+/// 쓰기 질문 + allow → 카드가 1회 이상 오고 도구가 Write 이며, 허용 답이 엔진에 닿아 턴이 정상 종료한다.
+/// 가짜 엔진은 허용돼도 파일을 쓰지 않고 「허용됨」만 말한다(파일 생성은 진짜 엔진 몫이라 여기서 보지 못한다)
+#[test]
+fn chat_permission_card_on_write_allow() {
+    let (t0, at) = (Instant::now(), jiff::Timestamp::now().to_string());
+    let (s, _vault, h) = write_turn_vault();
+    let (events, answered) = ask_answering(&h, WRITE_QUESTION, "allow");
+
+    let cards = permission_events(&events);
+    // 깨지는 경우: 노트 쓰기 턴이 아니어서(읽기 전용으로 내려가) 카드가 안 온다
+    let has_card = !cards.is_empty() && cards.len() == answered.len();
+    assert!(has_card, "cards {cards:?} events {events:?}");
+    // 깨지는 경우: 카드의 도구가 Write 가 아니다
+    let is_write = cards.iter().all(|c| c["tool"] == "Write");
+    assert!(is_write, "{cards:?}");
+    // 깨지는 경우: allow 답이 엔진에 안 닿거나 deny 로 바뀐다
+    let allowed = answer_text(&events).contains("허용됨");
+    assert!(allowed, "{events:?}");
+    // 깨지는 경우: 턴이 에러 · 취소로 끝난다
+    let done_ok = events.last() == Some(&json!({"type": "done", "ok": true, "canceled": false}));
+    assert!(done_ok, "last: {:?}", events.last());
+    metric(
+        &s,
+        "CHAT4-permission-allow",
+        t0,
+        &at,
+        &[
+            ("card shown", has_card),
+            ("tool is Write", is_write),
+            ("allow reached engine", allowed),
+            ("done ok", done_ok),
+        ],
+    );
+}
+
+/// 쓰기 질문 + deny → 턴이 종료하고, 파일이 없고, 볼트의 git 상태가 질문 전과 같다
+#[test]
+fn chat_permission_card_on_write_deny() {
+    let (t0, at) = (Instant::now(), jiff::Timestamp::now().to_string());
+    let (s, vault_dir, h) = write_turn_vault();
+    let before = git_state(&vault_dir);
+    let (events, answered) = ask_answering(&h, WRITE_QUESTION, "deny");
+
+    // 깨지는 경우: 카드가 안 온다(읽기 전용으로 내려갔거나 권한 경로가 끊겼다)
+    let has_card = !permission_events(&events).is_empty() && !answered.is_empty();
+    assert!(has_card, "{events:?}");
+    // 깨지는 경우: deny 답이 엔진에 안 닿거나 allow 로 바뀐다
+    let denied = answer_text(&events).contains("거절됨");
+    assert!(denied, "{events:?}");
+    // 깨지는 경우: 턴이 에러 · 취소로 끝난다
+    let done_ok = events.last() == Some(&json!({"type": "done", "ok": true, "canceled": false}));
+    assert!(done_ok, "last: {:?}", events.last());
+    // 깨지는 경우: 거절했는데 파일이 생긴다
+    let no_file = !vault_dir.join("notes/a.md").exists();
+    assert!(no_file, "notes/a.md exists");
+    // 깨지는 경우: 거절했는데 볼트의 git 상태(HEAD · 변경 목록)가 바뀐다
+    let git_same = git_state(&vault_dir) == before;
+    assert!(
+        git_same,
+        "before {before:?} after {:?}",
+        git_state(&vault_dir)
+    );
+    metric(
+        &s,
+        "CHAT5-permission-deny",
+        t0,
+        &at,
+        &[
+            ("card shown", has_card),
+            ("deny reached engine", denied),
+            ("done ok", done_ok),
+            ("no file", no_file),
+            ("git state same", git_same),
+        ],
+    );
+}
+
+/// 읽기 전용 턴(`Full` 이 아닌 보관함이라 `prepare` 가 거절 → `Chat`)에서 같은 쓰기 질문 → 카드 0회, 앱이 자동 거절하고 파일이 없다
+#[test]
+fn chat_readonly_question_has_no_permission_card() {
+    let (t0, at) = (Instant::now(), jiff::Timestamp::now().to_string());
+    let s = scratch();
+    let vault_dir = s.root.join("vault");
+    fs::create_dir_all(vault_dir.join("wiki")).unwrap();
+    fs::write(vault_dir.join("wiki/a.md"), "# A\n").unwrap();
+    let h = permission_harness(&s, &vault_dir);
+    h.call("vault_open", json!({})).unwrap();
+    let (events, _) = ask_answering(&h, WRITE_QUESTION, "allow");
+
+    // 깨지는 경우: 읽기 전용 턴인데 카드가 화면까지 온다(자동 답변이 깨진다)
+    let no_card = permission_events(&events).is_empty();
+    assert!(no_card, "{events:?}");
+    // 깨지는 경우: 앱이 쓰기 요청을 거절하지 않고 통과시킨다
+    let auto_denied = answer_text(&events).contains("거절됨");
+    assert!(auto_denied, "{events:?}");
+    // 깨지는 경우: 파일이 생긴다
+    let no_file = !vault_dir.join("notes/a.md").exists();
+    assert!(no_file, "notes/a.md exists");
+    metric(
+        &s,
+        "CHAT6-readonly-no-card",
+        t0,
+        &at,
+        &[
+            ("no card", no_card),
+            ("auto denied", auto_denied),
+            ("no file", no_file),
         ],
     );
 }
