@@ -5,13 +5,13 @@
 #![cfg(unix)]
 
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use doki_chat::claude::{
-    ClaudeSessionOptions, needs_prompt_file, open_claude_session, prepare_args, session_args,
-    session_args_with,
+    ClaudeSessionOptions, PromptFile, needs_prompt_file, open_claude_session, prepare_args,
+    session_args, session_args_with,
 };
 use doki_chat::pool::{ChatSessions, OpenSession, SessionBase, SessionUse};
 use doki_chat::session::{BoxFuture, session_key};
@@ -836,4 +836,36 @@ fn prompt_file_holds_the_prompt_is_unique_per_session_and_dies_with_it() {
     assert!(pb.exists(), "다른 세션의 파일은 그대로");
     drop(b);
     assert!(!pb.exists());
+}
+
+#[test]
+fn prompt_file_retries_with_another_name_when_the_name_exists() {
+    let dir = tempfile::tempdir().unwrap();
+    let seq = AtomicU64::new(0);
+    // 첫 번호의 이름을 미리 차지해 둔다
+    let taken = dir.path().join(format!(
+        "doki-chat-system-prompt-{}-0.txt",
+        std::process::id()
+    ));
+    std::fs::write(&taken, "남의 파일").unwrap();
+    let file = PromptFile::write_in(dir.path(), "규칙 하나\n규칙 둘", &seq).unwrap();
+    assert_ne!(file.path(), taken);
+    assert_eq!(
+        std::fs::read_to_string(file.path()).unwrap(),
+        "규칙 하나\n규칙 둘"
+    );
+    assert_eq!(std::fs::read_to_string(&taken).unwrap(), "남의 파일");
+    // 세 번 다 겹치면 포기한다(인자로 되돌린다)
+    let all = AtomicU64::new(100);
+    for n in 100..103 {
+        std::fs::write(
+            dir.path().join(format!(
+                "doki-chat-system-prompt-{}-{n}.txt",
+                std::process::id()
+            )),
+            "",
+        )
+        .unwrap();
+    }
+    assert!(PromptFile::write_in(dir.path(), "x\ny", &all).is_none());
 }

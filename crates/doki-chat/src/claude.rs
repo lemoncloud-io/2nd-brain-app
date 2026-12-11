@@ -70,6 +70,9 @@ pub fn needs_prompt_file(cli: &Path, system: &str, windows: bool) -> bool {
     windows && batch && system.contains(['\n', '\r'])
 }
 
+/// 임시 파일 이름이 겹칠 때 다른 번호로 다시 시도하는 횟수
+const WRITE_TRIES: usize = 3;
+
 /// 시스템 프롬프트를 담은 임시 파일 — 세션 하나가 하나씩 쥐고, 세션이 버려질 때 지운다(Drop).
 /// CLI 가 이 파일을 시작 때 한 번만 읽는지 세션 중에도 읽는지 몰라서 세션이 사는 동안은 지우지 않는다.
 /// 이름은 프로세스 id + 세션마다 늘어나는 번호라 세션끼리 겹치지 않는다
@@ -78,28 +81,40 @@ pub struct PromptFile(PathBuf);
 
 impl PromptFile {
     /// 쓰기가 끝난 뒤에야 반환한다 — CLI 는 그 뒤에 띄우므로 쓰는 도중에 읽히지 않는다. 못 쓰면 None
-    /// (인자로 보내 CLI 의 오류를 그대로 보인다)
-    fn write(system: &str) -> Option<Self> {
+    /// (인자로 보내 CLI 의 오류를 그대로 보인다). 앱이 강제 종료되면 Drop 이 돌지 않아 임시 폴더에 파일이 남을 수 있다
+    pub(crate) fn write(system: &str) -> Option<Self> {
         static SEQ: AtomicU64 = AtomicU64::new(0);
-        let name = format!(
-            "doki-chat-system-prompt-{}-{}.txt",
-            std::process::id(),
-            SEQ.fetch_add(1, Ordering::Relaxed)
-        );
-        let path = std::env::temp_dir().join(name);
-        let mut file = std::fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&path)
-            .ok()?;
-        match file.write_all(system.as_bytes()) {
-            Ok(()) => Some(Self(path)),
-            Err(_) => {
-                drop(file);
-                let _ = std::fs::remove_file(&path);
-                None
-            }
+        Self::write_in(&std::env::temp_dir(), system, &SEQ)
+    }
+
+    /// 이름이 이미 있으면(`AlreadyExists`) 번호를 바꿔 최대 [`WRITE_TRIES`] 번 시도한다
+    pub fn write_in(dir: &Path, system: &str, seq: &AtomicU64) -> Option<Self> {
+        for _ in 0..WRITE_TRIES {
+            let name = format!(
+                "doki-chat-system-prompt-{}-{}.txt",
+                std::process::id(),
+                seq.fetch_add(1, Ordering::Relaxed)
+            );
+            let path = dir.join(name);
+            let mut file = match std::fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(&path)
+            {
+                Ok(file) => file,
+                Err(err) if err.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                Err(_) => return None,
+            };
+            return match file.write_all(system.as_bytes()) {
+                Ok(()) => Some(Self(path)),
+                Err(_) => {
+                    drop(file);
+                    let _ = std::fs::remove_file(&path);
+                    None
+                }
+            };
         }
+        None
     }
 
     pub fn path(&self) -> &Path {
