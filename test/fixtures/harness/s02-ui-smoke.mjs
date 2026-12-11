@@ -152,6 +152,12 @@ if (win && !realClaude) {
   const pathKey = Object.keys(env).find((k) => k.toUpperCase() === "PATH") ?? "PATH";
   env[pathKey] = `${fakeBin};${env[pathKey] ?? ""}`;
 }
+if (win) {
+  // WebView2 keeps its browser profile in the per-user app dir even with DOKI_USER_DATA, so a browser process left
+  // by an earlier step would be reused and the new switches ignored. Stop stray ones first.
+  const tk = spawnSync("taskkill", ["/F", "/IM", "msedgewebview2.exe"], { encoding: "utf8" });
+  console.log(`stray webview2 processes before launch: ${tk.status === 0 ? "found and stopped" : "none"}`);
+}
 child = spawn(exe, [], { stdio: ["ignore", "ignore", "ignore"], env, detached: !win });
 child.on("exit", (code, signal) => ((exitCode = code), (exitSignal = signal)));
 child.on("error", (e) => fail(`could not start ${exe}: ${e.message}`));
