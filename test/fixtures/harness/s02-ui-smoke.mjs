@@ -16,7 +16,7 @@
 import { spawn, spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, relative, resolve } from "node:path";
+import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { findApp, walk, win } from "./s02-install-smoke.mjs";
 
@@ -36,6 +36,9 @@ const list = (dir) => (existsSync(dir) ? walk(dir).map((p) => relative(dir, p).s
 const scratch = mkdtempSync(join(tmpdir(), "s02-ui-"));
 const vaultParent = join(scratch, "vaults"); // the only place a vault is created; removed at the end
 const fakeBin = join(scratch, "bin");
+const POLICY_KEY = "HKCU\\Software\\Policies\\Microsoft\\Edge\\WebView2\\AdditionalBrowserArguments";
+// Remove the policy value this script set (runner-local; nothing else uses it).
+const dropPolicy = () => win && spawnSync("reg", ["delete", POLICY_KEY, "/f"], { encoding: "utf8" });
 
 let child;
 let exitCode;
@@ -71,6 +74,7 @@ const fail = async (msg) => {
   console.error(`--- logs/main.log (last 40 lines) ---\n${logTail()}`);
   page?.ws.close();
   kill();
+  dropPolicy();
   rmSync(scratch, { recursive: true, force: true });
   process.exit(1);
 };
@@ -140,6 +144,8 @@ mkdirSync(shots, { recursive: true });
 mkdirSync(vaultParent, { recursive: true });
 const installBefore = list(install);
 
+// Real Claude: the cheapest model, chosen the way the settings screen stores it (crates/doki-settings engine_settings).
+if (realClaude) writeFileSync(join(data, "settings.json"), JSON.stringify({ engine: "claude", model: "haiku" }));
 const env = { ...process.env, DOKI_USER_DATA: data, DOKI_VAULT_PARENT: vaultParent };
 delete env.GH_TOKEN; // the runner's token is not the user's GitHub login
 delete env.GITHUB_TOKEN;
@@ -157,6 +163,10 @@ if (win) {
   // by an earlier step would be reused and the new switches ignored. Stop stray ones first.
   const tk = spawnSync("taskkill", ["/F", "/IM", "msedgewebview2.exe"], { encoding: "utf8" });
   console.log(`stray webview2 processes before launch: ${tk.status === 0 ? "found and stopped" : "none"}`);
+  // The env var alone did not reach the browser (wry passes its own additionalBrowserArguments). WebView2 also reads
+  // the per-app policy HKCU\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments (value = exe name).
+  const reg = spawnSync("reg", ["add", POLICY_KEY, "/v", basename(exe), "/t", "REG_SZ", "/d", `--remote-debugging-port=${port}`, "/f"], { encoding: "utf8" });
+  console.log(`webview2 policy for ${basename(exe)}: ${reg.status === 0 ? "set" : `not set (${(reg.stderr || "").trim()})`}`);
 }
 child = spawn(exe, [], { stdio: ["ignore", "ignore", "ignore"], env, detached: !win });
 child.on("exit", (code, signal) => ((exitCode = code), (exitSignal = signal)));
@@ -296,11 +306,35 @@ const ingest = async () => {
   return { added };
 };
 const result = await ingest().catch((e) => `error: ${e.message}`);
+if (typeof result === "string" && realClaude) await fail(`ingest via UI (real claude): ${result}`);
 if (typeof result === "string") console.log(`ingest via UI: skipped (${result})`);
 else console.log(`ingest via UI: ok (${realClaude ? "real claude" : "fake engine"}, ${result.added.length} new wiki pages: ${result.added.join(",")})`);
 
+// Real Claude only: ask in the chat pane about a fact that exists only in this vault (the clipping's one line).
+if (realClaude) {
+  const chat = async () => {
+    const started = Date.now();
+    await click("chat-tab-chat", 30, true);
+    const question = "In this vault, what does the clipping titled Back Pressure say queues do? Answer in one short sentence.";
+    await waitFor(`(() => { const e = ${sel("chat-input")}; if (!e) return false; Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(e, ${JSON.stringify(question)}); e.dispatchEvent(new Event("input", { bubbles: true })); return true })()`, 30, "the chat input", true);
+    await click("chat-ask", 30, true);
+    const answer = `[...document.querySelectorAll('[data-testid="chat-message-assistant"]')].map((e) => e.innerText).join(" ")`;
+    await waitFor(`/push(es|ing)?\\s+back/i.test(${answer})`, 240, "an answer that says queues push back", true);
+    await sleep(1000);
+    await shot("08-chat.png");
+    return Math.round((Date.now() - started) / 1000);
+  };
+  const secs = await chat().catch(async (e) => `${e.message}; last answer: ${(await evaluate(`[...document.querySelectorAll('[data-testid="chat-message-assistant"]')].map((e) => e.innerText).join(" ")`).catch(() => "")).slice(0, 200).replace(/\s+/g, " ")}`);
+  if (typeof secs === "number") console.log(`chat via UI: ok (${secs}s)`);
+  else {
+    await shot("08-chat-fail.png").catch(() => {});
+    await fail(`chat via UI: ${secs}`);
+  }
+}
+
 page.ws.close();
 await stop();
+dropPolicy();
 const added = list(install).filter((p) => !installBefore.includes(p));
 if (added.length) await fail(`app wrote into the install dir: ${added.join(",")}`);
 console.log("install dir unchanged: ok");

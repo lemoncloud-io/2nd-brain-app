@@ -117,6 +117,8 @@ jobs:
       contents: read
     env:
       GH_TOKEN: ${{ github.token }}
+      # only whether the secret exists; the value goes to the real-Claude UI step's env only
+      HAS_CLAUDE_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -178,6 +180,22 @@ jobs:
         run: |
           if [ "${{ matrix.os }}" = "macos-latest" ]; then install="$RUNNER_TEMP/s02-install"; else install="$RUNNER_TEMP/s02-install/Doki"; fi
           node test/fixtures/harness/s02-ui-smoke.mjs "$install" "$RUNNER_TEMP/s02-data-ui" "$RUNNER_TEMP/s02-ui"
+      - name: Install Claude CLI (Windows, native, for the real-Claude UI smoke)
+        if: ${{ matrix.os == 'windows-latest' && env.HAS_CLAUDE_TOKEN == 'true' }}
+        shell: pwsh
+        run: |
+          irm https://claude.ai/install.ps1 | iex
+          "$env:USERPROFILE\.local\bin" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+          & "$env:USERPROFILE\.local\bin\claude.exe" --version
+          if (-not (Test-Path "$env:USERPROFILE\.local\bin\claude.exe")) { throw "claude.exe not found" }
+      - name: S02 UI smoke (real Claude)
+        if: ${{ matrix.os == 'windows-latest' && env.HAS_CLAUDE_TOKEN == 'true' }}
+        timeout-minutes: 12
+        shell: bash
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          S02_REAL_CLAUDE: '1'
+        run: node test/fixtures/harness/s02-ui-smoke.mjs "$RUNNER_TEMP/s02-install/Doki" "$RUNNER_TEMP/s02-data-ui-real" "$RUNNER_TEMP/s02-ui/real-claude"
       - name: Upload S02 UI screenshots
         if: always()
         uses: actions/upload-artifact@v4
