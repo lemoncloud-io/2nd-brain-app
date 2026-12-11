@@ -669,8 +669,14 @@ fn env_watch_crud() {
     fs::write(dir.join("wiki/env-b.md"), "b\n").unwrap();
     fs::write(dir.join("wiki/env-c.md"), "c\n").unwrap();
     fs::create_dir(dir.join("wiki/env-e")).unwrap();
+    age(&[
+        &dir.join("wiki/env-b.md"),
+        &dir.join("wiki/env-c.md"),
+        &dir.join("wiki/env-e"),
+    ]);
     let h = Harness::new(new_git(&s.root), &data, dir.clone(), &fake_e2e(), &[]);
     h.call("vault_open", json!({})).unwrap();
+    drain(&h, &dir);
     let (a, bb, c, d, e) = (
         dir.join("wiki/env-a.md"),
         dir.join("wiki/env-b.md"),
@@ -859,6 +865,37 @@ fn settle(h: &Harness) {
     }
 }
 
+/// 감시를 걸기 전에 만든 파일이 충분히 묵을 때까지 기다린다 — 앱은 감시 시작 50ms 앞(`BIRTH_SLACK`) 안에 태어난 파일의 첫 변경을
+/// `created` 로 알릴 수 있다(`crates/doki-vault/src/watch.rs` 의 알려진 대가). 시험이 그 경계에 걸리지 않게 탄생 뒤 250ms 를 둔다
+fn age(paths: &[&Path]) {
+    for p in paths {
+        let born = fs::metadata(p).and_then(|m| m.created()).ok();
+        while born.is_some_and(|b| b.elapsed().unwrap_or_default() < Duration::from_millis(250)) {
+            std::thread::sleep(Duration::from_millis(25));
+        }
+    }
+}
+
+/// 감시를 건 직후 흘려보낸다 — 감시 전에 만든 파일의 늦은 이벤트(FSEvents)가 첫 동작의 알림에 섞여 종류가 `created` 로 나가지 않게.
+/// 이벤트는 일어난 순서로 오므로 표식 파일의 `wiki:changed` 가 오면 그 앞의 변경은 이미 지나갔다
+fn drain(h: &Harness, dir: &Path) {
+    fs::write(dir.join("wiki/env-ready.md"), "").unwrap();
+    let started = Instant::now();
+    while !h
+        .changed()
+        .iter()
+        .flatten()
+        .any(|p| p.replace('\\', "/") == "wiki/env-ready.md")
+    {
+        assert!(
+            started.elapsed() <= WATCH_LIMIT,
+            "drain: no marker within {WATCH_LIMIT:?}"
+        );
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    settle(h);
+}
+
 /// 감시를 건 볼트(스크래치 아래 `vault`)와 하네스
 fn watched_vault(s: &Scratch) -> (Harness, PathBuf) {
     let dir = s.root.join("vault");
@@ -872,6 +909,7 @@ fn watched_vault(s: &Scratch) -> (Harness, PathBuf) {
         &[],
     );
     h.call("vault_open", json!({})).unwrap();
+    drain(&h, &dir);
     (h, dir)
 }
 
@@ -941,6 +979,10 @@ fn env_watch_folder_removed() {
     fs::create_dir(dir.join("wiki/env-gone")).unwrap();
     fs::write(dir.join("wiki/env-gone/one.md"), "1\n").unwrap();
     fs::write(dir.join("wiki/env-gone/two.md"), "2\n").unwrap();
+    age(&[
+        &dir.join("wiki/env-gone/one.md"),
+        &dir.join("wiki/env-gone/two.md"),
+    ]);
     let h = Harness::new(
         new_git(&s.root),
         &s.root.join("data"),
@@ -949,6 +991,7 @@ fn env_watch_folder_removed() {
         &[],
     );
     h.call("vault_open", json!({})).unwrap();
+    drain(&h, &dir);
     watch_step(
         &h,
         "folder remove",
@@ -980,6 +1023,7 @@ fn env_watch_rename() {
     fs::create_dir_all(&dir).unwrap();
     vault(&new_git(&s.root), &dir);
     fs::write(dir.join("wiki/env-old.md"), "r\n").unwrap();
+    age(&[&dir.join("wiki/env-old.md")]);
     let h = Harness::new(
         new_git(&s.root),
         &s.root.join("data"),
@@ -988,6 +1032,7 @@ fn env_watch_rename() {
         &[],
     );
     h.call("vault_open", json!({})).unwrap();
+    drain(&h, &dir);
     watch_step(
         &h,
         "rename",
